@@ -1282,21 +1282,9 @@ def _candidate_opa_observation(run: Mapping[str, Any], env: Mapping[str, str], s
     }
 
 
-def _start_candidate_opa(run: Mapping[str, Any], *, env: Mapping[str, str], state: Path, opa_port: int, candidate_root: Path) -> dict[str, Any]:
-    """Start OPA through the run-owned PM2 owner used by the real supervisor."""
-    validated = _validate_run(run)
-    root = Path(str(validated["run_root"])).resolve(strict=True)
-    cli = Path(str(env.get("POCKETLAB_PM2_CLI") or "")).expanduser().resolve(strict=False)
-    opa_binary = Path(str(env.get("POCKETLAB_OPA_BIN") or "")).expanduser().resolve(strict=False)
-    active = Path(str(env.get("POCKETLAB_OPA_ACTIVE_POLICY_DIR") or "")).expanduser().resolve(strict=False)
-    for path, label in ((cli, "candidate PM2 CLI"), (opa_binary, "candidate OPA binary"), (active, "candidate OPA policy")):
-        try:
-            path.relative_to(root)
-        except ValueError as exc:
-            raise QualificationControllerError("candidate_owner_path_invalid", f"The {label} escaped the qualification root.") from exc
-    if not cli.is_file() or not opa_binary.is_file() or not active.exists():
-        raise QualificationControllerError("candidate_owner_input_missing", "The candidate OPA owner inputs are incomplete.")
-    command = [
+def _candidate_opa_command(*, cli: Path, opa_binary: Path, active_link: Path, opa_port: int) -> list[str]:
+    """Build the run-owned OPA command without dereferencing its active pointer."""
+    return [
         str(cli),
         "start",
         str(opa_binary),
@@ -1306,8 +1294,31 @@ def _start_candidate_opa(run: Mapping[str, Any], *, env: Mapping[str, str], stat
         "run",
         "--server",
         f"--addr=127.0.0.1:{int(opa_port)}",
-        str(active),
+        str(active_link),
     ]
+
+
+def _start_candidate_opa(run: Mapping[str, Any], *, env: Mapping[str, str], state: Path, opa_port: int, candidate_root: Path) -> dict[str, Any]:
+    """Start OPA through the run-owned PM2 owner used by the real supervisor."""
+    validated = _validate_run(run)
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    cli = Path(str(env.get("POCKETLAB_PM2_CLI") or "")).expanduser().resolve(strict=False)
+    opa_binary = Path(str(env.get("POCKETLAB_OPA_BIN") or "")).expanduser().resolve(strict=False)
+    # Keep the process argument bound to the governed active pointer.  OPA
+    # must follow an owner-controlled generation switch after a restart; using
+    # ``active.resolve()`` here freezes the process on the baseline directory
+    # and makes a legitimate policy activation appear uncertain.  Validate the
+    # resolved target for containment, but pass the symlink path to OPA.
+    active_link = Path(str(env.get("POCKETLAB_OPA_ACTIVE_POLICY_DIR") or "")).expanduser()
+    active = active_link.resolve(strict=False)
+    for path, label in ((cli, "candidate PM2 CLI"), (opa_binary, "candidate OPA binary"), (active, "candidate OPA policy"), (active_link, "candidate OPA policy pointer")):
+        try:
+            path.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("candidate_owner_path_invalid", f"The {label} escaped the qualification root.") from exc
+    if not cli.is_file() or not opa_binary.is_file() or not active_link.is_symlink() or not active.exists():
+        raise QualificationControllerError("candidate_owner_input_missing", "The candidate OPA owner inputs are incomplete.")
+    command = _candidate_opa_command(cli=cli, opa_binary=opa_binary, active_link=active_link, opa_port=opa_port)
     started = _run(command, env=env, cwd=candidate_root, timeout=30)
     if started.returncode != 0:
         raise QualificationControllerError("candidate_opa_start_failed", "The run-owned candidate OPA owner could not start.")

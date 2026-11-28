@@ -480,6 +480,25 @@ def test_trust_review_uses_sqlite_backup_and_preserves_baseline_projection(tmp_p
     assert (review_opa / "active" / "policy.rego").read_text(encoding="utf-8") == "package pocketlab"
 
 
+def test_candidate_opa_owner_preserves_active_symlink_for_generation_switches(tmp_path: Path):
+    run = _run(tmp_path)
+    root = tmp_path / "run"
+    stage = root / "candidate-review" / "state" / "opa" / "stage" / "baseline"
+    stage.mkdir(mode=0o700, parents=True)
+    active = stage.parent.parent / "active"
+    active.symlink_to(stage, target_is_directory=True)
+
+    command = controller._candidate_opa_command(
+        cli=root / "bin" / "pm2",
+        opa_binary=root / "bin" / "opa",
+        active_link=active,
+        opa_port=39101,
+    )
+
+    assert command[-1] == str(active)
+    assert command[-1] != str(active.resolve())
+
+
 def test_package_inputs_bind_to_the_sealed_exact_sha(tmp_path: Path):
     run = _run(tmp_path)
     source_sha = run["baseline_sha"]
