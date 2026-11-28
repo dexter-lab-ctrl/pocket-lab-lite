@@ -197,6 +197,87 @@ def test_candidate_runtime_env_rebinds_live_owner_to_candidate_state_and_pwa(tmp
     assert env["POCKETLAB_PROCESS_ROLE"] == "coordinated-promotion-controller"
 
 
+def test_candidate_review_env_binds_opa_and_pm2_to_run_owned_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path)
+    root = tmp_path / "run"
+    pm2 = root / "bin" / "pm2"
+    opa = root / "opa"
+    pm2.parent.mkdir(mode=0o700)
+    pm2.write_text("#!/bin/sh\n", encoding="utf-8")
+    opa.write_text("binary\n", encoding="utf-8")
+    run["pm2"] = {"path": str(pm2)}
+    run["binaries"] = {"opa": str(opa)}
+    monkeypatch.setattr(controller, "_base_env", lambda *_args: {"PM2_HOME": str(root / "pm2"), "POCKETLAB_ENVIRONMENT": "qualification"})
+
+    env = controller._candidate_review_env(
+        run,
+        database=root / "candidate-review" / "state" / "pocketlab-lite.sqlite3",
+        state=root / "candidate-review" / "state",
+        base=root / "candidate-review" / "base",
+        api_port=38121,
+        caddy_port=38122,
+        opa_port=38123,
+        pm2_home=root / "candidate-review" / "pm2",
+    )
+
+    assert env["POCKETLAB_OPA_URL"] == "http://127.0.0.1:38123"
+    assert env["POCKETLAB_OPA_BIN"] == str(opa)
+    assert env["POCKETLAB_OPA_POLICY_SOURCE_DIR"] == str(root / "candidate" / "security" / "policies" / "opa" / "pocketlab")
+    assert env["PM2_HOME"] == str(root / "candidate-review" / "pm2")
+    assert env["POCKETLAB_PM2_CLI"] == str(pm2)
+    assert env["POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES"] == "pocket-opa"
+
+
+def test_candidate_policy_reconcile_records_owner_and_observed_convergence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path, phase="candidate_owner_ready")
+    validated = controller._validate_run(run)
+    database = tmp_path / "run" / "candidate.sqlite3"
+    database.touch()
+    state = tmp_path / "run" / "candidate-state"
+    state.mkdir()
+    review = {"status": "PASS", "services": [{"name": "candidate-opa", "pm2_name": "pocket-opa", "pid": 10}]}
+    env = {"POCKETLAB_PROCESS_ROLE": "core-supervisor"}
+    monkeypatch.setattr(controller, "_candidate_review_context", lambda _run: (validated, review, database, state, env, 38123))
+    monkeypatch.setattr(
+        controller,
+        "_run",
+        lambda *_args, **_kwargs: __import__("subprocess").CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout='{"acted": true, "event": "policy_activation_active", "revision": "candidate-policy"}\n',
+            stderr="",
+        ),
+    )
+    monkeypatch.setattr(controller, "_refresh_candidate_opa_service", lambda _run, value, _env: {**value, "services": [{"name": "candidate-opa", "pm2_name": "pocket-opa", "pid": 11}]})
+    monkeypatch.setattr(
+        controller,
+        "_candidate_policy_runtime_observation",
+        lambda *_args: {
+            "database_active_revision": "candidate-policy",
+            "database_known_good_revision": "candidate-policy",
+            "operation_state": "active",
+            "opa_health_status": 200,
+            "opa_revision_status": 200,
+            "opa_observed_revision": "candidate-policy",
+            "sanitized": True,
+        },
+    )
+    captured: dict[str, object] = {}
+
+    def write_phase(_run, **fields):
+        captured.update(fields)
+        return {**validated, **fields}
+
+    monkeypatch.setattr(controller, "_write_phase", write_phase)
+    monkeypatch.setattr(controller, "_report", lambda *_args, **_kwargs: None)
+
+    result = controller.candidate_policy_reconcile(run)
+
+    assert result["phase"] == "candidate_policy_ready"
+    assert captured["policy_reconciliation"]["status"] == "PASS"
+    assert captured["candidate_review"]["services"][0]["pid"] == 11
+
+
 def test_controller_exit_codes_keep_awaiting_operator_distinct():
     assert controller.EXIT_SUCCESS != controller.EXIT_AWAITING_OPERATOR
     assert controller.EXIT_AWAITING_OPERATOR != controller.EXIT_BLOCKED

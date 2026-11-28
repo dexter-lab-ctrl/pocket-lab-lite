@@ -1089,7 +1089,17 @@ def trust_check(run: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
-def _candidate_review_env(run: Mapping[str, Any], *, database: Path, state: Path, base: Path, api_port: int, caddy_port: int) -> dict[str, str]:
+def _candidate_review_env(
+    run: Mapping[str, Any],
+    *,
+    database: Path,
+    state: Path,
+    base: Path,
+    api_port: int,
+    caddy_port: int,
+    opa_port: int | None = None,
+    pm2_home: Path | None = None,
+) -> dict[str, str]:
     """Build the candidate-only API environment for live browser review."""
     validated = _validate_run(run)
     paths = validated["paths_resolved"]
@@ -1130,6 +1140,34 @@ def _candidate_review_env(run: Mapping[str, Any], *, database: Path, state: Path
         "POCKETLAB_DISABLE_RELEASE_UPDATER": "1",
         "POCKETLAB_IDENTITY_SETUP_TOKEN": "qualification-owner-setup-" + str(validated["run_id"]),
     })
+    if opa_port is not None:
+        if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
+            raise QualificationControllerError("candidate_opa_port_invalid", "The candidate OPA endpoint must use a run-owned loopback port.")
+        root = Path(str(validated["run_root"])).resolve(strict=True)
+        selected_pm2_home = (pm2_home or (root / "candidate-review" / "pm2")).expanduser().resolve(strict=False)
+        try:
+            selected_pm2_home.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("candidate_pm2_home_invalid", "The candidate PM2 state escaped the qualification root.") from exc
+        configured_pm2 = Path(str((validated.get("pm2") or {}).get("path") or (root / "bin" / "pm2"))).expanduser().resolve(strict=False)
+        try:
+            configured_pm2.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("candidate_pm2_cli_invalid", "The candidate PM2 CLI escaped the qualification root.") from exc
+        opa_binary = Path(str((validated.get("binaries") or {}).get("opa") or "")).expanduser().resolve(strict=False)
+        try:
+            opa_binary.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("candidate_opa_binary_invalid", "The candidate OPA binary escaped the qualification root.") from exc
+        env.update({
+            "POCKETLAB_OPA_URL": f"http://127.0.0.1:{int(opa_port)}",
+            "POCKETLAB_OPA_BIN": str(opa_binary),
+            "POCKETLAB_OPA_POLICY_SOURCE_DIR": str(paths["candidate"] / "security" / "policies" / "opa" / "pocketlab"),
+            "PM2_HOME": str(selected_pm2_home),
+            "POCKETLAB_PM2_CLI": str(configured_pm2),
+            "POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES": "pocket-opa",
+            "POCKETLAB_QUALIFICATION_LOG_DIR": str(selected_pm2_home / "logs"),
+        })
     return env
 
 
@@ -1186,6 +1224,122 @@ def _stop_candidate_review_services(run: Mapping[str, Any]) -> bool:
     return stopped
 
 
+def _candidate_pm2_record(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Read the run-owned OPA PM2 record without touching the normal daemon."""
+    cli = Path(str(env.get("POCKETLAB_PM2_CLI") or "")).expanduser()
+    root = Path(str(run["run_root"])).resolve(strict=True)
+    try:
+        cli.resolve(strict=True).relative_to(root)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise QualificationControllerError("candidate_pm2_cli_invalid", "The candidate PM2 CLI is not a run-owned executable.") from exc
+    result = _run([str(cli), "jlist"], env=env, cwd=root, timeout=20)
+    if result.returncode != 0:
+        raise QualificationControllerError("candidate_opa_process_unavailable", "The run-owned candidate PM2 owner could not report OPA.")
+    try:
+        records = json.loads(result.stdout or "[]")
+    except json.JSONDecodeError as exc:
+        raise QualificationControllerError("candidate_opa_process_invalid", "The run-owned candidate PM2 owner returned invalid OPA evidence.") from exc
+    if not isinstance(records, list):
+        raise QualificationControllerError("candidate_opa_process_invalid", "The run-owned candidate PM2 owner returned invalid OPA evidence.")
+    record = next((item for item in records if isinstance(item, dict) and item.get("name") == "pocket-opa"), None)
+    if not isinstance(record, dict):
+        raise QualificationControllerError("candidate_opa_process_missing", "The isolated candidate OPA process is not registered with its run-owned owner.")
+    try:
+        pid = int(record.get("pid") or 0)
+    except (TypeError, ValueError) as exc:
+        raise QualificationControllerError("candidate_opa_process_invalid", "The isolated candidate OPA process identity is invalid.") from exc
+    if pid <= 0 or not _owned_process(pid, str(run["run_id"])):
+        raise QualificationControllerError("candidate_opa_process_unowned", "The isolated candidate OPA process is not owned by this qualification run.")
+    return {"pid": pid, "status": str((record.get("pm2_env") or {}).get("status") or "unknown"), "name": "pocket-opa", "sanitized": True}
+
+
+def _candidate_opa_revision(state: Path) -> str:
+    try:
+        active = (state / "opa" / "active").resolve(strict=True)
+        revision = (active / "revision.txt").read_text(encoding="utf-8").strip()
+    except (OSError, RuntimeError) as exc:
+        raise QualificationControllerError("candidate_opa_revision_missing", "The isolated candidate OPA active revision could not be observed.") from exc
+    if not revision or len(revision) > 80:
+        raise QualificationControllerError("candidate_opa_revision_invalid", "The isolated candidate OPA active revision is invalid.")
+    return revision
+
+
+def _candidate_opa_observation(run: Mapping[str, Any], env: Mapping[str, str], state: Path, opa_port: int) -> dict[str, Any]:
+    process = _candidate_pm2_record(run, env)
+    expected = _candidate_opa_revision(state)
+    base = f"http://127.0.0.1:{int(opa_port)}"
+    health_status, _ = _runner()._http_json(base + "/health")
+    revision_status, revision_payload = _runner()._http_json(base + "/v1/data/pocketlab/meta/revision")
+    observed = revision_payload.get("result") if isinstance(revision_payload, dict) else None
+    return {
+        "process": process,
+        "health_status": int(health_status),
+        "revision_status": int(revision_status),
+        "expected_revision": expected,
+        "observed_revision": observed if isinstance(observed, str) else None,
+        "ready": health_status == 200 and revision_status == 200 and observed == expected and process.get("status") == "online",
+        "sanitized": True,
+    }
+
+
+def _start_candidate_opa(run: Mapping[str, Any], *, env: Mapping[str, str], state: Path, opa_port: int, candidate_root: Path) -> dict[str, Any]:
+    """Start OPA through the run-owned PM2 owner used by the real supervisor."""
+    validated = _validate_run(run)
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    cli = Path(str(env.get("POCKETLAB_PM2_CLI") or "")).expanduser().resolve(strict=False)
+    opa_binary = Path(str(env.get("POCKETLAB_OPA_BIN") or "")).expanduser().resolve(strict=False)
+    active = Path(str(env.get("POCKETLAB_OPA_ACTIVE_POLICY_DIR") or "")).expanduser().resolve(strict=False)
+    for path, label in ((cli, "candidate PM2 CLI"), (opa_binary, "candidate OPA binary"), (active, "candidate OPA policy")):
+        try:
+            path.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("candidate_owner_path_invalid", f"The {label} escaped the qualification root.") from exc
+    if not cli.is_file() or not opa_binary.is_file() or not active.exists():
+        raise QualificationControllerError("candidate_owner_input_missing", "The candidate OPA owner inputs are incomplete.")
+    command = [
+        str(cli),
+        "start",
+        str(opa_binary),
+        "--name",
+        "pocket-opa",
+        "--",
+        "run",
+        "--server",
+        f"--addr=127.0.0.1:{int(opa_port)}",
+        str(active),
+    ]
+    started = _run(command, env=env, cwd=candidate_root, timeout=30)
+    if started.returncode != 0:
+        raise QualificationControllerError("candidate_opa_start_failed", "The run-owned candidate OPA owner could not start.")
+    try:
+        process = _candidate_pm2_record(validated, env)
+        deadline = time.monotonic() + 30
+        observation = {"ready": False}
+        while time.monotonic() < deadline:
+            observation = _candidate_opa_observation(validated, env, state, opa_port)
+            if observation.get("ready") is True:
+                break
+            time.sleep(0.5)
+        if observation.get("ready") is not True:
+            raise QualificationControllerError("candidate_opa_not_ready", "The isolated candidate OPA owner did not prove its active revision.")
+    except Exception:
+        _run([str(cli), "delete", "pocket-opa"], env=env, cwd=candidate_root, timeout=20)
+        raise
+    log_path = Path(str(env.get("POCKETLAB_QUALIFICATION_LOG_DIR") or (root / "logs"))) / "pocket-opa.log"
+    return {
+        "name": "candidate-opa",
+        "pm2_name": "pocket-opa",
+        "pid": process["pid"],
+        "pm2_home": _root_relative(Path(str(env["PM2_HOME"])), root),
+        "pm2_cli": _root_relative(cli, root),
+        "log": _root_relative(log_path, root),
+        "opa_port": int(opa_port),
+        "revision": observation.get("observed_revision"),
+        "status": "started",
+        "sanitized": True,
+    }
+
+
 def _candidate_review_caddyfile(path: Path, *, caddy_port: int, api_port: int, dist: Path, source_sha: str, run_id: str) -> None:
     for item in (dist, path.parent):
         if item.is_symlink():
@@ -1233,7 +1387,8 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     paths = validated["paths_resolved"]
     root = paths["manifest"].parent
     prior = validated.get("candidate_review") if isinstance(validated.get("candidate_review"), Mapping) else {}
-    if prior.get("status") == "PASS" and all(_owned_process(int(item.get("pid") or 0), str(validated["run_id"])) for item in prior.get("services") or []):
+    prior_services = prior.get("services") if isinstance(prior.get("services"), list) else []
+    if prior.get("status") == "PASS" and prior_services and all(_owned_process(int(item.get("pid") or 0), str(validated["run_id"])) for item in prior_services):
         return validated
     _stop_candidate_review_services(validated)
     candidate_root = root / "candidate-review"
@@ -1263,7 +1418,22 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     while not candidate_caddy_port or candidate_caddy_port in used_ports:
         candidate_caddy_port = _free_port()
     ports["candidate_caddy"] = candidate_caddy_port
-    env = _candidate_review_env(validated, database=candidate_database, state=candidate_state, base=candidate_base, api_port=ports["candidate_api"], caddy_port=ports["candidate_caddy"])
+    used_ports.add(candidate_caddy_port)
+    candidate_opa_port = int(ports.get("candidate_opa") or 0)
+    while not candidate_opa_port or candidate_opa_port in used_ports:
+        candidate_opa_port = _free_port()
+    ports["candidate_opa"] = candidate_opa_port
+    candidate_pm2_home = candidate_root / "pm2"
+    env = _candidate_review_env(
+        validated,
+        database=candidate_database,
+        state=candidate_state,
+        base=candidate_base,
+        api_port=ports["candidate_api"],
+        caddy_port=ports["candidate_caddy"],
+        opa_port=ports["candidate_opa"],
+        pm2_home=candidate_pm2_home,
+    )
     source_schema_probe = _run(
         [
             sys.executable,
@@ -1298,8 +1468,10 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
         raise QualificationControllerError("candidate_migration_incomplete", "The candidate review database did not reach the candidate schema.")
     caddyfile = candidate_root / "caddy" / "Caddyfile"
     _candidate_review_caddyfile(caddyfile, caddy_port=ports["candidate_caddy"], api_port=ports["candidate_api"], dist=release_dir, source_sha=str(validated["candidate_sha"]), run_id=str(validated["run_id"]))
+    services: list[dict[str, Any]] = []
+    services.append(_start_candidate_opa(validated, env=env, state=candidate_state, opa_port=ports["candidate_opa"], candidate_root=candidate_root))
     api_server = paths["candidate"] / "pocket-lab-final-structure" / "runtime" / "api_fastapi" / "pocket_lab_fastapi_server.py"
-    services = [_spawn_candidate_service(validated, "candidate-api", [sys.executable, str(api_server)], cwd=paths["candidate"], env=env, log_name="candidate-api.log")]
+    services.append(_spawn_candidate_service(validated, "candidate-api", [sys.executable, str(api_server)], cwd=paths["candidate"], env=env, log_name="candidate-api.log"))
     api_url = f"http://127.0.0.1:{ports['candidate_api']}"
     deadline = time.monotonic() + 60
     api_status = 0
@@ -1335,7 +1507,8 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
         "caddyfile": _root_relative(caddyfile, root),
         "api_url": api_url,
         "proxy_url": caddy_url,
-        "ports": {"api": ports["candidate_api"], "caddy": ports["candidate_caddy"]},
+        "ports": {"api": ports["candidate_api"], "caddy": ports["candidate_caddy"], "opa": ports["candidate_opa"]},
+        "pm2_home": _root_relative(candidate_pm2_home, root),
         "services": services,
         "migration": {"status": "PASS", "from_schema": from_schema, "to_schema": int(migration_evidence["schema"]), "applied": migration_evidence.get("applied") or [], "sanitized": True},
         "source_commit": str(validated["candidate_sha"]),
@@ -1370,7 +1543,20 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
     caddy_port = int(ports.get("caddy") or 0)
     if not (1024 <= api_port <= 65535 and 1024 <= caddy_port <= 65535):
         raise QualificationControllerError("candidate_runtime_ports_invalid", "The candidate runtime ports are not valid run-owned ports.")
-    env = _candidate_review_env(run, database=database, state=state, base=root, api_port=api_port, caddy_port=caddy_port)
+    review_opa_port = int(ports.get("opa") or 0)
+    review_pm2_home = None
+    if review_opa_port:
+        review_pm2_home = _run_owned_path(validated, str(review.get("pm2_home") or ""), "candidate_runtime_pm2_home")
+    env = _candidate_review_env(
+        run,
+        database=database,
+        state=state,
+        base=root,
+        api_port=api_port,
+        caddy_port=caddy_port,
+        opa_port=review_opa_port or None,
+        pm2_home=review_pm2_home,
+    )
     pwa = root / "pwa_dist"
     env.update({
         "POCKETLAB_QUALIFICATION_CANDIDATE_SHA": str(validated["candidate_sha"]),
@@ -1390,6 +1576,193 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
         "POCKET_LAB_CADDYFILE": str(_run_owned_path(validated, str(review.get("caddyfile") or ""), "candidate_runtime_caddyfile")),
     })
     return env
+
+
+def _candidate_review_context(run: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any], Path, Path, dict[str, str], int]:
+    """Resolve the candidate review DB, state, env and isolated OPA port."""
+    validated = _validate_run(run)
+    review = validated.get("candidate_review") if isinstance(validated.get("candidate_review"), Mapping) else {}
+    if review.get("status") != "PASS":
+        raise QualificationControllerError("candidate_review_not_ready", "The exact candidate review runtime is not ready.")
+    paths = validated["paths_resolved"]
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    database = _run_owned_path(validated, str(review.get("database") or ""), "candidate_review_database")
+    state = _run_owned_path(validated, str(review.get("state") or ""), "candidate_review_state")
+    base = _run_owned_path(validated, str(review.get("base") or ""), "candidate_review_base")
+    ports = review.get("ports") if isinstance(review.get("ports"), Mapping) else {}
+    api_port = int(ports.get("api") or 0)
+    caddy_port = int(ports.get("caddy") or 0)
+    opa_port = int(ports.get("opa") or 0)
+    if not (1024 <= api_port <= 65535 and 1024 <= caddy_port <= 65535 and 1024 <= opa_port <= 65535 and opa_port != 8181):
+        raise QualificationControllerError("candidate_review_ports_invalid", "The candidate review owner ports are incomplete or invalid.")
+    pm2_home = _run_owned_path(validated, str(review.get("pm2_home") or ""), "candidate_review_pm2_home")
+    env = _candidate_review_env(
+        validated,
+        database=database,
+        state=state,
+        base=base,
+        api_port=api_port,
+        caddy_port=caddy_port,
+        opa_port=opa_port,
+        pm2_home=pm2_home,
+    )
+    env["POCKETLAB_PROCESS_ROLE"] = "qualification-owner"
+    return validated, dict(review), database, state, env, opa_port
+
+
+def _refresh_candidate_opa_service(run: Mapping[str, Any], review: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Refresh the recorded OPA PID after the real supervisor restarts it."""
+    current = _candidate_pm2_record(run, env)
+    services = []
+    for item in review.get("services") or []:
+        if isinstance(item, Mapping) and item.get("pm2_name") == "pocket-opa":
+            services.append({**dict(item), "pid": current["pid"], "status": current["status"]})
+        else:
+            services.append(dict(item) if isinstance(item, Mapping) else item)
+    return {**dict(review), "services": services}
+
+
+def _candidate_policy_runtime_observation(database: Path, env: Mapping[str, str], opa_port: int) -> dict[str, Any]:
+    """Observe policy DB state and the candidate OPA after owner reconciliation."""
+    try:
+        with sqlite3.connect(database, timeout=15) as conn:
+            row = conn.execute(
+                "SELECT active_revision_id,known_good_revision_id FROM policy_runtime_state WHERE state_id=1"
+            ).fetchone()
+            operation = conn.execute(
+                "SELECT state FROM policy_activation_operations ORDER BY updated_at DESC LIMIT 1"
+            ).fetchone()
+    except sqlite3.Error as exc:
+        raise QualificationControllerError("candidate_policy_observation_failed", "The candidate policy runtime state could not be observed.") from exc
+    health, _ = _runner()._http_json(f"http://127.0.0.1:{int(opa_port)}/health")
+    revision_status, revision_payload = _runner()._http_json(f"http://127.0.0.1:{int(opa_port)}/v1/data/pocketlab/meta/revision")
+    observed = revision_payload.get("result") if isinstance(revision_payload, dict) else None
+    active = str(row[0]) if row else ""
+    known_good = str(row[1]) if row else ""
+    return {
+        "database_active_revision": active,
+        "database_known_good_revision": known_good,
+        "operation_state": str(operation[0]) if operation else None,
+        "opa_health_status": int(health),
+        "opa_revision_status": int(revision_status),
+        "opa_observed_revision": observed if isinstance(observed, str) else None,
+        "sanitized": True,
+    }
+
+
+def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
+    """Advance the actual candidate policy owner for a queued source update."""
+    validated, review, database, state, env, opa_port = _candidate_review_context(run)
+    paths = validated["paths_resolved"]
+    env["POCKETLAB_PROCESS_ROLE"] = "core-supervisor"
+    command = [
+        sys.executable,
+        "-c",
+        "from pocketlab_core_supervisor import LiteCoreSupervisor; import json; result = LiteCoreSupervisor().reconcile_policy_activation(); print(json.dumps(result or {'event': 'no_policy_activation'}, sort_keys=True))",
+    ]
+    result = _run(command, env=env, cwd=paths["candidate"], timeout=180)
+    try:
+        payload = json.loads((result.stdout or "{}").strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
+    if not isinstance(payload, dict):
+        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
+    payload["stderr_tail"] = _sanitize_tail(result.stderr, Path(str(validated["run_root"])))
+    payload["returncode"] = int(result.returncode)
+    payload["sanitized"] = True
+    try:
+        refreshed_review = _refresh_candidate_opa_service(validated, review, env)
+    except QualificationControllerError:
+        refreshed_review = review
+    observation = _candidate_policy_runtime_observation(database, env, opa_port)
+    expected = str(payload.get("revision") or observation.get("database_active_revision") or "")
+    passed = (
+        result.returncode == 0
+        and payload.get("event") == "policy_activation_active"
+        and payload.get("acted") is True
+        and expected
+        and observation.get("database_active_revision") == expected
+        and observation.get("database_known_good_revision") == expected
+        and observation.get("opa_observed_revision") == expected
+        and observation.get("opa_health_status") == 200
+    )
+    reconciliation = {"status": "PASS" if passed else "BLOCKED", "owner": payload, "observation": observation, "sanitized": True}
+    if not passed:
+        updated = _write_phase(validated, phase="policy_reconciliation_required", next_action="repair_candidate_policy_owner", status="BLOCKED", candidate_review=refreshed_review, policy_reconciliation=reconciliation)
+        _report(updated, "policy-reconciliation.json", reconciliation)
+        raise QualificationControllerError("candidate_policy_reconciliation_failed", "The candidate policy owner did not establish independently observed policy convergence.")
+    updated = _write_phase(
+        validated,
+        phase="candidate_policy_ready",
+        next_action="refresh_candidate_trust_observation",
+        status="RUNNING",
+        candidate_review=refreshed_review,
+        policy_reconciliation=reconciliation,
+        evidence=[*(validated.get("evidence") or []), "candidate_policy_owner", "candidate_policy_convergence"],
+    )
+    _report(updated, "policy-reconciliation.json", reconciliation)
+    return updated
+
+
+def candidate_trust_check(run: dict[str, Any]) -> dict[str, Any]:
+    """Refresh the release worker's trust receipt in the candidate review DB."""
+    validated, review, database, state, env, _opa_port = _candidate_review_context(run)
+    paths = validated["paths_resolved"]
+    env["POCKETLAB_PROCESS_ROLE"] = "release-worker"
+    command = [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", "qualification-candidate-trust-" + str(validated["run_id"])]
+    result = _run(command, env=env, cwd=paths["candidate"], timeout=360)
+    try:
+        payload = json.loads(result.stdout or "{}")
+    except json.JSONDecodeError:
+        payload = {"status": "BLOCKED", "reason_code": "candidate_trust_worker_invalid_output"}
+    if not isinstance(payload, dict):
+        payload = {"status": "BLOCKED", "reason_code": "candidate_trust_worker_invalid_output"}
+    payload["stderr_tail"] = _sanitize_tail(result.stderr, Path(str(validated["run_root"])))
+    payload["returncode"] = int(result.returncode)
+    payload["sanitized"] = True
+    receipt: dict[str, Any] = {}
+    try:
+        with sqlite3.connect(database, timeout=15) as conn:
+            row = conn.execute("SELECT state,review_json FROM lite_release_trust_observation WHERE singleton_id=1").fetchone()
+            if row:
+                receipt = json.loads(row[1] or "{}")
+    except (sqlite3.Error, json.JSONDecodeError) as exc:
+        raise QualificationControllerError("candidate_trust_observation_failed", "The candidate release-trust receipt could not be independently observed.") from exc
+    observed = payload.get("trust_observation") if isinstance(payload.get("trust_observation"), Mapping) else {}
+    receipt_source = str(receipt.get("source_commit") or observed.get("source_commit") or "")
+    passed = (
+        result.returncode == 0
+        and payload.get("status") == "PASS"
+        and observed.get("state") == "historical_evidence"
+        and observed.get("source_commit") == validated["candidate_sha"]
+        and receipt_source == validated["candidate_sha"]
+        and receipt.get("authenticity") == "verified"
+        and receipt.get("integrity") == "verified"
+        and receipt.get("provenance") == "verified"
+    )
+    payload["candidate_database_receipt"] = {
+        "state": str(receipt.get("state") or "") or None,
+        "source_commit": receipt_source or None,
+        "authenticity": receipt.get("authenticity"),
+        "integrity": receipt.get("integrity"),
+        "provenance": receipt.get("provenance"),
+        "sanitized": True,
+    }
+    payload["status"] = "PASS" if passed else "BLOCKED"
+    if not passed:
+        updated = _write_phase(validated, phase="trust_required", next_action="repair_candidate_trust_inputs", status="BLOCKED", candidate_trust_observation=payload)
+        _report(updated, "candidate-trust-observation.json", payload)
+        raise QualificationControllerError("candidate_trust_verification_failed", "The candidate release worker did not establish a current authenticated trust receipt.")
+    updated = _write_phase(
+        validated,
+        phase="awaiting_owner",
+        next_action="review_candidate_and_request_purpose_bound_execution_authorization",
+        status="AWAITING_OPERATOR",
+        candidate_trust_observation=payload,
+        evidence=[*(validated.get("evidence") or []), "candidate_trust_observation", "candidate_trust_receipt"],
+    )
+    _report(updated, "candidate-trust-observation.json", payload)
+    return updated
 
 
 def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None) -> dict[str, Any]:
@@ -1496,8 +1869,12 @@ def _parser() -> argparse.ArgumentParser:
     owner.add_argument("--origin", required=True)
     trust_check_parser = commands.add_parser("trust-check")
     trust_check_parser.add_argument("--run-root", type=Path, required=True)
+    candidate_trust_parser = commands.add_parser("candidate-trust-check")
+    candidate_trust_parser.add_argument("--run-root", type=Path, required=True)
     candidate_start = commands.add_parser("candidate-start")
     candidate_start.add_argument("--run-root", type=Path, required=True)
+    policy_reconcile = commands.add_parser("policy-reconcile")
+    policy_reconcile.add_argument("--run-root", type=Path, required=True)
     resume = commands.add_parser("resume")
     resume.add_argument("--run-root", type=Path, required=True)
     resume.add_argument("--owner-evidence", type=Path, required=True)
@@ -1558,8 +1935,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "trust-check":
             _print(trust_check(run))
             return EXIT_AWAITING_OPERATOR
+        if args.command == "candidate-trust-check":
+            _print(candidate_trust_check(run))
+            return EXIT_AWAITING_OPERATOR
         if args.command == "candidate-start":
             _print(_candidate_review(run))
+            return EXIT_AWAITING_OPERATOR
+        if args.command == "policy-reconcile":
+            _print(candidate_policy_reconcile(run))
             return EXIT_AWAITING_OPERATOR
         if args.command in {"resume", "cutover"}:
             _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key))
