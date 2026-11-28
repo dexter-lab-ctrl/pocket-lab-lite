@@ -460,6 +460,11 @@ def _base_env(run: Mapping[str, Any]) -> dict[str, str]:
             "POCKETLAB_RELEASE_TIME_URL": f"https://127.0.0.1:{int(run['ports']['time'])}/time",
             "POCKETLAB_RELEASE_TIME_KEY_SHA256": str(trust.get("time_key_sha256") or ""),
             "POCKETLAB_RELEASE_COORDINATED_PREFLIGHT": "1",
+            # The migration rehearsal is a bounded, synthetic SQLite check
+            # performed by the isolated release verifier.  Bind it only to
+            # the run-owned qualification environment so a production
+            # release worker remains fail-closed by default.
+            "POCKETLAB_RELEASE_MIGRATION_REHEARSAL": "1",
             "POCKETLAB_RELEASE_POLICY_DIFFERENTIAL": "1",
             "POCKETLAB_GITHUB_RELEASES_API": f"http://127.0.0.1:{int(run['ports']['release'])}/releases",
             "POCKETLAB_RELEASE_ALLOW_INSECURE_SOURCE": "1",
@@ -1143,6 +1148,7 @@ def _candidate_review_env(
         # This gate is scoped to the run-owned candidate review/runtime lane.
         # Production defaults remain fail-closed when the variable is absent.
         "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
+        "POCKETLAB_RELEASE_MIGRATION_REHEARSAL": "1",
     })
     if opa_port is not None:
         if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
