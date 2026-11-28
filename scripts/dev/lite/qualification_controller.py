@@ -818,6 +818,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
             commit=candidate,
             release_port=ports["release"],
             time_port=ports["time"],
+            ttl_minutes=ttl_minutes,
         )
     except (OSError, RuntimeError, subprocess.SubprocessError, ValueError) as exc:
         raise QualificationControllerError("qualification_trust_bootstrap_failed", "The disposable release-trust and trusted-time inputs could not be prepared.") from exc

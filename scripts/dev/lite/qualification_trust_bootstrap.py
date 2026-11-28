@@ -54,6 +54,24 @@ def _utc_after(minutes: int) -> str:
     return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat().replace("+00:00", "Z")
 
 
+def _trust_lifetime_minutes(qualification_ttl_minutes: int) -> tuple[int, int]:
+    """Keep disposable trust valid for the whole resumable run.
+
+    The controller deliberately keeps the run checkpoint bounded, while a
+    human WebAuthn pause may consume most of that window.  Signed metadata
+    must therefore outlive the checkpoint; otherwise a valid resumed run can
+    fail closed with ``metadata_expired`` and cannot refresh because the
+    disposable signing seed is not persisted in the run manifest.
+    """
+    try:
+        ttl = int(qualification_ttl_minutes)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("qualification_ttl_invalid") from exc
+    if not 1 <= ttl <= 24 * 60:
+        raise ValueError("qualification_ttl_invalid")
+    return max(30, ttl + 10), max(20, ttl + 5)
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -169,15 +187,16 @@ def _provenance_bundle(directory: Path, signer: Ed25519PrivateKey, *, commit: st
     _write(directory / "pocketlab-lite-provenance.jsonl", b"\n".join(canonical_bytes(item) for item in lines) + b"\n", mode=0o400)
 
 
-def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_port: int, time_port: int) -> dict[str, Any]:
+def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_port: int, time_port: int, ttl_minutes: int = 20) -> dict[str, Any]:
     """Create the exact run-owned trust inputs before service startup."""
+    root_ttl_minutes, metadata_ttl_minutes = _trust_lifetime_minutes(ttl_minutes)
     root = (run_root / "state" / "release-trust").resolve()
     candidate = root / "candidate"
     secrets = (run_root / "secrets").resolve()
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     candidate.mkdir(mode=0o700)
     secrets.mkdir(mode=0o700)
-    expiry = _utc_after(30)
+    expiry = _utc_after(root_ttl_minutes)
 
     release_signer = Ed25519PrivateKey.generate()
     provenance_signer = Ed25519PrivateKey.generate()
@@ -203,7 +222,7 @@ def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_po
         _write(candidate / name, source.read_bytes(), mode=0o400)
 
     metadata = run_root / "trust-metadata"
-    expires = _utc_after(20)
+    expires = _utc_after(metadata_ttl_minutes)
     prepared = subprocess.run([
         sys.executable, str(PREPARE), "--assets", str(assets), "--output", str(metadata),
         "--tag", tag, "--commit", commit, "--channel", "stable", "--root-version", "1",

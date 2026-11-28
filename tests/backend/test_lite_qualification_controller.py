@@ -7,6 +7,7 @@ import sqlite3
 import pytest
 
 from scripts.dev.lite import qualification_controller as controller
+from scripts.dev.lite import qualification_trust_bootstrap as trust_bootstrap
 
 
 def _run(tmp_path: Path, *, phase: str = "awaiting_owner", expires_at: str | None = None) -> dict:
@@ -78,6 +79,20 @@ def test_manifest_rejects_run_path_escape(tmp_path: Path):
     run["paths"]["candidate"] = "../candidate"
     with pytest.raises(controller.QualificationControllerError, match="invalid"):
         controller._validate_run(run)
+
+
+@pytest.mark.parametrize("run_ttl,expected_root,expected_metadata", [(1, 30, 20), (20, 30, 25), (120, 130, 125)])
+def test_disposable_trust_outlives_resumable_run_checkpoint(run_ttl: int, expected_root: int, expected_metadata: int):
+    root_ttl, metadata_ttl = trust_bootstrap._trust_lifetime_minutes(run_ttl)
+
+    assert (root_ttl, metadata_ttl) == (expected_root, expected_metadata)
+    assert metadata_ttl > run_ttl
+    assert root_ttl > metadata_ttl
+
+
+def test_disposable_trust_rejects_unbounded_checkpoint_lifetime():
+    with pytest.raises(ValueError, match="qualification_ttl_invalid"):
+        trust_bootstrap._trust_lifetime_minutes(24 * 60 + 1)
 
 
 def test_candidate_owners_bind_run_owned_nats_credentials_without_manifest_persistence(tmp_path: Path):
