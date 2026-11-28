@@ -241,6 +241,7 @@ def test_candidate_review_env_binds_opa_and_pm2_to_run_owned_paths(tmp_path: Pat
     assert env["PM2_HOME"] == str(root / "candidate-review" / "pm2")
     assert env["POCKETLAB_PM2_CLI"] == str(pm2)
     assert env["POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES"] == "pocket-opa"
+    assert env["POCKETLAB_RELEASE_COORDINATED_EXECUTION"] == "1"
 
 
 def test_candidate_policy_reconcile_records_owner_and_observed_convergence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

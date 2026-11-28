@@ -1140,6 +1140,9 @@ def _candidate_review_env(
         "POCKETLAB_PROCESS_ROLE": "api",
         "POCKETLAB_DISABLE_RELEASE_UPDATER": "1",
         "POCKETLAB_IDENTITY_SETUP_TOKEN": "qualification-owner-setup-" + str(validated["run_id"]),
+        # This gate is scoped to the run-owned candidate review/runtime lane.
+        # Production defaults remain fail-closed when the variable is absent.
+        "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
     })
     if opa_port is not None:
         if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
