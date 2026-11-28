@@ -1676,16 +1676,22 @@ def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
         refreshed_review = review
     observation = _candidate_policy_runtime_observation(database, env, opa_port)
     expected = str(payload.get("revision") or observation.get("database_active_revision") or "")
-    passed = (
-        result.returncode == 0
-        and payload.get("event") == "policy_activation_active"
-        and payload.get("acted") is True
-        and expected
+    independently_converged = (
+        expected
         and observation.get("database_active_revision") == expected
         and observation.get("database_known_good_revision") == expected
         and observation.get("opa_observed_revision") == expected
         and observation.get("opa_health_status") == 200
+        and observation.get("opa_revision_status") == 200
+        and observation.get("operation_state") in {None, "active"}
     )
+    activation_owned = payload.get("event") == "policy_activation_active" and payload.get("acted") is True
+    already_converged = payload.get("event") == "no_policy_activation" and independently_converged
+    passed = result.returncode == 0 and independently_converged and (activation_owned or already_converged)
+    if already_converged:
+        payload["event"] = "policy_already_converged"
+        payload["acted"] = False
+        payload["convergence_observed"] = True
     reconciliation = {"status": "PASS" if passed else "BLOCKED", "owner": payload, "observation": observation, "sanitized": True}
     if not passed:
         updated = _write_phase(validated, phase="policy_reconciliation_required", next_action="repair_candidate_policy_owner", status="BLOCKED", candidate_review=refreshed_review, policy_reconciliation=reconciliation)
