@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sqlite3
+from datetime import datetime, timezone
 
 import pytest
+from cryptography import x509
 
 from scripts.dev.lite import qualification_controller as controller
 from scripts.dev.lite import qualification_trust_bootstrap as trust_bootstrap
@@ -93,6 +95,17 @@ def test_disposable_trust_outlives_resumable_run_checkpoint(run_ttl: int, expect
 def test_disposable_trust_rejects_unbounded_checkpoint_lifetime():
     with pytest.raises(ValueError, match="qualification_ttl_invalid"):
         trust_bootstrap._trust_lifetime_minutes(24 * 60 + 1)
+
+
+def test_disposable_trusted_time_tls_certificate_can_cover_run_checkpoint(tmp_path: Path):
+    certificate, key = trust_bootstrap._certificate(tmp_path, validity_minutes=130)
+    parsed = x509.load_pem_x509_certificate(certificate.read_bytes())
+    assert key.is_file()
+    if hasattr(parsed, "not_valid_after_utc"):
+        not_after = parsed.not_valid_after_utc
+    else:
+        not_after = parsed.not_valid_after.replace(tzinfo=timezone.utc)
+    assert not_after > datetime.now(timezone.utc)
 
 
 def test_candidate_owners_bind_run_owned_nats_credentials_without_manifest_persistence(tmp_path: Path):

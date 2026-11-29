@@ -142,7 +142,9 @@ def _provenance_root(private: Ed25519PrivateKey, *, expires: str) -> dict[str, A
     }
 
 
-def _certificate(directory: Path) -> tuple[Path, Path]:
+def _certificate(directory: Path, *, validity_minutes: int = 45) -> tuple[Path, Path]:
+    if not isinstance(validity_minutes, int) or not 1 <= validity_minutes <= 24 * 60 + 10:
+        raise ValueError("qualification_tls_lifetime_invalid")
     key = _RSA_PRIVATE_KEY.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
     certificate = (
@@ -152,7 +154,7 @@ def _certificate(directory: Path) -> tuple[Path, Path]:
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(datetime.now(timezone.utc) - timedelta(minutes=1))
-        .not_valid_after(datetime.now(timezone.utc) + timedelta(minutes=45))
+        .not_valid_after(datetime.now(timezone.utc) + timedelta(minutes=validity_minutes))
         .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False)
         .sign(key, hashes.SHA256())
     )
@@ -210,7 +212,11 @@ def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_po
     _write(root / "time-public-key.bin", _public(time_signer), mode=0o400)
     time_private = secrets / "trusted-time-signing.key"
     _write(time_private, time_signer.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()), mode=0o600)
-    cert, tls_private = _certificate(secrets)
+    # The TLS transport certificate must cover the complete resumable
+    # qualification checkpoint.  A fixed 45-minute certificate can expire
+    # while a human is completing WebAuthn, leaving the signed time authority
+    # unusable even though the run and disposable trust roots are still valid.
+    cert, tls_private = _certificate(secrets, validity_minutes=root_ttl_minutes + 5)
 
     names = ["dist.zip", "pocketlab-lite-release.json", "checksums.txt"]
     if (assets / "pocketlab-lite-source.zip").is_file():
