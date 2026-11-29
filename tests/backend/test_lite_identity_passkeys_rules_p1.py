@@ -246,6 +246,10 @@ def test_identity_rules_p1_source_contracts():
     assert "replaceState" in owner_claim
     assert "localStorage" not in owner_claim
     assert "sessionStorage" not in owner_claim
+    owner_claim_capture = "if (!rawPersonClaim) rawOwnerClaim = takePendingOwnerClaim();"
+    assert identity.count(owner_claim_capture) == 1
+    assert identity.index(owner_claim_capture) < identity.index("await liteEnterpriseApi.enrollmentStatus()")
+    assert "if (!rawOwnerClaim) rawOwnerClaim = takePendingOwnerClaim();" not in identity
     assert "navigator.credentials.create" in webauthn
     assert "navigator.credentials.get" in webauthn
     assert "Sign In with Passkey" in identity

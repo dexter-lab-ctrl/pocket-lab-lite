@@ -123,10 +123,12 @@ export default function IdentityScreen() {
     async function hydrateClaims() {
       const rawPersonClaim = takePendingPersonClaim();
       let rawOwnerClaim = null;
-      if (data.authenticated && !rawPersonClaim) {
-        rawOwnerClaim = takePendingOwnerClaim();
-        if (!rawOwnerClaim) return;
-      }
+      // Consume the one-use owner claim synchronously, before any awaited
+      // enrollment/status read. React Strict Mode may run this effect twice;
+      // taking the claim up front makes the second invocation observe the
+      // server-backed status instead of replaying the claim concurrently.
+      if (!rawPersonClaim) rawOwnerClaim = takePendingOwnerClaim();
+      if (data.authenticated && !rawPersonClaim && !rawOwnerClaim) return;
       if (rawPersonClaim) {
         try {
           await liteEnterpriseApi.consumeEnrollment(rawPersonClaim);
@@ -147,7 +149,6 @@ export default function IdentityScreen() {
         if (!cancelled) setPersonClaim({ checked: true, active: false, status: '', person: null });
       }
 
-      if (!rawOwnerClaim) rawOwnerClaim = takePendingOwnerClaim();
       try {
         if (rawOwnerClaim) {
           const result = await liteApi.consumeOwnerClaim(rawOwnerClaim);
