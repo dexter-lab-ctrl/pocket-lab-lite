@@ -1597,9 +1597,20 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
     if not (1024 <= api_port <= 65535 and 1024 <= caddy_port <= 65535):
         raise QualificationControllerError("candidate_runtime_ports_invalid", "The candidate runtime ports are not valid run-owned ports.")
     review_opa_port = int(ports.get("opa") or 0)
-    review_pm2_home = None
-    if review_opa_port:
-        review_pm2_home = _run_owned_path(validated, str(review.get("pm2_home") or ""), "candidate_runtime_pm2_home")
+    # The browser-review lane deliberately owns only its isolated OPA process.
+    # The live continuation must instead use the run's primary PM2 owner,
+    # which was populated by the baseline startup with the complete finite
+    # service set.  Rebinding live promotion to candidate-review/pm2 leaves
+    # pocket-api, worker, agents, Caddy and the supervisors absent, so the
+    # first guarded quiescence operation fails closed before a journal exists.
+    # Keep the candidate OPA port and candidate state below the same run root;
+    # only the bounded process-manager namespace changes to the already-owned
+    # live lane.
+    live_pm2_home = (root / "pm2").resolve(strict=False)
+    try:
+        live_pm2_home.relative_to(root)
+    except ValueError as exc:
+        raise QualificationControllerError("candidate_runtime_pm2_home_invalid", "The live qualification PM2 state escaped the run root.") from exc
     env = _candidate_review_env(
         run,
         database=database,
@@ -1608,7 +1619,7 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
         api_port=api_port,
         caddy_port=caddy_port,
         opa_port=review_opa_port or None,
-        pm2_home=review_pm2_home,
+        pm2_home=live_pm2_home,
     )
     pwa = root / "pwa_dist"
     env.update({

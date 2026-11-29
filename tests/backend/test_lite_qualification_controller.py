@@ -223,6 +223,7 @@ def test_candidate_runtime_env_rebinds_live_owner_to_candidate_state_and_pwa(tmp
     assert env["POCKETLAB_API_PORT"] == "38111"
     assert env["DASH_PORT"] == "38112"
     assert env["POCKETLAB_PROCESS_ROLE"] == "coordinated-promotion-controller"
+    assert env["PM2_HOME"] == str(root / "pm2")
     assert env["POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES"] == ",".join(controller.COORDINATED_PM2_SERVICES)
 
 
