@@ -55,6 +55,23 @@ EXIT_AWAITING_OPERATOR = 3
 EXIT_FAILED = 2
 EXIT_BLOCKED = 4
 
+# Candidate review owns only the isolated OPA process.  Once the review lane
+# is stopped, the live promotion owner starts and quiesces the complete
+# run-owned runtime through the same qualification PM2 shim.  Keep this list
+# finite and explicit: the shim must never become an unrestricted process
+# controller.
+COORDINATED_PM2_SERVICES = (
+    "pocket-nats",
+    "pocket-opa",
+    "pocket-worker",
+    "pocket-api",
+    "pocket-node-agent",
+    "caddy-proxy",
+    "pocket-telemetry",
+    "pocketlab-core-supervisor",
+    "pocketlab-runtime-reconciler",
+)
+
 
 class QualificationControllerError(RuntimeError):
     """A bounded, sanitized qualification-controller failure."""
@@ -1615,6 +1632,10 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
         "POCKETLAB_CADDYFILE": str(_run_owned_path(validated, str(review.get("caddyfile") or ""), "candidate_runtime_caddyfile")),
         "CADDYFILE": str(_run_owned_path(validated, str(review.get("caddyfile") or ""), "candidate_runtime_caddyfile")),
         "POCKET_LAB_CADDYFILE": str(_run_owned_path(validated, str(review.get("caddyfile") or ""), "candidate_runtime_caddyfile")),
+        # The review environment intentionally permits only pocket-opa.  The
+        # live owner must be able to quiesce and restart the complete finite
+        # runtime set, while remaining bounded to this run-owned allowlist.
+        "POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES": ",".join(COORDINATED_PM2_SERVICES),
     })
     return env
 
