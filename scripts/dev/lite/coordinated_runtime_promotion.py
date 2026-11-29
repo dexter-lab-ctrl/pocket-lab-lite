@@ -185,7 +185,21 @@ def prepare(grant_id):
         _copy_handoff_asset(directory, "dist.zip", assets / "dist.zip", trust)
         _copy_handoff_asset(directory, trust.FILES["release_manifest_sha256"],
             assets / "pocketlab-lite-release.json", trust)
-        _copy_handoff_asset(directory, "checksums.txt", assets / "checksums.txt", trust)
+        # The release-trust handoff binds the artifact and release manifest
+        # independently; checksums.txt is a redundant installer input and is
+        # intentionally not part of the handoff asset set.  Derive it only
+        # after both bound files have been copied and verified.  This keeps
+        # the installer contract complete without accepting an unbound file
+        # from the browser-facing review workspace.
+        checksums = assets / "checksums.txt"
+        checksums.write_text(
+            f"{native._sha256(assets / 'dist.zip')}  dist.zip\n"
+            f"{native._sha256(assets / 'pocketlab-lite-release.json')}  pocketlab-lite-release.json\n",
+            encoding="ascii",
+        )
+        checksums.chmod(0o600)
+        with checksums.open("rb") as handle:
+            os.fsync(handle.fileno())
         _copy_handoff_asset(directory, package.SOURCE_ASSET, assets / package.SOURCE_ASSET,
             trust, limit=package.MAX_SOURCE_BYTES)
         checkpoint = root/"checkpoint.sqlite3"
@@ -205,6 +219,7 @@ def prepare(grant_id):
             "contract_sha256":native._sha256_bytes(native._canonical(contract)),
             "source_tree_sha256":_tree_digest(root/"source",native),"frontend_tree_sha256":_tree_digest(root/"frontend",native),
             "source_evidence":staged,"frontend_evidence":frontend,"checkpoint":checkpoint_info,
+            "derived_checksums_sha256": native._sha256(checksums),
             "mode":"offline_qualification","production_execution":False}
         native._atomic_json(root/"preflight.json",summary,redact=False)
         return {**summary,"status":"checkpoint_ready","preflight_sha256":native._sha256(root/"preflight.json")}

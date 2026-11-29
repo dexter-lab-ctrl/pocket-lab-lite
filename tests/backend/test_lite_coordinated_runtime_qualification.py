@@ -52,6 +52,13 @@ def test_coordinated_runtime_reconcile_cadence_allows_stable_observations():
     assert '"POCKETLAB_RUNTIME_RECONCILE_SECONDS": "20"' in source
 
 
+def test_resumable_controller_binds_distinct_baseline_and_live_target_identities():
+    source = (ROOT / "scripts/dev/lite/qualification_controller.py").read_text(encoding="utf-8")
+    assert '"POCKETLAB_LITE_SOURCE_COMMIT": str(run["baseline_sha"])' in source
+    assert '"POCKETLAB_LITE_SOURCE_COMMIT": str(validated["candidate_sha"])' in source
+    assert '"POCKETLAB_COORDINATED_LIVE_QUALIFICATION": "1"' in source
+
+
 def test_qualification_candidate_packages_exact_installable_source_profile(tmp_path: Path):
     runner = _runner_module()
     commit = runner._git(ROOT, "rev-parse", "HEAD")

@@ -431,6 +431,10 @@ def _base_env(run: Mapping[str, Any]) -> dict[str, str]:
     env.update({
         "POCKETLAB_REPO_ROOT": str(paths["baseline"]),
         "POCKETLAB_CANDIDATE_SOURCE_COMMIT": str(run["baseline_sha"]),
+        # The baseline is the installed runtime identity for the review lane.
+        # Do not let a source checkout or a candidate build marker become the
+        # durable baseline identity before the coordinated transition.
+        "POCKETLAB_LITE_SOURCE_COMMIT": str(run["baseline_sha"]),
         "POCKETLAB_LOCAL_DIST_ZIP": str(root / "baseline-assets" / "assets" / "dist.zip"),
         "POCKETLAB_LOCAL_RELEASE_MANIFEST": str(root / "baseline-assets" / "assets" / "pocketlab-lite-release.json"),
         "POCKETLAB_LOCAL_RELEASE_CHECKSUMS": str(root / "baseline-assets" / "assets" / "checksums.txt"),
@@ -1148,6 +1152,11 @@ def _candidate_review_env(
         # This gate is scoped to the run-owned candidate review/runtime lane.
         # Production defaults remain fail-closed when the variable is absent.
         "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
+        # The resumable controller is the explicit owner of the disposable
+        # live-coordination lane.  Keep this separate from the production
+        # default and pass it only to the run-owned promotion environment;
+        # otherwise the native owner correctly falls back to rehearsal mode.
+        "POCKETLAB_COORDINATED_LIVE_QUALIFICATION": "1",
         "POCKETLAB_RELEASE_MIGRATION_REHEARSAL": "1",
     })
     if opa_port is not None:
@@ -1581,6 +1590,11 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
     pwa = root / "pwa_dist"
     env.update({
         "POCKETLAB_QUALIFICATION_CANDIDATE_SHA": str(validated["candidate_sha"]),
+        # After the live owner installs the candidate PWA/runtime, new
+        # processes must initialize against the admitted target identity.
+        # The copied review database still carries the independently observed
+        # baseline until the guarded cutover occurs.
+        "POCKETLAB_LITE_SOURCE_COMMIT": str(validated["candidate_sha"]),
         "POCKETLAB_REPO_ROOT": str(paths["candidate"]),
         "POCKETLAB_BASE_DIR": str(root),
         "POCKET_LAB_BASE_DIR": str(root),
