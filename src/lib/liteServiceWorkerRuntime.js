@@ -6,6 +6,7 @@ export const LITE_SERVICE_WORKER_RUNTIME_VERSION = 'n6b-native-install-v1';
 export const LITE_NAVIGATION_PRELOAD_POLICY = 'guarded-progressive-enhancement';
 
 let pendingUpdate = null;
+let pendingUpdateRevision = 0;
 const updateBlockers = new Set();
 
 function safeBlockerId(value = '') {
@@ -47,6 +48,7 @@ export function getLiteServiceWorkerUpdateState() {
   return {
     runtime_version: LITE_SERVICE_WORKER_RUNTIME_VERSION,
     update_ready: Boolean(pendingUpdate),
+    update_revision: pendingUpdate ? pendingUpdateRevision : 0,
     update_blocked: updateBlockers.size > 0,
     blocker_count: updateBlockers.size,
   };
@@ -55,6 +57,7 @@ export function getLiteServiceWorkerUpdateState() {
 export function announceLiteServiceWorkerUpdate(applyUpdate) {
   if (typeof applyUpdate !== 'function') return false;
   pendingUpdate = applyUpdate;
+  pendingUpdateRevision += 1;
   emitUpdateState();
   return true;
 }
@@ -84,6 +87,7 @@ export async function applyLiteServiceWorkerUpdate() {
   try {
     await apply();
     pendingUpdate = null;
+    pendingUpdateRevision = 0;
     emitUpdateState();
     return true;
   } catch {
@@ -225,5 +229,6 @@ export async function pruneLiteRuntimeCaches(cacheStorage = globalThis.caches) {
 
 export function resetLiteServiceWorkerRuntimeForTests() {
   pendingUpdate = null;
+  pendingUpdateRevision = 0;
   updateBlockers.clear();
 }

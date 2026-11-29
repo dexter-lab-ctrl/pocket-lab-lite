@@ -21783,6 +21783,17 @@ html:not([data-lite-perf-mode='true']) .theme-pocket-lite-daylight main .is-repa
   line-height: 1.45;
 }
 
+.lite-service-worker-update-notice-copy {
+  min-width: 0;
+}
+
+.lite-service-worker-update-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
 .lite-service-worker-update-notice button {
   flex: 0 0 auto;
   min-height: 2.75rem;
@@ -21797,6 +21808,28 @@ html:not([data-lite-perf-mode='true']) .theme-pocket-lite-daylight main .is-repa
 
 .lite-service-worker-update-notice button:disabled {
   background: #94a3b8;
+}
+
+.lite-service-worker-update-notice .lite-service-worker-update-notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 0.8rem;
+  background: transparent;
+  color: #334155;
+}
+
+.lite-service-worker-update-notice .lite-service-worker-update-notice-close:hover {
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.lite-service-worker-update-notice .lite-service-worker-update-notice-close:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
 }
 
 @media (max-width: 680px) {
@@ -21814,8 +21847,14 @@ html:not([data-lite-perf-mode='true']) .theme-pocket-lite-daylight main .is-repa
     flex-direction: column;
   }
 
-  .lite-service-worker-update-notice button {
+  .lite-service-worker-update-notice-actions {
     inline-size: 100%;
+    justify-content: flex-end;
+  }
+
+  .lite-service-worker-update-notice-actions > .pocket-button {
+    flex: 1 1 auto;
+    inline-size: auto;
   }
 }
 
