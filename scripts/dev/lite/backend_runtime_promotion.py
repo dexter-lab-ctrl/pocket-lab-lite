@@ -1450,11 +1450,19 @@ class PromotionController:
             raise PromotionError("recovery_checkpoint_invalid", "The retained checkpoint is missing or changed.")
         contract = list(self.inputs.migration_receipt.get("migration_contract") or [])
         validate_database(checkpoint, contract)
+        # A live coordinated claim is an audited mutation made after the
+        # prepared baseline checkpoint.  Its recovery authority remains bound
+        # to that independently approved baseline, while the journal retains
+        # the claim-inclusive checkpoint that must actually be restored.  The
+        # ordinary/native path has no second binding and continues to use the
+        # retained checkpoint digest directly.
+        authorization_checkpoint_sha = str(
+            journal.get("recovery_authorization_checkpoint_sha256") or checkpoint_sha)
         expected = {
             "candidate_sha": str(journal.get("candidate_sha") or self.inputs.candidate_sha),
             "current_production_sha": str(journal.get("current_production_sha") or self.inputs.current_sha),
             "target_device_id": str(journal.get("target_device_id") or self.inputs.device_id),
-            "checkpoint_sha256": checkpoint_sha,
+            "checkpoint_sha256": authorization_checkpoint_sha,
         }
         if expected["candidate_sha"] != self.inputs.candidate_sha or expected["current_production_sha"] != self.inputs.current_sha or expected["target_device_id"] != self.inputs.device_id:
             raise PromotionError("recovery_binding_mismatch", "The recovery journal is bound to a different candidate or target.")

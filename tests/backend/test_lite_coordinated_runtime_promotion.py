@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import shutil
+import sqlite3
 
 import pytest
 
@@ -89,3 +91,65 @@ def test_live_owner_materializes_only_regular_candidate_tree(tmp_path):
     assert (target / "bootstrap/scripts/run.sh").is_file()
     assert (target / "security/policies/policy.rego").is_file()
     assert (target / "scripts/dev/lite/owner.py").is_file()
+
+
+def test_quiesced_checkpoint_is_captured_and_bound_before_claim_mutation(tmp_path):
+    module = _module()
+    database = tmp_path / "runtime.sqlite3"
+    database.write_bytes(b"baseline")
+    checkpoint = tmp_path / "checkpoint.sqlite3"
+    events = []
+
+    class Native:
+        @staticmethod
+        def _copy_sqlite_backup(source, destination):
+            shutil.copyfile(source, destination)
+
+        @staticmethod
+        def _sha256(path):
+            import hashlib
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+    class Controller:
+        def _quiesced_database(self):
+            events.append("quiesced")
+
+    expected = Native._sha256(database)
+    actual = module._capture_quiesced_checkpoint(
+        controller=Controller(), database_path=lambda: database, native=Native(),
+        checkpoint=checkpoint, expected_sha256=expected)
+
+    assert actual == expected
+    assert checkpoint.read_bytes() == b"baseline"
+    assert events == ["quiesced"]
+
+    database.write_bytes(b"unexpected-writer-change")
+    with pytest.raises(PermissionError, match="live_checkpoint_changed"):
+        module._capture_quiesced_checkpoint(
+            controller=Controller(), database_path=lambda: database, native=Native(),
+            checkpoint=tmp_path / "changed.sqlite3", expected_sha256=expected)
+
+
+def test_live_generation_authority_fence_preserves_current_claim(tmp_path):
+    module = _module()
+    database = tmp_path / "authority.sqlite3"
+    with sqlite3.connect(database) as connection:
+        connection.executescript("""
+            CREATE TABLE lite_lifecycle_workspace(authority_epoch INTEGER NOT NULL);
+            INSERT INTO lite_lifecycle_workspace VALUES (1);
+            CREATE TABLE lite_lifecycle_grants(grant_id TEXT, revoked_at TEXT);
+            INSERT INTO lite_lifecycle_grants VALUES ('grant', NULL);
+            CREATE TABLE lite_lifecycle_release_execution(grant_id TEXT, state TEXT, revoked_at TEXT);
+            INSERT INTO lite_lifecycle_release_execution VALUES ('current', 'cutover_claimed', NULL);
+            INSERT INTO lite_lifecycle_release_execution VALUES ('other', 'prepared', NULL);
+            CREATE TABLE lite_lifecycle_policy_execution(revoked_at TEXT);
+            INSERT INTO lite_lifecycle_policy_execution VALUES (NULL);
+        """)
+        module._revoke_generation_authority(connection, type("Clock", (), {"_utc": staticmethod(lambda: "now")})(), preserve_grant_id="current")
+        current = connection.execute("SELECT state, revoked_at FROM lite_lifecycle_release_execution WHERE grant_id='current'").fetchone()
+        other = connection.execute("SELECT state, revoked_at FROM lite_lifecycle_release_execution WHERE grant_id='other'").fetchone()
+        epoch = connection.execute("SELECT authority_epoch FROM lite_lifecycle_workspace").fetchone()[0]
+
+    assert current == ("cutover_claimed", None)
+    assert other == ("revoked", "now")
+    assert epoch == 2

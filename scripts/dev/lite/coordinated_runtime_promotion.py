@@ -232,7 +232,19 @@ def _pin(native,key,environment_name):
     return native._load_public_key(key)
 
 
-def _migrate_copy(path,source,contract,scope,native):
+def _revoke_generation_authority(conn, native, *, preserve_grant_id=None):
+    """Fence inherited authority while retaining one live cutover claim."""
+    now = native._utc()
+    conn.execute("UPDATE lite_lifecycle_workspace SET authority_epoch=authority_epoch+1")
+    conn.execute("UPDATE lite_lifecycle_grants SET revoked_at=? WHERE revoked_at IS NULL", (now,))
+    if preserve_grant_id is None:
+        conn.execute("UPDATE lite_lifecycle_release_execution SET state='revoked',revoked_at=? WHERE state IN ('pending','claimed','prepared','cutover_claimed')", (now,))
+    else:
+        conn.execute("UPDATE lite_lifecycle_release_execution SET state='revoked',revoked_at=? WHERE state IN ('pending','claimed','prepared','cutover_claimed') AND grant_id != ?", (now, preserve_grant_id))
+    conn.execute("UPDATE lite_lifecycle_policy_execution SET revoked_at=? WHERE revoked_at IS NULL", (now,))
+
+
+def _migrate_copy(path,source,contract,scope,native,*,preserve_grant_id=None):
     from api_fastapi.db.migrations import discover_migrations,_statements
     from api_fastapi.services.lite_release_migration_rehearsal import _authorizer,MAX_STATEMENTS
     from api_fastapi.services import lite_release_package as package
@@ -255,13 +267,31 @@ def _migrate_copy(path,source,contract,scope,native):
             conn.execute("INSERT INTO schema_migrations(version,name,applied_at,checksum) VALUES(?,?,?,?)",
                 (m.version,m.name,native._utc(),m.checksum))
         # The offline clone must not carry executable authority into a new
-        # generation. No standing permission is transferred by installation.
-        conn.execute("UPDATE lite_lifecycle_workspace SET authority_epoch=authority_epoch+1")
-        conn.execute("UPDATE lite_lifecycle_grants SET revoked_at=? WHERE revoked_at IS NULL",(native._utc(),))
-        conn.execute("UPDATE lite_lifecycle_release_execution SET state='revoked',revoked_at=? WHERE state IN ('pending','claimed','prepared','cutover_claimed')",(native._utc(),))
-        conn.execute("UPDATE lite_lifecycle_policy_execution SET revoked_at=? WHERE revoked_at IS NULL",(native._utc(),))
+        # generation. A live coordinated cutover is the one exception: its
+        # already-claimed row is part of the durable terminal evidence and
+        # must survive the database switch until finish_cutover commits it.
+        _revoke_generation_authority(conn, native, preserve_grant_id=preserve_grant_id)
         conn.execute("COMMIT")
     return native.validate_database(path,contract,expected_schema=scope["target_schema"])
+
+
+def _capture_quiesced_checkpoint(*, controller, database_path, native, checkpoint,
+                                 expected_sha256=None):
+    """Capture one owned SQLite snapshot after the writer fence is held.
+
+    The release-execution claim is itself an audited SQLite mutation.  The
+    live owner therefore captures and verifies the pre-claim snapshot first,
+    then captures the claim-inclusive snapshot used as the generation and
+    recovery input.  Keeping this operation explicit prevents a claim write
+    from being misreported as unexplained database drift.
+    """
+    controller._quiesced_database()
+    checkpoint = Path(checkpoint)
+    native._copy_sqlite_backup(database_path(), checkpoint)
+    actual = native._sha256(checkpoint)
+    if expected_sha256 is not None and actual != expected_sha256:
+        raise PermissionError("live_checkpoint_changed")
+    return actual
 
 
 class LiveQualificationServiceAdapter:
@@ -509,19 +539,21 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
         recovery_digest = controller._verify_recovery(recovery_authorization, recovery_public_key, recovery_expected)
         if native.reconcile_promotions(execution.state_root())["status"] != "stable":
             raise PermissionError("unresolved_promotion_journal")
+        previous_pointer = native._read_pointer(binding["state"])
+        if previous_pointer.get("kind") not in {"artifact", "source_checkout"}:
+            raise PermissionError("previous_pointer_invalid")
         os.environ["POCKETLAB_PROCESS_ROLE"] = "coordinated-promotion-controller"
         controller._journal({"phase": "admitted", "status": "running", "mode": "live_isolated_qualification",
             "grant_id": grant_id, "handoff_sha256": row["handoff_sha256"],
             "authorization_digest": auth["authorization_digest"], "recovery_authorization_digest": recovery_digest,
             "candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
+            "previous_pointer": previous_pointer,
             "previous_pwa_target": adapter.previous_pwa_target,
             "previous_opa_target": adapter.previous_opa_target})
         claimed = False
         finalized = False
         try:
             controller._consume_once("promotion", auth["authorization_digest"])
-            execution.claim_cutover(grant_id, row["handoff_sha256"], auth["authorization_digest"])
-            claimed = True
             from api_fastapi.db.migrations import discover_migrations
             contract = [{"version": m.version, "name": m.name, "checksum": m.checksum}
                         for m in discover_migrations(root / "source" / package.MIGRATION_PREFIX)]
@@ -530,18 +562,35 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             quiesce = adapter.quiesce()
             if quiesce.get("status") != "quiesced":
                 raise PermissionError("writer_quiescence_failed")
-            controller._quiesced_database()
+            pre_claim_checkpoint = controller.journal_path.parent / "checkpoint-pre-claim.sqlite3"
+            pre_claim_sha = _capture_quiesced_checkpoint(
+                controller=controller, database_path=database_path, native=native,
+                checkpoint=pre_claim_checkpoint, expected_sha256=doc["checkpoint_sha256"])
+            # The claim is an actual backend-owner mutation and is deliberately
+            # made only after the prepared checkpoint has been independently
+            # matched.  Capture its audited state as the immutable input for
+            # the target generation so finish_cutover survives the DB switch.
+            execution.claim_cutover(grant_id, row["handoff_sha256"], auth["authorization_digest"])
+            claimed = True
             checkpoint = controller.journal_path.parent / "checkpoint.sqlite3"
-            native._copy_sqlite_backup(database_path(), checkpoint)
-            if native._sha256(checkpoint) != doc["checkpoint_sha256"]:
-                raise PermissionError("live_checkpoint_changed")
+            checkpoint_sha = _capture_quiesced_checkpoint(
+                controller=controller, database_path=database_path, native=native,
+                checkpoint=checkpoint)
+            if checkpoint_sha == pre_claim_sha:
+                raise PermissionError("cutover_claim_not_observed")
+            controller._journal({"phase": "checkpointed", "status": "running",
+                "checkpoint_sha256": checkpoint_sha,
+                "recovery_authorization_checkpoint_sha256": doc["checkpoint_sha256"],
+                "pre_claim_checkpoint_sha256": pre_claim_sha,
+                "claim_observed": True})
             target = root / "generation"
             target.mkdir(mode=0o700, exist_ok=False)
             database = target / "database.sqlite3"
             native._copy_sqlite_backup(checkpoint, database)
-            migration = _migrate_copy(database, root / "source", contract, scope, native)
+            migration = _migrate_copy(database, root / "source", contract, scope, native,
+                                       preserve_grant_id=grant_id)
             controller._journal({"phase": "database_staged", "status": "running",
-                "database_sha256": migration["sha256"], "checkpoint_sha256": doc["checkpoint_sha256"]})
+                "database_sha256": migration["sha256"], "checkpoint_sha256": checkpoint_sha})
             with read_connection() as conn:
                 current, _ = execution.current(conn, grant_id, states=("cutover_claimed",))
                 if current["cutover_authorization_sha256"] != auth["authorization_digest"]:
