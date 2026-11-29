@@ -1066,7 +1066,13 @@ def trust_check(run: dict[str, Any]) -> dict[str, Any]:
     env["POCKETLAB_QUALIFICATION_STATE_DIR"] = str(review_state)
     env["POCKETLAB_LITE_DB_PATH"] = str(review_database)
     env["POCKETLAB_OPA_ACTIVE_POLICY_DIR"] = str(review_state / "opa" / "active")
-    command = [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", "qualification-trust-" + str(validated["run_id"])]
+    # A release check is a durable worker operation.  Reusing the same
+    # command id after a successful check makes the worker correctly return
+    # its deduplicated terminal result, but it also prevents a later
+    # continuation from renewing the bounded trusted-time receipt.  Keep the
+    # qualification run identity for auditability and add a fresh nonce for
+    # each explicit refresh.
+    command = [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", "qualification-trust-" + str(validated["run_id"]) + "-" + secrets.token_hex(8)]
     result = _run(command, env=env, cwd=paths["candidate"], timeout=360)
     try:
         payload = json.loads(result.stdout or "{}")
@@ -1750,7 +1756,10 @@ def candidate_trust_check(run: dict[str, Any]) -> dict[str, Any]:
     validated, review, database, state, env, _opa_port = _candidate_review_context(run)
     paths = validated["paths_resolved"]
     env["POCKETLAB_PROCESS_ROLE"] = "release-worker"
-    command = [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", "qualification-candidate-trust-" + str(validated["run_id"])]
+    # Do not reuse a completed worker command id: the release owner treats it
+    # as a replay and returns the old result without obtaining a fresh
+    # independently signed time receipt.
+    command = [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", "qualification-candidate-trust-" + str(validated["run_id"]) + "-" + secrets.token_hex(8)]
     result = _run(command, env=env, cwd=paths["candidate"], timeout=360)
     try:
         payload = json.loads(result.stdout or "{}")

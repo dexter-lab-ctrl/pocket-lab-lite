@@ -59,6 +59,12 @@ def test_resumable_controller_binds_distinct_baseline_and_live_target_identities
     assert '"POCKETLAB_COORDINATED_LIVE_QUALIFICATION": "1"' in source
 
 
+def test_qualification_trust_refreshes_use_fresh_worker_operation_ids():
+    source = (ROOT / "scripts/dev/lite/qualification_controller.py").read_text(encoding="utf-8")
+    assert '"qualification-trust-" + str(validated["run_id"]) + "-" + secrets.token_hex(8)' in source
+    assert '"qualification-candidate-trust-" + str(validated["run_id"]) + "-" + secrets.token_hex(8)' in source
+
+
 def test_qualification_candidate_packages_exact_installable_source_profile(tmp_path: Path):
     runner = _runner_module()
     commit = runner._git(ROOT, "rev-parse", "HEAD")
