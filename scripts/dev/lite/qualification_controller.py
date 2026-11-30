@@ -1943,6 +1943,39 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     validated = dict(validated)
     validated["candidate_review"] = {**(validated.get("candidate_review") or {}), "services": [], "status": "PASS", "review_services_stopped": True}
     env = _candidate_runtime_env(validated)
+    # The cutover checkpoint must be created only after the browser review
+    # owners have stopped and their SQLite writer has released the database.
+    # Preparing it earlier lets the review API append projection telemetry
+    # between checkpoint creation and the native writer fence; the live owner
+    # must reject that drift rather than treating it as a safe cutover.
+    prepare_command = [
+        sys.executable,
+        str(PROMOTION),
+        "prepare-coordinated",
+        "--grant-id",
+        str(grant_id),
+    ]
+    prepare_result = _run(prepare_command, env=env, cwd=paths["baseline"], timeout=600)
+    try:
+        prepare_payload = json.loads(prepare_result.stdout or prepare_result.stderr)
+    except json.JSONDecodeError:
+        prepare_payload = {"status": "FAIL", "reason_code": "coordinated_prepare_invalid_output"}
+    if prepare_result.returncode != 0 or prepare_payload.get("status") != "checkpoint_ready":
+        updated = _write_phase(
+            validated,
+            phase="owner_ready",
+            next_action="repair_coordinated_checkpoint_preparation",
+            status="BLOCKED",
+            authority={"owner": owner, "promotion": "checkpoint_not_prepared", "recovery": "available_if_valid"},
+            cutover={"status": "BLOCKED", "preparation": prepare_payload, "production_execution": False},
+        )
+        _report(updated, "cutover.json", {"status": "BLOCKED", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "production_execution": False, "sanitized": True})
+        raise QualificationControllerError("coordinated_checkpoint_prepare_failed", "The native promotion owner could not prepare a current isolated cutover checkpoint.")
+    # The live owner independently pins both disposable authority public-key
+    # files.  The private keys remain outside the manifest and are never
+    # passed through evidence or browser state.
+    env["POCKETLAB_RELEASE_PROMOTION_KEY_SHA256"] = _sha256(Path(str(promotion_public_key)))
+    env["POCKETLAB_RELEASE_RECOVERY_KEY_SHA256"] = _sha256(Path(str(recovery_public_key)))
     command = [sys.executable, str(PROMOTION), "activate-coordinated", "--grant-id", str(grant_id), "--authorization", str(authorization), "--promotion-public-key", str(promotion_public_key), "--recovery-authorization", str(recovery_authorization), "--recovery-public-key", str(recovery_public_key), "--confirm-cutover"]
     result = _run(command, env=env, cwd=paths["baseline"], timeout=600)
     try:
@@ -1950,11 +1983,11 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     except json.JSONDecodeError:
         payload = {"status": "FAIL", "reason_code": "promotion_owner_invalid_output"}
     if result.returncode != 0 or payload.get("status") != "committed":
-        updated = _write_phase(validated, phase="recovery_required", next_action="inspect_journal_and_use_separate_recovery_authorization", status="BLOCKED", authority={"owner": owner, "promotion": "rejected_or_uncertain", "recovery": "available_if_valid"}, cutover={"status": "FAIL", "owner": payload, "production_execution": False})
-        _report(updated, "cutover.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "promotion": payload, "production_execution": False, "sanitized": True})
+        updated = _write_phase(validated, phase="recovery_required", next_action="inspect_journal_and_use_separate_recovery_authorization", status="BLOCKED", authority={"owner": owner, "promotion": "rejected_or_uncertain", "recovery": "available_if_valid"}, cutover={"status": "FAIL", "preparation": prepare_payload, "owner": payload, "production_execution": False})
+        _report(updated, "cutover.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "production_execution": False, "sanitized": True})
         raise QualificationControllerError("coordinated_cutover_failed", "The existing coordinated promotion owner did not commit the isolated cutover.")
-    updated = _write_phase(validated, phase="committed", next_action="recover_or_cleanup", status="PASS", authority={"owner": owner, "promotion": "backend_verified", "recovery": "separately_bound"}, cutover={"status": "PASS", "owner": payload, "production_execution": False})
-    _report(updated, "cutover.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "candidate_sha": updated["candidate_sha"], "owner": owner, "promotion": payload, "production_execution": False, "sanitized": True})
+    updated = _write_phase(validated, phase="committed", next_action="recover_or_cleanup", status="PASS", authority={"owner": owner, "promotion": "backend_verified", "recovery": "separately_bound"}, cutover={"status": "PASS", "preparation": prepare_payload, "owner": payload, "production_execution": False})
+    _report(updated, "cutover.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "production_execution": False, "sanitized": True})
     return updated
 
 

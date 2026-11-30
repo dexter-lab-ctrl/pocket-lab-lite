@@ -91,5 +91,8 @@ def test_resumable_cutover_owns_worker_handoff_and_database_quiescence():
     assert "_ensure_prepared_handoff(validated, str(grant_id))" in source
     assert "candidate_trust_check(validated)" in source
     assert "_wait_for_candidate_database_quiescence(validated)" in source
+    assert '"prepare-coordinated"' in source
+    assert "POCKETLAB_RELEASE_PROMOTION_KEY_SHA256" in source
+    assert "POCKETLAB_RELEASE_RECOVERY_KEY_SHA256" in source
     assert "BEGIN IMMEDIATE" in source
     assert "execution_handoff_unavailable" in source
