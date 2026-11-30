@@ -84,3 +84,12 @@ def test_qualification_candidate_packages_exact_installable_source_profile(tmp_p
         names = set(bundle.namelist())
     assert "pocket-lab-final-structure/runtime/runtime-dependencies.json" in names
     assert all(not name.startswith((".git/", "docs/", ".pocketlab-dev/")) for name in names)
+
+
+def test_resumable_cutover_owns_worker_handoff_and_database_quiescence():
+    source = (ROOT / "scripts/dev/lite/qualification_controller.py").read_text(encoding="utf-8")
+    assert "_ensure_prepared_handoff(validated, str(grant_id))" in source
+    assert "candidate_trust_check(validated)" in source
+    assert "_wait_for_candidate_database_quiescence(validated)" in source
+    assert "BEGIN IMMEDIATE" in source
+    assert "execution_handoff_unavailable" in source

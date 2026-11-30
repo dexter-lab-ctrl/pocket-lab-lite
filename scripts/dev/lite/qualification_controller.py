@@ -1847,18 +1847,99 @@ def candidate_trust_check(run: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
+def _prepared_release_handoff(run: Mapping[str, Any], grant_id: str) -> bool:
+    """Return whether the backend-owned grant has a complete handoff.
+
+    Owner confirmation creates a pending grant.  The release worker is the
+    only component allowed to claim that grant and materialize its immutable
+    handoff.  Keep this check read-only so the continuation cannot promote a
+    pending, claimed, expired, or partially staged grant.
+    """
+    value = str(grant_id or "").strip().lower()
+    if len(value) != 32 or any(char not in "0123456789abcdef" for char in value):
+        raise QualificationControllerError("grant_id_invalid", "The release execution grant identifier is invalid.")
+    review = run.get("candidate_review") if isinstance(run.get("candidate_review"), Mapping) else {}
+    database = _run_owned_path(run, str(review.get("database") or ""), "candidate_review_database")
+    state = _run_owned_path(run, str(review.get("state") or ""), "candidate_review_state")
+    handoff = state / "backend-runtime" / "coordinated" / value / "handoff.json"
+    try:
+        handoff.relative_to(Path(str(run["run_root"])).resolve(strict=True))
+    except ValueError as exc:
+        raise QualificationControllerError("handoff_path_invalid", "The release handoff escaped the qualification root.") from exc
+    try:
+        with sqlite3.connect(database, timeout=2) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute(
+                "SELECT state,handoff_sha256,expires_at,revoked_at FROM lite_lifecycle_release_execution WHERE grant_id=?",
+                (value,),
+            ).fetchone()
+    except sqlite3.Error as exc:
+        raise QualificationControllerError("execution_state_unavailable", "The candidate execution state could not be observed safely.") from exc
+    return bool(
+        row
+        and row["state"] == "prepared"
+        and row["revoked_at"] is None
+        and _epoch(str(row["expires_at"] or "")) > time.time()
+        and isinstance(row["handoff_sha256"], str)
+        and len(row["handoff_sha256"]) == 64
+        and handoff.is_file()
+        and not handoff.is_symlink()
+    )
+
+
+def _wait_for_candidate_database_quiescence(run: Mapping[str, Any], *, timeout_seconds: float = 12.0) -> None:
+    """Wait for the review API's SQLite writer to release its run-owned DB.
+
+    Stopping the browser review process is asynchronous.  The live promotion
+    owner must not race its final request/connection close; a bounded
+    ``BEGIN IMMEDIATE`` probe proves that no review writer still holds the
+    database before the native owner takes its writer fence.
+    """
+    review = run.get("candidate_review") if isinstance(run.get("candidate_review"), Mapping) else {}
+    database = _run_owned_path(run, str(review.get("database") or ""), "candidate_review_database")
+    deadline = time.monotonic() + max(1.0, min(float(timeout_seconds), 30.0))
+    while time.monotonic() < deadline:
+        try:
+            with sqlite3.connect(database, timeout=0.25, isolation_level=None) as conn:
+                conn.execute("PRAGMA busy_timeout=250")
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("ROLLBACK")
+            return
+        except sqlite3.OperationalError:
+            time.sleep(0.2)
+        except sqlite3.Error as exc:
+            raise QualificationControllerError("candidate_database_quiescence_failed", "The candidate review database could not be quiesced safely.") from exc
+    raise QualificationControllerError("candidate_database_quiescence_timeout", "The candidate review writer did not release its database within the bounded handoff window.")
+
+
+def _ensure_prepared_handoff(run: dict[str, Any], grant_id: str) -> dict[str, Any]:
+    """Complete the release-worker handoff before stopping the review lane."""
+    validated = _validate_run(run)
+    if _prepared_release_handoff(validated, grant_id):
+        return validated
+    # This invokes the real release worker against the candidate review DB.
+    # It may claim a pending grant and finish the durable handoff; it never
+    # inserts or edits lifecycle authority rows from the controller.
+    refreshed = candidate_trust_check(validated)
+    if not _prepared_release_handoff(refreshed, grant_id):
+        raise QualificationControllerError("execution_handoff_unavailable", "The release worker did not produce a current prepared handoff for the authorized grant.")
+    return refreshed
+
+
 def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None) -> dict[str, Any]:
     validated = _validate_run(run)
-    owner = _owner_evidence(validated, owner_evidence)
     required = {"grant_id": grant_id, "authorization": authorization, "promotion_public_key": promotion_public_key, "recovery_authorization": recovery_authorization, "recovery_public_key": recovery_public_key}
     missing = [key for key, value in required.items() if value is None]
     if missing:
         raise QualificationControllerError("execution_authority_incomplete", "The execution continuation is missing: " + ", ".join(missing) + ".")
+    validated = _ensure_prepared_handoff(validated, str(grant_id))
+    owner = _owner_evidence(validated, owner_evidence)
     paths = validated["paths_resolved"]
     if ((validated.get("candidate_review") or {}).get("status") if isinstance(validated.get("candidate_review"), Mapping) else None) != "PASS":
         raise QualificationControllerError("candidate_review_not_ready", "Actual coordinated promotion requires the exact candidate runtime review lane.")
     if not _stop_candidate_review_services(validated):
         raise QualificationControllerError("candidate_review_cleanup_failed", "The browser review owners could not be stopped before live promotion.")
+    _wait_for_candidate_database_quiescence(validated)
     validated = dict(validated)
     validated["candidate_review"] = {**(validated.get("candidate_review") or {}), "services": [], "status": "PASS", "review_services_stopped": True}
     env = _candidate_runtime_env(validated)
