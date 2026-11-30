@@ -1396,8 +1396,28 @@ class PromotionController:
             raise PromotionError("writer_quiescence_failed", "SQLite WAL still contains writes.")
         if not isinstance(self.adapter, SimulationAdapter):
             for suffix in ("-wal", "-shm"):
-                if self.inputs.database.with_name(self.inputs.database.name + suffix).exists():
-                    raise PromotionError("sqlite_sidecar_present", "SQLite sidecars remain after writer quiescence.")
+                sidecar = self.inputs.database.with_name(self.inputs.database.name + suffix)
+                # SQLite can leave an empty WAL and its shared-memory index
+                # behind after a successful TRUNCATE checkpoint.  Once the
+                # owned writers are stopped and the checkpoint reported no
+                # busy readers, those sidecars contain no newer database
+                # state.  Remove only regular, non-symlink sidecars and keep
+                # unexpected or non-empty WAL state fail-closed.
+                if not sidecar.exists() and not sidecar.is_symlink():
+                    continue
+                try:
+                    metadata = sidecar.lstat()
+                except OSError as exc:
+                    raise PromotionError("sqlite_sidecar_present", "SQLite sidecar state could not be inspected safely.") from exc
+                if not stat.S_ISREG(metadata.st_mode) or sidecar.is_symlink():
+                    raise PromotionError("sqlite_sidecar_present", "SQLite sidecars must be regular owned files.")
+                if suffix == "-wal" and sidecar.stat().st_size:
+                    raise PromotionError("writer_quiescence_failed", "SQLite WAL still contains writes.")
+                try:
+                    sidecar.unlink()
+                except OSError as exc:
+                    raise PromotionError("sqlite_sidecar_present", "SQLite sidecars could not be removed after quiescence.") from exc
+            _fsync_directory(self.inputs.database.parent)
 
     def activate(self, *, authorization: Path, promotion_public_key: Path, recovery_authorization: Path | None, recovery_public_key: Path | None, confirm_cutover: bool, isolated: bool) -> dict[str, Any]:
         with _FileLock(self.root / "promotion.lock"):

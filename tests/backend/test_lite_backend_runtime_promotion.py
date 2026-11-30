@@ -284,6 +284,36 @@ def test_authority_and_final_confirmation_are_separate_gates(tmp_path: Path):
     assert not promotion._worker_heartbeat({"reachable": True, "json": True, "state": "stable", "stable": True, "services": [{"process": "pocket-worker", "status": "Something changed", "stable": False}]})
 
 
+def test_quiesced_database_drains_and_removes_sqlite_sidecars(tmp_path: Path):
+    database = tmp_path / "state" / promotion.DATABASE_NAME
+    database.parent.mkdir()
+    with promotion.sqlite3.connect(database) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("CREATE TABLE sample(value TEXT NOT NULL)")
+        connection.execute("INSERT INTO sample VALUES ('committed')")
+
+    inputs = promotion.PromotionInputs(
+        state_root=tmp_path / "promotion-state",
+        database=database,
+        release_root=tmp_path / "release",
+        candidate_sha="a" * 40,
+        current_sha="b" * 40,
+        device_id="qualification",
+        artifact_sha256="c" * 64,
+        backup_receipt={},
+        restore_receipt={},
+        migration_receipt={},
+        preflight_sha256="d" * 64,
+    )
+    controller = promotion.PromotionController(inputs, promotion.ServiceAdapter())
+    controller._quiesced_database()
+
+    assert not database.with_name(database.name + "-wal").exists()
+    assert not database.with_name(database.name + "-shm").exists()
+    with promotion.sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT value FROM sample").fetchone() == ("committed",)
+
+
 def test_migration_contract_rejects_gaps_and_noncanonical_versions():
     with pytest.raises(promotion.PromotionError):
         promotion._target_schema([{"version": True, "name":"a", "checksum":"a"*64}]*43)
