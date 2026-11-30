@@ -108,6 +108,13 @@ def test_disposable_trusted_time_tls_certificate_can_cover_run_checkpoint(tmp_pa
     assert not_after > datetime.now(timezone.utc)
 
 
+def test_sha256_hashes_run_owned_public_key_path_contents(tmp_path: Path):
+    key = tmp_path / "promotion-key.pub"
+    key.write_bytes(b"qualification-public-key")
+
+    assert controller._sha256(key) == controller._sha256(key.read_bytes())
+
+
 def test_candidate_owners_bind_run_owned_nats_credentials_without_manifest_persistence(tmp_path: Path):
     run = _run(tmp_path)
     state = tmp_path / "run" / "state"

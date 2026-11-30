@@ -126,7 +126,15 @@ def _epoch(value: str | None) -> float:
         return 0.0
 
 
-def _sha256(value: bytes) -> str:
+def _sha256(value: bytes | Path) -> str:
+    """Hash either in-memory bytes or a run-owned file.
+
+    Authority pinning calls this helper with the public-key path after the
+    native checkpoint has been created.  Keep the file read explicit here so
+    callers cannot accidentally hash a path's string representation.
+    """
+    if isinstance(value, Path):
+        value = value.read_bytes()
     return hashlib.sha256(value).hexdigest()
 
 
