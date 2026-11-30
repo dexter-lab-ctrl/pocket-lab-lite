@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 import shutil
 import sqlite3
@@ -153,3 +154,33 @@ def test_live_generation_authority_fence_preserves_current_claim(tmp_path):
     assert current == ("cutover_claimed", None)
     assert other == ("revoked", "now")
     assert epoch == 2
+
+
+def test_runtime_owner_failure_retains_sanitized_diagnostic_details(tmp_path):
+    module = _module()
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message, details=None):
+                super().__init__(message)
+                self.reason_code = reason_code
+                self.message = message
+                self.details = dict(details or {})
+
+    class Adapter(module.LiveQualificationServiceAdapter):
+        pass
+
+    adapter = object.__new__(Adapter)
+    adapter.native = Native
+    adapter.runtime_root = tmp_path
+    adapter.env = {"PATH": "/usr/bin"}
+    adapter.last_owner_failure = None
+    command = ["python3", "-c", "import sys; sys.stderr.write('safe failure\\npassword=hidden\\n'); sys.exit(7)"]
+
+    with pytest.raises(Native.PromotionError) as caught:
+        adapter._run(command, capture=True)
+
+    assert caught.value.reason_code == "runtime_owner_failed"
+    assert caught.value.details["returncode"] == 7
+    assert caught.value.details["stderr_tail"] == ["safe failure"]
+    assert "password" not in json.dumps(caught.value.details)

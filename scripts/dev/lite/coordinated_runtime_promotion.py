@@ -71,6 +71,19 @@ def _contained(path, root, *, label):
     return candidate
 
 
+def _sanitize_owner_output(value, root):
+    """Keep bounded runtime-owner diagnostics without persisting secrets."""
+    lines = []
+    for raw in str(value or "").splitlines()[-16:]:
+        line = raw.replace(str(root), "<qualification-root>").replace(str(Path(__file__).resolve().parents[3]), "<repository-root>").strip()
+        lowered = line.casefold()
+        if any(marker in lowered for marker in ("password", "token", "secret", "cookie", "private key", "authorization:")):
+            continue
+        if line:
+            lines.append(line[:240])
+    return lines
+
+
 def _loopback_url(value, *, label):
     parsed = urlsplit(str(value or ""))
     if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
@@ -307,6 +320,7 @@ class LiveQualificationServiceAdapter:
         self.assets = Path(assets)
         self.runtime_root = Path(runtime_root)
         self.events = []
+        self.last_owner_failure = None
         pwa = binding["root"] / "pwa_dist"
         active_pwa = pwa / "current"
         active_opa = binding["state"] / "opa" / "active"
@@ -323,6 +337,14 @@ class LiveQualificationServiceAdapter:
             "POCKETLAB_TEST_AUTH_BYPASS": "0",
             "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
             "POCKETLAB_REPO_ROOT": str(self.runtime_root),
+            # Bootstrap reconciliation derives its state authority from this
+            # qualification variable.  The review process has a different
+            # value, so leaving the inherited value in place can make the
+            # live owner start against the baseline state tree after the
+            # candidate database has been promoted.
+            "POCKETLAB_BASE_DIR": str(binding["root"]),
+            "POCKETLAB_QUALIFICATION_STATE_DIR": str(binding["state"]),
+            "STATE_DIR": str(binding["state"]),
             "POCKET_LAB_BASE_DIR": str(binding["root"]),
             "POCKET_LAB_PWA_DIR": str(pwa),
             "PWA_DIR": str(pwa),
@@ -371,15 +393,25 @@ class LiveQualificationServiceAdapter:
         os.replace(temporary, link)
 
     def _run(self, command, *, timeout=120, capture=False):
+        command_name = Path(str(command[1] if len(command) > 1 and str(command[0]) in {"bash", "sh", "python", "python3"} else command[0])).name
         try:
             result = subprocess.run(command, cwd=str(self.runtime_root), env=self.env,
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
                 stderr=subprocess.PIPE if capture else subprocess.DEVNULL,
                 text=True, timeout=timeout, check=False)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise self.native.PromotionError("runtime_owner_unavailable", "The isolated runtime owner could not be invoked.") from exc
+            self.last_owner_failure = {"command": command_name, "reason_code": "runtime_owner_unavailable", "error_type": type(exc).__name__, "sanitized": True}
+            raise self.native.PromotionError("runtime_owner_unavailable", "The isolated runtime owner could not be invoked.", self.last_owner_failure) from exc
         if result.returncode != 0:
-            raise self.native.PromotionError("runtime_owner_failed", "The isolated runtime owner rejected the candidate.")
+            self.last_owner_failure = {
+                "command": command_name,
+                "reason_code": "runtime_owner_failed",
+                "returncode": int(result.returncode),
+                "stdout_tail": _sanitize_owner_output(result.stdout, self.runtime_root),
+                "stderr_tail": _sanitize_owner_output(result.stderr, self.runtime_root),
+                "sanitized": True,
+            }
+            raise self.native.PromotionError("runtime_owner_failed", "The isolated runtime owner rejected the candidate.", self.last_owner_failure)
         return result
 
     def _pm2_json(self):
@@ -625,9 +657,15 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 "activation": activated, "health": health})
             return {"status": "committed", "generation": generation, "production_execution": False,
                     "qualification_execution": True, "health": health}
-        except Exception:
-            controller._journal({"phase": "manual_recovery_required", "status": "blocked",
-                "failure_code": "coordinated_live_cutover_failed", "runtime_convergence": "uncertain"})
+        except Exception as exc:
+            failure_code = getattr(exc, "reason_code", "coordinated_live_cutover_failed")
+            failure = {"failure_code": str(failure_code)[:120], "runtime_convergence": "uncertain"}
+            details = getattr(exc, "details", None)
+            if isinstance(details, dict) and details:
+                failure["owner_failure"] = details
+            elif getattr(adapter, "last_owner_failure", None):
+                failure["owner_failure"] = adapter.last_owner_failure
+            controller._journal({"phase": "manual_recovery_required", "status": "blocked", **failure})
             if claimed and not finalized:
                 try:
                     execution.finish_cutover(grant_id, auth["authorization_digest"], rehearsed=False)

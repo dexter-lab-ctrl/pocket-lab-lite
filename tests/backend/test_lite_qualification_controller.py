@@ -337,6 +337,7 @@ def test_candidate_runtime_env_rebinds_live_owner_to_candidate_state_and_pwa(tmp
 
     assert env["POCKETLAB_LITE_DB_PATH"] == str(database)
     assert env["POCKETLAB_STATE_DIR"] == str(state)
+    assert env["POCKETLAB_QUALIFICATION_STATE_DIR"] == str(state)
     assert env["PWA_DIR"] == str(root / "pwa_dist")
     assert env["POCKETLAB_LITE_PWA_CURRENT_LINK"] == str(root / "pwa_dist" / "current")
     assert env["POCKETLAB_API_PORT"] == "38111"

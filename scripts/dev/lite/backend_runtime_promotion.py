@@ -122,10 +122,11 @@ PRIVATE_PEM_RE = re.compile(rb"-----BEGIN (?:RSA )?PRIVATE KEY-----\s*[A-Za-z0-9
 class PromotionError(RuntimeError):
     """A sanitized, operator-actionable promotion failure."""
 
-    def __init__(self, reason_code: str, message: str):
+    def __init__(self, reason_code: str, message: str, details: Mapping[str, Any] | None = None):
         super().__init__(message)
         self.reason_code = reason_code
         self.message = message
+        self.details = dict(details or {})
 
 
 def _utc() -> str:
@@ -2155,7 +2156,10 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         return 0
     except PromotionError as exc:
-        print(json.dumps({"status": "BLOCKED", "reason_code": exc.reason_code, "message": exc.message, "sanitized": True}, ensure_ascii=True, sort_keys=True), file=sys.stderr)
+        payload = {"status": "BLOCKED", "reason_code": exc.reason_code, "message": exc.message, "sanitized": True}
+        if exc.details:
+            payload["details"] = _redact(exc.details)
+        print(json.dumps(payload, ensure_ascii=True, sort_keys=True), file=sys.stderr)
         return 2
     except (OSError, sqlite3.Error, zipfile.BadZipFile, ValueError) as exc:
         print(json.dumps({"status": "BLOCKED", "reason_code": "promotion_error", "message": type(exc).__name__, "sanitized": True}, ensure_ascii=True, sort_keys=True), file=sys.stderr)

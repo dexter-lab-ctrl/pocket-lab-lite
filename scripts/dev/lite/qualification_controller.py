@@ -1750,6 +1750,7 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
         "POCKETLAB_LITE_SOURCE_COMMIT": str(validated["candidate_sha"]),
         "POCKETLAB_REPO_ROOT": str(paths["candidate"]),
         "POCKETLAB_BASE_DIR": str(root),
+        "POCKETLAB_QUALIFICATION_STATE_DIR": str(state),
         "POCKET_LAB_BASE_DIR": str(root),
         "POCKET_LAB_PWA_DIR": str(pwa),
         "PWA_DIR": str(pwa),
