@@ -92,6 +92,25 @@ def _runner():
     return module
 
 
+def _promotion_module():
+    """Load the existing native promotion owner without duplicating it."""
+    module_name = "pocketlab_backend_runtime_promotion"
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing
+    spec = importlib.util.spec_from_file_location(module_name, PROMOTION)
+    if spec is None or spec.loader is None:
+        raise QualificationControllerError("promotion_owner_unavailable", "The native promotion owner is unavailable.")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(module_name, None)
+        raise
+    return module
+
+
 def _utc() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -109,6 +128,11 @@ def _epoch(value: str | None) -> float:
 
 def _sha256(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
+
+
+def _contract_digest(value: Any) -> str:
+    """Match the lifecycle contract's deterministic JSON digest."""
+    return _sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii"))
 
 
 def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
@@ -1022,6 +1046,93 @@ def _owner_evidence(run: Mapping[str, Any], path: Path | None) -> dict[str, Any]
     return {"status": "PASS", "authentication": "backend_confirmed_human_owner", "purpose": str(value.get("purpose") or "")[:120], "candidate_sha": run["candidate_sha"], "authority_epoch": value.get("authority_epoch"), "policy_revision": value.get("policy_revision"), "expires_at": value.get("expires_at"), "sanitized": True}
 
 
+def _owner_evidence_from_backend(run: dict[str, Any], *, output: Path, grant_id: str | None = None) -> dict[str, Any]:
+    """Materialize sanitized owner evidence from the backend's prepared grant.
+
+    The controller never turns browser state into authority.  This command is
+    intentionally read-only with respect to lifecycle authority: it proves
+    that the running backend has already recorded a prepared release grant,
+    a human Owner policy decision, and both release-worker audit transitions.
+    """
+    validated = _validate_run(run)
+    review = validated.get("candidate_review") if isinstance(validated.get("candidate_review"), Mapping) else {}
+    database = _run_owned_path(validated, str(review.get("database") or ""), "candidate_review_database")
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    try:
+        relative_output = _root_relative(Path(output).expanduser().resolve(strict=False), root)
+        output_path = _run_owned_path(validated, relative_output, "owner_evidence_output")
+    except (OSError, QualificationControllerError) as exc:
+        if isinstance(exc, QualificationControllerError):
+            raise
+        raise QualificationControllerError("owner_evidence_output_invalid", "The owner evidence output must remain inside the qualification root.") from exc
+    requested = str(grant_id or "").strip().lower()
+    if requested and (len(requested) != 32 or any(char not in "0123456789abcdef" for char in requested)):
+        raise QualificationControllerError("grant_id_invalid", "The release execution grant identifier is invalid.")
+    try:
+        with sqlite3.connect(database, timeout=2) as conn:
+            conn.row_factory = sqlite3.Row
+            if requested:
+                grant = conn.execute(
+                    "SELECT grant_id,state,binding_json,decision_id,expires_at,revoked_at,handoff_sha256 "
+                    "FROM lite_lifecycle_release_execution WHERE grant_id=?",
+                    (requested,),
+                ).fetchone()
+            else:
+                grant = conn.execute(
+                    "SELECT grant_id,state,binding_json,decision_id,expires_at,revoked_at,handoff_sha256 "
+                    "FROM lite_lifecycle_release_execution ORDER BY issued_at DESC LIMIT 1"
+                ).fetchone()
+            if not grant:
+                raise QualificationControllerError("owner_grant_unavailable", "The backend has not recorded a release execution grant for this run.")
+            if grant["state"] != "prepared" or grant["revoked_at"] is not None or _epoch(str(grant["expires_at"] or "")) <= time.time():
+                raise QualificationControllerError("owner_grant_not_prepared", "The backend release execution grant is not current and prepared.")
+            if not isinstance(grant["handoff_sha256"], str) or len(grant["handoff_sha256"]) != 64:
+                raise QualificationControllerError("owner_handoff_unavailable", "The backend release execution grant has no complete immutable handoff.")
+            try:
+                binding = json.loads(grant["binding_json"] or "{}")
+            except json.JSONDecodeError as exc:
+                raise QualificationControllerError("owner_binding_invalid", "The backend release execution binding is invalid.") from exc
+            scope = binding.get("release_preparation") if isinstance(binding, dict) else None
+            if (binding.get("action") != "lifecycle.release.prepare" or not isinstance(scope, Mapping)
+                    or scope.get("source_commit") != validated["candidate_sha"]
+                    or scope.get("baseline_commit") != validated["baseline_sha"]
+                    or binding.get("policy_revision") is None
+                    or binding.get("authority_epoch") is None):
+                raise QualificationControllerError("owner_binding_invalid", "The prepared grant is not bound to this exact candidate and baseline.")
+            decision = conn.execute(
+                "SELECT actor_type,actor_id,action_id,target_revision,allow,policy_revision "
+                "FROM policy_decisions WHERE decision_id=?",
+                (grant["decision_id"],),
+            ).fetchone()
+            if (not decision or decision["actor_type"] != "human" or decision["action_id"] != "lifecycle.release.prepare"
+                    or not bool(decision["allow"]) or decision["policy_revision"] != binding["policy_revision"]
+                    or decision["target_revision"] != _contract_digest(binding)):
+                raise QualificationControllerError("owner_policy_decision_invalid", "The prepared grant is not backed by the current human Owner policy decision.")
+            audit_events = conn.execute(
+                "SELECT DISTINCT event_type FROM lite_lifecycle_audit WHERE grant_id=?",
+                (grant["grant_id"],),
+            ).fetchall()
+            events = {str(row["event_type"]) for row in audit_events}
+            if not {"release_preparation_admitted", "release_preparation_prepared"}.issubset(events):
+                raise QualificationControllerError("owner_audit_incomplete", "The backend has not recorded the complete release preparation audit chain.")
+            evidence = {
+                "sanitized": True,
+                "candidate_sha": validated["candidate_sha"],
+                "authentication": "backend_confirmed_human_owner",
+                "purpose": "lifecycle.release.prepare",
+                "authority_epoch": binding["authority_epoch"],
+                "policy_revision": binding["policy_revision"],
+                "expires_at": grant["expires_at"],
+                "grant_state": "prepared",
+                "handoff_ready": True,
+                "backend_evidence": "release_execution_grant_and_human_policy_decision",
+            }
+    except sqlite3.Error as exc:
+        raise QualificationControllerError("owner_evidence_unavailable", "The backend owner evidence could not be observed safely.") from exc
+    _atomic_json(output_path, evidence)
+    return {"status": "PASS", "output": relative_output, "candidate_sha": validated["candidate_sha"], "grant_state": "prepared", "authentication": evidence["authentication"], "purpose": evidence["purpose"], "sanitized": True}
+
+
 def _newer_write_evidence(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Preserve the recovery owner's actual newer-write disposition.
 
@@ -1926,9 +2037,101 @@ def _ensure_prepared_handoff(run: dict[str, Any], grant_id: str) -> dict[str, An
     return refreshed
 
 
-def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None) -> dict[str, Any]:
+def _issue_qualification_authorities(run: Mapping[str, Any], *, grant_id: str, preparation: Mapping[str, Any]) -> dict[str, Any]:
+    """Issue disposable authorities after the native checkpoint is immutable."""
+    scope = preparation.get("scope") if isinstance(preparation.get("scope"), Mapping) else {}
+    checkpoint_sha = str(preparation.get("checkpoint_sha256") or "")
+    preflight_sha = str(preparation.get("preflight_sha256") or "")
+    artifact_sha = str(scope.get("source_sha256") or "")
+    target_schema = scope.get("target_schema")
+    if (not scope or scope.get("source_commit") != run.get("candidate_sha")
+            or scope.get("baseline_commit") != run.get("baseline_sha")
+            or not isinstance(target_schema, int) or not all(len(value) == 64 and all(char in "0123456789abcdef" for char in value) for value in (checkpoint_sha, preflight_sha, artifact_sha))):
+        raise QualificationControllerError("coordinated_authority_binding_invalid", "The native checkpoint is incomplete or is not bound to this exact candidate.")
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    except ImportError as exc:
+        raise QualificationControllerError("qualification_crypto_unavailable", "Disposable qualification authorities require Ed25519 support.") from exc
+    root = _run_owned_path(run, "state/backend-runtime/qualification-authority", "qualification_authority")
+    if root.exists() and root.is_symlink():
+        raise QualificationControllerError("qualification_authority_path_invalid", "The qualification authority directory may not be a symlink.")
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    device_id = "qualification-" + str(run["run_id"])
+    promotion_private = root / "promotion-key"
+    promotion_public = root / "promotion-key.pub"
+    recovery_private = root / "recovery-key"
+    recovery_public = root / "recovery-key.pub"
+    promotion_authorization = root / "promotion-authorization.json"
+    recovery_authorization = root / "recovery-authorization.json"
+    for path in (promotion_private, promotion_public, recovery_private, recovery_public, promotion_authorization, recovery_authorization):
+        if path.is_symlink():
+            raise QualificationControllerError("qualification_authority_path_invalid", "A qualification authority file may not be a symlink.")
+        path.unlink(missing_ok=True)
+
+    def create_key(private_path: Path, public_path: Path) -> None:
+        key = Ed25519PrivateKey.generate()
+        private_path.write_bytes(key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
+        private_path.chmod(0o600)
+        public_path.write_text(_promotion_module()._b64u(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)) + "\n", encoding="ascii")
+        public_path.chmod(0o600)
+
+    create_key(promotion_private, promotion_public)
+    create_key(recovery_private, recovery_public)
+    promotion = _promotion_module()
+    payload = promotion.authorization_payload(
+        candidate_sha=str(scope["source_commit"]),
+        current_sha=str(scope["baseline_commit"]),
+        device_id=device_id,
+        target_schema=target_schema,
+        artifact_sha256=artifact_sha,
+        backup_receipt_sha256=checkpoint_sha,
+        restore_receipt_sha256=checkpoint_sha,
+        preflight_sha256=preflight_sha,
+        audit_identity="isolated-coordinated-runtime-qualification",
+    )
+    promotion.issue_authorization(private_key=promotion_private, output=promotion_authorization, payload=payload)
+    promotion.issue_recovery_authorization(
+        private_key=recovery_private,
+        output=recovery_authorization,
+        candidate_sha=str(scope["source_commit"]),
+        current_sha=str(scope["baseline_commit"]),
+        device_id=device_id,
+        checkpoint_sha256=checkpoint_sha,
+        audit_identity="isolated-coordinated-runtime-recovery",
+    )
+    expected = {
+        "candidate_sha": str(scope["source_commit"]),
+        "current_production_sha": str(scope["baseline_commit"]),
+        "target_device_id": device_id,
+        "target_schema": target_schema,
+        "artifact_sha256": artifact_sha,
+        "backup_receipt_sha256": checkpoint_sha,
+        "restore_receipt_sha256": checkpoint_sha,
+        "preflight_sha256": preflight_sha,
+    }
+    promotion.verify_authorization(promotion_authorization, expected=expected, public_key=promotion_public)
+    return {
+        "authorization": promotion_authorization,
+        "promotion_public_key": promotion_public,
+        "recovery_authorization": recovery_authorization,
+        "recovery_public_key": recovery_public,
+        "promotion_public_key_sha256": _sha256(promotion_public.read_bytes()),
+        "recovery_public_key_sha256": _sha256(recovery_public.read_bytes()),
+        "checkpoint_sha256": checkpoint_sha,
+        "preflight_sha256": preflight_sha,
+        "status": "PASS",
+        "sanitized": True,
+    }
+
+
+def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None, issue_qualification_authorities: bool = False) -> dict[str, Any]:
     validated = _validate_run(run)
-    required = {"grant_id": grant_id, "authorization": authorization, "promotion_public_key": promotion_public_key, "recovery_authorization": recovery_authorization, "recovery_public_key": recovery_public_key}
+    required = {"owner_evidence": owner_evidence, "grant_id": grant_id}
+    if not issue_qualification_authorities:
+        required.update({"authorization": authorization, "promotion_public_key": promotion_public_key, "recovery_authorization": recovery_authorization, "recovery_public_key": recovery_public_key})
+    elif any(value is not None for value in (authorization, promotion_public_key, recovery_authorization, recovery_public_key)):
+        raise QualificationControllerError("execution_authority_inputs_conflict", "Automatic qualification authority issuance cannot be combined with supplied authority files.")
     missing = [key for key, value in required.items() if value is None]
     if missing:
         raise QualificationControllerError("execution_authority_incomplete", "The execution continuation is missing: " + ", ".join(missing) + ".")
@@ -1971,6 +2174,16 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
         )
         _report(updated, "cutover.json", {"status": "BLOCKED", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "production_execution": False, "sanitized": True})
         raise QualificationControllerError("coordinated_checkpoint_prepare_failed", "The native promotion owner could not prepare a current isolated cutover checkpoint.")
+    issued = None
+    if issue_qualification_authorities:
+        issued = _issue_qualification_authorities(validated, grant_id=str(grant_id), preparation=prepare_payload)
+        authorization = issued["authorization"]
+        promotion_public_key = issued["promotion_public_key"]
+        recovery_authorization = issued["recovery_authorization"]
+        recovery_public_key = issued["recovery_public_key"]
+        authority = {"owner": owner, "promotion": "issued_after_native_checkpoint", "recovery": "issued_after_native_checkpoint", "key_pins": {"promotion": issued["promotion_public_key_sha256"], "recovery": issued["recovery_public_key_sha256"]}, "sanitized": True}
+    else:
+        authority = {"owner": owner, "promotion": "supplied_exact_bound_authority", "recovery": "supplied_exact_bound_authority", "sanitized": True}
     # The live owner independently pins both disposable authority public-key
     # files.  The private keys remain outside the manifest and are never
     # passed through evidence or browser state.
@@ -1983,11 +2196,11 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     except json.JSONDecodeError:
         payload = {"status": "FAIL", "reason_code": "promotion_owner_invalid_output"}
     if result.returncode != 0 or payload.get("status") != "committed":
-        updated = _write_phase(validated, phase="recovery_required", next_action="inspect_journal_and_use_separate_recovery_authorization", status="BLOCKED", authority={"owner": owner, "promotion": "rejected_or_uncertain", "recovery": "available_if_valid"}, cutover={"status": "FAIL", "preparation": prepare_payload, "owner": payload, "production_execution": False})
+        updated = _write_phase(validated, phase="recovery_required", next_action="inspect_journal_and_use_separate_recovery_authorization", status="BLOCKED", authority={**authority, "promotion": "rejected_or_uncertain", "recovery": "available_if_valid"}, cutover={"status": "FAIL", "preparation": prepare_payload, "owner": payload, "production_execution": False})
         _report(updated, "cutover.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "production_execution": False, "sanitized": True})
         raise QualificationControllerError("coordinated_cutover_failed", "The existing coordinated promotion owner did not commit the isolated cutover.")
-    updated = _write_phase(validated, phase="committed", next_action="recover_or_cleanup", status="PASS", authority={"owner": owner, "promotion": "backend_verified", "recovery": "separately_bound"}, cutover={"status": "PASS", "preparation": prepare_payload, "owner": payload, "production_execution": False})
-    _report(updated, "cutover.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "production_execution": False, "sanitized": True})
+    updated = _write_phase(validated, phase="committed", next_action="recover_or_cleanup", status="PASS", authority={**authority, "promotion": "backend_verified", "recovery": "separately_bound"}, cutover={"status": "PASS", "preparation": prepare_payload, "owner": payload, "production_execution": False})
+    _report(updated, "cutover.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "authority": {"status": "PASS", "issued_after_native_checkpoint": bool(issued), "sanitized": True}, "production_execution": False, "sanitized": True})
     return updated
 
 
@@ -2071,22 +2284,28 @@ def _parser() -> argparse.ArgumentParser:
     candidate_start.add_argument("--run-root", type=Path, required=True)
     policy_reconcile = commands.add_parser("policy-reconcile")
     policy_reconcile.add_argument("--run-root", type=Path, required=True)
+    owner_evidence = commands.add_parser("owner-evidence")
+    owner_evidence.add_argument("--run-root", type=Path, required=True)
+    owner_evidence.add_argument("--output", type=Path, required=True)
+    owner_evidence.add_argument("--grant-id")
     resume = commands.add_parser("resume")
     resume.add_argument("--run-root", type=Path, required=True)
     resume.add_argument("--owner-evidence", type=Path, required=True)
     resume.add_argument("--grant-id", required=True)
-    resume.add_argument("--authorization", type=Path, required=True)
-    resume.add_argument("--promotion-public-key", type=Path, required=True)
-    resume.add_argument("--recovery-authorization", type=Path, required=True)
-    resume.add_argument("--recovery-public-key", type=Path, required=True)
+    resume.add_argument("--authorization", type=Path)
+    resume.add_argument("--promotion-public-key", type=Path)
+    resume.add_argument("--recovery-authorization", type=Path)
+    resume.add_argument("--recovery-public-key", type=Path)
+    resume.add_argument("--issue-qualification-authorities", action="store_true")
     cutover = commands.add_parser("cutover")
     cutover.add_argument("--run-root", type=Path, required=True)
     cutover.add_argument("--owner-evidence", type=Path, required=True)
     cutover.add_argument("--grant-id", required=True)
-    cutover.add_argument("--authorization", type=Path, required=True)
-    cutover.add_argument("--promotion-public-key", type=Path, required=True)
-    cutover.add_argument("--recovery-authorization", type=Path, required=True)
-    cutover.add_argument("--recovery-public-key", type=Path, required=True)
+    cutover.add_argument("--authorization", type=Path)
+    cutover.add_argument("--promotion-public-key", type=Path)
+    cutover.add_argument("--recovery-authorization", type=Path)
+    cutover.add_argument("--recovery-public-key", type=Path)
+    cutover.add_argument("--issue-qualification-authorities", action="store_true")
     recover = commands.add_parser("recover")
     recover.add_argument("--run-root", type=Path, required=True)
     recover.add_argument("--journal", type=Path, required=True)
@@ -2140,8 +2359,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "policy-reconcile":
             _print(candidate_policy_reconcile(run))
             return EXIT_AWAITING_OPERATOR
+        if args.command == "owner-evidence":
+            _print(_owner_evidence_from_backend(run, output=args.output, grant_id=args.grant_id))
+            return EXIT_SUCCESS
         if args.command in {"resume", "cutover"}:
-            _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key))
+            _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities))
             return EXIT_SUCCESS
         if args.command == "recover":
             _print(_recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key))

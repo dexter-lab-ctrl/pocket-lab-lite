@@ -158,6 +158,118 @@ def test_owner_evidence_accepts_only_sanitized_backend_confirmation(tmp_path: Pa
     assert controller._owner_evidence(run, evidence)["status"] == "PASS"
 
 
+def test_owner_evidence_is_derived_from_prepared_human_backend_grant(tmp_path: Path):
+    run = _run(tmp_path)
+    root = tmp_path / "run"
+    database = root / "candidate-review" / "state" / "pocketlab-lite.sqlite3"
+    database.parent.mkdir(mode=0o700, parents=True)
+    run["candidate_review"] = {"database": "candidate-review/state/pocketlab-lite.sqlite3"}
+    binding = {
+        "action": "lifecycle.release.prepare",
+        "authority_epoch": 7,
+        "policy_revision": "policy-qualification",
+        "release_preparation": {"source_commit": "c" * 40, "baseline_commit": "b" * 40},
+    }
+    decision_id = "decision-release"
+    with sqlite3.connect(database) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE lite_lifecycle_release_execution(
+                grant_id TEXT, state TEXT, binding_json TEXT, decision_id TEXT,
+                expires_at TEXT, revoked_at TEXT, handoff_sha256 TEXT, issued_at TEXT
+            );
+            CREATE TABLE policy_decisions(
+                decision_id TEXT, actor_type TEXT, actor_id TEXT, action_id TEXT,
+                target_revision TEXT, allow INTEGER, policy_revision TEXT
+            );
+            CREATE TABLE lite_lifecycle_audit(grant_id TEXT, event_type TEXT);
+            """
+        )
+        conn.execute(
+            "INSERT INTO lite_lifecycle_release_execution VALUES (?,?,?,?,?,?,?,?)",
+            ("d" * 32, "prepared", json.dumps(binding), decision_id, "2999-01-01T00:00:00Z", None, "e" * 64, "2026-11-30T00:00:00Z"),
+        )
+        conn.execute(
+            "INSERT INTO policy_decisions VALUES (?,?,?,?,?,?,?)",
+            (decision_id, "human", "owner-redacted", "lifecycle.release.prepare", controller._contract_digest(binding), 1, "policy-qualification"),
+        )
+        conn.executemany("INSERT INTO lite_lifecycle_audit VALUES (?,?)", [("d" * 32, "release_preparation_admitted"), ("d" * 32, "release_preparation_prepared")])
+    output = root / "evidence" / "owner.json"
+    result = controller._owner_evidence_from_backend(run, output=output)
+    assert result["status"] == "PASS"
+    evidence = json.loads(output.read_text(encoding="utf-8"))
+    assert evidence["authentication"] == "backend_confirmed_human_owner"
+    assert evidence["grant_state"] == "prepared"
+    assert evidence["handoff_ready"] is True
+    assert "owner-redacted" not in output.read_text(encoding="utf-8")
+
+
+def test_owner_evidence_rejects_non_human_prepared_grant(tmp_path: Path):
+    run = _run(tmp_path)
+    root = tmp_path / "run"
+    database = root / "candidate-review" / "state" / "pocketlab-lite.sqlite3"
+    database.parent.mkdir(mode=0o700, parents=True)
+    run["candidate_review"] = {"database": "candidate-review/state/pocketlab-lite.sqlite3"}
+    binding = {
+        "action": "lifecycle.release.prepare",
+        "authority_epoch": 7,
+        "policy_revision": "policy-qualification",
+        "release_preparation": {"source_commit": "c" * 40, "baseline_commit": "b" * 40},
+    }
+    with sqlite3.connect(database) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE lite_lifecycle_release_execution(
+                grant_id TEXT, state TEXT, binding_json TEXT, decision_id TEXT,
+                expires_at TEXT, revoked_at TEXT, handoff_sha256 TEXT, issued_at TEXT
+            );
+            CREATE TABLE policy_decisions(
+                decision_id TEXT, actor_type TEXT, actor_id TEXT, action_id TEXT,
+                target_revision TEXT, allow INTEGER, policy_revision TEXT
+            );
+            CREATE TABLE lite_lifecycle_audit(grant_id TEXT, event_type TEXT);
+            """
+        )
+        conn.execute("INSERT INTO lite_lifecycle_release_execution VALUES (?,?,?,?,?,?,?,?)", ("d" * 32, "prepared", json.dumps(binding), "decision-release", "2999-01-01T00:00:00Z", None, "e" * 64, "2026-11-30T00:00:00Z"))
+        conn.execute("INSERT INTO policy_decisions VALUES (?,?,?,?,?,?,?)", ("decision-release", "service", "release-reconciler", "lifecycle.release.prepare", controller._contract_digest(binding), 1, "policy-qualification"))
+        conn.executemany("INSERT INTO lite_lifecycle_audit VALUES (?,?)", [("d" * 32, "release_preparation_admitted"), ("d" * 32, "release_preparation_prepared")])
+    with pytest.raises(controller.QualificationControllerError, match="human Owner policy decision"):
+        controller._owner_evidence_from_backend(run, output=root / "evidence" / "owner.json")
+
+
+def test_qualification_authorities_bind_the_native_checkpoint(tmp_path: Path):
+    run = _run(tmp_path)
+    preparation = {
+        "status": "checkpoint_ready",
+        "scope": {"source_commit": "c" * 40, "baseline_commit": "b" * 40, "target_schema": 69, "source_sha256": "d" * 64},
+        "checkpoint_sha256": "e" * 64,
+        "preflight_sha256": "f" * 64,
+    }
+    issued = controller._issue_qualification_authorities(run, grant_id="a" * 32, preparation=preparation)
+    promotion = controller._promotion_module()
+    expected = {
+        "candidate_sha": "c" * 40,
+        "current_production_sha": "b" * 40,
+        "target_device_id": "qualification-" + run["run_id"],
+        "target_schema": 69,
+        "artifact_sha256": "d" * 64,
+        "backup_receipt_sha256": "e" * 64,
+        "restore_receipt_sha256": "e" * 64,
+        "preflight_sha256": "f" * 64,
+    }
+    assert issued["status"] == "PASS"
+    assert issued["authorization"].is_file()
+    assert issued["promotion_public_key"].is_file()
+    assert issued["recovery_authorization"].is_file()
+    assert issued["recovery_public_key"].is_file()
+    assert oct(issued["authorization"].stat().st_mode & 0o777) == "0o600"
+    assert promotion.verify_authorization(issued["authorization"], expected=expected, public_key=issued["promotion_public_key"])["status"] == "verified"
+    recovery = json.loads(issued["recovery_authorization"].read_text(encoding="utf-8"))
+    assert recovery["candidate_sha"] == expected["candidate_sha"]
+    assert recovery["current_production_sha"] == expected["current_production_sha"]
+    assert recovery["checkpoint_sha256"] == "e" * 64
+
+
 def test_candidate_review_caddyfile_is_exact_candidate_same_origin_projection(tmp_path: Path):
     dist = tmp_path / "dist"
     dist.mkdir()
