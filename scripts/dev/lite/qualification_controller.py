@@ -2289,6 +2289,37 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
     except json.JSONDecodeError:
         payload = {"status": "FAIL", "reason_code": "recovery_owner_invalid_output"}
     newer_writes = _newer_write_evidence(payload)
+    if result.returncode == 0 and payload.get("status") == "already_terminal":
+        # A committed or already-rolled-back journal is not a recovery
+        # execution.  Preserve the cutover result, but make the missing
+        # recovery qualification explicit so this command cannot manufacture
+        # a recovery PASS from a terminal-state acknowledgement.
+        updated = _write_phase(
+            validated,
+            phase=str(validated.get("phase") or "committed"),
+            next_action="cleanup_or_new_interruption_run",
+            status="BLOCKED",
+            recovery={
+                "status": "NOT_RUN",
+                "reason_code": "already_terminal",
+                "owner": payload,
+                "newer_writes": newer_writes,
+            },
+        )
+        _report(
+            updated,
+            "recovery.json",
+            {
+                "status": "NOT_RUN",
+                "qualification_status": "BLOCKED",
+                "run_id": updated["run_id"],
+                "candidate_sha": updated["candidate_sha"],
+                "owner": payload,
+                "newer_writes": newer_writes,
+                "sanitized": True,
+            },
+        )
+        return updated
     if result.returncode != 0 or payload.get("status") not in {"recovered", "rolled_back", "already_terminal"}:
         updated = _write_phase(validated, phase="recovery_required", next_action="manual_recovery_review", status="BLOCKED", recovery={"status": "FAIL", "owner": payload, "newer_writes": newer_writes})
         _report(updated, "recovery.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": payload, "sanitized": True})
@@ -2437,8 +2468,9 @@ def main(argv: list[str] | None = None) -> int:
             _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities))
             return EXIT_SUCCESS
         if args.command == "recover":
-            _print(_recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key))
-            return EXIT_SUCCESS
+            result = _recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key)
+            _print(result)
+            return EXIT_SUCCESS if result.get("recovery", {}).get("status") == "PASS" else EXIT_BLOCKED
         if args.command == "cleanup":
             result = cleanup(run, remove_root=args.remove_root)
             _print(result)

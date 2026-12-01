@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sqlite3
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 from cryptography import x509
@@ -528,6 +529,37 @@ def test_recovery_evidence_does_not_infer_newer_write_preservation_from_terminal
             "independently_verified": True,
         },
     })["preserved"] is True
+
+
+def test_terminal_recovery_acknowledgement_is_not_reported_as_recovery_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path, phase="committed")
+    run["status"] = "PASS"
+    run["candidate_review"] = {"status": "PASS"}
+
+    monkeypatch.setattr(controller, "_candidate_runtime_env", lambda _run: {})
+    monkeypatch.setattr(
+        controller,
+        "_run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"status": "already_terminal", "disposition": "candidate_committed", "sanitized": True}),
+            stderr="",
+        ),
+    )
+
+    result = controller._recover(
+        run,
+        journal=tmp_path / "journal.json",
+        recovery_authorization=tmp_path / "recovery.json",
+        recovery_public_key=tmp_path / "recovery.pub",
+    )
+
+    assert result["status"] == "BLOCKED"
+    assert result["recovery"]["status"] == "NOT_RUN"
+    assert result["recovery"]["reason_code"] == "already_terminal"
+    report = json.loads((tmp_path / "run" / "evidence" / "recovery.json").read_text(encoding="utf-8"))
+    assert report["status"] == "NOT_RUN"
+    assert report["qualification_status"] == "BLOCKED"
 
 
 def test_cleanup_preserves_unresolved_qualification_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
