@@ -856,7 +856,12 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             native._fsync_directory(Path(database_path()).parent)
             controller._journal({"phase": "pointer_and_database_promoted", "status": "running",
                 "database_sha256": native._sha256(database_path())})
-            activated = adapter.activate(runtime_root)
+            # The adapter is bound to the exact authenticated runtime tree
+            # staged above.  Passing the pre-cutover qualification runtime
+            # here selects the adapter's rollback branch, restoring the old
+            # PWA/OPA pointers and making convergence fail closed even though
+            # the backend artifact and database have already switched.
+            activated = adapter.activate(installed_runtime_root)
             health = adapter.health()
             if health.get("healthy") is not True or int(health.get("consecutive_observations") or 0) < 3:
                 raise native.PromotionError("post_activation_health_failed", "The live isolated runtime did not converge.")

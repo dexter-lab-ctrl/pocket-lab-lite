@@ -179,6 +179,41 @@ def test_live_opa_activation_rejects_missing_admitted_stage(tmp_path):
         adapter._activate_opa()
 
 
+def test_live_activation_of_staged_runtime_selects_candidate_switch_path(tmp_path):
+    module = _module()
+    runtime = tmp_path / "runtime"
+    install = runtime / "bootstrap/scripts/install-pwa-ui.sh"
+    reconcile = runtime / "bootstrap/scripts/lite/reconcile-runtime.sh"
+    install.parent.mkdir(parents=True)
+    reconcile.parent.mkdir(parents=True)
+    install.write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+    reconcile.write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.runtime_root = runtime
+    adapter.binding = {"root": tmp_path, "state": tmp_path / "state"}
+    adapter.events = []
+    calls = []
+    adapter._run = lambda command, **_kwargs: calls.append(command)
+    adapter._activate_opa = lambda: calls.append(["activate-opa"])
+
+    result = adapter.activate(runtime)
+
+    assert result["status"] == "activated"
+    assert calls == [
+        ["bash", str(install)],
+        ["activate-opa"],
+        ["bash", str(reconcile), "--repair", "--reason", "coordinated_live_qualification"],
+    ]
+
+
 def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_path):
     module = _module()
 
