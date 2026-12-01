@@ -18,7 +18,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 | Development loop | 156 |
 | Documentation loop | 57 |
 | API-validation loop | 12 |
-| Runtime-evidence loop | 41 |
+| Runtime-evidence loop | 43 |
 | Security-analysis loop | 34 |
 | Release loop | 22 |
 | Recovery-diagnostics loop | 28 |
@@ -4597,6 +4597,74 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Example:** `task lite:lifecycle:regression`
 
+## `lite:lifecycle:runtime:controller`
+
+**Purpose:** Run the resumable exact-SHA coordinated-runtime qualification controller; mutable cutover remains owner-authorized
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/qualification_controller.py {{.QUALIFICATION_CONTROLLER_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/qualification_controller.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:lifecycle:runtime:controller`
+
+## `lite:lifecycle:runtime:preflight`
+
+**Purpose:** Run the exact-SHA isolated live-owner identity and convergence preflight; cutover stays blocked without human Owner authority
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/run-coordinated-runtime-qualification.py {{if .CANDIDATE_SHA}}--candidate-sha "{{.CANDIDATE_SHA}}"{{end}} {{if .EVIDENCE_DIR}}--evidence-dir "{{.EVIDENCE_DIR}}"{{end}} {{if .NATS_SERVER_BIN}}--nats-server-bin "{{.NATS_SERVER_BIN}}"{{end}} {{if .CADDY_BIN}}--caddy-bin "{{.CADDY_BIN}}"{{end}} {{if .OPA_BIN}}--opa-bin "{{.OPA_BIN}}"{{end}} {{if .NPM_BIN}}--npm-bin "{{.NPM_BIN}}"{{end}}`
+
+**Environment:** NATS_SERVER_BIN
+
+**Inputs:** scripts/dev/lite/run-coordinated-runtime-qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:lifecycle:runtime:preflight`
+
 ## `lite:lifecycle:t3-t5-package`
 
 **Purpose:** Authenticated coordinated source and migration inventory fixtures (qualification only)
@@ -4609,11 +4677,11 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Commands:**
 
-- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_backend_runtime_promotion.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py`
 
 **Environment:** None source-discovered
 
-**Inputs:** tests/backend/test_lite_backend_runtime_promotion.py, tests/backend/test_lite_coordinated_release_package.py, tests/backend/test_lite_lifecycle_candidate_review.py, tests/backend/test_lite_lifecycle_policy_execution.py, tests/backend/test_lite_lifecycle_release_execution.py, tests/backend/test_lite_release_trusted_time.py
+**Inputs:** tests/backend/test_lite_backend_runtime_promotion.py, tests/backend/test_lite_coordinated_release_package.py, tests/backend/test_lite_coordinated_runtime_promotion.py, tests/backend/test_lite_lifecycle_candidate_review.py, tests/backend/test_lite_lifecycle_policy_execution.py, tests/backend/test_lite_lifecycle_release_execution.py, tests/backend/test_lite_release_trusted_time.py, tests/backend/test_lite_release_trusted_time_integration.py, tests/backend/test_lite_runtime_identity.py, tests/backend/test_lite_runtime_reconciler.py
 
 **Outputs:** No explicit file outputs discovered
 

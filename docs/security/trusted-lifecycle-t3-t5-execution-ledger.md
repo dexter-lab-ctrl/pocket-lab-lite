@@ -445,3 +445,88 @@ The sanitized report is [`coordinated-runtime-preflight.json`](evidence/trusted-
 - The first aggregate qualification invocation stopped before UI because the shell lacked Node 24 npm on `PATH`; the established Node 24 path was then used and the UI/browser tasks passed. No source toolchain change was made.
 
 Canonical `task lite:docs:generate`, `task lite:docs:check`, and `task lite:check` remain intentionally deferred until the blocked human, physical and live-cutover prerequisites are resolved. The Server Phone remains on restored main; no candidate was installed or mutated there. Production release, activation, merge and auto-merge remain disabled.
+
+## Final executable qualification continuation — 2026-12-01
+
+This section supersedes earlier active dispositions for the latest attempt while
+preserving historical provenance. It does not convert fixture evidence into
+live projection evidence, and it does not claim recovery from a terminal
+promotion journal.
+
+### Exact identities and retained evidence
+
+| Item | Exact identity / evidence | Status |
+|---|---|---|
+| Base/main | `9bc53ce047c800be71cd76f1a37e79659af1ca4d` | VERIFIED |
+| Live isolated cutover candidate | `4f5ec5e9a4384caea9ab8a18a3b90988200d4e60` | VERIFIED |
+| Physical Android UI/performance candidate | `7e1eb438682e65d3dddb1208e40502f2c62f69f6` | VERIFIED |
+| Final qualification-controller candidate | `2ee5faeaf143fcc5cbeac619526d180afbfafc1d` | VERIFIED |
+| Evidence bundle | [`2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/) | VERIFIED |
+| Production activation/release/merge | Disabled and not authorized | VERIFIED boundary |
+
+The final controller commit changes qualification orchestration and tests only;
+the runtime-bearing source used for the live cutover is unchanged by that
+correction. The Android candidate changes only the candidate-server test
+fixture and its regression test.
+
+### Executed continuation results
+
+| Work package | Executed evidence | Disposition |
+|---|---|---|
+| Release trust | Real isolated release-worker verification, exact artifact/source/provenance binding and tamper/freshness fixtures | VALIDATED — ISOLATED |
+| Trusted time | Independently keyed signed HTTPS challenge receipt observed by the isolated runtime | VALIDATED — ISOLATED |
+| Human Owner and purpose-bound preparation | Candidate-bound Android Chrome passkey ceremony completed; backend-confirmed evidence bound to `lifecycle.release.prepare` | VALIDATED — ISOLATED |
+| Coordinated cutover | Native owner transitioned baseline schema 63 to candidate schema 69 and committed backend/PWA/OPA/SQLite generation | PASS — LIVE ISOLATED |
+| Independent convergence | FastAPI, worker, supervisor, reconciler, installed artifact, source inventory, OPA, frontend and SQLite identities agreed on `backend-4f5ec5e9a438-e914a76b18e2`; three consecutive healthy observations | PASS — LIVE ISOLATED |
+| Recovery | Retained journal was already `committed`; recovery owner returned `already_terminal`; no interruption/recovery scenario ran | NOT RUN |
+| Newer-write preservation | No deliberate post-checkpoint committed-write scenario ran | NOT RUN |
+| Android System UI | Standard-user CDP, ARM64 staging/migration/startup and 13 safe System interactions passed; `live_backend_summary=false` | VALIDATED — PHYSICAL FIXTURE |
+| Android performance | Three repetitions, nine System interactions; 0/9 absolute target, 0/9 hard gate, 8 `MIXED`, 1 `PLATFORM_DOMINATED`, 0 `APP_INCREMENTAL_COST` | RESIDUAL |
+| Server Phone restoration | `task lite:runtime:resilience:phone:check` passed; phone remained clean `main` at remote main | PASS — READ ONLY |
+
+The live cutover evidence is [`live-coordinated-cutover.json`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/live-coordinated-cutover.json); trust, trusted-time, policy, Owner and promotion-journal evidence are in the same bundle. The physical UI JSON is not claimed as actual backend-projected lifecycle-state evidence.
+
+### Qualification-controller correction
+
+The controller previously accepted a native `already_terminal` response as a
+successful recovery. It now preserves the cutover result, records recovery as
+`NOT_RUN` with `reason_code=already_terminal`, marks the overall qualification
+incomplete, and returns the blocked exit code. The focused controller suite
+passed 33 tests after the change. Cleanup is operational evidence only and
+cannot mask a missing recovery result.
+
+### Current C01–C11 disposition
+
+| Package | Current result | Remaining boundary |
+|---|---|---|
+| C01 independent runtime identity | VALIDATED — ISOLATED / LIVE | Physical installed identity and same-UID observation limits remain |
+| C02 human Owner WebAuthn | VALIDATED — ISOLATED | No production authority or production credential was used |
+| C03 independent trusted time | VALIDATED — ISOLATED | Production trusted-time provisioning remains deferred |
+| C04 authenticated runtime package | VALIDATED — ISOLATED / LIVE | No production release publication |
+| C05 coordinated cutover | PASS — LIVE ISOLATED | Ordinary production activation remains disabled |
+| C06 reconciliation/recovery | PARTIAL | Interruption, startup reconciliation, authorized recovery and newer-write protection remain unexecuted |
+| C07 capability enforcement | VALIDATED — ISOLATED | T6 domain capabilities remain out of scope |
+| C08 ARM64/Termux | PARTIAL | Physical staging/migration/startup passed; native full cutover/recovery/resource matrix remains open |
+| C09 backend-projected System UI | PARTIAL | Physical lane used an isolated UI fixture, not live prepared lifecycle projections |
+| C10 performance | RESIDUAL | Existing thresholds and attribution remain unchanged; target/gate misses retained |
+| C11 finalization | IN PROGRESS | Final docs generation, repository gate and exact-head CI are pending |
+
+### Q0–Q9 disposition
+
+| Phase | Disposition | Evidence boundary |
+|---|---|---|
+| Q0 | PASS — ISOLATED | Exact candidate, package, independent trust/time, human Owner and authority inputs were bound; production roots remain deferred |
+| Q1 | PASS — ISOLATED | Policy reconciliation and loaded policy identity passed in the candidate runtime |
+| Q2 | PARTIAL | Live package/migration/cutover passed; live interruption/recovery/newer-write evidence is missing |
+| Q3 | VALIDATED — ISOLATED | Capability source/claim/revoke/expiry/replay fixtures and lifecycle preparation authority passed; broad T6 execution is out of scope |
+| Q4 | PARTIAL | Mocked coverage and physical fixture interactions passed; live backend-projected physical states remain open |
+| Q5 | PASS — LIVE ISOLATED | Independent runtime identities and actual isolated coordinated convergence passed |
+| Q6 | RESIDUAL | Physical ARM64/UI execution passed within scope; performance target/gate misses and full native recovery remain |
+| Q7 | PENDING | Canonical generation and final repository gates are next |
+| Q8 | PENDING | Exact-head GitHub Actions must be inspected after the final push |
+| Q9 | PENDING | Final evidence reconciliation, PR presentation and merge-readiness decision remain |
+
+The active overall disposition remains **PARTIAL / NOT MERGE-READY** until the
+mandatory recovery/newer-write and live backend-projected UI boundaries are
+executed with evidence or separately accepted by authorized reviewers. No
+production activation, release, merge or auto-merge occurred.

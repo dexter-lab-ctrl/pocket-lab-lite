@@ -161,6 +161,7 @@
         "POCKETLAB_LITE_DB_PROGRESS_READ_TIMEOUT_MS",
         "POCKETLAB_LITE_GC_TUNING_ENABLED",
         "POCKETLAB_LITE_IDLE_GOVERNOR_ENABLED",
+        "POCKETLAB_LITE_NATS_MONITOR_PORT",
         "POCKETLAB_LITE_NATS_PORT",
         "POCKETLAB_LITE_PROJECTION_CPU_WORKERS",
         "POCKETLAB_LITE_PROJECTION_IDLE_WAIT_SECONDS",
@@ -187,6 +188,7 @@
         "POCKETLAB_NATS_DURABLE_STALE_SECONDS",
         "POCKETLAB_NATS_EVENT_FANOUT",
         "POCKETLAB_NATS_JETSTREAM",
+        "POCKETLAB_NATS_LISTEN_HOST",
         "POCKETLAB_NATS_NAME",
         "POCKETLAB_NATS_PASSWORD",
         "POCKETLAB_NATS_REQUIRED",
@@ -201,6 +203,7 @@
         "POCKETLAB_OPA_ACTIVE_POLICY_DIR",
         "POCKETLAB_PM2_SERVICE_VERSION",
         "POCKETLAB_PROFILE",
+        "POCKETLAB_PUBLIC_NATS_MONITOR_PORT",
         "POCKETLAB_PUBLIC_NATS_PORT",
         "POCKETLAB_QUALIFICATION",
         "POCKETLAB_QUALIFICATION_OWNER",
@@ -332,7 +335,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "ffa3e60c3df2b2464af0f24f807f4cc13c8618c2a526c8a80748c28efc970c38",
+    "aggregate_fingerprint": "224343c2caaa5543bd15971afc347043e41ccdc922bf18b9dd863651463f2d59",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -351,7 +354,7 @@
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-termux-packages.sh": "c0219b5c7d42d55e1c8bfd84a223b14a15f81460aae553faec79f4b815da9640",
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/install-boot-recovery.sh": "930581d9e9fe3d4359405574367bc60220c93002a99fc55f46d83f4e279045e9",
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/smoke-test.sh": "88ee7e1c68ea79dd85cf827957d81ca4d03387da2083aa57ba22b70e6e3c26cc",
-      "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh": "cb71c7c2d6547561eff9d4d5cc5071adaa43b9bd3053c2377120a6e8b0265a4d",
+      "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh": "3181bc079b4d8137705cafe8b145885080784fea59881af7026a7ea8961beec0",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
     },
     "validation_state": "generated"

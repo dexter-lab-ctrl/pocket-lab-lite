@@ -13263,6 +13263,12 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/backend/test_lite_qualification_controller.py": [
+        {
+          "source": "component:browser",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/backend/test_lite_qualification_owner.py": [
         {
           "source": "component:caddy",
@@ -13316,6 +13322,18 @@
         },
         {
           "source": "reason:storage_pressure",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/backend/test_lite_release_provenance.py": [
+        {
+          "source": "component:github-repository",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/backend/test_lite_release_trusted_time_integration.py": [
+        {
+          "source": "reason:shutdown",
           "type": "verified_by"
         }
       ],
@@ -18688,6 +18706,10 @@
         }
       ],
       "test:tests/e2e/lite-rules-activation-progress.spec.ts": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
         {
           "source": "reason:policy_activation_pending",
           "type": "verified_by"
@@ -25129,6 +25151,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/backend/test_lite_qualification_controller.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
           "type": "verified_by"
         },
@@ -25591,6 +25617,10 @@
         {
           "target": "troubleshooting:missing-release-tag",
           "type": "recovers_with"
+        },
+        {
+          "target": "test:tests/backend/test_lite_release_provenance.py",
+          "type": "verified_by"
         },
         {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
@@ -35433,6 +35463,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/e2e/lite-rules-activation-progress.spec.ts",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/e2e/lite-rules-native-center-qualification.spec.ts",
           "type": "verified_by"
         },
@@ -38803,6 +38837,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_system_health_android_qualification.py",
           "type": "verified_by"
         },
@@ -40227,6 +40265,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "bf2266ffb6cbc79243fabbd151accbf28fe8f4149e9a8f975bb2fbe712f1fab9"
+    "source_fingerprint": "fcf0a02e75dfce5698feb5facc94850d95ba35df581610138e839b430773049c"
   }
 }

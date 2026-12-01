@@ -3506,6 +3506,12 @@
     },
     {
       "entities": [
+        "test:tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "source": "tests/backend/test_lite_coordinated_runtime_qualification.py"
+    },
+    {
+      "entities": [
         "test:tests/backend/test_lite_core_supervisor.py"
       ],
       "source": "tests/backend/test_lite_core_supervisor.py"
@@ -3818,6 +3824,12 @@
     },
     {
       "entities": [
+        "test:tests/backend/test_lite_nats_qualification_ports.py"
+      ],
+      "source": "tests/backend/test_lite_nats_qualification_ports.py"
+    },
+    {
+      "entities": [
         "test:tests/backend/test_lite_opa_bootstrap_reconciliation.py"
       ],
       "source": "tests/backend/test_lite_opa_bootstrap_reconciliation.py"
@@ -3986,9 +3998,27 @@
     },
     {
       "entities": [
+        "test:tests/backend/test_lite_qualification_controller.py"
+      ],
+      "source": "tests/backend/test_lite_qualification_controller.py"
+    },
+    {
+      "entities": [
+        "test:tests/backend/test_lite_qualification_https_bridge.py"
+      ],
+      "source": "tests/backend/test_lite_qualification_https_bridge.py"
+    },
+    {
+      "entities": [
         "test:tests/backend/test_lite_qualification_owner.py"
       ],
       "source": "tests/backend/test_lite_qualification_owner.py"
+    },
+    {
+      "entities": [
+        "test:tests/backend/test_lite_qualification_pm2.py"
+      ],
+      "source": "tests/backend/test_lite_qualification_pm2.py"
     },
     {
       "entities": [
@@ -4016,9 +4046,21 @@
     },
     {
       "entities": [
+        "test:tests/backend/test_lite_release_provenance.py"
+      ],
+      "source": "tests/backend/test_lite_release_provenance.py"
+    },
+    {
+      "entities": [
         "test:tests/backend/test_lite_release_trusted_time.py"
       ],
       "source": "tests/backend/test_lite_release_trusted_time.py"
+    },
+    {
+      "entities": [
+        "test:tests/backend/test_lite_release_trusted_time_integration.py"
+      ],
+      "source": "tests/backend/test_lite_release_trusted_time_integration.py"
     },
     {
       "entities": [
@@ -5389,6 +5431,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "bf2266ffb6cbc79243fabbd151accbf28fe8f4149e9a8f975bb2fbe712f1fab9"
+    "source_fingerprint": "fcf0a02e75dfce5698feb5facc94850d95ba35df581610138e839b430773049c"
   }
 }

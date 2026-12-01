@@ -14509,6 +14509,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "name": "tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "source_refs": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_core_supervisor.py",
       "name": "tests/backend/test_lite_core_supervisor.py",
       "source_refs": [
@@ -15081,6 +15092,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_nats_qualification_ports.py",
+      "name": "tests/backend/test_lite_nats_qualification_ports.py",
+      "source_refs": [
+        "tests/backend/test_lite_nats_qualification_ports.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_opa_bootstrap_reconciliation.py",
       "name": "tests/backend/test_lite_opa_bootstrap_reconciliation.py",
       "source_refs": [
@@ -15389,10 +15411,43 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_controller.py",
+      "name": "tests/backend/test_lite_qualification_controller.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_https_bridge.py",
+      "name": "tests/backend/test_lite_qualification_https_bridge.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_https_bridge.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_qualification_owner.py",
       "name": "tests/backend/test_lite_qualification_owner.py",
       "source_refs": [
         "tests/backend/test_lite_qualification_owner.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_pm2.py",
+      "name": "tests/backend/test_lite_qualification_pm2.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_pm2.py"
       ],
       "type": "test"
     },
@@ -15444,10 +15499,32 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_provenance.py",
+      "name": "tests/backend/test_lite_release_provenance.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_release_trusted_time.py",
       "name": "tests/backend/test_lite_release_trusted_time.py",
       "source_refs": [
         "tests/backend/test_lite_release_trusted_time.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+      "name": "tests/backend/test_lite_release_trusted_time_integration.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_trusted_time_integration.py"
       ],
       "type": "test"
     },
@@ -22774,6 +22851,20 @@
       "source": "domain:commands",
       "target": "api:get:/api/lite/commands/history",
       "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/backend/test_lite_release_trusted_time_integration.py"
+      ],
+      "id": "rel:0f21e4cc17bf2128",
+      "source": "reason:shutdown",
+      "target": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
@@ -36577,6 +36668,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "id": "rel:43f93a65245c5297",
+      "source": "component:browser",
+      "target": "test:tests/backend/test_lite_qualification_controller.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_ux_maturity_contract.py"
       ],
       "id": "rel:4402629ff5b436e2",
@@ -43971,6 +44076,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/e2e/lite-rules-activation-progress.spec.ts"
+      ],
+      "id": "rel:62976db2c061f2d8",
+      "source": "reason:disabled",
+      "target": "test:tests/e2e/lite-rules-activation-progress.spec.ts",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/parity/accepted-limitations.json"
       ],
       "id": "rel:629d17e637b15099",
@@ -48981,6 +49100,20 @@
       "id": "rel:75be8e67e8e69d54",
       "source": "component:pwa",
       "target": "test:tests/backend/test_lite_premium_tab_polish.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "id": "rel:75bec250d4296782",
+      "source": "component:github-repository",
+      "target": "test:tests/backend/test_lite_release_provenance.py",
       "type": "verified_by"
     },
     {

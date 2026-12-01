@@ -523,3 +523,82 @@ This is integrated DEV-PC baseline/convergence evidence, not live coordinated pr
 `task lite:lifecycle:backend` passed 21 tests; `task lite:lifecycle:t3-t5-package` passed 107; `task lite:lifecycle:ui` passed 14; mocked desktop/mobile passed 10; and `task lite:lifecycle:regression` passed 56. Python compilation and `git diff --check` passed. The Node 24 npm path was supplied by the established local toolchain after the first aggregate shell invocation lacked it; no toolchain guard or dependency was weakened.
 
 Canonical documentation generation and the broad final repository gate remain deferred until the live/human/physical prerequisites are safely available. The Server Phone remains restored to main with its normal runtime; production activation, release publication, merge and auto-merge remain disabled.
+
+## Final executable qualification continuation — 2026-12-01
+
+This is the current active disposition for the latest qualification work. Older
+sections remain implementation history and are superseded where they say that
+candidate-bound HTTPS, human Owner ceremony, live isolated cutover or
+trusted-time observation had not yet been attempted.
+
+### Provenance and evidence
+
+| Item | Value / disposition |
+|---|---|
+| Main/base | `9bc53ce047c800be71cd76f1a37e79659af1ca4d` |
+| Live isolated cutover candidate | `4f5ec5e9a4384caea9ab8a18a3b90988200d4e60` |
+| Physical Android UI/performance candidate | `7e1eb438682e65d3dddb1208e40502f2c62f69f6` |
+| Final qualification-controller candidate | `2ee5faeaf143fcc5cbeac619526d180afbfafc1d` |
+| Sanitized evidence | [`trusted-lifecycle-t3-t5/2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/) |
+| Production state | Release, production activation, merge and auto-merge disabled/not authorized |
+
+The live candidate runtime performed a distinct baseline-to-target transition.
+Its independently observed target generation was
+`backend-4f5ec5e9a438-e914a76b18e2`, with candidate source, installed artifact,
+source inventory, FastAPI, worker, core supervisor, runtime reconciler, OPA
+module/data/revision, frontend, SQLite migration ledger and coordinated
+generation identities agreeing across three consecutive healthy observations.
+
+### R01–R09 and C01–C11 closure
+
+| Requirement/package | Current result | Evidence and remaining limitation |
+|---|---|---|
+| R01 / C01 runtime recreation and identity | VALIDATED — ISOLATED / LIVE | Exact run-owned runtime and independent identity evidence passed; physical same-UID limits remain |
+| R02 / C04 release trust | VALIDATED — ISOLATED | Real release-worker trust/provenance/artifact observation passed; production roots and publication deferred |
+| R03 / C03 trusted time | VALIDATED — ISOLATED | Fresh independent signed HTTPS receipt was observed by the runtime; production service deferred |
+| R04 / C02 human Owner | VALIDATED — ISOLATED | Candidate-bound Android Chrome passkey ceremony and backend-confirmed human Owner evidence passed |
+| R05 / C07 execution authority | VALIDATED — ISOLATED / LIVE PREPARATION | Exact purpose-bound lifecycle preparation grant and worker/promotion authority were accepted; broad T6 capabilities remain out of scope |
+| R06 / C05 coordinated cutover | PASS — LIVE ISOLATED | Native owner switched backend/PWA/OPA/SQLite and independently confirmed convergence |
+| R07 / C06 recovery | PARTIAL | The retained journal was already terminal; interruption, startup reconciliation, authorized recovery and deliberate newer-write protection were not executed |
+| R08 / C08 physical ARM64/Termux | PARTIAL | Exact Android candidate staging, migration, startup and safe UI lane passed; native full cutover/recovery/resource matrix remains open |
+| R09 / C11 final gates | IN PROGRESS | Focused controller suite and phone resilience passed; final docs/gates/CI remain pending |
+| C09 live System projections | PARTIAL | Physical evidence is explicitly `isolated_candidate_ui_fixture` with `live_backend_summary=false` |
+| C10 performance | RESIDUAL | 0/9 absolute-target and 0/9 hard-gate passes; 8 `MIXED`, 1 `PLATFORM_DOMINATED`; thresholds unchanged |
+
+The exact sanitized evidence is committed in the evidence bundle. The live
+promotion journal is terminal `committed`, not recovery evidence.
+
+### Controller evidence correction
+
+The qualification controller now treats a native `already_terminal` response as
+`NOT_RUN`/blocked recovery, not PASS. It preserves the successful cutover
+disposition and prevents a cleanup operation or terminal journal acknowledgement
+from masking missing interruption/recovery qualification. The focused controller
+regression suite passed 33 tests.
+
+### Physical Android and Server Phone
+
+The exact-head physical System-only runner passed standard-user Android Chrome
+CDP, ARM64 staging, isolated SQLite migration/integrity checks and 13 safe UI
+interactions. It intentionally used a candidate UI fixture; it did not prove
+live backend-prepared lifecycle projections. The separate performance run used
+three repetitions across nine System interactions and retained all target and
+gate misses truthfully. No broad-screen optimization or threshold change was
+performed.
+
+The Server Phone was not left on the candidate. The read-only resilience check
+passed with branch `main`, checkout and remote main both
+`9bc53ce047c800be71cd76f1a37e79659af1ca4d`, clean worktree, normal PM2
+topology, FastAPI/Caddy/NATS/remote-access health, stable runtime projections,
+and no qualification services remaining. Ordinary workspace data was not
+replaced.
+
+### Active qualification decision
+
+Q0 is `PASS — ISOLATED`; Q1 is `PASS — ISOLATED`; Q2 is `PARTIAL`; Q3 is
+`VALIDATED — ISOLATED`; Q4 is `PARTIAL`; Q5 is `PASS — LIVE ISOLATED`; Q6 is
+`RESIDUAL`; Q7–Q9 are pending final generation, exact-head CI and evidence
+reconciliation. PR #663 remains draft and **not merge-ready** until the live
+recovery/newer-write and live backend-projected System boundaries are either
+executed safely or explicitly accepted by authorized reviewers. T6/T7 and
+production activation remain deferred.

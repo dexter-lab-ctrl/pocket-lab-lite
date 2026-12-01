@@ -66,6 +66,7 @@ Hosts the installed or web PWA and enforces browser-origin boundaries.
 - verified_by: `tests/backend/test_lite_development_documentation_platform.py`
 - verified_by: `tests/backend/test_lite_n6b_install_surface.py`
 - verified_by: `tests/backend/test_lite_native_release.py`
+- verified_by: `tests/backend/test_lite_qualification_controller.py`
 - verified_by: `tests/backend/test_lite_termux_runtime_documentation.py`
 - verified_by: `tests/backend/test_lite_ui_candidate_server.py`
 - verified_by: `tests/backend/test_release_process_isolation.py`

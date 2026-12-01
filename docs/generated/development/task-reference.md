@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 5c56de65601695bcd446d75330b9ed24a4437f21685e3872b1bb2b7bcd7c7116
+source_fingerprint: b80f86b83d48b2c7093066cf1c019ff5445bed8f4e7f28aa31284bc0b951e427
 schema_revision: 1
 validation_status: generated
 ---
@@ -156,6 +156,8 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:lifecycle:mocked`
 - `lite:lifecycle:qualification`
 - `lite:lifecycle:regression`
+- `lite:lifecycle:runtime:controller`
+- `lite:lifecycle:runtime:preflight`
 - `lite:lifecycle:t3-t5-package`
 - `lite:lifecycle:ui`
 - `lite:parity:api`

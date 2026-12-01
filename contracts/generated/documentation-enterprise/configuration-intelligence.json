@@ -5202,6 +5202,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tasks/Taskfile.lite.yml",
         "tests/backend/test_lite_isolated_qualification_lane.py"
       ],
@@ -5656,6 +5658,7 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py"
@@ -5685,8 +5688,10 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py"
+        "scripts/dev/lite/run-system-health-android-qualification.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -6273,6 +6278,7 @@
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/pocket_lab_fastapi_server.py",
         "pocket-lab-final-structure/runtime/core/control_plane_core.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -6323,9 +6329,9 @@
         "pocket-lab-final-structure/runtime/api_fastapi/pocket_lab_fastapi_server.py",
         "pocket-lab-final-structure/runtime/core/control_plane_core.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py"
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -6650,12 +6656,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-ui-performance-android-apps.sh",
         "scripts/dev/lite/run-ui-performance-android-candidate.sh",
         "scripts/dev/lite/run-ui-performance-android-devices.sh",
         "scripts/dev/lite/run-ui-performance-android-recovery.sh",
-        "scripts/dev/lite/run-ui-performance-android-rules.sh",
-        "scripts/dev/lite/run-ui-performance-android-safety.sh"
+        "scripts/dev/lite/run-ui-performance-android-rules.sh"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -6708,7 +6714,55 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_app_operations.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "scripts/dev/lite/run-photo-backup-candidate-qualification.py"
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_CADDY_BIN",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_CADDY_PORT",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -6887,6 +6941,30 @@
       "source": [
         "scripts/dev/lite/ui_performance_candidate_server.py",
         "tests/backend/test_lite_ui_candidate_server.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_CANDIDATE_SOURCE_COMMIT",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -7227,7 +7305,10 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "tests/backend/test_lite_coordinated_runtime_promotion.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_promotion.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -7251,7 +7332,10 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "tests/backend/test_lite_coordinated_runtime_promotion.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_promotion.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -7275,6 +7359,8 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tests/backend/test_lite_coordinated_runtime_promotion.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -7322,6 +7408,8 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tests/backend/test_lite_coordinated_runtime_promotion.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -8347,8 +8435,8 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/fleet_registry.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_catalog.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_status.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py"
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -8526,6 +8614,8 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/workers/pocketlab_worker.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py"
       ],
@@ -8957,12 +9047,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/deps.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_assurance_faults.py",
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_infrastructure_authority.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -10320,6 +10410,7 @@
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_update_process.py",
+        "scripts/dev/lite/qualification_controller.py",
         "tests/backend/conftest.py",
         "tests/backend/test_release_process_isolation.py"
       ],
@@ -10464,11 +10555,11 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "scripts/dev/lite/run-system-health-android-ui-qualification.py",
-        "scripts/dev/lite/run-ui-performance-qualified.py",
-        "scripts/dev/lite/start-qualification.sh"
+        "scripts/dev/lite/run-ui-performance-qualified.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -10516,11 +10607,11 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py",
-        "scripts/dev/lite/start-qualification.sh",
-        "tests/backend/test_lite_harness.py"
+        "scripts/dev/lite/start-qualification.sh"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -10545,11 +10636,11 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py",
-        "scripts/dev/lite/start-qualification.sh",
-        "tests/backend/test_lite_harness.py"
+        "scripts/dev/lite/start-qualification.sh"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -10574,11 +10665,11 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py",
-        "scripts/dev/lite/start-qualification.sh",
-        "tests/backend/test_lite_harness.py"
+        "scripts/dev/lite/start-qualification.sh"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -10878,10 +10969,10 @@
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
         "scripts/dev/lite/harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py",
-        "scripts/dev/lite/run-system-health-android-ui-qualification.py"
+        "scripts/dev/lite/run-system-health-android-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -11009,6 +11100,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/start-qualification.sh",
         "tests/backend/test_lite_harness.py"
@@ -11864,10 +11956,10 @@
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/routers/lite_identity_p1.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tests/backend/test_lite_enterprise_identity_p2.py",
-        "tests/backend/test_lite_identity_passkeys_rules_p1.py",
-        "tests/backend/test_lite_identity_rules_authorization.py",
-        "tests/backend/test_lite_identity_rules_enterprise_governance.py"
+        "tests/backend/test_lite_identity_passkeys_rules_p1.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -13734,6 +13826,34 @@
     },
     {
       "affected_components": [
+        "bootstrap/runtime",
+        "repository tooling"
+      ],
+      "affects_release": true,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_LITE_NATS_MONITOR_PORT",
+      "owner": "bootstrap/runtime",
+      "purpose": "NATS/JetStream connection or runtime configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "likely-runtime-restart",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_nats_qualification_ports.py",
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
         "FastAPI",
         "bootstrap/runtime",
         "repository tooling"
@@ -13756,9 +13876,9 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_status.py",
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
         "scripts/dev/check-lite-runtime-resilience-server-phone.sh",
-        "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-        "tests/backend/test_lite_api.py"
+        "scripts/dev/lite/qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -14256,8 +14376,8 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "tests/backend/conftest.py",
-        "tests/backend/test_lite_native_release.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -14286,8 +14406,8 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "tests/backend/conftest.py",
-        "tests/backend/test_lite_native_release.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -15916,7 +16036,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
+        "scripts/dev/lite/qualification_controller.py",
         "tests/backend/conftest.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py",
         "tests/backend/test_lite_native_release.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -16183,6 +16305,8 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-pwa-ui.sh",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tests/backend/test_install_pwa_ui_local_fallback.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -16208,7 +16332,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-pwa-ui.sh",
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -16233,7 +16359,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-pwa-ui.sh",
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -16258,7 +16386,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-pwa-ui.sh",
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -18032,7 +18162,8 @@
     },
     {
       "affected_components": [
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -18049,7 +18180,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -18074,6 +18206,8 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tests/backend/test_lite_boot_recovery.py",
         "tests/backend/test_lite_termux_native_execution.py"
       ],
@@ -18127,6 +18261,7 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-fleet-agent.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -18134,7 +18269,8 @@
     {
       "affected_components": [
         "FastAPI",
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -18154,13 +18290,16 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/bootstrap.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-fleet-agent.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
-        "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -18178,13 +18317,16 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/bootstrap.sh",
-        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -18202,7 +18344,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/bootstrap.sh",
-        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -18533,6 +18677,33 @@
     },
     {
       "affected_components": [
+        "bootstrap/runtime",
+        "repository tooling"
+      ],
+      "affects_release": true,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_NATS_LISTEN_HOST",
+      "owner": "bootstrap/runtime",
+      "purpose": "NATS/JetStream connection or runtime configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "likely-runtime-restart",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_nats_qualification_ports.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
         "FastAPI"
       ],
       "affects_release": true,
@@ -18551,6 +18722,29 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_NATS_MONITOR_URL",
+      "owner": "repository tooling",
+      "purpose": "NATS/JetStream connection or runtime configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -18655,7 +18849,10 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py"
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -18797,6 +18994,29 @@
         "pocket-lab-final-structure/runtime/tests/test_nats_required.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_NATS_SERVER_BIN",
+      "owner": "repository tooling",
+      "purpose": "NATS/JetStream connection or runtime configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19040,7 +19260,8 @@
     },
     {
       "affected_components": [
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -19058,7 +19279,9 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/bootstrap.sh",
-        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19084,6 +19307,8 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/bootstrap.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py",
         "tests/backend/test_nats_required.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -19193,7 +19418,7 @@
         "pocket-lab-final-structure/runtime/agents/pocketlab_agent_supervisor.py",
         "pocket-lab-final-structure/runtime/agents/pocketlab_node_agent.py",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py"
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19223,7 +19448,7 @@
         "pocket-lab-final-structure/runtime/agents/pocketlab_agent_supervisor.py",
         "pocket-lab-final-structure/runtime/agents/pocketlab_node_agent.py",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py"
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19250,9 +19475,9 @@
         "pocket-lab-final-structure/runtime/agents/pocketlab_agent_supervisor.py",
         "pocket-lab-final-structure/runtime/agents/pocketlab_node_agent.py",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py",
-        "tests/backend/test_lite_fleet_multi_role_authorization.py"
+        "scripts/dev/lite/run-system-health-android-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19435,9 +19660,9 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_analysis.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_candidate_differential.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "tests/backend/test_lite_opa_bootstrap_reconciliation.py",
-        "tests/backend/test_lite_pm2_version_projection.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -19464,6 +19689,8 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/prepare-opa-policy.sh",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py",
         "tests/backend/test_opa_policy_staging.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -19685,7 +19912,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_opa.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -20434,6 +20661,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_photo_backup.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -20630,6 +20858,7 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -20757,7 +20986,8 @@
     },
     {
       "affected_components": [
-        "bootstrap/runtime"
+        "bootstrap/runtime",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -20774,7 +21004,10 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21083,9 +21316,9 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_reconciler.py",
+        "scripts/dev/lite/qualification_pm2.py",
         "tests/backend/test_lite_pm2_idempotency.py",
-        "tests/backend/test_lite_pm2_runtime_contract.py",
-        "tests/backend/test_lite_runtime_reconciler.py"
+        "tests/backend/test_lite_pm2_runtime_contract.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21340,8 +21573,8 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_infrastructure_configuration.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_reconciler.py",
-        "tests/backend/test_lite_pm2_idempotency.py",
-        "tests/backend/test_lite_pm2_runtime_contract.py"
+        "scripts/dev/lite/qualification_pm2.py",
+        "tests/backend/test_lite_pm2_idempotency.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21542,6 +21775,31 @@
     },
     {
       "affected_components": [
+        "bootstrap/runtime",
+        "repository tooling"
+      ],
+      "affects_release": true,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_PUBLIC_NATS_MONITOR_PORT",
+      "owner": "bootstrap/runtime",
+      "purpose": "NATS/JetStream connection or runtime configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "likely-runtime-restart",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
+        "tests/backend/test_lite_nats_qualification_ports.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
         "FastAPI",
         "bootstrap/runtime",
         "repository tooling"
@@ -21564,7 +21822,8 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/fleet.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_status.py",
-        "scripts/dev/check-lite-runtime-resilience-server-phone.sh"
+        "scripts/dev/check-lite-runtime-resilience-server-phone.sh",
+        "tests/backend/test_lite_nats_qualification_ports.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21665,6 +21924,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -21718,9 +21978,9 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py",
-        "tests/backend/test_lite_harness.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21747,10 +22007,10 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
-        "tests/backend/test_lite_isolated_qualification_lane.py",
-        "tests/backend/test_lite_lifecycle_policy_execution.py"
+        "tests/backend/test_lite_isolated_qualification_lane.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21775,6 +22035,7 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -21802,6 +22063,8 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -21829,6 +22092,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -21854,9 +22118,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/qualification_pm2.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py"
+        "scripts/dev/lite/run-system-health-android-qualification.py",
+        "tests/backend/test_lite_qualification_pm2.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21916,24 +22183,56 @@
     },
     {
       "affected_components": [
+        "bootstrap/runtime",
         "repository tooling"
       ],
-      "affects_release": false,
+      "affects_release": true,
       "affects_runtime": true,
       "default": "source-defined/unvalidated",
-      "name": "POCKETLAB_QUALIFICATION_PM2_SHIM",
-      "owner": "repository tooling",
+      "name": "POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES",
+      "owner": "bootstrap/runtime",
       "purpose": "Pocket Lab runtime/development configuration discovered from source",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "likely-runtime-restart",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "scripts/dev/lite/qualification_pm2.py"
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/qualification_pm2.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py",
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "bootstrap/runtime",
+        "repository tooling"
+      ],
+      "affects_release": true,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_QUALIFICATION_PM2_SHIM",
+      "owner": "bootstrap/runtime",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "likely-runtime-restart",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
+        "scripts/dev/lite/qualification_pm2.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21958,12 +22257,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py",
-        "tests/backend/test_lite_harness.py"
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -22011,12 +22310,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh",
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "scripts/dev/lite/qualification_pm2.py",
-        "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/qualification_pm2.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -22070,10 +22369,10 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
-        "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-        "scripts/dev/lite/start-qualification.sh",
-        "scripts/dev/lite/task_runtime.py",
-        "tests/backend/test_lite_isolated_qualification_lane.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/run-photo-backup-candidate-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -22098,6 +22397,8 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -22148,6 +22449,7 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "tests/backend/test_lite_isolated_qualification_lane.py"
@@ -22175,6 +22477,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py"
       ],
@@ -22425,6 +22728,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_update_process.py",
+        "scripts/dev/lite/qualification_controller.py",
         "tests/backend/test_release_process_isolation.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -22450,6 +22754,7 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_update_process.py",
+        "scripts/dev/lite/qualification_controller.py",
         "tests/backend/test_release_process_isolation.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -22592,6 +22897,8 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_provenance.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_configuration.py",
         "scripts/dev/lite/backend_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_release_provenance.py",
         "tests/backend/test_lite_trusted_lifecycle.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -22806,13 +23113,17 @@
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
-        "tests/backend/test_lite_lifecycle_release_execution.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_lifecycle_release_execution.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
-        "FastAPI"
+        "FastAPI",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -22829,7 +23140,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py",
+        "scripts/dev/lite/qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23113,7 +23425,8 @@
     },
     {
       "affected_components": [
-        "FastAPI"
+        "FastAPI",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -23130,7 +23443,9 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_migration_rehearsal.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_migration_rehearsal.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23182,7 +23497,8 @@
     },
     {
       "affected_components": [
-        "FastAPI"
+        "FastAPI",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -23199,7 +23515,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py",
+        "scripts/dev/lite/qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23270,31 +23587,61 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": true,
       "source": [
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
+        "FastAPI",
         "repository tooling"
       ],
-      "affects_release": false,
+      "affects_release": true,
       "affects_runtime": true,
       "default": "source-defined/unvalidated",
-      "name": "POCKETLAB_RELEASE_PUBLIC_ROOT",
-      "owner": "repository tooling",
+      "name": "POCKETLAB_RELEASE_PROVENANCE_SOURCE",
+      "owner": "FastAPI/runtime",
       "purpose": "Pocket Lab runtime/development configuration discovered from source",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "likely-runtime-restart",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_provenance.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "bootstrap/runtime",
+        "repository tooling"
+      ],
+      "affects_release": true,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_RELEASE_PUBLIC_ROOT",
+      "owner": "bootstrap/runtime",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "likely-runtime-restart",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
         ".github/workflows/release-dist.yml",
         "scripts/dev/lite/publish_trusted_release.py",
+        "scripts/dev/lite/qualification_trust_bootstrap.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23318,7 +23665,9 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": true,
       "source": [
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23391,6 +23740,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_configuration.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py",
         "scripts/dev/lite/backend_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
         "tests/backend/test_lite_trusted_lifecycle.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23420,24 +23770,26 @@
     },
     {
       "affected_components": [
+        "bootstrap/runtime",
         "repository tooling"
       ],
-      "affects_release": false,
+      "affects_release": true,
       "affects_runtime": true,
       "default": "source-defined/unvalidated",
       "name": "POCKETLAB_RELEASE_SIGNING_SEEDS",
-      "owner": "repository tooling",
+      "owner": "bootstrap/runtime",
       "purpose": "Pocket Lab runtime/development configuration discovered from source",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "likely-runtime-restart",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
         ".github/workflows/release-dist.yml",
+        "scripts/dev/lite/qualification_trust_bootstrap.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23567,7 +23919,9 @@
       "secret": true,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trusted_time.py",
-        "tests/backend/test_lite_release_trusted_time.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_release_trusted_time.py",
+        "tests/backend/test_lite_release_trusted_time_integration.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23592,13 +23946,16 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trusted_time.py",
-        "tests/backend/test_lite_release_trusted_time.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_release_trusted_time.py",
+        "tests/backend/test_lite_release_trusted_time_integration.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
-        "FastAPI"
+        "FastAPI",
+        "repository tooling"
       ],
       "affects_release": true,
       "affects_runtime": true,
@@ -23615,7 +23972,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py",
+        "scripts/dev/lite/qualification_controller.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23665,7 +24023,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trusted_time.py",
-        "tests/backend/test_lite_release_trusted_time.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "tests/backend/test_lite_release_trusted_time.py",
+        "tests/backend/test_lite_release_trusted_time_integration.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23993,7 +24353,9 @@
       "secret": false,
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/prepare-opa-policy.sh",
-        "scripts/dev/lite/coordinated_runtime_promotion.py"
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -24489,6 +24851,8 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_reconciler.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py",
         "tests/backend/test_lite_runtime_reconciler.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -26422,6 +26786,8 @@
       "source": [
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_reconciler.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "tests/backend/test_lite_coordinated_runtime_qualification.py",
         "tests/backend/test_lite_core_supervisor.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"

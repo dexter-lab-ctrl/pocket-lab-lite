@@ -4699,7 +4699,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 553,
+  "page_count": 554,
   "page_types": [
     "overview",
     "guide",
@@ -17672,6 +17672,30 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "security/evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "security",
+      "generated": false,
+      "id": "page:security/evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README",
+      "intents": [
+        "diagnose",
+        "audit"
+      ],
+      "page_type": "evidence",
+      "path": "security/evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README.md",
+      "primary_audience": "security-reviewer",
+      "primary_navigation_owner": "security-assurance",
+      "related_pages": [],
+      "source_or_generator": "security/evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README.md",
+      "title": "Trusted Lifecycle T0–T5 qualification evidence",
+      "url": "/security/evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "security/lite-security-model.md"
       ],
       "confidence": "source-derived",
@@ -19094,7 +19118,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "9de43952292d9b9620f316cfc2298ebebea88627de594faaf72d7d15f48f3ca5",
+  "source_fingerprint": "5d9a29218af9d16d4c0f4dedb5e4d864b83bc08acb42149098c928a6d4d62fb7",
   "top_level": [
     "start-here",
     "use",

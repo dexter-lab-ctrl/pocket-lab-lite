@@ -32386,6 +32386,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "name": "tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "source_refs": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_core_supervisor.py",
       "name": "tests/backend/test_lite_core_supervisor.py",
       "source_refs": [
@@ -32906,6 +32916,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_nats_qualification_ports.py",
+      "name": "tests/backend/test_lite_nats_qualification_ports.py",
+      "source_refs": [
+        "tests/backend/test_lite_nats_qualification_ports.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_opa_bootstrap_reconciliation.py",
       "name": "tests/backend/test_lite_opa_bootstrap_reconciliation.py",
       "source_refs": [
@@ -33186,10 +33206,40 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_controller.py",
+      "name": "tests/backend/test_lite_qualification_controller.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_https_bridge.py",
+      "name": "tests/backend/test_lite_qualification_https_bridge.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_https_bridge.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_qualification_owner.py",
       "name": "tests/backend/test_lite_qualification_owner.py",
       "source_refs": [
         "tests/backend/test_lite_qualification_owner.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_pm2.py",
+      "name": "tests/backend/test_lite_qualification_pm2.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_pm2.py"
       ],
       "type": "test"
     },
@@ -33236,10 +33286,30 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_provenance.py",
+      "name": "tests/backend/test_lite_release_provenance.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_release_trusted_time.py",
       "name": "tests/backend/test_lite_release_trusted_time.py",
       "source_refs": [
         "tests/backend/test_lite_release_trusted_time.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+      "name": "tests/backend/test_lite_release_trusted_time_integration.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_trusted_time_integration.py"
       ],
       "type": "test"
     },
@@ -38689,6 +38759,7 @@
         "test:tests/backend/test_lite_control_plane_sqlite_p3.py",
         "test:tests/backend/test_lite_coordinated_release_package.py",
         "test:tests/backend/test_lite_coordinated_runtime_promotion.py",
+        "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
         "test:tests/backend/test_lite_core_supervisor.py",
         "test:tests/backend/test_lite_database_restore_reconciliation.py",
         "test:tests/backend/test_lite_development_documentation_platform.py",
@@ -38741,6 +38812,7 @@
         "test:tests/backend/test_lite_n6b_install_surface.py",
         "test:tests/backend/test_lite_native_control_plane_retirement.py",
         "test:tests/backend/test_lite_native_release.py",
+        "test:tests/backend/test_lite_nats_qualification_ports.py",
         "test:tests/backend/test_lite_opa_bootstrap_reconciliation.py",
         "test:tests/backend/test_lite_owner_approved_operations.py",
         "test:tests/backend/test_lite_phase2_eliminate_collection.py",
@@ -38769,12 +38841,17 @@
         "test:tests/backend/test_lite_production_architecture_platform.py",
         "test:tests/backend/test_lite_production_gate_reporting.py",
         "test:tests/backend/test_lite_projection_semantic_hardening.py",
+        "test:tests/backend/test_lite_qualification_controller.py",
+        "test:tests/backend/test_lite_qualification_https_bridge.py",
         "test:tests/backend/test_lite_qualification_owner.py",
+        "test:tests/backend/test_lite_qualification_pm2.py",
         "test:tests/backend/test_lite_queue_attribution_part2.py",
         "test:tests/backend/test_lite_queue_attribution_regression.py",
         "test:tests/backend/test_lite_recovery.py",
         "test:tests/backend/test_lite_recovery_r3_api_split.py",
+        "test:tests/backend/test_lite_release_provenance.py",
         "test:tests/backend/test_lite_release_trusted_time.py",
+        "test:tests/backend/test_lite_release_trusted_time_integration.py",
         "test:tests/backend/test_lite_revision_sync_n4_n5.py",
         "test:tests/backend/test_lite_runtime_identity.py",
         "test:tests/backend/test_lite_runtime_phone_qualification.py",
@@ -40382,6 +40459,7 @@
         "test:tests/backend/test_lite_control_plane_sqlite_p3.py",
         "test:tests/backend/test_lite_coordinated_release_package.py",
         "test:tests/backend/test_lite_coordinated_runtime_promotion.py",
+        "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
         "test:tests/backend/test_lite_core_supervisor.py",
         "test:tests/backend/test_lite_database_restore_reconciliation.py",
         "test:tests/backend/test_lite_development_documentation_platform.py",
@@ -40434,6 +40512,7 @@
         "test:tests/backend/test_lite_n6b_install_surface.py",
         "test:tests/backend/test_lite_native_control_plane_retirement.py",
         "test:tests/backend/test_lite_native_release.py",
+        "test:tests/backend/test_lite_nats_qualification_ports.py",
         "test:tests/backend/test_lite_opa_bootstrap_reconciliation.py",
         "test:tests/backend/test_lite_owner_approved_operations.py",
         "test:tests/backend/test_lite_phase2_eliminate_collection.py",
@@ -40462,12 +40541,17 @@
         "test:tests/backend/test_lite_production_architecture_platform.py",
         "test:tests/backend/test_lite_production_gate_reporting.py",
         "test:tests/backend/test_lite_projection_semantic_hardening.py",
+        "test:tests/backend/test_lite_qualification_controller.py",
+        "test:tests/backend/test_lite_qualification_https_bridge.py",
         "test:tests/backend/test_lite_qualification_owner.py",
+        "test:tests/backend/test_lite_qualification_pm2.py",
         "test:tests/backend/test_lite_queue_attribution_part2.py",
         "test:tests/backend/test_lite_queue_attribution_regression.py",
         "test:tests/backend/test_lite_recovery.py",
         "test:tests/backend/test_lite_recovery_r3_api_split.py",
+        "test:tests/backend/test_lite_release_provenance.py",
         "test:tests/backend/test_lite_release_trusted_time.py",
+        "test:tests/backend/test_lite_release_trusted_time_integration.py",
         "test:tests/backend/test_lite_revision_sync_n4_n5.py",
         "test:tests/backend/test_lite_runtime_identity.py",
         "test:tests/backend/test_lite_runtime_phone_qualification.py",
@@ -54066,6 +54150,12 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/backend/test_lite_qualification_controller.py": [
+        {
+          "source": "component:browser",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/backend/test_lite_qualification_owner.py": [
         {
           "source": "component:caddy",
@@ -54119,6 +54209,18 @@
         },
         {
           "source": "reason:storage_pressure",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/backend/test_lite_release_provenance.py": [
+        {
+          "source": "component:github-repository",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/backend/test_lite_release_trusted_time_integration.py": [
+        {
+          "source": "reason:shutdown",
           "type": "verified_by"
         }
       ],
@@ -59491,6 +59593,10 @@
         }
       ],
       "test:tests/e2e/lite-rules-activation-progress.spec.ts": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
         {
           "source": "reason:policy_activation_pending",
           "type": "verified_by"
@@ -65932,6 +66038,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/backend/test_lite_qualification_controller.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
           "type": "verified_by"
         },
@@ -66394,6 +66504,10 @@
         {
           "target": "troubleshooting:missing-release-tag",
           "type": "recovers_with"
+        },
+        {
+          "target": "test:tests/backend/test_lite_release_provenance.py",
+          "type": "verified_by"
         },
         {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
@@ -76236,6 +76350,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/e2e/lite-rules-activation-progress.spec.ts",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/e2e/lite-rules-native-center-qualification.spec.ts",
           "type": "verified_by"
         },
@@ -79603,6 +79721,10 @@
         },
         {
           "target": "test:tests/backend/test_lite_projection_semantic_hardening.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/backend/test_lite_release_trusted_time_integration.py",
           "type": "verified_by"
         },
         {
@@ -83504,6 +83626,15 @@
       "source": "domain:commands",
       "target": "api:get:/api/lite/commands/history",
       "type": "owns"
+    },
+    {
+      "evidence": [
+        "tests/backend/test_lite_release_trusted_time_integration.py"
+      ],
+      "id": "rel:0f21e4cc17bf2128",
+      "source": "reason:shutdown",
+      "target": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+      "type": "verified_by"
     },
     {
       "evidence": [
@@ -92397,6 +92528,15 @@
     },
     {
       "evidence": [
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "id": "rel:43f93a65245c5297",
+      "source": "component:browser",
+      "target": "test:tests/backend/test_lite_qualification_controller.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/backend/test_lite_ux_maturity_contract.py"
       ],
       "id": "rel:4402629ff5b436e2",
@@ -97161,6 +97301,15 @@
     },
     {
       "evidence": [
+        "tests/e2e/lite-rules-activation-progress.spec.ts"
+      ],
+      "id": "rel:62976db2c061f2d8",
+      "source": "reason:disabled",
+      "target": "test:tests/e2e/lite-rules-activation-progress.spec.ts",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "contracts/generated/parity/accepted-limitations.json"
       ],
       "id": "rel:629d17e637b15099",
@@ -100391,6 +100540,15 @@
       "id": "rel:75be8e67e8e69d54",
       "source": "component:pwa",
       "target": "test:tests/backend/test_lite_premium_tab_polish.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "id": "rel:75bec250d4296782",
+      "source": "component:github-repository",
+      "target": "test:tests/backend/test_lite_release_provenance.py",
       "type": "verified_by"
     },
     {
@@ -121795,9 +121953,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "bf2266ffb6cbc79243fabbd151accbf28fe8f4149e9a8f975bb2fbe712f1fab9",
+  "source_fingerprint": "fcf0a02e75dfce5698feb5facc94850d95ba35df581610138e839b430773049c",
   "statistics": {
-    "entity_count": 1619,
+    "entity_count": 1626,
     "entity_type_counts": {
       "adr": 6,
       "api": 298,
@@ -121814,14 +121972,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 126,
-      "test": 349,
+      "test": 356,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4499,
-    "source_count": 385
+    "relation_count": 4503,
+    "source_count": 392
   }
 }

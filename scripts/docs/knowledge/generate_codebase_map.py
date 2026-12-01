@@ -82,10 +82,11 @@ MAX_SYMBOLS_PER_FILE = 200
 # Keep the static browser projection below its existing 10 MB contract as the
 # tracked repository grows. Paths and primary labels are emitted before this
 # bounded search-only tail; the tail is not canonical source evidence. The
-# eight-character reduction from the previous 104-character bound removes
-# redundant suffix text across the per-node search index while preserving the
-# path, role, ownership and leading symbol terms used by the browser inspector.
-MAX_BROWSER_SEARCH_CHARS = 96
+# The bounded search-only tail is deliberately compact so newly tracked
+# evidence and generated documentation have growth headroom under the
+# unchanged 10 MB browser contract. This does not shorten canonical paths,
+# entities, relationships or source navigation.
+MAX_BROWSER_SEARCH_CHARS = 88
 MAX_BROWSER_SYMBOLS_PER_FILE = 70
 
 
