@@ -602,3 +602,25 @@ reconciliation. PR #663 remains draft and **not merge-ready** until the live
 recovery/newer-write and live backend-projected System boundaries are either
 executed safely or explicitly accepted by authorized reviewers. T6/T7 and
 production activation remain deferred.
+
+### Final repository gate and exact-head continuation — 2026-12-01
+
+The canonical documentation/evidence update was committed and pushed at
+`0598683e3ce37107ba471b281ef652688601f5aa`. `task lite:docs:generate` and
+`task lite:docs:check` passed; the Codebase Map browser projection is
+`9,958,912` bytes under the unchanged 10,000,000-byte limit. The local
+`task lite:check` reached the protected tool-version gate and failed only
+because this WSL image exposes Java `17.0.21.1` while the repository requires
+`17.0.20.1`; the guard was not bypassed or weakened. All other observed pinned
+tools passed. Exact-head CI for the pushed commit remains the authoritative
+repository-gate result and must be read at its own SHA.
+
+The Server Phone restoration check passed after physical qualification: the
+phone remained on clean `main` at
+`9bc53ce047c800be71cd76f1a37e79659af1ca4d`, normal runtime services were
+healthy, qualification services and temporary gates were absent, and ordinary
+workspace state was not replaced. Production release, production activation,
+merge and auto-merge remain disabled. Recovery/newer-write qualification and
+live backend-projected physical System UI remain the explicit merge-readiness
+gaps; this handover does not convert fixture evidence into live projection
+evidence.

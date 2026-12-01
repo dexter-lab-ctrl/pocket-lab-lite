@@ -530,3 +530,21 @@ The active overall disposition remains **PARTIAL / NOT MERGE-READY** until the
 mandatory recovery/newer-write and live backend-projected UI boundaries are
 executed with evidence or separately accepted by authorized reviewers. No
 production activation, release, merge or auto-merge occurred.
+
+### Final repository gate and exact-head continuation — 2026-12-01
+
+| Final item | Result |
+|---|---|
+| Canonical generation | PASS — `task lite:docs:generate` |
+| Documentation check | PASS — `task lite:docs:check`; Codebase Map `9,958,912` bytes |
+| Broad local repository gate | BLOCKED — protected JDK expected `17.0.20.1`, observed `17.0.21.1`; no guard bypass |
+| Server Phone restoration | PASS — clean `main` at remote main; resilience check passed |
+| Exact-head CI | IN PROGRESS for `0598683e3ce37107ba471b281ef652688601f5aa` |
+| Overall PR disposition | PARTIAL / NOT MERGE-READY |
+
+The broad local gate stopped at the protected environment-version check; this
+is an environment prerequisite, not a repository assertion failure. The
+remaining substantive qualification gaps are unchanged: live interruption,
+startup reconciliation, separately authorized recovery, newer-write
+preservation, and live backend-projected physical System UI. Production
+activation remains disabled and T6/T7 remain out of scope.
