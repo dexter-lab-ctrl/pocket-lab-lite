@@ -94,6 +94,91 @@ def test_live_owner_materializes_only_regular_candidate_tree(tmp_path):
     assert (target / "scripts/dev/lite/owner.py").is_file()
 
 
+def test_admitted_opa_stage_is_verified_without_rederiving_revision(tmp_path):
+    module = _module()
+    revision = "plr-" + "a" * 32
+    stage = tmp_path / "stage" / revision
+    stage.mkdir(parents=True)
+    policy = stage / "pocketlab.rego"
+    policy.write_text("package pocketlab\n", encoding="utf-8")
+    import hashlib
+
+    rows = [{"path": policy.name, "sha256": hashlib.sha256(policy.read_bytes()).hexdigest()}]
+    (stage / "manifest.json").write_text(json.dumps({
+        "revision": revision,
+        "files": rows,
+        "candidate_hash": hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+    }), encoding="utf-8")
+    (stage / "revision.txt").write_text(revision + "\n", encoding="utf-8")
+
+    assert module._staged_policy_is_valid(tmp_path / "stage", revision) is True
+    policy.write_text("package pocketlab\n# changed\n", encoding="utf-8")
+    assert module._staged_policy_is_valid(tmp_path / "stage", revision) is False
+
+
+def test_live_opa_activation_uses_the_admitted_stage_pointer(tmp_path):
+    module = _module()
+    revision = "plr-" + "b" * 32
+    state = tmp_path / "state"
+    stage = state / "opa" / "stage" / revision
+    stage.mkdir(parents=True)
+    policy = stage / "pocketlab.rego"
+    policy.write_text("package pocketlab\n", encoding="utf-8")
+    import hashlib
+
+    rows = [{"path": policy.name, "sha256": hashlib.sha256(policy.read_bytes()).hexdigest()}]
+    (stage / "manifest.json").write_text(json.dumps({
+        "revision": revision,
+        "files": rows,
+        "candidate_hash": hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+    }), encoding="utf-8")
+    (stage / "revision.txt").write_text(revision + "\n", encoding="utf-8")
+    runtime = tmp_path / "runtime"
+    (runtime / "bootstrap/scripts/lite").mkdir(parents=True)
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.runtime_root = runtime
+    adapter.binding = {"state": state}
+    adapter.scope = {"policy_baseline": revision}
+    calls = []
+    adapter._run = lambda command, **kwargs: calls.append((command, kwargs))
+
+    adapter._activate_opa()
+
+    assert len(calls) == 1
+    assert calls[0][0][-2:] == ["activate", revision]
+
+
+def test_live_opa_activation_rejects_missing_admitted_stage(tmp_path):
+    module = _module()
+    revision = "plr-" + "c" * 32
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+    runtime = tmp_path / "runtime"
+    (runtime / "bootstrap/scripts/lite").mkdir(parents=True)
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.runtime_root = runtime
+    adapter.binding = {"state": tmp_path / "state"}
+    adapter.scope = {"policy_baseline": revision}
+    adapter._run = lambda *args, **kwargs: pytest.fail("OPA activation must not run for an invalid stage")
+
+    with pytest.raises(Native.PromotionError, match="staged OPA policy"):
+        adapter._activate_opa()
+
+
 def test_quiesced_checkpoint_is_captured_and_bound_before_claim_mutation(tmp_path):
     module = _module()
     database = tmp_path / "runtime.sqlite3"

@@ -49,6 +49,67 @@ def _tree_digest(root, native):
     return native._sha256_bytes(native._canonical(rows))
 
 
+def _staged_policy_is_valid(stage_root, revision):
+    """Verify the already-admitted policy stage before activating its pointer.
+
+    Policy lifecycle revisions are derived from the canonical manifest stored
+    with the durable policy revision.  The bootstrap shell helper has a
+    separate source-tree staging command whose digest is intentionally not
+    that lifecycle identity.  Live promotion must therefore consume the
+    existing admitted stage and verify its complete manifest, rather than
+    restaging repository bytes and comparing unlike revision algorithms.
+    """
+    import re
+
+    if not isinstance(revision, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,80}", revision):
+        return False
+    try:
+        root = Path(stage_root).expanduser().resolve(strict=True)
+        stage_entry = root / revision
+        if stage_entry.is_symlink() or not stage_entry.is_dir():
+            return False
+        stage = stage_entry.resolve(strict=True)
+        if stage.parent != root or not stage.is_dir():
+            return False
+        manifest = json.loads((stage / "manifest.json").read_text(encoding="utf-8"))
+        rows = manifest.get("files")
+        if manifest.get("revision") != revision or not isinstance(rows, list) or not rows:
+            return False
+        seen = set()
+        for item in rows:
+            if not isinstance(item, dict):
+                return False
+            relative = item.get("path")
+            expected = item.get("sha256")
+            if (not isinstance(relative, str) or not relative or relative in seen
+                    or Path(relative).is_absolute() or ".." in Path(relative).parts
+                    or not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected)):
+                return False
+            seen.add(relative)
+            entry = stage / relative
+            if entry.is_symlink():
+                return False
+            for parent in entry.parents:
+                if parent == stage:
+                    break
+                if parent.is_symlink():
+                    return False
+            path = entry.resolve(strict=True)
+            try:
+                path.relative_to(stage)
+            except ValueError:
+                return False
+            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                return False
+        candidate_hash = hashlib.sha256(
+            json.dumps(rows, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        return (candidate_hash == manifest.get("candidate_hash")
+                and (stage / "revision.txt").read_text(encoding="utf-8").strip() == revision)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return False
+
+
 def _workspace(execution,qualification,grant_id):
     execution.handoff_directory(grant_id)  # fixed validated identifier
     parent = qualification.root()/"coordinated-cutover"
@@ -476,10 +537,15 @@ class LiveQualificationServiceAdapter:
 
     def _activate_opa(self):
         script = self.runtime_root / "bootstrap/scripts/lite/prepare-opa-policy.sh"
-        staged = self._run(["bash", str(script), "stage"], timeout=90, capture=True)
         expected = str(self.scope["policy_baseline"])
-        if f"revision={expected}" not in staged.stdout:
+        stage_root = self.binding["state"] / "opa" / "stage"
+        if not _staged_policy_is_valid(stage_root, expected):
             raise self.native.PromotionError("policy_identity_mismatch", "The staged OPA policy did not match the admitted revision.")
+        # The policy lifecycle owner has already staged and admitted this
+        # exact revision.  Activating through the existing supervisor-owned
+        # pointer preserves its canonical manifest identity; invoking the
+        # shell helper's source-tree ``stage`` action here would derive a
+        # different digest and could never prove the database-bound revision.
         self._run(["bash", str(script), "activate", expected], timeout=30)
 
     def activate(self, release_root):
