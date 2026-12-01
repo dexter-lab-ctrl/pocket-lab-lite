@@ -462,6 +462,9 @@ class LiveQualificationServiceAdapter:
     """Existing runtime owners bound to one disposable qualification root."""
 
     isolated_qualification = True
+    _HEALTH_OBSERVATIONS = 3
+    _HEALTH_POLL_SECONDS = 1
+    _HEALTH_MAX_WAIT_SECONDS = 120
 
     def __init__(self, native, binding, scope, assets, runtime_root,
                  *, previous_pwa_target=None, previous_opa_target=None,
@@ -681,9 +684,11 @@ class LiveQualificationServiceAdapter:
 
     def health(self):
         self.events.append("health")
-        observations = []
+        observations = 0
         runtime_identity = False
-        for _ in range(3):
+        identity = {}
+        deadline = time.monotonic() + self._HEALTH_MAX_WAIT_SECONDS
+        while observations < self._HEALTH_OBSERVATIONS and time.monotonic() < deadline:
             snapshot = self._snapshot()
             required = ("pocket-api", "pocket-worker", "pocket-node-agent",
                         "pocketlab-core-supervisor", "pocketlab-runtime-reconciler",
@@ -705,14 +710,21 @@ class LiveQualificationServiceAdapter:
                 and identity.get("loaded_policy_revision") == self.scope.get("policy_baseline")
                 and identity.get("sqlite_schema_version") == self.scope.get("target_schema")
                 and identity.get("coordinated_generation") == expected_generation)
-            observations.append(processes and health_status == 200 and ready_status == 200
+            sample_ok = (processes and health_status == 200 and ready_status == 200
                 and proxy_status == 200 and self._pwa_matches() and self._opa_matches()
                 and runtime_identity)
-            if not observations[-1]:
-                break
-            time.sleep(1)
-        return {"healthy": len(observations) == 3 and all(observations),
-                "consecutive_observations": len(observations),
+            # Runtime reconciliation has its own bounded stable-uptime and
+            # consecutive-observation contract.  A newly activated isolated
+            # generation can therefore be healthy at the process/API level
+            # while its independent identity projection is still
+            # transitioning.  Keep sampling within this explicit
+            # qualification-only bound instead of treating the first
+            # transitioning observation as a terminal failure.
+            observations = observations + 1 if sample_ok else 0
+            if observations < self._HEALTH_OBSERVATIONS:
+                time.sleep(self._HEALTH_POLL_SECONDS)
+        return {"healthy": observations >= self._HEALTH_OBSERVATIONS,
+                "consecutive_observations": observations,
                 "runtime_identity_stable": runtime_identity,
                 "runtime_identity": identity if isinstance(identity, dict) else {},
                 "sanitized": True}

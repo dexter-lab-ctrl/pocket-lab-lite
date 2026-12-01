@@ -271,6 +271,66 @@ def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_
     assert result["runtime_identity_stable"] is True
 
 
+def test_live_health_waits_for_runtime_identity_convergence(monkeypatch, tmp_path):
+    module = _module()
+
+    class Native:
+        class PromotionError(RuntimeError):
+            pass
+
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.events = []
+    adapter.artifact_sha256 = "b" * 64
+    adapter.binding = {
+        "api_url": "http://127.0.0.1:18080",
+        "proxy_url": "http://127.0.0.1:18443",
+        "root": tmp_path,
+    }
+    adapter.scope = {
+        "source_commit": "a" * 40,
+        "source_sha256": "b" * 64,
+        "frontend_sha256": "c" * 64,
+        "release_tag": "lite-qualified",
+        "policy_baseline": "plr-qualified",
+        "target_schema": 69,
+    }
+    names = (
+        "pocket-api", "pocket-worker", "pocket-node-agent",
+        "pocketlab-core-supervisor", "pocketlab-runtime-reconciler",
+        "pocket-nats", "pocket-opa", "caddy-proxy",
+    )
+    adapter._snapshot = lambda: {"services": {name: {"status": "online"} for name in names}}
+    adapter._probe = lambda _base, _path: (200, {})
+    adapter._pwa_matches = lambda: True
+    adapter._opa_matches = lambda: True
+    identities = iter([
+        {"status": "degraded", "execution_eligible": False, "converged": False},
+        *[
+            {
+                "status": "stable",
+                "execution_eligible": True,
+                "converged": True,
+                "authenticated_source_commit": "a" * 40,
+                "installed_artifact_sha256": "b" * 64,
+                "frontend_generation": "lite-qualified",
+                "loaded_policy_revision": "plr-qualified",
+                "sqlite_schema_version": 69,
+                "coordinated_generation": "backend-aaaaaaaaaaaa-cccccccccccc",
+            }
+            for _ in range(3)
+        ],
+    ])
+    adapter._runtime_identity = lambda: next(identities)
+    monkeypatch.setattr(module.time, "sleep", lambda _seconds: None)
+
+    result = adapter.health()
+
+    assert result["healthy"] is True
+    assert result["consecutive_observations"] == 3
+    assert result["runtime_identity_stable"] is True
+
+
 def test_authenticated_backend_stage_binds_verified_artifact_digest(tmp_path):
     module = _module()
     run_root = tmp_path / "run"
