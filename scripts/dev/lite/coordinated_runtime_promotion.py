@@ -232,6 +232,66 @@ def _materialize_runtime_tree(source, target):
     return target
 
 
+def _authenticated_backend_inputs(root, scope, native):
+    """Resolve and verify the exact backend artifact for a candidate.
+
+    The coordinated owner must activate the authenticated installable backend
+    artifact, not a source-tree copy assembled for the review lane.  Keep the
+    package lookup run-owned and re-verify the sidecar at the point of use so
+    a prepared package cannot drift between admission and activation.
+    """
+    qualification_root = Path(root).resolve(strict=True).parent.parent
+    package_root = qualification_root / "candidate-package" / "backend-artifact"
+    source_commit = str(scope.get("source_commit") or "")
+    prefix = f"pocketlab-lite-backend-{source_commit}"
+    artifact = package_root / f"{prefix}.zip"
+    manifest = package_root / f"{prefix}.manifest.json"
+    checksums = package_root / f"{prefix}.checksums.txt"
+    for path in (artifact, manifest, checksums):
+        if path.is_symlink() or not path.is_file():
+            raise native.PromotionError("activation_artifact_missing", "The exact authenticated backend artifact is unavailable.")
+        try:
+            path.resolve(strict=True).relative_to(qualification_root)
+        except ValueError as exc:
+            raise native.PromotionError("activation_artifact_scope_invalid", "The authenticated backend artifact escaped the qualification root.") from exc
+    verified = native.verify_artifact(artifact, manifest, checksums)
+    if verified.get("source_commit") != source_commit:
+        raise native.PromotionError("activation_artifact_identity_mismatch", "The authenticated backend artifact is not bound to the admitted candidate.")
+    return artifact, manifest, checksums, verified
+
+
+def _stage_authenticated_backend(root, binding, scope, native, device):
+    """Stage the exact verified backend artifact used by live activation."""
+    qualification_root = Path(root).resolve(strict=True).parent.parent
+    artifact, manifest, checksums, verified = _authenticated_backend_inputs(root, scope, native)
+    staged = native.stage_artifact(
+        artifact=artifact,
+        manifest_path=manifest,
+        checksums_path=checksums,
+        staging_root=binding["state"] / "backend-runtime",
+        expected_device_id=device,
+        target_device_id=device,
+    )
+    release_root = Path(str(staged.get("release_root") or "")).resolve(strict=True)
+    try:
+        release_root.relative_to(qualification_root)
+    except ValueError as exc:
+        raise native.PromotionError("activation_release_scope_invalid", "The staged backend release escaped the qualification root.") from exc
+    staged_manifest = release_root / "artifact-manifest.json"
+    if staged_manifest.is_symlink() or not staged_manifest.is_file():
+        raise native.PromotionError("activation_manifest_missing", "The staged backend release manifest is unavailable.")
+    try:
+        installed = json.loads(staged_manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise native.PromotionError("activation_manifest_invalid", "The staged backend release manifest is invalid.") from exc
+    source_commit = str(scope.get("source_commit") or "")
+    if (installed.get("source_commit") != source_commit
+            or installed.get("artifact_sha256") != verified.get("artifact_sha256")
+            or installed.get("payload_sha256") != verified.get("payload_sha256")):
+        raise native.PromotionError("activation_manifest_mismatch", "The staged backend release is not bound to the verified artifact.")
+    return release_root, verified
+
+
 def _copy_handoff_asset(directory, name, destination, trust, *, limit=None):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -269,6 +329,11 @@ def prepare(grant_id):
             raise PermissionError("coordinated_handoff_binding_changed")
         root = _workspace(execution,q,grant_id)
         root.mkdir(mode=0o700,exist_ok=False)
+        # Bind the independently prepared installable backend artifact into
+        # the durable checkpoint before any mutable cutover step.  The
+        # lifecycle scope's source-package digest and the installed backend
+        # artifact digest are distinct identities and must remain distinct.
+        _artifact, _manifest, _checksums, backend_artifact = _authenticated_backend_inputs(root, scope, native)
         deadline = time.monotonic_ns()+240*10**9
         policy = trust._read(directory,trust.FILES["policy_sha256"],trust.MAX_BYTES)
         migrations = trust._read(directory,trust.FILES["migration_inventory_sha256"],trust.MAX_BYTES)
@@ -314,6 +379,7 @@ def prepare(grant_id):
         # grant. Its independently approved checkpoint is the recovery target.
         summary = {"schema_version":1,"grant_id":grant_id,"handoff_sha256":row["handoff_sha256"],
             "scope":scope,"migration_contract":contract,"checkpoint_sha256":checkpoint_sha,
+            "backend_artifact":backend_artifact,
             "contract_sha256":native._sha256_bytes(native._canonical(contract)),
             "source_tree_sha256":_tree_digest(root/"source",native),"frontend_tree_sha256":_tree_digest(root/"frontend",native),
             "source_evidence":staged,"frontend_evidence":frontend,"checkpoint":checkpoint_info,
@@ -398,12 +464,15 @@ class LiveQualificationServiceAdapter:
     isolated_qualification = True
 
     def __init__(self, native, binding, scope, assets, runtime_root,
-                 *, previous_pwa_target=None, previous_opa_target=None):
+                 *, previous_pwa_target=None, previous_opa_target=None,
+                 policy_source_dir=None, artifact_sha256=None):
         self.native = native
         self.binding = binding
         self.scope = scope
         self.assets = Path(assets)
         self.runtime_root = Path(runtime_root)
+        self.policy_source_dir = Path(policy_source_dir) if policy_source_dir is not None else self.runtime_root / "security/policies/opa/pocketlab"
+        self.artifact_sha256 = str(artifact_sha256 or scope.get("source_sha256") or "")
         self.events = []
         self.last_owner_failure = None
         pwa = binding["root"] / "pwa_dist"
@@ -422,6 +491,14 @@ class LiveQualificationServiceAdapter:
             "POCKETLAB_TEST_AUTH_BYPASS": "0",
             "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
             "POCKETLAB_REPO_ROOT": str(self.runtime_root),
+            # The live owner must execute the code from the authenticated
+            # staged package.  The review checkout remains available only for
+            # the bounded source/policy assets needed by the candidate.
+            "PYTHONPATH": os.pathsep.join((
+                str(self.runtime_root / "runtime"),
+                str(self.runtime_root / "runtime" / "supervisors"),
+                os.environ.get("PYTHONPATH", ""),
+            )),
             # Bootstrap reconciliation derives its state authority from this
             # qualification variable.  The review process has a different
             # value, so leaving the inherited value in place can make the
@@ -438,7 +515,7 @@ class LiveQualificationServiceAdapter:
             "POCKETLAB_STATE_DIR": str(binding["state"]),
             "POCKETLAB_LITE_DB_PATH": str(binding["database"]),
             "POCKETLAB_OPA_ACTIVE_POLICY_DIR": str(binding["state"] / "opa" / "active"),
-            "POCKETLAB_OPA_POLICY_SOURCE_DIR": str(self.runtime_root / "security/policies/opa/pocketlab"),
+            "POCKETLAB_OPA_POLICY_SOURCE_DIR": str(self.policy_source_dir),
             "POCKETLAB_CADDYFILE": str(binding["caddyfile"]),
             "POCKETLAB_OPA_URL": binding["opa_url"],
             "POCKETLAB_LOCAL_DIST_ZIP": str(self.assets / "dist.zip"),
@@ -572,6 +649,22 @@ class LiveQualificationServiceAdapter:
         except (OSError, ValueError, TypeError):
             return 0, {}
 
+    def _runtime_identity(self):
+        """Read the prepared owner projection from the active runtime DB.
+
+        ``/api/lite/runtime`` is a PM2/worker contract and intentionally does
+        not claim the full installed identity.  The reconciler publishes the
+        complete identity into the prepared projection, which is the
+        authoritative bounded observation for this execution owner.
+        """
+        try:
+            from api_fastapi.db.connection import connection
+            from api_fastapi.services import lite_runtime_identity
+            with connection() as conn:
+                return lite_runtime_identity.public_projection(conn)
+        except Exception:
+            return {}
+
     def _pwa_matches(self):
         marker = self.binding["root"] / "pwa_dist/installed-release-identity.json"
         try:
@@ -598,11 +691,20 @@ class LiveQualificationServiceAdapter:
             processes = all(snapshot["services"].get(name, {}).get("status") == "online" for name in required)
             health_status, _ = self._probe(self.binding["api_url"], "/health")
             ready_status, _ = self._probe(self.binding["api_url"], "/ready")
-            runtime_status, runtime_payload = self._probe(self.binding["api_url"], "/api/lite/runtime")
+            runtime_status, _ = self._probe(self.binding["api_url"], "/api/lite/runtime")
             proxy_status, _ = self._probe(self.binding["proxy_url"], "/")
+            identity = self._runtime_identity()
+            expected_generation = _coordinated_generation(self.scope)
             runtime_identity = (runtime_status == 200
-                and (runtime_payload.get("runtime_identity", {}).get("status") == "stable"
-                     or runtime_payload.get("runtime_identity_status") == "stable"))
+                and identity.get("status") == "stable"
+                and identity.get("execution_eligible") is True
+                and identity.get("converged") is True
+                and identity.get("authenticated_source_commit") == self.scope.get("source_commit")
+                and identity.get("installed_artifact_sha256") == self.artifact_sha256
+                and identity.get("frontend_generation") == self.scope.get("release_tag")
+                and identity.get("loaded_policy_revision") == self.scope.get("policy_baseline")
+                and identity.get("sqlite_schema_version") == self.scope.get("target_schema")
+                and identity.get("coordinated_generation") == expected_generation)
             observations.append(processes and health_status == 200 and ready_status == 200
                 and proxy_status == 200 and self._pwa_matches() and self._opa_matches()
                 and runtime_identity)
@@ -611,7 +713,9 @@ class LiveQualificationServiceAdapter:
             time.sleep(1)
         return {"healthy": len(observations) == 3 and all(observations),
                 "consecutive_observations": len(observations),
-                "runtime_identity_stable": runtime_identity, "sanitized": True}
+                "runtime_identity_stable": runtime_identity,
+                "runtime_identity": identity if isinstance(identity, dict) else {},
+                "sanitized": True}
 
     def resume(self):
         self.events.append("resume")
@@ -642,6 +746,9 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 or doc["source_tree_sha256"] != _tree_digest(root / "source", native)
                 or doc["frontend_tree_sha256"] != _tree_digest(root / "frontend", native)):
             raise PermissionError("coordinated_checkpoint_changed")
+        checkpoint_backend_artifact = doc.get("backend_artifact")
+        if not isinstance(checkpoint_backend_artifact, dict):
+            raise PermissionError("coordinated_backend_artifact_unbound")
         device = "qualification-" + os.environ["POCKETLAB_QUALIFICATION_RUN_ID"]
         expected = {"candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
             "target_device_id": device, "target_schema": scope["target_schema"],
@@ -650,11 +757,24 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             "preflight_sha256": native._sha256(root / "preflight.json")}
         auth = native.verify_authorization(authorization, expected=expected, public_key=promotion_public_key)
         runtime_root = binding["runtime_root"]
-        inputs = native.PromotionInputs(execution.state_root(), database_path(), runtime_root,
-            scope["source_commit"], scope["baseline_commit"], device, scope["source_sha256"], {}, {}, {},
+        installed_runtime_root, backend_artifact = _stage_authenticated_backend(root, binding, scope, native, device)
+        if backend_artifact.get("artifact_sha256") != checkpoint_backend_artifact.get("artifact_sha256"):
+            raise PermissionError("coordinated_backend_artifact_changed")
+        policy_source_dir = root / "source" / "security" / "policies" / "opa" / "pocketlab"
+        if policy_source_dir.is_symlink() or not policy_source_dir.is_dir():
+            raise PermissionError("candidate_policy_source_unavailable")
+        try:
+            policy_source_dir.resolve(strict=True).relative_to(root.resolve(strict=True))
+        except ValueError as exc:
+            raise PermissionError("candidate_policy_source_outside_workspace") from exc
+        inputs = native.PromotionInputs(execution.state_root(), database_path(), installed_runtime_root,
+            scope["source_commit"], scope["baseline_commit"], device, backend_artifact["artifact_sha256"], {}, {}, {},
             expected["preflight_sha256"], root / "candidate-assets" / package.SOURCE_ASSET)
-        runtime_root = _materialize_runtime_tree(root / "source", runtime_root)
-        adapter = LiveQualificationServiceAdapter(native, binding, scope, root / "candidate-assets", runtime_root)
+        adapter = LiveQualificationServiceAdapter(
+            native, binding, scope, root / "candidate-assets", installed_runtime_root,
+            policy_source_dir=policy_source_dir,
+            artifact_sha256=backend_artifact["artifact_sha256"],
+        )
         controller = native.PromotionController(inputs, adapter)
         recovery_expected = {"candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
             "target_device_id": device, "checkpoint_sha256": doc["checkpoint_sha256"]}
@@ -670,6 +790,8 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             "authorization_digest": auth["authorization_digest"], "recovery_authorization_digest": recovery_digest,
             "candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
             "previous_pointer": previous_pointer,
+            "candidate_release_root": str(installed_runtime_root),
+            "backend_artifact_sha256": backend_artifact["artifact_sha256"],
             "previous_pwa_target": adapter.previous_pwa_target,
             "previous_opa_target": adapter.previous_opa_target})
         claimed = False
@@ -728,7 +850,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 "runtime_convergence": "pending"}
             native._atomic_json(binding["state"] / "backend-runtime" / "active.json", {
                 "kind": "artifact", "source_commit": scope["source_commit"],
-                "release_root": str(runtime_root), "artifact_sha256": scope["source_sha256"],
+                "release_root": str(installed_runtime_root), "artifact_sha256": backend_artifact["artifact_sha256"],
                 "generation": generation["coordinated_generation"]})
             os.replace(database, database_path())
             native._fsync_directory(Path(database_path()).parent)
@@ -793,17 +915,26 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
     root = _workspace(execution, q, grant_id)
     doc = native._read_json(root / "preflight.json", label="coordinated recovery checkpoint")
     scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
-    runtime_root = binding["runtime_root"]
-    if not runtime_root.is_dir():
-        runtime_root = _materialize_runtime_tree(root / "source", runtime_root)
+    candidate_release = payload.get("candidate_release_root")
+    runtime_root = Path(str(candidate_release)).expanduser().resolve(strict=False) if candidate_release else binding["runtime_root"]
+    try:
+        runtime_root.relative_to(q.root().resolve(strict=True))
+    except ValueError as exc:
+        raise PermissionError("recovery_runtime_scope_invalid") from exc
+    if not runtime_root.is_dir() or runtime_root.is_symlink():
+        raise PermissionError("recovery_runtime_unavailable")
     assets = root / "candidate-assets"
+    policy_source_dir = root / "source" / "security" / "policies" / "opa" / "pocketlab"
     adapter = LiveQualificationServiceAdapter(native, binding, scope, assets, runtime_root,
         previous_pwa_target=payload.get("previous_pwa_target"),
-        previous_opa_target=payload.get("previous_opa_target"))
+        previous_opa_target=payload.get("previous_opa_target"),
+        policy_source_dir=policy_source_dir,
+        artifact_sha256=payload.get("backend_artifact_sha256"),
+    )
     contract = [{"version": item["version"], "name": item["name"], "checksum": item["checksum"]}
         for item in (doc.get("migration_contract") or [])]
     inputs = native.PromotionInputs(execution.state_root(), database_path(), runtime_root,
-        str(candidate_sha), str(current_sha), str(device_id), str(scope.get("source_sha256") or "0" * 64),
+        str(candidate_sha), str(current_sha), str(device_id), str(payload.get("backend_artifact_sha256") or scope.get("source_sha256") or "0" * 64),
         {}, {}, {"migration_contract": contract}, "0" * 64,
         assets / package.SOURCE_ASSET)
     controller = native.PromotionController.for_existing_journal(inputs, adapter, journal)

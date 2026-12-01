@@ -339,6 +339,47 @@ def _copy_run_tree(source: Path, destination: Path, root: Path) -> None:
     copy_tree(source_root, destination_root)
 
 
+def _copy_backend_runtime_state(source: Path, destination: Path, root: Path) -> None:
+    """Copy the baseline backend identity and rebind its release pointer.
+
+    The candidate review DB/state is a new run-owned namespace.  Copying the
+    baseline pointer verbatim would leave its embedded ``release_root``
+    pointing back into the source state tree, which makes recovery unable to
+    prove the previous installed artifact.  Rebind only that pointer after
+    the bounded state copy; the release bytes remain independently copied and
+    are never read from the ordinary runtime state.
+    """
+    source = source.resolve(strict=True)
+    destination = destination.resolve(strict=False)
+    source.relative_to(root)
+    destination.relative_to(root)
+    _copy_run_tree(source, destination, root)
+    pointer_path = destination / "active.json"
+    if not pointer_path.exists():
+        return
+    try:
+        pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise QualificationControllerError("baseline_runtime_pointer_invalid", "The copied baseline runtime pointer is invalid.") from exc
+    if not isinstance(pointer, dict) or pointer.get("kind") != "artifact":
+        raise QualificationControllerError("baseline_runtime_pointer_invalid", "The copied baseline runtime pointer is not an artifact identity.")
+    release_root = Path(str(pointer.get("release_root") or "")).expanduser().resolve(strict=True)
+    source_root = source.resolve(strict=True)
+    try:
+        relative = release_root.relative_to(source_root)
+    except ValueError as exc:
+        raise QualificationControllerError("baseline_runtime_pointer_invalid", "The baseline runtime pointer escaped its source state.") from exc
+    rebound = (destination / relative).resolve(strict=True)
+    try:
+        rebound.relative_to(destination.resolve(strict=True))
+    except ValueError as exc:
+        raise QualificationControllerError("baseline_runtime_pointer_invalid", "The rebound baseline runtime pointer escaped review state.") from exc
+    if not rebound.is_dir() or rebound.is_symlink():
+        raise QualificationControllerError("baseline_runtime_release_missing", "The copied baseline runtime release is unavailable.")
+    pointer["release_root"] = str(rebound)
+    _atomic_json(pointer_path, pointer)
+
+
 def _review_projection_digest(database: Path) -> str:
     """Hash only bounded release identity rows for baseline-preservation proof."""
     try:
@@ -489,6 +530,17 @@ def _base_env(run: Mapping[str, Any]) -> dict[str, str]:
         "POCKETLAB_LOCAL_RELEASE_CHECKSUMS": str(root / "baseline-assets" / "assets" / "checksums.txt"),
         "POCKETLAB_LOCAL_RELEASE_TAG": str(run.get("baseline_release_tag") or ""),
         "PYTHONPATH": os.pathsep.join((str(paths["baseline"] / "pocket-lab-final-structure" / "runtime"), str(paths["baseline"] / "pocket-lab-final-structure" / "runtime" / "supervisors"), os.environ.get("PYTHONPATH", ""))),
+    })
+    # Keep the baseline pointer and PWA current link in the same live-owned
+    # roots used by the later candidate transition.  This gives the journal a
+    # real previous target for separately authorized recovery instead of a
+    # null pointer from an unrelated review-only base directory.
+    pwa = root / "pwa_dist"
+    env.update({
+        "POCKET_LAB_PWA_DIR": str(pwa),
+        "POCKETLAB_LITE_PWA_CURRENT_LINK": str(pwa / "current"),
+        "POCKETLAB_LITE_PWA_RELEASES_DIR": str(pwa / "releases"),
+        "PWA_DIR": str(pwa),
     })
     _bind_run_nats_credentials(env, paths["state"])
     # The exact main baseline predates the qualification PM2-shim branch in
@@ -1574,6 +1626,9 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     source_state = _run_owned_path(validated, str(trust_review.get("state") or ""), "trust_review_state")
     _copy_sqlite_snapshot(source_database, candidate_database, root)
     _copy_run_tree(source_state, candidate_state, root)
+    baseline_state = paths["state"] / "backend-runtime"
+    if baseline_state.is_dir() and not baseline_state.is_symlink():
+        _copy_backend_runtime_state(baseline_state, candidate_state / "backend-runtime", root)
     candidate_base = candidate_root / "base"
     release_dir = candidate_base / "pwa" / "releases" / str(validated["candidate_sha"])
     shutil.copytree(paths["candidate"] / "dist", release_dir, symlinks=False)

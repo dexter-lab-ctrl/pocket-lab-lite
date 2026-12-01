@@ -179,6 +179,114 @@ def test_live_opa_activation_rejects_missing_admitted_stage(tmp_path):
         adapter._activate_opa()
 
 
+def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_path):
+    module = _module()
+
+    class Native:
+        class PromotionError(RuntimeError):
+            pass
+
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.events = []
+    adapter.artifact_sha256 = "b" * 64
+    adapter.binding = {
+        "api_url": "http://127.0.0.1:18080",
+        "proxy_url": "http://127.0.0.1:18443",
+        "root": tmp_path,
+    }
+    adapter.scope = {
+        "source_commit": "a" * 40,
+        "source_sha256": "b" * 64,
+        "frontend_sha256": "c" * 64,
+        "release_tag": "lite-qualified",
+        "policy_baseline": "plr-qualified",
+        "target_schema": 69,
+    }
+    adapter._snapshot = lambda: {
+        "services": {
+            name: {"status": "online"}
+            for name in (
+                "pocket-api", "pocket-worker", "pocket-node-agent",
+                "pocketlab-core-supervisor", "pocketlab-runtime-reconciler",
+                "pocket-nats", "pocket-opa", "caddy-proxy",
+            )
+        }
+    }
+    adapter._probe = lambda _base, _path: (200, {"runtime_identity": {"status": "not-used"}})
+    adapter._pwa_matches = lambda: True
+    adapter._opa_matches = lambda: True
+    adapter._runtime_identity = lambda: {
+        "status": "stable",
+        "execution_eligible": True,
+        "converged": True,
+        "authenticated_source_commit": "a" * 40,
+        "installed_artifact_sha256": "b" * 64,
+        "frontend_generation": "lite-qualified",
+        "loaded_policy_revision": "plr-qualified",
+        "sqlite_schema_version": 69,
+        "coordinated_generation": "backend-aaaaaaaaaaaa-cccccccccccc",
+    }
+    monkeypatch.setattr(module.time, "sleep", lambda _seconds: None)
+
+    result = adapter.health()
+
+    assert result["healthy"] is True
+    assert result["consecutive_observations"] == 3
+    assert result["runtime_identity_stable"] is True
+
+
+def test_authenticated_backend_stage_binds_verified_artifact_digest(tmp_path):
+    module = _module()
+    run_root = tmp_path / "run"
+    workspace = run_root / "coordinated-cutover" / "grant"
+    workspace.mkdir(parents=True)
+    package_root = run_root / "candidate-package" / "backend-artifact"
+    package_root.mkdir(parents=True)
+    source_commit = "a" * 40
+    prefix = package_root / f"pocketlab-lite-backend-{source_commit}"
+    for suffix in (".zip", ".manifest.json", ".checksums.txt"):
+        (Path(str(prefix) + suffix)).write_bytes(b"sealed")
+    state = run_root / "candidate-review" / "state"
+    state.mkdir(parents=True)
+    release = state / "backend-runtime" / "releases" / source_commit
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+        @staticmethod
+        def verify_artifact(*_args, **_kwargs):
+            return {
+                "source_commit": source_commit,
+                "artifact_sha256": "d" * 64,
+                "payload_sha256": "e" * 64,
+            }
+
+        @staticmethod
+        def stage_artifact(**_kwargs):
+            release.mkdir(parents=True)
+            (release / "artifact-manifest.json").write_text(json.dumps({
+                "source_commit": source_commit,
+                "artifact_sha256": "d" * 64,
+                "payload_sha256": "e" * 64,
+            }), encoding="utf-8")
+            return {"release_root": str(release)}
+
+    result_root, verified = module._stage_authenticated_backend(
+        workspace,
+        {"state": state},
+        {"source_commit": source_commit},
+        Native,
+        "qualification-run",
+    )
+
+    assert result_root == release
+    assert verified["artifact_sha256"] == "d" * 64
+
+
 def test_quiesced_checkpoint_is_captured_and_bound_before_claim_mutation(tmp_path):
     module = _module()
     database = tmp_path / "runtime.sqlite3"

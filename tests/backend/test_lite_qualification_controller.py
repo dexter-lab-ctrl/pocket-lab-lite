@@ -83,6 +83,30 @@ def test_manifest_rejects_run_path_escape(tmp_path: Path):
         controller._validate_run(run)
 
 
+def test_copied_backend_runtime_pointer_is_rebound_to_review_state(tmp_path: Path):
+    root = tmp_path / "run"
+    source = root / "state" / "backend-runtime"
+    release = source / "releases" / ("b" * 40)
+    release.mkdir(mode=0o700, parents=True)
+    (release / "artifact-manifest.json").write_text("{}\n", encoding="utf-8")
+    source.mkdir(mode=0o700, exist_ok=True)
+    controller._atomic_json(source / "active.json", {
+        "kind": "artifact",
+        "source_commit": "b" * 40,
+        "release_root": str(release),
+        "artifact_sha256": "a" * 64,
+        "sanitized": True,
+    })
+
+    destination = root / "candidate-review" / "state" / "backend-runtime"
+    controller._copy_backend_runtime_state(source, destination, root)
+
+    pointer = json.loads((destination / "active.json").read_text(encoding="utf-8"))
+    assert pointer["release_root"] == str(destination / "releases" / ("b" * 40))
+    assert Path(pointer["release_root"]).is_dir()
+    assert str(root / "state") not in json.dumps(pointer)
+
+
 @pytest.mark.parametrize("run_ttl,expected_root,expected_metadata", [(1, 30, 20), (20, 30, 25), (120, 130, 125)])
 def test_disposable_trust_outlives_resumable_run_checkpoint(run_ttl: int, expected_root: int, expected_metadata: int):
     root_ttl, metadata_ttl = trust_bootstrap._trust_lifetime_minutes(run_ttl)
