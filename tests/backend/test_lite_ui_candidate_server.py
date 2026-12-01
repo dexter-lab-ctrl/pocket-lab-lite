@@ -58,6 +58,7 @@ def test_trusted_lifecycle_fixture_is_explicit_and_sanitized(monkeypatch):
     assert payload["sanitized"] is True
     assert review["confirmation_required"] is True
     assert review["execution_eligible"] is False
+    assert "purpose" not in review
     assert not any("token" in key or "secret" in key or "password" in key for key in payload)
 
 

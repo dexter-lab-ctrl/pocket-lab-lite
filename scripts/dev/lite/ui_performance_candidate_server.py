@@ -260,7 +260,12 @@ def trusted_lifecycle_ui_fixture_payload() -> dict[str, Any]:
 
 def trusted_lifecycle_ui_fixture_review() -> dict[str, Any]:
     return {
-        "purpose": "lifecycle:qualification-fixture-review",
+        # This endpoint is used only by the non-mutating physical UI
+        # presentation lane.  Returning an operation purpose here would make
+        # the production component request a passkey step-up before the
+        # qualifier can exercise and cancel the review surface.  The fixture
+        # must remain review-only; real operation authorization is qualified
+        # through the live backend owner path instead.
         "execution_eligible": False,
         "confirmation_required": True,
         "scope": None,
