@@ -147,6 +147,55 @@ def test_cutover_finalization_is_fenced_by_current_authority(monkeypatch):
     assert tx.updates[-1][1][0] == "rehearsed"
 
 
+def test_cutover_finalization_allows_only_the_target_generation_fence(monkeypatch):
+    from contextlib import contextmanager
+
+    class Transaction:
+        def execute(self, sql, params=()):
+            if sql.startswith("SELECT *"):
+                return self
+            return self
+
+        def fetchone(self):
+            return {"state": "cutover_claimed", "cutover_authorization_sha256": "3"*64,
+                    "owner_id": "fixture-owner", "revoked_at": None}
+
+    tx = Transaction()
+
+    @contextmanager
+    def context(*args):
+        yield tx
+
+    seen = {}
+    monkeypatch.setenv("POCKETLAB_PROCESS_ROLE", "coordinated-promotion-controller")
+    monkeypatch.setattr(execution, "gate", lambda: True)
+    monkeypatch.setattr(execution, "connection", context)
+    monkeypatch.setattr(execution, "begin_immediate", context)
+    monkeypatch.setattr(execution.authority, "_workspace", lambda conn: {"boundary_revision": 1})
+    monkeypatch.setattr(execution.authority, "_audit", lambda *args, **kwargs: None)
+
+    def current(*args, **kwargs):
+        seen.update(kwargs)
+        return {}, {}
+
+    monkeypatch.setattr(execution, "current", current)
+    assert execution.finish_cutover("1"*32, "3"*64, rehearsed=False, verified=True) == "committed"
+    assert seen == {"states": ("cutover_claimed",), "allow_generation_fence": True}
+
+
+@pytest.mark.parametrize("allow,epoch,state,reason,expected", [
+    (True, 2, "cutover_claimed", "generation_authority_fenced", True),
+    (False, 2, "cutover_claimed", "generation_authority_fenced", False),
+    (True, 3, "cutover_claimed", "generation_authority_fenced", False),
+    (True, 2, "prepared", "generation_authority_fenced", False),
+    (True, 2, "cutover_claimed", "", False),
+])
+def test_generation_fence_exception_is_narrow(allow, epoch, state, reason, expected):
+    assert execution._generation_fence_is_current(
+        {"state": state, "reason_code": reason}, {"authority_epoch": 1},
+        {"authority_epoch": epoch}, allow=allow) is expected
+
+
 @pytest.mark.parametrize("current,target,state", [
     (True, 66, "unchanged"), (66, 65, "review_required"),
     (66, 67, "unchanged"), (66, 66, "review_required"),

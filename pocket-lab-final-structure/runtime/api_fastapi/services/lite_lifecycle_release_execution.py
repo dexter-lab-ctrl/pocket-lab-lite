@@ -213,7 +213,30 @@ def _lease_dict(lease):
     return {"generation":lease.generation,"worker_generation":lease.worker_generation,"command_id":lease.command_id}
 
 
-def current(conn,grant_id,*,lease=None,states=("pending","claimed","prepared")):
+def _generation_fence_is_current(row, binding, workspace, *, allow=False):
+    """Recognize only the epoch change performed by the target clone.
+
+    A live cutover deliberately advances the workspace authority epoch while
+    cloning the target database so inherited grants cannot cross generations.
+    The already-claimed cutover is the sole exception: it must remain
+    terminally observable until ``finish_cutover`` commits it.  The migration
+    marks that row explicitly, and the completion path opts into this narrow
+    check.  Ordinary callers continue to require an exact epoch match.
+    """
+    if not allow:
+        return False
+    try:
+        return (
+            row["state"] == "cutover_claimed"
+            and row["reason_code"] == "generation_authority_fenced"
+            and int(workspace["authority_epoch"]) == int(binding["authority_epoch"]) + 1
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def current(conn,grant_id,*,lease=None,states=("pending","claimed","prepared"),
+            allow_generation_fence=False):
     if not _execution_table_available(conn):
         raise PermissionError("release_preparation_schema_unavailable")
     row = conn.execute("SELECT * FROM lite_lifecycle_release_execution WHERE grant_id=?", (grant_id,)).fetchone()
@@ -228,7 +251,10 @@ def current(conn,grant_id,*,lease=None,states=("pending","claimed","prepared")):
     release = conn.execute("SELECT installed_source_commit FROM release_runtime_projection WHERE owner='release'").fetchone()
     if (digest(binding) != row["binding_sha256"] or row["executor_principal"] != EXECUTOR
             or not versions or list(versions) != binding["versions"] or bool(enterprise and enterprise["enabled"])
-            or ws["workspace_id"] != binding["workspace"] or ws["authority_epoch"] != binding["authority_epoch"]
+            or ws["workspace_id"] != binding["workspace"]
+            or (ws["authority_epoch"] != binding["authority_epoch"]
+                and not _generation_fence_is_current(
+                    row, binding, ws, allow=allow_generation_fence))
             or prefs["profile"] != "recommended" or prefs["revision"] != binding["profile_revision"]
             or authority._trust(conn, release_lease=lease) != binding["trust"]
             or not trust_config.future(row["expires_at"],authority._trusted_now(conn))
@@ -484,7 +510,8 @@ def finish_cutover(grant_id,authorization_sha256,*,rehearsed,verified=False):
             state = "failed"
             if rehearsed or verified:
                 try:
-                    current(tx, grant_id, states=("cutover_claimed",))
+                    current(tx, grant_id, states=("cutover_claimed",),
+                            allow_generation_fence=True)
                 except (PermissionError, ValueError, KeyError):
                     pass
                 else:

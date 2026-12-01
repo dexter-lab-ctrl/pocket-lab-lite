@@ -405,6 +405,12 @@ def _revoke_generation_authority(conn, native, *, preserve_grant_id=None):
         conn.execute("UPDATE lite_lifecycle_release_execution SET state='revoked',revoked_at=? WHERE state IN ('pending','claimed','prepared','cutover_claimed')", (now,))
     else:
         conn.execute("UPDATE lite_lifecycle_release_execution SET state='revoked',revoked_at=? WHERE state IN ('pending','claimed','prepared','cutover_claimed') AND grant_id != ?", (now, preserve_grant_id))
+        # The target clone advances the authority epoch by design. Mark the
+        # one already-claimed cutover so its terminal owner can distinguish
+        # this internal generation fence from an external stale-authority
+        # change. The binding itself remains immutable and is revalidated by
+        # finish_cutover with the explicit generation-fence option.
+        conn.execute("UPDATE lite_lifecycle_release_execution SET reason_code='generation_authority_fenced' WHERE grant_id=? AND state='cutover_claimed' AND revoked_at IS NULL", (preserve_grant_id,))
     conn.execute("UPDATE lite_lifecycle_policy_execution SET revoked_at=? WHERE revoked_at IS NULL", (now,))
 
 

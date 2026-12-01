@@ -449,19 +449,19 @@ def test_live_generation_authority_fence_preserves_current_claim(tmp_path):
             INSERT INTO lite_lifecycle_workspace VALUES (1);
             CREATE TABLE lite_lifecycle_grants(grant_id TEXT, revoked_at TEXT);
             INSERT INTO lite_lifecycle_grants VALUES ('grant', NULL);
-            CREATE TABLE lite_lifecycle_release_execution(grant_id TEXT, state TEXT, revoked_at TEXT);
-            INSERT INTO lite_lifecycle_release_execution VALUES ('current', 'cutover_claimed', NULL);
-            INSERT INTO lite_lifecycle_release_execution VALUES ('other', 'prepared', NULL);
+            CREATE TABLE lite_lifecycle_release_execution(grant_id TEXT, state TEXT, revoked_at TEXT, reason_code TEXT);
+            INSERT INTO lite_lifecycle_release_execution VALUES ('current', 'cutover_claimed', NULL, '');
+            INSERT INTO lite_lifecycle_release_execution VALUES ('other', 'prepared', NULL, '');
             CREATE TABLE lite_lifecycle_policy_execution(revoked_at TEXT);
             INSERT INTO lite_lifecycle_policy_execution VALUES (NULL);
         """)
         module._revoke_generation_authority(connection, type("Clock", (), {"_utc": staticmethod(lambda: "now")})(), preserve_grant_id="current")
-        current = connection.execute("SELECT state, revoked_at FROM lite_lifecycle_release_execution WHERE grant_id='current'").fetchone()
-        other = connection.execute("SELECT state, revoked_at FROM lite_lifecycle_release_execution WHERE grant_id='other'").fetchone()
+        current = connection.execute("SELECT state, revoked_at, reason_code FROM lite_lifecycle_release_execution WHERE grant_id='current'").fetchone()
+        other = connection.execute("SELECT state, revoked_at, reason_code FROM lite_lifecycle_release_execution WHERE grant_id='other'").fetchone()
         epoch = connection.execute("SELECT authority_epoch FROM lite_lifecycle_workspace").fetchone()[0]
 
-    assert current == ("cutover_claimed", None)
-    assert other == ("revoked", "now")
+    assert current == ("cutover_claimed", None, "generation_authority_fenced")
+    assert other == ("revoked", "now", "")
     assert epoch == 2
 
 
