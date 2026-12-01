@@ -647,7 +647,15 @@ class LiveQualificationServiceAdapter:
     def _probe(self, base, path):
         try:
             with urlopen(str(base).rstrip("/") + path, timeout=4) as response:
-                payload = json.loads(response.read(128 * 1024).decode("utf-8"))
+                body = response.read(128 * 1024)
+                try:
+                    payload = json.loads(body.decode("utf-8"))
+                except (UnicodeDecodeError, ValueError):
+                    # The same-origin proxy's root is the PWA document, not
+                    # a JSON health endpoint.  Preserve the HTTP observation
+                    # while keeping structured payload checks fail-closed for
+                    # endpoints that require JSON (OPA and runtime probes).
+                    payload = {}
                 return int(response.status), payload if isinstance(payload, dict) else {}
         except (OSError, ValueError, TypeError):
             return 0, {}

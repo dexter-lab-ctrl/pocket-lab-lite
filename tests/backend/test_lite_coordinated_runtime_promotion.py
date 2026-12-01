@@ -271,6 +271,27 @@ def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_
     assert result["runtime_identity_stable"] is True
 
 
+def test_live_probe_accepts_non_json_pwa_root_without_relaxing_json_checks(monkeypatch, tmp_path):
+    module = _module()
+
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return b"<!doctype html><html><body>Pocket Lab Lite</body></html>"
+
+    monkeypatch.setattr(module, "urlopen", lambda *_args, **_kwargs: Response())
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+
+    assert adapter._probe("http://127.0.0.1:18443", "/") == (200, {})
+
+
 def test_live_health_waits_for_runtime_identity_convergence(monkeypatch, tmp_path):
     module = _module()
 
