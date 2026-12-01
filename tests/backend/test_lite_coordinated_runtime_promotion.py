@@ -186,6 +186,24 @@ def test_runtime_owner_failure_retains_sanitized_diagnostic_details(tmp_path):
     assert "password" not in json.dumps(caught.value.details)
 
 
+def test_live_generation_manifest_binds_explicit_coordinated_generation():
+    module = _module()
+
+    scope = {
+        "source_commit": "a" * 40,
+        "frontend_sha256": "b" * 64,
+    }
+
+    assert module._coordinated_generation(scope) == "backend-aaaaaaaaaaaa-bbbbbbbbbbbb"
+
+
+def test_live_generation_requires_complete_identity_inputs():
+    module = _module()
+
+    with pytest.raises(PermissionError, match="coordinated_generation_unproved"):
+        module._coordinated_generation({"source_commit": "a" * 40})
+
+
 def test_unstructured_runtime_owner_exception_retains_bounded_sanitized_details(tmp_path):
     module = _module()
     failure = module._runtime_owner_exception_details(

@@ -94,6 +94,20 @@ def _runtime_owner_exception_details(exc, root):
     }
 
 
+def _coordinated_generation(scope):
+    """Derive the exact generation identifier used by every live owner.
+
+    The live cutover path writes this identifier into the active pointer and
+    the generation manifest.  Keep its construction explicit so an observed
+    candidate can never reach pointer activation with an incomplete identity.
+    """
+    source_commit = str(scope.get("source_commit") or "")
+    frontend_sha256 = str(scope.get("frontend_sha256") or "")
+    if len(source_commit) != 40 or len(frontend_sha256) != 64:
+        raise PermissionError("coordinated_generation_unproved")
+    return f"backend-{source_commit[:12]}-{frontend_sha256[:12]}"
+
+
 def _loopback_url(value, *, label):
     parsed = urlsplit(str(value or ""))
     if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
@@ -637,12 +651,14 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 current, _ = execution.current(conn, grant_id, states=("cutover_claimed",))
                 if current["cutover_authorization_sha256"] != auth["authorization_digest"]:
                     raise PermissionError("cutover_authority_changed")
+            coordinated_generation = _coordinated_generation(scope)
             controller._journal({"phase": "cutover_started", "status": "running",
-                "coordinated_generation": f"backend-{scope['source_commit'][:12]}-{scope['frontend_sha256'][:12]}"})
+                "coordinated_generation": coordinated_generation})
             generation = {"schema_version": 1, "source_commit": scope["source_commit"],
                 "frontend_sha256": scope["frontend_sha256"], "policy_revision": scope["policy_baseline"],
                 "schema": scope["target_schema"], "database_sha256": migration["sha256"],
                 "handoff_sha256": row["handoff_sha256"], "production_execution": False,
+                "coordinated_generation": coordinated_generation,
                 "runtime_convergence": "pending"}
             native._atomic_json(binding["state"] / "backend-runtime" / "active.json", {
                 "kind": "artifact", "source_commit": scope["source_commit"],
