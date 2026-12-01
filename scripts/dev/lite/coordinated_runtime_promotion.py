@@ -84,6 +84,16 @@ def _sanitize_owner_output(value, root):
     return lines
 
 
+def _runtime_owner_exception_details(exc, root):
+    """Return bounded diagnostics for an unstructured owner exception."""
+    return {
+        "reason_code": "runtime_owner_exception",
+        "exception_type": type(exc).__name__[:120],
+        "exception_message": _sanitize_owner_output(str(exc), root),
+        "sanitized": True,
+    }
+
+
 def _loopback_url(value, *, label):
     parsed = urlsplit(str(value or ""))
     if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
@@ -665,6 +675,16 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 failure["owner_failure"] = details
             elif getattr(adapter, "last_owner_failure", None):
                 failure["owner_failure"] = adapter.last_owner_failure
+            else:
+                # Preserve the bounded exception class/message when a native
+                # filesystem, SQLite or subprocess boundary fails outside the
+                # adapter's structured owner error path.  Without this, the
+                # resumable controller can only report
+                # ``promotion_owner_invalid_output`` and loses the actionable
+                # reason needed to diagnose a failed isolated cutover.  The
+                # sanitizer removes run/repository paths and credential-like
+                # diagnostics before the journal is persisted.
+                failure["owner_failure"] = _runtime_owner_exception_details(exc, root)
             controller._journal({"phase": "manual_recovery_required", "status": "blocked", **failure})
             if claimed and not finalized:
                 try:

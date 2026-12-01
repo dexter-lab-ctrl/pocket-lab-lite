@@ -184,3 +184,15 @@ def test_runtime_owner_failure_retains_sanitized_diagnostic_details(tmp_path):
     assert caught.value.details["returncode"] == 7
     assert caught.value.details["stderr_tail"] == ["safe failure"]
     assert "password" not in json.dumps(caught.value.details)
+
+
+def test_unstructured_runtime_owner_exception_retains_bounded_sanitized_details(tmp_path):
+    module = _module()
+    failure = module._runtime_owner_exception_details(
+        RuntimeError(f"failed at {tmp_path}/state"), tmp_path
+    )
+
+    assert failure["reason_code"] == "runtime_owner_exception"
+    assert failure["exception_type"] == "RuntimeError"
+    assert failure["exception_message"] == ["failed at <qualification-root>/state"]
+    assert failure["sanitized"] is True

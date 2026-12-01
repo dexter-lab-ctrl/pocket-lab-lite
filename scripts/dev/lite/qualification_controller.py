@@ -2203,7 +2203,14 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     try:
         payload = json.loads(result.stdout or result.stderr)
     except json.JSONDecodeError:
-        payload = {"status": "FAIL", "reason_code": "promotion_owner_invalid_output"}
+        payload = {
+            "status": "FAIL",
+            "reason_code": "promotion_owner_invalid_output",
+            "returncode": int(result.returncode),
+            "stdout_tail": _sanitize_tail(result.stdout, Path(str(validated["run_root"]))),
+            "stderr_tail": _sanitize_tail(result.stderr, Path(str(validated["run_root"]))),
+            "sanitized": True,
+        }
     if result.returncode != 0 or payload.get("status") != "committed":
         updated = _write_phase(validated, phase="recovery_required", next_action="inspect_journal_and_use_separate_recovery_authorization", status="BLOCKED", authority={**authority, "promotion": "rejected_or_uncertain", "recovery": "available_if_valid"}, cutover={"status": "FAIL", "preparation": prepare_payload, "owner": payload, "production_execution": False})
         _report(updated, "cutover.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": owner, "preparation": prepare_payload, "promotion": payload, "production_execution": False, "sanitized": True})
