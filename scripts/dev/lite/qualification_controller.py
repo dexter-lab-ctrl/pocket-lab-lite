@@ -1009,21 +1009,24 @@ def _stop_trust_services(run: Mapping[str, Any]) -> bool:
     return stopped
 
 
-def _initialize_baseline_release_projection(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
-    """Establish the installed-baseline identity through the release owner.
+def _initialize_release_projection(
+    run: Mapping[str, Any],
+    env: Mapping[str, str],
+    *,
+    expected_source_commit: str,
+    owner_label: str,
+    cwd: Path,
+) -> dict[str, Any]:
+    """Establish an installed identity through the existing release owner.
 
-    The baseline installer owns the immutable backend artifact pointer and the
-    PWA identity marker, but the lifecycle preparation contract intentionally
-    reads ``release_runtime_projection``.  Older qualification runs reached
-    the browser review checkpoint without running the release-runtime owner,
-    leaving that prepared projection at ``unknown_installed_identity``.  This
-    bounded continuation invokes the existing release-runtime initialization
-    and worker-owned check in the run namespace; it never writes lifecycle
-    authority rows or fabricates a release observation.
+    The installer owns the immutable backend artifact pointer and the PWA
+    identity marker, while the lifecycle preparation contract intentionally
+    reads ``release_runtime_projection``. Qualification review lanes must
+    therefore invoke the same release-runtime initialization and worker-owned
+    check as the live owner. This never writes lifecycle authority rows or
+    fabricates a release observation.
     """
     validated = _validate_run(dict(run))
-    paths = validated["paths_resolved"]
-    baseline = paths["baseline"]
     worker_env = dict(env)
     worker_env["POCKETLAB_PROCESS_ROLE"] = "worker"
     origin = _git(ROOT, "remote", "get-url", "origin")
@@ -1035,41 +1038,41 @@ def _initialize_baseline_release_projection(run: Mapping[str, Any], env: Mapping
             "-c",
             "from api_fastapi.services import release_runtime; release_runtime.initialize_release_runtime()",
         ],
-        cwd=baseline,
+        cwd=cwd,
         env=worker_env,
         timeout=120,
     )
     if initialize.returncode != 0:
         raise QualificationControllerError(
-            "baseline_release_runtime_initialization_failed",
-            "The isolated baseline release-runtime owner could not initialize its installed identity projection.",
+            f"{owner_label}_release_runtime_initialization_failed",
+            f"The isolated {owner_label} release-runtime owner could not initialize its installed identity projection.",
         )
-    command_id = "qualification-baseline-projection-" + str(validated["run_id"])
+    command_id = f"qualification-{owner_label}-projection-" + str(validated["run_id"])
     checked = _run(
         [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", command_id],
-        cwd=baseline,
+        cwd=cwd,
         env=worker_env,
         timeout=360,
     )
     try:
         payload = json.loads(checked.stdout or checked.stderr or "{}")
     except json.JSONDecodeError:
-        payload = {"status": "BLOCKED", "reason_code": "baseline_release_worker_invalid_output"}
+        payload = {"status": "BLOCKED", "reason_code": f"{owner_label}_release_worker_invalid_output"}
     if not isinstance(payload, Mapping):
-        payload = {"status": "BLOCKED", "reason_code": "baseline_release_worker_invalid_output"}
+        payload = {"status": "BLOCKED", "reason_code": f"{owner_label}_release_worker_invalid_output"}
     worker = payload.get("release_worker") if isinstance(payload.get("release_worker"), Mapping) else {}
     if (
         checked.returncode != 0
         or payload.get("status") != "PASS"
-        or worker.get("installed_source_commit") != validated["baseline_sha"]
+        or worker.get("installed_source_commit") != expected_source_commit
     ):
         raise QualificationControllerError(
-            "baseline_release_projection_failed",
-            "The isolated release worker did not establish the exact installed-baseline projection.",
+            f"{owner_label}_release_projection_failed",
+            f"The isolated {owner_label} release worker did not establish the exact installed-source projection.",
         )
     return {
         "status": "PASS",
-        "installed_source_commit": validated["baseline_sha"],
+        "installed_source_commit": expected_source_commit,
         "release_worker": {
             "status": worker.get("status"),
             "phase": worker.get("phase"),
@@ -1081,6 +1084,36 @@ def _initialize_baseline_release_projection(run: Mapping[str, Any], env: Mapping
         "production_execution": False,
         "sanitized": True,
     }
+
+
+def _initialize_baseline_release_projection(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Establish the installed-baseline identity through the release owner."""
+    validated = _validate_run(dict(run))
+    return _initialize_release_projection(
+        validated,
+        env,
+        expected_source_commit=str(validated["baseline_sha"]),
+        owner_label="baseline",
+        cwd=validated["paths_resolved"]["baseline"],
+    )
+
+
+def _initialize_candidate_review_release_projection(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Bind candidate review to its independently observed baseline.
+
+    Candidate review serves the target package, but must not claim the target
+    has already been installed. The release-runtime projection is initialized
+    with the exact baseline source identity before a purpose-bound preparation
+    grant can be issued.
+    """
+    validated = _validate_run(dict(run))
+    return _initialize_release_projection(
+        validated,
+        env,
+        expected_source_commit=str(validated["baseline_sha"]),
+        owner_label="candidate-review",
+        cwd=validated["paths_resolved"]["candidate"],
+    )
 
 
 def _sanitize_tail(text: str, root: Path) -> list[str]:
@@ -1931,6 +1964,7 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
         raise QualificationControllerError("candidate_migration_invalid", "The candidate migration owner returned invalid evidence.") from exc
     if int(migration_evidence.get("schema") or 0) < 69:
         raise QualificationControllerError("candidate_migration_incomplete", "The candidate review database did not reach the candidate schema.")
+    candidate_release_projection = _initialize_candidate_review_release_projection(validated, env)
     caddyfile = candidate_root / "caddy" / "Caddyfile"
     _candidate_review_caddyfile(caddyfile, caddy_port=ports["candidate_caddy"], api_port=ports["candidate_api"], dist=release_dir, source_sha=str(validated["candidate_sha"]), run_id=str(validated["run_id"]))
     services: list[dict[str, Any]] = []
@@ -1976,10 +2010,11 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
         "pm2_home": _root_relative(candidate_pm2_home, root),
         "services": services,
         "migration": {"status": "PASS", "from_schema": from_schema, "to_schema": int(migration_evidence["schema"]), "applied": migration_evidence.get("applied") or [], "sanitized": True},
+        "release_projection": candidate_release_projection,
         "source_commit": str(validated["candidate_sha"]),
         "sanitized": True,
     }
-    updated = _write_phase(validated, phase="candidate_owner_ready", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", ports=ports, candidate_review=review, evidence=[*(validated.get("evidence") or []), "candidate_review_runtime", "candidate_migration"])
+    updated = _write_phase(validated, phase="candidate_owner_ready", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", ports=ports, candidate_review=review, evidence=[*(validated.get("evidence") or []), "candidate_review_runtime", "candidate_migration", "candidate_release_projection"])
     _report(updated, "candidate-review.json", {key: value for key, value in review.items() if key != "services"} | {"services": [{"name": item["name"], "pid_present": True, "log": item["log"], "sanitized": True} for item in services]})
     return updated
 
