@@ -4,6 +4,8 @@ import importlib.util
 from pathlib import Path
 import zipfile
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "scripts/dev/lite/run-coordinated-runtime-qualification.py"
@@ -12,6 +14,15 @@ TASKS = ROOT / "tasks/Taskfile.lite.yml"
 
 def _runner_module():
     spec = importlib.util.spec_from_file_location("pocketlab_coordinated_runtime_test", RUNNER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _coordinated_module():
+    source = ROOT / "scripts/dev/lite/coordinated_runtime_promotion.py"
+    spec = importlib.util.spec_from_file_location("pocketlab_coordinated_runtime_promotion_test", source)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -96,3 +107,35 @@ def test_resumable_cutover_owns_worker_handoff_and_database_quiescence():
     assert "POCKETLAB_RELEASE_RECOVERY_KEY_SHA256" in source
     assert "BEGIN IMMEDIATE" in source
     assert "execution_handoff_unavailable" in source
+
+
+def test_live_qualification_interrupt_is_durable_and_disabled_by_default(monkeypatch):
+    runner = _coordinated_module()
+
+    class QualificationInterruption(Exception):
+        def __init__(self, reason_code, message):
+            self.reason_code = reason_code
+            super().__init__(message)
+
+    class Native:
+        PromotionError = QualificationInterruption
+
+    monkeypatch.delenv("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER", raising=False)
+    monkeypatch.setenv("POCKETLAB_COORDINATED_LIVE_QUALIFICATION", "1")
+    runner._qualification_interrupt_after(Native, "pointer_and_database_promoted")
+
+    monkeypatch.setenv("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER", "pointer_and_database_promoted")
+    with pytest.raises(QualificationInterruption) as raised:
+        runner._qualification_interrupt_after(Native, "pointer_and_database_promoted")
+    assert raised.value.reason_code == "qualification_interrupted"
+
+    monkeypatch.setenv("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER", "not-a-phase")
+    with pytest.raises(QualificationInterruption) as invalid:
+        runner._qualification_interrupt_after(Native, "pointer_and_database_promoted")
+    assert invalid.value.reason_code == "qualification_interrupt_phase_invalid"
+
+    monkeypatch.delenv("POCKETLAB_COORDINATED_LIVE_QUALIFICATION", raising=False)
+    monkeypatch.setenv("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER", "pointer_and_database_promoted")
+    with pytest.raises(QualificationInterruption) as unisolated:
+        runner._qualification_interrupt_after(Native, "pointer_and_database_promoted")
+    assert unisolated.value.reason_code == "qualification_interrupt_not_isolated"

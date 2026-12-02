@@ -2189,7 +2189,7 @@ def _issue_qualification_authorities(run: Mapping[str, Any], *, grant_id: str, p
     }
 
 
-def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None, issue_qualification_authorities: bool = False) -> dict[str, Any]:
+def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: str | None, authorization: Path | None, promotion_public_key: Path | None, recovery_authorization: Path | None, recovery_public_key: Path | None, issue_qualification_authorities: bool = False, interrupt_after: str | None = None) -> dict[str, Any]:
     validated = _validate_run(run)
     required = {"owner_evidence": owner_evidence, "grant_id": grant_id}
     if not issue_qualification_authorities:
@@ -2199,6 +2199,9 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     missing = [key for key, value in required.items() if value is None]
     if missing:
         raise QualificationControllerError("execution_authority_incomplete", "The execution continuation is missing: " + ", ".join(missing) + ".")
+    allowed_interrupts = {"checkpointed", "database_staged", "cutover_started", "pointer_and_database_promoted"}
+    if interrupt_after is not None and interrupt_after not in allowed_interrupts:
+        raise QualificationControllerError("qualification_interrupt_phase_invalid", "The requested qualification interruption phase is unsupported.")
     validated = _ensure_prepared_handoff(validated, str(grant_id))
     owner = _owner_evidence(validated, owner_evidence)
     paths = validated["paths_resolved"]
@@ -2253,6 +2256,8 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     # passed through evidence or browser state.
     env["POCKETLAB_RELEASE_PROMOTION_KEY_SHA256"] = _sha256(Path(str(promotion_public_key)))
     env["POCKETLAB_RELEASE_RECOVERY_KEY_SHA256"] = _sha256(Path(str(recovery_public_key)))
+    if interrupt_after is not None:
+        env["POCKETLAB_QUALIFICATION_INTERRUPT_AFTER"] = interrupt_after
     command = [sys.executable, str(PROMOTION), "activate-coordinated", "--grant-id", str(grant_id), "--authorization", str(authorization), "--promotion-public-key", str(promotion_public_key), "--recovery-authorization", str(recovery_authorization), "--recovery-public-key", str(recovery_public_key), "--confirm-cutover"]
     result = _run(command, env=env, cwd=paths["baseline"], timeout=600)
     try:
@@ -2408,6 +2413,8 @@ def _parser() -> argparse.ArgumentParser:
     cutover.add_argument("--recovery-authorization", type=Path)
     cutover.add_argument("--recovery-public-key", type=Path)
     cutover.add_argument("--issue-qualification-authorities", action="store_true")
+    for command in (resume, cutover):
+        command.add_argument("--interrupt-after", choices=("checkpointed", "database_staged", "cutover_started", "pointer_and_database_promoted"), help="Qualification-only fault injection after a durable live phase.")
     recover = commands.add_parser("recover")
     recover.add_argument("--run-root", type=Path, required=True)
     recover.add_argument("--journal", type=Path, required=True)
@@ -2465,7 +2472,7 @@ def main(argv: list[str] | None = None) -> int:
             _print(_owner_evidence_from_backend(run, output=args.output, grant_id=args.grant_id))
             return EXIT_SUCCESS
         if args.command in {"resume", "cutover"}:
-            _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities))
+            _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities, interrupt_after=args.interrupt_after))
             return EXIT_SUCCESS
         if args.command == "recover":
             result = _recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key)

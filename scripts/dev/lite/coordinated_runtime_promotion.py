@@ -169,6 +169,43 @@ def _coordinated_generation(scope):
     return f"backend-{source_commit[:12]}-{frontend_sha256[:12]}"
 
 
+_QUALIFICATION_INTERRUPT_PHASES = frozenset({
+    "checkpointed",
+    "database_staged",
+    "cutover_started",
+    "pointer_and_database_promoted",
+})
+
+
+def _qualification_interrupt_after(native, phase: str) -> None:
+    """Stop one isolated live run after a durable phase when requested.
+
+    This is a deterministic fault-injection hook for qualification only.  It
+    deliberately raises after the phase journal has been flushed, so the
+    existing startup reconciliation and recovery owners consume the same
+    durable state as an interrupted process.  No normal or production path
+    can enable it, and an unknown phase is rejected rather than guessed.
+    """
+    requested = str(os.environ.get("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER") or "").strip()
+    if not requested:
+        return
+    if os.environ.get("POCKETLAB_COORDINATED_LIVE_QUALIFICATION") != "1":
+        raise native.PromotionError(
+            "qualification_interrupt_not_isolated",
+            "Qualification interruption is available only for the isolated live lane.",
+        )
+    if requested not in _QUALIFICATION_INTERRUPT_PHASES:
+        raise native.PromotionError(
+            "qualification_interrupt_phase_invalid",
+            "The requested qualification interruption phase is unsupported.",
+        )
+    if requested == phase:
+        raise native.PromotionError(
+            "qualification_interrupted",
+            f"Qualification process interrupted after durable phase {phase}.",
+        )
+
+
 def _loopback_url(value, *, label):
     parsed = urlsplit(str(value or ""))
     if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
@@ -853,6 +890,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 "recovery_authorization_checkpoint_sha256": doc["checkpoint_sha256"],
                 "pre_claim_checkpoint_sha256": pre_claim_sha,
                 "claim_observed": True})
+            _qualification_interrupt_after(native, "checkpointed")
             target = root / "generation"
             target.mkdir(mode=0o700, exist_ok=False)
             database = target / "database.sqlite3"
@@ -861,6 +899,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                                        preserve_grant_id=grant_id)
             controller._journal({"phase": "database_staged", "status": "running",
                 "database_sha256": migration["sha256"], "checkpoint_sha256": checkpoint_sha})
+            _qualification_interrupt_after(native, "database_staged")
             with read_connection() as conn:
                 current, _ = execution.current(conn, grant_id, states=("cutover_claimed",))
                 if current["cutover_authorization_sha256"] != auth["authorization_digest"]:
@@ -868,6 +907,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             coordinated_generation = _coordinated_generation(scope)
             controller._journal({"phase": "cutover_started", "status": "running",
                 "coordinated_generation": coordinated_generation})
+            _qualification_interrupt_after(native, "cutover_started")
             generation = {"schema_version": 1, "source_commit": scope["source_commit"],
                 "frontend_sha256": scope["frontend_sha256"], "policy_revision": scope["policy_baseline"],
                 "schema": scope["target_schema"], "database_sha256": migration["sha256"],
@@ -882,6 +922,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             native._fsync_directory(Path(database_path()).parent)
             controller._journal({"phase": "pointer_and_database_promoted", "status": "running",
                 "database_sha256": native._sha256(database_path())})
+            _qualification_interrupt_after(native, "pointer_and_database_promoted")
             # The adapter is bound to the exact authenticated runtime tree
             # staged above.  Passing the pre-cutover qualification runtime
             # here selects the adapter's rollback branch, restoring the old
@@ -905,6 +946,13 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
         except Exception as exc:
             failure_code = getattr(exc, "reason_code", "coordinated_live_cutover_failed")
             failure = {"failure_code": str(failure_code)[:120], "runtime_convergence": "uncertain"}
+            if failure_code == "qualification_interrupted":
+                failure["interruption"] = {
+                    "status": "INTERRUPTED",
+                    "after_phase": str(os.environ.get("POCKETLAB_QUALIFICATION_INTERRUPT_AFTER") or "")[:80],
+                    "restart_reconciliation_required": True,
+                    "sanitized": True,
+                }
             details = getattr(exc, "details", None)
             if isinstance(details, dict) and details:
                 failure["owner_failure"] = details
