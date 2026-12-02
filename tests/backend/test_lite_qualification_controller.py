@@ -416,13 +416,20 @@ def test_candidate_runtime_env_rebinds_live_owner_to_candidate_state_and_pwa(tmp
     database.touch()
     caddyfile = candidate_root / "caddy" / "Caddyfile"
     caddyfile.write_text("", encoding="utf-8")
+    opa_binary = root / "bin" / "opa"
+    pm2_cli = root / "bin" / "pm2"
+    opa_binary.parent.mkdir(mode=0o700, parents=True)
+    opa_binary.write_text("opa\n", encoding="utf-8")
+    pm2_cli.write_text("pm2\n", encoding="utf-8")
+    run["binaries"] = {"opa": str(opa_binary)}
+    run["pm2"] = {"path": str(pm2_cli)}
     run["candidate_review"] = {
         "status": "PASS",
         "database": "candidate-review/state/pocketlab-lite.sqlite3",
         "state": "candidate-review/state",
         "base": "candidate-review/base",
         "caddyfile": "candidate-review/caddy/Caddyfile",
-        "ports": {"api": 38111, "caddy": 38112},
+        "ports": {"api": 38111, "caddy": 38112, "opa": 38113},
         "services": [],
     }
     monkeypatch.setattr(controller, "_base_env", lambda *_args: {"PM2_HOME": str(root / "pm2"), "POCKETLAB_ENVIRONMENT": "qualification"})
@@ -438,6 +445,7 @@ def test_candidate_runtime_env_rebinds_live_owner_to_candidate_state_and_pwa(tmp
     assert env["DASH_PORT"] == "38112"
     assert env["POCKETLAB_PROCESS_ROLE"] == "coordinated-promotion-controller"
     assert env["PM2_HOME"] == str(root / "pm2")
+    assert env["POCKETLAB_OPA_URL"] == "http://127.0.0.1:31005"
     assert env["POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES"] == ",".join(controller.COORDINATED_PM2_SERVICES)
 
 
