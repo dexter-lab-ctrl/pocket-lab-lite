@@ -196,7 +196,11 @@ def issue_owner_claim(*, origin: str, ttl_seconds: int | None = None) -> dict[st
         "origin": normalized_origin,
         "rp_id": rp_id,
         "expires_at": expires,
-        "claim_url": f"{normalized_origin}/?owner_claim={raw_claim}",
+        # The claim is consumed by the Identity screen during application
+        # bootstrap.  Keep the one-time value in the URL, but route the
+        # browser directly to that screen so a default-screen redirect cannot
+        # discard the pending claim before the consumer is mounted.
+        "claim_url": f"{normalized_origin}/?screen=identity&owner_claim={raw_claim}",
     }
 
 

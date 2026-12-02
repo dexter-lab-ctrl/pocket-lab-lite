@@ -114,6 +114,8 @@ def test_owner_claim_is_hash_only_single_use_and_passkey_first(p1_runtime):
     from api_fastapi.services import lite_webauthn
 
     issued = lite_webauthn.issue_owner_claim(origin="http://localhost:8443", ttl_seconds=120)
+    assert issued["claim_url"].startswith("http://localhost:8443/?screen=identity&owner_claim=")
+    assert issued["claim"] in issued["claim_url"]
     with connection() as conn:
         stored = conn.execute("SELECT claim_hash,origin,rp_id FROM owner_claims WHERE claim_id=?", (issued["claim_id"],)).fetchone()
     assert issued["claim"] not in stored["claim_hash"]
