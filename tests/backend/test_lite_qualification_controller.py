@@ -140,6 +140,39 @@ def test_sha256_hashes_run_owned_public_key_path_contents(tmp_path: Path):
     assert controller._sha256(key) == controller._sha256(key.read_bytes())
 
 
+def test_baseline_release_projection_uses_worker_owned_identity_and_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path)
+    calls: list[tuple[list[str], dict[str, str]]] = []
+    worker_payload = {
+        "status": "PASS",
+        "release_worker": {
+            "status": "healthy",
+            "phase": "source",
+            "last_terminal_status": "succeeded",
+            "latest_tag": "lite-2026.12.02.663",
+            "installed_source_commit": run["baseline_sha"],
+        },
+        "trust_observation": {"state": "historical_evidence"},
+        "trusted_time": {"receipt_present": True},
+    }
+
+    monkeypatch.setattr(controller, "_git", lambda *_args: "https://github.com/dexter-lab-ctrl/pocket-lab-lite.git")
+
+    def fake_run(command, *, cwd, env, timeout, **_kwargs):
+        calls.append((list(command), dict(env)))
+        stdout = "" if "-c" in command else json.dumps(worker_payload)
+        return SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(controller, "_run", fake_run)
+    result = controller._initialize_baseline_release_projection(run, {"POCKETLAB_LITE_SOURCE_COMMIT": run["baseline_sha"]})
+
+    assert result["status"] == "PASS"
+    assert result["installed_source_commit"] == run["baseline_sha"]
+    assert any("release-check" in command for command, _env in calls)
+    assert all(env["POCKETLAB_PROCESS_ROLE"] == "worker" for _command, env in calls)
+    assert all(env["POCKETLAB_LITE_VERIFIED_ORIGIN"].endswith("pocket-lab-lite.git") for _command, env in calls)
+
+
 def test_candidate_owners_bind_run_owned_nats_credentials_without_manifest_persistence(tmp_path: Path):
     run = _run(tmp_path)
     state = tmp_path / "run" / "state"
@@ -850,6 +883,8 @@ def test_start_records_identity_anchors_before_owner_checkpoint(tmp_path: Path, 
 
     monkeypatch.setattr(controller, "_runner", lambda: FakeRunner())
     monkeypatch.setattr(controller, "_start_trust_services", lambda *_args: [])
+    monkeypatch.setattr(controller, "_reconcile_baseline_pwa_identity", lambda *_args: {"status": "PASS", "sanitized": True})
+    monkeypatch.setattr(controller, "_initialize_baseline_release_projection", lambda *_args: {"status": "PASS", "sanitized": True})
     monkeypatch.setattr(controller, "_base_env", lambda value: {
         "HOME": str(root / "home"),
         "POCKETLAB_COORDINATED_API_URL": "http://127.0.0.1:1",

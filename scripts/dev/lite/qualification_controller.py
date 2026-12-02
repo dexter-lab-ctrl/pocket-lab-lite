@@ -1009,6 +1009,80 @@ def _stop_trust_services(run: Mapping[str, Any]) -> bool:
     return stopped
 
 
+def _initialize_baseline_release_projection(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Establish the installed-baseline identity through the release owner.
+
+    The baseline installer owns the immutable backend artifact pointer and the
+    PWA identity marker, but the lifecycle preparation contract intentionally
+    reads ``release_runtime_projection``.  Older qualification runs reached
+    the browser review checkpoint without running the release-runtime owner,
+    leaving that prepared projection at ``unknown_installed_identity``.  This
+    bounded continuation invokes the existing release-runtime initialization
+    and worker-owned check in the run namespace; it never writes lifecycle
+    authority rows or fabricates a release observation.
+    """
+    validated = _validate_run(dict(run))
+    paths = validated["paths_resolved"]
+    baseline = paths["baseline"]
+    worker_env = dict(env)
+    worker_env["POCKETLAB_PROCESS_ROLE"] = "worker"
+    origin = _git(ROOT, "remote", "get-url", "origin")
+    if origin:
+        worker_env["POCKETLAB_LITE_VERIFIED_ORIGIN"] = origin
+    initialize = _run(
+        [
+            sys.executable,
+            "-c",
+            "from api_fastapi.services import release_runtime; release_runtime.initialize_release_runtime()",
+        ],
+        cwd=baseline,
+        env=worker_env,
+        timeout=120,
+    )
+    if initialize.returncode != 0:
+        raise QualificationControllerError(
+            "baseline_release_runtime_initialization_failed",
+            "The isolated baseline release-runtime owner could not initialize its installed identity projection.",
+        )
+    command_id = "qualification-baseline-projection-" + str(validated["run_id"])
+    checked = _run(
+        [sys.executable, str(TRUST_BOOTSTRAP), "release-check", "--command-id", command_id],
+        cwd=baseline,
+        env=worker_env,
+        timeout=360,
+    )
+    try:
+        payload = json.loads(checked.stdout or checked.stderr or "{}")
+    except json.JSONDecodeError:
+        payload = {"status": "BLOCKED", "reason_code": "baseline_release_worker_invalid_output"}
+    if not isinstance(payload, Mapping):
+        payload = {"status": "BLOCKED", "reason_code": "baseline_release_worker_invalid_output"}
+    worker = payload.get("release_worker") if isinstance(payload.get("release_worker"), Mapping) else {}
+    if (
+        checked.returncode != 0
+        or payload.get("status") != "PASS"
+        or worker.get("installed_source_commit") != validated["baseline_sha"]
+    ):
+        raise QualificationControllerError(
+            "baseline_release_projection_failed",
+            "The isolated release worker did not establish the exact installed-baseline projection.",
+        )
+    return {
+        "status": "PASS",
+        "installed_source_commit": validated["baseline_sha"],
+        "release_worker": {
+            "status": worker.get("status"),
+            "phase": worker.get("phase"),
+            "last_terminal_status": worker.get("last_terminal_status"),
+            "latest_tag": worker.get("latest_tag"),
+        },
+        "trust_observation": payload.get("trust_observation") if isinstance(payload.get("trust_observation"), Mapping) else {},
+        "trusted_time": payload.get("trusted_time") if isinstance(payload.get("trusted_time"), Mapping) else {},
+        "production_execution": False,
+        "sanitized": True,
+    }
+
+
 def _sanitize_tail(text: str, root: Path) -> list[str]:
     output: list[str] = []
     for line in (text or "").splitlines()[-16:]:
@@ -1170,6 +1244,7 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
     started = _run(["bash", str(start_script), "--lite", "--reconcile-only"], cwd=paths["baseline"], env=env, timeout=300)
     if started.returncode != 0:
         raise QualificationControllerError("runtime_start_failed", "The isolated runtime owners did not start.")
+    baseline_release_projection = _initialize_baseline_release_projection(validated, env)
     policy_baseline = runner._seed_policy_baseline(env, run_id=str(validated["run_id"]))
     observation: dict[str, Any] = {}
     status = health = ready = 0
@@ -1211,9 +1286,9 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
         }
     if not baseline_ready or (baseline_has_identity_contract and (runtime.get("stable") is not True or projection.get("status") != "stable")):
         raise QualificationControllerError("runtime_convergence_failed", "The isolated baseline did not converge with independently observed identity.")
-    updated = _write_phase(validated, phase="awaiting_owner", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", services={"started": True, "owned": list(runner.SERVICE_NAMES), "process_manager": "qualification_pm2_shim"}, trust_services=trust_services, baseline_identity={"status": "PASS" if baseline_projection.get("status") == "stable" and runtime.get("stable") is True else "PARTIAL", "source_commit": validated["baseline_sha"], "installed_artifact": installed_baseline, "pwa_identity": baseline_pwa_identity, "policy": policy_baseline, "runtime": runtime, "projection": baseline_projection, "observation": observation}, startup={"status": "PASS", "owner": "exact_baseline_start_dashboard", "qualification_overlay": "isolated_nats_port_and_process_identity"}, evidence=["baseline_identity", "baseline_pwa_identity", "qualification_trust_material"])
+    updated = _write_phase(validated, phase="awaiting_owner", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", services={"started": True, "owned": list(runner.SERVICE_NAMES), "process_manager": "qualification_pm2_shim"}, trust_services=trust_services, baseline_identity={"status": "PASS" if baseline_projection.get("status") == "stable" and runtime.get("stable") is True else "PARTIAL", "source_commit": validated["baseline_sha"], "installed_artifact": installed_baseline, "pwa_identity": baseline_pwa_identity, "release_projection": baseline_release_projection, "policy": policy_baseline, "runtime": runtime, "projection": baseline_projection, "observation": observation}, startup={"status": "PASS", "owner": "exact_baseline_start_dashboard", "qualification_overlay": "isolated_nats_port_and_process_identity"}, evidence=["baseline_identity", "baseline_pwa_identity", "baseline_release_projection", "qualification_trust_material"])
     updated["manifest"] = str(_manifest_path(paths["manifest"].parent))
-    _report(updated, "baseline-start.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "runtime": runtime, "projection": projection, "pwa_identity": baseline_pwa_identity, "services": observation, "sanitized": True})
+    _report(updated, "baseline-start.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "runtime": runtime, "projection": projection, "pwa_identity": baseline_pwa_identity, "release_projection": baseline_release_projection, "services": observation, "sanitized": True})
     return updated
 
 
