@@ -523,3 +523,42 @@ def test_unstructured_runtime_owner_exception_retains_bounded_sanitized_details(
     assert failure["exception_type"] == "RuntimeError"
     assert failure["exception_message"] == ["failed at <qualification-root>/state"]
     assert failure["sanitized"] is True
+
+
+def test_recovery_finalizes_failed_claim_only_after_newer_write_fence(tmp_path):
+    module = _module()
+    database = tmp_path / "recovered.sqlite3"
+    database.write_bytes(b"restored-checkpoint")
+    events = []
+
+    class Execution:
+        @staticmethod
+        def finish_cutover(grant_id, authorization_sha256, *, rehearsed):
+            events.append((grant_id, authorization_sha256, rehearsed))
+            return "failed"
+
+    class Controller:
+        @staticmethod
+        def _journal(payload):
+            events.append(payload)
+            return payload
+
+    class Native:
+        @staticmethod
+        def _sha256(path):
+            return module.hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+    evidence = module._finalize_recovered_claim(
+        execution=Execution(),
+        controller=Controller(),
+        native=Native(),
+        database_path=lambda: database,
+        grant_id="g" * 32,
+        authorization_sha256="a" * 64,
+    )
+
+    assert events[0] == ("g" * 32, "a" * 64, False)
+    assert evidence["status"] == "failed_grant_finalized"
+    assert evidence["grant_id_present"] is True
+    assert evidence["database_sha256"] == module.hashlib.sha256(database.read_bytes()).hexdigest()
+    assert events[1]["grant_finalization"] == "completed_after_recovery"

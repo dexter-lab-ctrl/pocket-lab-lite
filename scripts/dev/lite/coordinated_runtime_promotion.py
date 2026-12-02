@@ -972,12 +972,54 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 failure["owner_failure"] = _runtime_owner_exception_details(exc, root)
             failure["cutover_observed"] = cutover_observed
             controller._journal({"phase": "manual_recovery_required", "status": "blocked", **failure})
-            if claimed and not finalized:
+            # Before the active pointer/database changes, the failed claim can
+            # be finalized in-place because the database is still the
+            # admitted baseline.  Once the live cutover has been observed,
+            # writing the failure disposition here would change the promoted
+            # database after its journaled digest.  Recovery must first prove
+            # that no untrusted newer write appeared; it then finalizes the
+            # restored claim as part of the recovery owner transaction.
+            if claimed and not finalized and not cutover_observed:
                 try:
                     execution.finish_cutover(grant_id, auth["authorization_digest"], rehearsed=False)
                 except Exception:
                     controller._journal({"grant_finalization": "reconciliation_required"})
+            elif claimed and not finalized and cutover_observed:
+                controller._journal({
+                    "grant_finalization": "deferred_to_recovery",
+                    "grant_finalization_status": "pending",
+                })
             raise
+
+
+def _finalize_recovered_claim(*, execution, controller, native, database_path,
+                              grant_id, authorization_sha256):
+    """Close a failed cutover claim only after checkpoint recovery.
+
+    The promoted database digest is the newer-write fence.  Keeping this
+    owner write after that fence has been checked prevents the recovery path
+    from confusing its own failure finalization with an untrusted concurrent
+    write.
+    """
+    finalization = execution.finish_cutover(
+        grant_id,
+        authorization_sha256,
+        rehearsed=False,
+    )
+    if finalization != "failed":
+        raise PermissionError("recovery_grant_finalization_invalid")
+    evidence = {
+        "status": "failed_grant_finalized",
+        "grant_id_present": bool(grant_id),
+        "database_sha256": native._sha256(database_path()),
+        "sanitized": True,
+    }
+    controller._journal({
+        "grant_finalization": "completed_after_recovery",
+        "grant_finalization_status": finalization,
+        "grant_finalization_evidence": evidence,
+    })
+    return evidence
 
 
 def recover_live(*, journal, recovery_authorization, recovery_public_key,
@@ -1020,8 +1062,41 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
         {}, {}, {"migration_contract": contract}, "0" * 64,
         assets / package.SOURCE_ASSET)
     controller = native.PromotionController.for_existing_journal(inputs, adapter, journal)
-    return controller.recover(recovery_authorization=Path(recovery_authorization),
-        recovery_public_key=Path(recovery_public_key), confirm_recovery=True)
+    result = controller.recover(
+        recovery_authorization=Path(recovery_authorization),
+        recovery_public_key=Path(recovery_public_key),
+        confirm_recovery=True,
+    )
+    if result.get("status") != "rolled_back":
+        return result
+
+    # The live cutover path deliberately defers failed-grant finalization
+    # until after recovery has restored the immutable checkpoint.  This keeps
+    # the pre-recovery database digest a meaningful newer-write fence.  The
+    # restored checkpoint contains the cutover claim, so the recovery owner
+    # can now close that claim without overwriting an untrusted post-cutover
+    # write.
+    os.environ["POCKETLAB_PROCESS_ROLE"] = "coordinated-promotion-controller"
+    authorization_sha256 = str(payload.get("authorization_digest") or "")
+    try:
+        finalization_evidence = _finalize_recovered_claim(
+            execution=execution,
+            controller=controller,
+            native=native,
+            database_path=database_path,
+            grant_id=grant_id,
+            authorization_sha256=authorization_sha256,
+        )
+        result["grant_finalization"] = finalization_evidence
+        return result
+    except Exception as exc:
+        controller._journal({
+            "phase": "manual_recovery_required",
+            "status": "blocked",
+            "failure_code": "recovery_grant_finalization_failed",
+            "grant_finalization": "reconciliation_required",
+        })
+        raise PermissionError("recovery_grant_finalization_failed") from exc
 
 
 def recover_live_from_cli(*, journal, recovery_authorization, recovery_public_key,
