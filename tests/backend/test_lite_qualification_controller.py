@@ -549,9 +549,9 @@ def test_terminal_recovery_acknowledgement_is_not_reported_as_recovery_pass(tmp_
 
     result = controller._recover(
         run,
-        journal=tmp_path / "journal.json",
-        recovery_authorization=tmp_path / "recovery.json",
-        recovery_public_key=tmp_path / "recovery.pub",
+        journal=tmp_path / "run" / "journal.json",
+        recovery_authorization=tmp_path / "run" / "recovery.json",
+        recovery_public_key=tmp_path / "run" / "recovery.pub",
     )
 
     assert result["status"] == "BLOCKED"
@@ -560,6 +560,47 @@ def test_terminal_recovery_acknowledgement_is_not_reported_as_recovery_pass(tmp_
     report = json.loads((tmp_path / "run" / "evidence" / "recovery.json").read_text(encoding="utf-8"))
     assert report["status"] == "NOT_RUN"
     assert report["qualification_status"] == "BLOCKED"
+
+
+def test_recovery_cli_paths_are_resolved_inside_run_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    run = _run(tmp_path, phase="committed")
+    run["candidate_review"] = {"status": "PASS"}
+    root = tmp_path / "run"
+    journal = root / "candidate-review" / "state" / "backend-runtime" / "promotions" / "journal.json"
+    authorization = root / "state" / "backend-runtime" / "qualification-authority" / "recovery-authorization.json"
+    public_key = root / "state" / "backend-runtime" / "qualification-authority" / "recovery-key.pub"
+    for path in (journal, authorization, public_key):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.write_text("{}\n", encoding="utf-8")
+
+    captured: dict[str, Path] = {}
+    monkeypatch.setattr(controller, "_candidate_runtime_env", lambda _run: {})
+    monkeypatch.setattr(
+        controller,
+        "_run",
+        lambda command, **_kwargs: captured.update({
+            "journal": Path(command[command.index("--journal") + 1]),
+            "authorization": Path(command[command.index("--recovery-authorization") + 1]),
+            "public_key": Path(command[command.index("--recovery-public-key") + 1]),
+        }) or SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"status": "already_terminal", "disposition": "candidate_committed", "sanitized": True}),
+            stderr="",
+        ),
+    )
+
+    result = controller._recover(
+        run,
+        journal=Path("run/candidate-review/state/backend-runtime/promotions/journal.json"),
+        recovery_authorization=Path("run/state/backend-runtime/qualification-authority/recovery-authorization.json"),
+        recovery_public_key=Path("run/state/backend-runtime/qualification-authority/recovery-key.pub"),
+    )
+
+    assert result["recovery"]["status"] == "NOT_RUN"
+    assert captured["journal"] == journal
+    assert captured["authorization"] == authorization
+    assert captured["public_key"] == public_key
 
 
 def test_cleanup_preserves_unresolved_qualification_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

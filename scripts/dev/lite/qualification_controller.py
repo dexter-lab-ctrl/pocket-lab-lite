@@ -233,6 +233,27 @@ def _run_owned_path(run: Mapping[str, Any], relative: str, label: str) -> Path:
     return resolved
 
 
+def _run_argument_path(run: Mapping[str, Any], value: Path, label: str) -> Path:
+    """Resolve a CLI path relative to the invoking directory, inside the run.
+
+    Recovery is launched with the baseline checkout as its working directory.
+    Resolving a caller-supplied relative journal or authority path there would
+    make a valid path such as ``.pocketlab-dev/.../journal.json`` disappear
+    from the recovery owner's view.  Normalize the argument once at the
+    controller boundary, then apply the same run-root and symlink checks used
+    for manifest-owned paths.
+    """
+    root = Path(str(run.get("run_root") or "")).expanduser().resolve(strict=True)
+    candidate = Path(value).expanduser()
+    if not candidate.is_absolute():
+        candidate = Path.cwd() / candidate
+    try:
+        relative = candidate.relative_to(root).as_posix()
+    except ValueError as exc:
+        raise QualificationControllerError("run_path_outside_root", f"The qualification {label} escaped the run root.") from exc
+    return _run_owned_path(run, relative, label)
+
+
 def _copy_sqlite_snapshot(source: Path, destination: Path, root: Path) -> dict[str, Any]:
     """Create a consistent run-owned SQLite backup without copying a live WAL."""
     source = source.resolve(strict=True)
@@ -2286,6 +2307,9 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
     candidate_review = validated.get("candidate_review") if isinstance(validated.get("candidate_review"), Mapping) else {}
     if candidate_review.get("status") != "PASS":
         raise QualificationControllerError("candidate_review_not_ready", "Actual coordinated recovery requires the exact candidate runtime lane.")
+    journal = _run_argument_path(validated, journal, "recovery journal")
+    recovery_authorization = _run_argument_path(validated, recovery_authorization, "recovery authorization")
+    recovery_public_key = _run_argument_path(validated, recovery_public_key, "recovery public key")
     env = _candidate_runtime_env(validated)
     command = [sys.executable, str(PROMOTION), "recover-coordinated", "--journal", str(journal), "--candidate-sha", str(validated["candidate_sha"]), "--current-sha", str(validated["baseline_sha"]), "--device-id", "qualification-" + str(validated["run_id"]), "--recovery-authorization", str(recovery_authorization), "--recovery-public-key", str(recovery_public_key), "--confirm-recovery"]
     result = _run(command, env=env, cwd=paths["baseline"], timeout=600)
