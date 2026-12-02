@@ -35,6 +35,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Iterator, Mapping
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -799,6 +800,138 @@ def _package_inputs(run: Mapping[str, Any], lane: str, source_sha: str) -> dict[
     }
 
 
+def _reconcile_baseline_pwa_identity(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Reconcile a pre-T3 baseline PWA with the live owner's identity contract.
+
+    The exact ``main`` baseline used by the qualification lane predates the
+    release-aware PWA installer.  Its source-bootstrap path safely extracts
+    the verified archive but intentionally writes a ``source`` build marker
+    and no installed-release marker.  That is correct for the historical
+    installer, but it leaves the current coordinated owner unable to capture
+    the previous frontend identity before a cutover.
+
+    This is a qualification-only bridge: it validates the run-owned release
+    manifest, checksums and archive, reads the embedded marker from that
+    verified archive, and atomically materializes the two filesystem markers
+    required by the live promotion owner.  It never changes the database,
+    baseline source checkout or production state, and it never turns an
+    expected value into evidence without checking the authenticated package.
+    """
+    root = Path(str(run.get("run_root") or "")).expanduser().resolve(strict=True)
+    baseline_sha = str(run.get("baseline_sha") or "").strip().lower()
+
+    def owned_file(raw: str | None, label: str) -> Path:
+        candidate = Path(str(raw or "")).expanduser()
+        if not candidate or candidate.is_symlink() or not candidate.is_file():
+            raise QualificationControllerError("baseline_pwa_identity_inputs_missing", f"The baseline {label} is unavailable.")
+        resolved = candidate.resolve(strict=True)
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("baseline_pwa_identity_path_invalid", f"The baseline {label} escaped the qualification root.") from exc
+        return resolved
+
+    archive = owned_file(env.get("POCKETLAB_LOCAL_DIST_ZIP"), "PWA archive")
+    manifest_path = owned_file(env.get("POCKETLAB_LOCAL_RELEASE_MANIFEST"), "PWA release manifest")
+    checksums_path = owned_file(env.get("POCKETLAB_LOCAL_RELEASE_CHECKSUMS"), "PWA checksums")
+    pwa_raw = Path(str(env.get("POCKET_LAB_PWA_DIR") or "")).expanduser()
+    if not pwa_raw or pwa_raw.is_symlink() or not pwa_raw.is_dir():
+        raise QualificationControllerError("baseline_pwa_identity_root_missing", "The baseline PWA root is unavailable.")
+    pwa_dir = pwa_raw.resolve(strict=True)
+    try:
+        pwa_dir.relative_to(root)
+    except ValueError as exc:
+        raise QualificationControllerError("baseline_pwa_identity_path_invalid", "The baseline PWA root escaped the qualification root.") from exc
+    current_link = pwa_dir / "current"
+    if not current_link.is_symlink():
+        raise QualificationControllerError("baseline_pwa_identity_current_missing", "The baseline PWA current pointer is unavailable.")
+    current_target = current_link.resolve(strict=True)
+    try:
+        current_target.relative_to(pwa_dir)
+    except ValueError as exc:
+        raise QualificationControllerError("baseline_pwa_identity_current_invalid", "The baseline PWA current pointer escaped its run-owned root.") from exc
+    build_path = current_target / "pocketlab-lite-build.json"
+    if build_path.is_symlink() or not build_path.is_file():
+        raise QualificationControllerError("baseline_pwa_identity_build_missing", "The baseline PWA build marker is unavailable.")
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        checksum_rows = checksums_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise QualificationControllerError("baseline_pwa_identity_manifest_invalid", "The baseline PWA release inputs are not valid JSON or text.") from exc
+    if not isinstance(manifest, dict) or manifest.get("product") != "pocket-lab-lite" or manifest.get("schema_version") != 1:
+        raise QualificationControllerError("baseline_pwa_identity_manifest_invalid", "The baseline PWA release manifest is unsupported.")
+    release_tag = str(manifest.get("release_tag") or "")
+    source_commit = str(manifest.get("source_commit") or "").strip().lower()
+    expected_tag = str(env.get("POCKETLAB_LOCAL_RELEASE_TAG") or run.get("baseline_release_tag") or "")
+    if source_commit != baseline_sha or not release_tag.startswith("lite-") or release_tag != expected_tag or manifest.get("artifact") != "dist.zip":
+        raise QualificationControllerError("baseline_pwa_identity_manifest_mismatch", "The baseline PWA release manifest is not bound to the exact baseline.")
+    artifact_digest = _sha256(archive)
+    if str(manifest.get("artifact_sha256") or "").lower() != artifact_digest:
+        raise QualificationControllerError("baseline_pwa_identity_artifact_mismatch", "The baseline PWA archive does not match its authenticated manifest.")
+    checksums: dict[str, str] = {}
+    for line in checksum_rows:
+        parts = line.split()
+        if len(parts) != 2 or parts[1].lstrip("*") in checksums:
+            raise QualificationControllerError("baseline_pwa_identity_checksums_invalid", "The baseline PWA checksums are malformed or duplicated.")
+        checksums[parts[1].lstrip("*")] = parts[0].lower()
+    if checksums.get("dist.zip") != artifact_digest or checksums.get("pocketlab-lite-release.json") != _sha256(manifest_path):
+        raise QualificationControllerError("baseline_pwa_identity_checksums_mismatch", "The baseline PWA checksums do not match the authenticated inputs.")
+
+    embedded: dict[str, Any] | None = None
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            names = [info.filename for info in bundle.infolist()]
+            folded = [name.casefold() for name in names]
+            if len(names) != len(set(names)) or len(folded) != len(set(folded)) or names.count("pocketlab-lite-build.json") != 1:
+                raise QualificationControllerError("baseline_pwa_identity_archive_invalid", "The baseline PWA archive has duplicate or ambiguous identity entries.")
+            info = next(info for info in bundle.infolist() if info.filename == "pocketlab-lite-build.json")
+            if info.is_dir():
+                raise QualificationControllerError("baseline_pwa_identity_archive_invalid", "The baseline PWA identity entry is not a file.")
+            value = json.loads(bundle.read(info).decode("utf-8"))
+            if isinstance(value, dict):
+                embedded = value
+    except (OSError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, StopIteration) as exc:
+        if isinstance(exc, QualificationControllerError):
+            raise
+        raise QualificationControllerError("baseline_pwa_identity_archive_invalid", "The baseline PWA archive identity could not be verified.") from exc
+    if (not isinstance(embedded, dict) or embedded.get("product") != "pocket-lab-lite"
+            or embedded.get("install_mode") != "release" or embedded.get("release_tag") != release_tag
+            or str(embedded.get("source_commit") or "").strip().lower() != source_commit):
+        raise QualificationControllerError("baseline_pwa_identity_build_mismatch", "The baseline PWA archive identity does not match its authenticated manifest.")
+
+    # The old installer overwrote this file with a source-bootstrap marker.
+    # Restore only the marker that was read from the verified release archive.
+    _atomic_json(build_path, embedded)
+    marker = {
+        "product": "pocket-lab-lite",
+        "install_mode": "release",
+        "release_tag": release_tag,
+        "source_repository": str(manifest.get("source_repository") or "dexter-lab-ctrl/pocket-lab-lite"),
+        "source_commit": source_commit,
+        "artifact_name": "dist.zip",
+        "artifact_sha256": artifact_digest,
+        "installed_at": _utc(),
+        "installer_schema": 1,
+        "identity_revision": 1,
+        "verified": True,
+    }
+    marker_path = pwa_dir / "installed-release-identity.json"
+    if marker_path.is_symlink():
+        raise QualificationControllerError("baseline_pwa_identity_marker_invalid", "The baseline PWA identity marker may not be a symlink.")
+    _atomic_json(marker_path, marker)
+    return {
+        "status": "PASS",
+        "source_commit": source_commit,
+        "release_tag": release_tag,
+        "artifact_sha256": artifact_digest,
+        "identity_source": "verified_baseline_release_assets",
+        "build_marker": _root_relative(build_path, root),
+        "installed_marker": _root_relative(marker_path, root),
+        "sanitized": True,
+    }
+
+
 def _owned_process(pid: int, run_id: str) -> bool:
     if pid <= 0:
         return False
@@ -1032,6 +1165,7 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
     installed = _run(["bash", str(install)], cwd=paths["baseline"], env=env, timeout=180)
     if installed.returncode != 0:
         raise QualificationControllerError("baseline_install_failed", "The isolated baseline PWA installation failed.")
+    baseline_pwa_identity = _reconcile_baseline_pwa_identity(validated, env)
     start_script = _baseline_start_script(validated)
     started = _run(["bash", str(start_script), "--lite", "--reconcile-only"], cwd=paths["baseline"], env=env, timeout=300)
     if started.returncode != 0:
@@ -1077,9 +1211,9 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
         }
     if not baseline_ready or (baseline_has_identity_contract and (runtime.get("stable") is not True or projection.get("status") != "stable")):
         raise QualificationControllerError("runtime_convergence_failed", "The isolated baseline did not converge with independently observed identity.")
-    updated = _write_phase(validated, phase="awaiting_owner", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", services={"started": True, "owned": list(runner.SERVICE_NAMES), "process_manager": "qualification_pm2_shim"}, trust_services=trust_services, baseline_identity={"status": "PASS" if baseline_projection.get("status") == "stable" and runtime.get("stable") is True else "PARTIAL", "source_commit": validated["baseline_sha"], "installed_artifact": installed_baseline, "policy": policy_baseline, "runtime": runtime, "projection": baseline_projection, "observation": observation}, startup={"status": "PASS", "owner": "exact_baseline_start_dashboard", "qualification_overlay": "isolated_nats_port_and_process_identity"}, evidence=["baseline_identity", "qualification_trust_material"])
+    updated = _write_phase(validated, phase="awaiting_owner", next_action="verify_candidate_https_then_request_owner_authentication", status="AWAITING_OPERATOR", services={"started": True, "owned": list(runner.SERVICE_NAMES), "process_manager": "qualification_pm2_shim"}, trust_services=trust_services, baseline_identity={"status": "PASS" if baseline_projection.get("status") == "stable" and runtime.get("stable") is True else "PARTIAL", "source_commit": validated["baseline_sha"], "installed_artifact": installed_baseline, "pwa_identity": baseline_pwa_identity, "policy": policy_baseline, "runtime": runtime, "projection": baseline_projection, "observation": observation}, startup={"status": "PASS", "owner": "exact_baseline_start_dashboard", "qualification_overlay": "isolated_nats_port_and_process_identity"}, evidence=["baseline_identity", "baseline_pwa_identity", "qualification_trust_material"])
     updated["manifest"] = str(_manifest_path(paths["manifest"].parent))
-    _report(updated, "baseline-start.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "runtime": runtime, "projection": projection, "services": observation, "sanitized": True})
+    _report(updated, "baseline-start.json", {"status": "PASS", "run_id": updated["run_id"], "baseline_sha": updated["baseline_sha"], "runtime": runtime, "projection": projection, "pwa_identity": baseline_pwa_identity, "services": observation, "sanitized": True})
     return updated
 
 

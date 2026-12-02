@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import zipfile
 
@@ -9,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+CONTROLLER = ROOT / "scripts/dev/lite/qualification_controller.py"
 TASKS = ROOT / "tasks/Taskfile.lite.yml"
 
 
@@ -23,6 +26,14 @@ def _runner_module():
 def _coordinated_module():
     source = ROOT / "scripts/dev/lite/coordinated_runtime_promotion.py"
     spec = importlib.util.spec_from_file_location("pocketlab_coordinated_runtime_promotion_test", source)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _controller_module():
+    spec = importlib.util.spec_from_file_location("pocketlab_qualification_controller_test", CONTROLLER)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -95,6 +106,70 @@ def test_qualification_candidate_packages_exact_installable_source_profile(tmp_p
         names = set(bundle.namelist())
     assert "pocket-lab-final-structure/runtime/runtime-dependencies.json" in names
     assert all(not name.startswith((".git/", "docs/", ".pocketlab-dev/")) for name in names)
+
+
+def test_baseline_pwa_identity_reconciles_verified_archive_without_database_mutation(tmp_path: Path):
+    controller = _controller_module()
+    baseline = "0123456789abcdef0123456789abcdef01234567"
+    tag = "lite-2026.12.02.663"
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    pwa = run_root / "pwa_dist"
+    target = pwa / "releases" / "source-bootstrap-20261202151727"
+    target.mkdir(parents=True)
+    (pwa / "current").symlink_to(target, target_is_directory=True)
+    archive = run_root / "baseline-assets" / "assets" / "dist.zip"
+    manifest_path = archive.with_name("pocketlab-lite-release.json")
+    checksums_path = archive.with_name("checksums.txt")
+    archive.parent.mkdir(parents=True)
+    embedded = {
+        "product": "pocket-lab-lite",
+        "schema_version": 1,
+        "install_mode": "release",
+        "release_tag": tag,
+        "source_commit": baseline,
+        "target": "web-pwa",
+    }
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("index.html", "<html></html>")
+        bundle.writestr("manifest.webmanifest", "{}")
+        bundle.writestr("pocketlab-lite-build.json", json.dumps(embedded, sort_keys=True, separators=(",", ":")))
+    artifact_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+    manifest = {
+        "product": "pocket-lab-lite",
+        "schema_version": 1,
+        "release_tag": tag,
+        "artifact": "dist.zip",
+        "artifact_sha256": artifact_sha,
+        "source_commit": baseline,
+        "source_repository": "dexter-lab-ctrl/pocket-lab-lite",
+    }
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    checksums_path.write_text(
+        f"{artifact_sha}  dist.zip\n"
+        f"{hashlib.sha256(manifest_path.read_bytes()).hexdigest()}  pocketlab-lite-release.json\n",
+        encoding="ascii",
+    )
+    (target / "pocketlab-lite-build.json").write_text(
+        json.dumps({**embedded, "install_mode": "source", "release_tag": "source-bootstrap-20261202151727"}),
+        encoding="utf-8",
+    )
+    result = controller._reconcile_baseline_pwa_identity(
+        {"run_root": str(run_root), "baseline_sha": baseline},
+        {
+            "POCKETLAB_LOCAL_DIST_ZIP": str(archive),
+            "POCKETLAB_LOCAL_RELEASE_MANIFEST": str(manifest_path),
+            "POCKETLAB_LOCAL_RELEASE_CHECKSUMS": str(checksums_path),
+            "POCKETLAB_LOCAL_RELEASE_TAG": tag,
+            "POCKET_LAB_PWA_DIR": str(pwa),
+        },
+    )
+    assert result["status"] == "PASS"
+    assert json.loads((target / "pocketlab-lite-build.json").read_text(encoding="utf-8")) == embedded
+    marker = json.loads((pwa / "installed-release-identity.json").read_text(encoding="utf-8"))
+    assert marker["verified"] is True
+    assert marker["source_commit"] == baseline
+    assert marker["artifact_sha256"] == artifact_sha
 
 
 def test_resumable_cutover_owns_worker_handoff_and_database_quiescence():
