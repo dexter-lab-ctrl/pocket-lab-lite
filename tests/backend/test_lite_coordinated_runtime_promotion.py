@@ -239,14 +239,15 @@ def test_recovery_restores_and_validates_previous_pwa_identity(tmp_path):
     (root / "pwa_dist").mkdir(parents=True)
     state = tmp_path / "state"
     promotions = state / "backend-runtime" / "promotions"
-    promotions.mkdir(parents=True)
+    promotion = promotions / "promotion-test"
+    promotion.mkdir(parents=True)
     marker = {
         "source_commit": "a" * 40,
         "artifact_sha256": "b" * 64,
         "release_tag": "lite-baseline",
         "verified": True,
     }
-    previous = promotions / "previous-pwa-identity.json"
+    previous = promotion / "previous-pwa-identity.json"
     previous.write_text(json.dumps(marker), encoding="utf-8")
     adapter = object.__new__(module.LiveQualificationServiceAdapter)
     adapter.native = Native
@@ -257,7 +258,7 @@ def test_recovery_restores_and_validates_previous_pwa_identity(tmp_path):
         "frontend_generation": marker["release_tag"],
     }
     journal = {
-        "previous_pwa_identity_file": previous.name,
+        "previous_pwa_identity_file": "promotion-test/previous-pwa-identity.json",
         "previous_pwa_identity_sha256": Native._sha256(previous),
         "previous_runtime_identity": identity,
     }
@@ -284,8 +285,9 @@ def test_recovery_rejects_mismatched_previous_pwa_identity(tmp_path):
 
     state = tmp_path / "state"
     promotions = state / "backend-runtime" / "promotions"
-    promotions.mkdir(parents=True)
-    previous = promotions / "previous-pwa-identity.json"
+    promotion = promotions / "promotion-test"
+    promotion.mkdir(parents=True)
+    previous = promotion / "previous-pwa-identity.json"
     previous.write_text(json.dumps({
         "source_commit": "a" * 40,
         "artifact_sha256": "b" * 64,
@@ -297,7 +299,7 @@ def test_recovery_rejects_mismatched_previous_pwa_identity(tmp_path):
     adapter.binding = {"root": tmp_path / "root", "state": state}
     with pytest.raises(Native.PromotionError, match="does not match"):
         adapter.restore_previous_identity({
-            "previous_pwa_identity_file": previous.name,
+            "previous_pwa_identity_file": "promotion-test/previous-pwa-identity.json",
             "previous_pwa_identity_sha256": Native._sha256(previous),
             "previous_runtime_identity": {
                 "frontend_source_commit": "c" * 40,

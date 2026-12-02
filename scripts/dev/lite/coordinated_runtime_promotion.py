@@ -987,6 +987,13 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
         shutil.copyfile(previous_marker, previous_pwa_identity_path)
         os.chmod(previous_pwa_identity_path, 0o600)
         previous_pwa_identity_sha256 = native._sha256(previous_pwa_identity_path)
+        # Recovery resolves retained identity evidence relative to the owned
+        # promotions directory.  Persist the complete promotion-relative
+        # path, not only the basename, because each journal has its own
+        # evidence directory and a basename would resolve to the wrong
+        # location (or to an unrelated file from another promotion).
+        promotions_root = controller.journal_path.parent.parent
+        previous_pwa_identity_relative = previous_pwa_identity_path.relative_to(promotions_root).as_posix()
         controller._journal({"phase": "admitted", "status": "running", "mode": "live_isolated_qualification",
             "grant_id": grant_id, "handoff_sha256": row["handoff_sha256"],
             "authorization_digest": auth["authorization_digest"], "recovery_authorization_digest": recovery_digest,
@@ -997,7 +1004,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             "previous_pwa_target": adapter.previous_pwa_target,
             "previous_opa_target": adapter.previous_opa_target,
             "previous_runtime_identity": previous_identity,
-            "previous_pwa_identity_file": previous_pwa_identity_path.name,
+            "previous_pwa_identity_file": previous_pwa_identity_relative,
             "previous_pwa_identity_sha256": previous_pwa_identity_sha256})
         claimed = False
         finalized = False
