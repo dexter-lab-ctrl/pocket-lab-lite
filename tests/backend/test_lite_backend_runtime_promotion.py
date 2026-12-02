@@ -273,6 +273,28 @@ def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tm
     assert promotion.reconcile_promotions(state)["status"] == "stable"
 
 
+@pytest.mark.parametrize(
+    ("journal", "expected"),
+    [
+        ({"phase": "checkpointed", "status": "running"}, False),
+        ({"phase": "manual_recovery_required", "status": "blocked",
+          "interruption": {"after_phase": "checkpointed"}}, False),
+        ({"phase": "manual_recovery_required", "status": "blocked",
+          "interruption": {"after_phase": "database_staged"},
+          "database_sha256": "a" * 64}, False),
+        ({"phase": "manual_recovery_required", "status": "blocked",
+          "interruption": {"after_phase": "pointer_and_database_promoted"},
+          "database_sha256": "a" * 64}, True),
+        ({"phase": "manual_recovery_required", "status": "blocked",
+          "cutover_started": True, "database_sha256": "a" * 64}, True),
+        ({"phase": "manual_recovery_required", "status": "blocked",
+          "cutover_observed": False, "database_sha256": "a" * 64}, False),
+    ],
+)
+def test_recovery_requires_observed_pointer_and_database_cutover(journal, expected):
+    assert promotion._cutover_was_observed(journal) is expected
+
+
 def test_authority_and_final_confirmation_are_separate_gates(tmp_path: Path):
     _artifact(tmp_path)
     with pytest.raises(promotion.PromotionError, match="production promotion authority"):

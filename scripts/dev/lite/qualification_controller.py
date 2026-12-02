@@ -2349,6 +2349,42 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
             },
         )
         return updated
+    if (
+        result.returncode == 0
+        and payload.get("status") == "aborted"
+        and payload.get("disposition") == "no_cutover_observed"
+    ):
+        # A separately authorized recovery can safely reconcile an
+        # interruption that stopped before the active pointer/database
+        # changed, but that is not a recovery execution PASS. Preserve the
+        # blocked qualification disposition so a cleanup success cannot mask
+        # the need for a later post-cutover recovery scenario.
+        updated = _write_phase(
+            validated,
+            phase="recovery_required",
+            next_action="cleanup_or_new_interruption_run",
+            status="BLOCKED",
+            recovery={
+                "status": "NOT_RUN",
+                "reason_code": "no_cutover_observed",
+                "owner": payload,
+                "newer_writes": newer_writes,
+            },
+        )
+        _report(
+            updated,
+            "recovery.json",
+            {
+                "status": "NOT_RUN",
+                "qualification_status": "BLOCKED",
+                "run_id": updated["run_id"],
+                "candidate_sha": updated["candidate_sha"],
+                "owner": payload,
+                "newer_writes": newer_writes,
+                "sanitized": True,
+            },
+        )
+        return updated
     if result.returncode != 0 or payload.get("status") not in {"recovered", "rolled_back", "already_terminal"}:
         updated = _write_phase(validated, phase="recovery_required", next_action="manual_recovery_review", status="BLOCKED", recovery={"status": "FAIL", "owner": payload, "newer_writes": newer_writes})
         _report(updated, "recovery.json", {"status": "FAIL", "run_id": updated["run_id"], "candidate_sha": updated["candidate_sha"], "owner": payload, "sanitized": True})

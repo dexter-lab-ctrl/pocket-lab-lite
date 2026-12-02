@@ -953,6 +953,43 @@ def _worker_heartbeat(probe: Mapping[str, Any]) -> bool:
     return isinstance(worker, Mapping) and worker.get("stable") is True and str(worker.get("status") or "").casefold() in {"running normally", "recovered recently"}
 
 
+def _cutover_was_observed(journal: Mapping[str, Any]) -> bool:
+    """Return whether the journal proves an active pointer/database cutover.
+
+    A durable checkpoint or a staged candidate database is not a cutover. In
+    particular, the coordinated qualification lane records a
+    ``manual_recovery_required`` wrapper after an injected interruption; the
+    wrapper must not erase the phase at which the interruption occurred. An
+    explicit boolean is preferred for current journals, while the phase and
+    interruption fields keep older sanitized journals fail-closed.
+    """
+    explicit = journal.get("cutover_observed")
+    if isinstance(explicit, bool):
+        return explicit
+
+    interruption = journal.get("interruption")
+    if isinstance(interruption, Mapping):
+        after_phase = str(interruption.get("after_phase") or "")
+        if after_phase:
+            return after_phase == "pointer_and_database_promoted"
+
+    phase = str(journal.get("phase") or "")
+    if phase in {
+        "backend_pointer_switched",
+        "pointer_and_database_promoted",
+        "activating_services",
+        "activation_failed",
+        "recovery_in_progress",
+    }:
+        return True
+    if phase == "manual_recovery_required":
+        # Legacy/native journals may retain these fields when the recovery
+        # attempt itself failed. Require both signals; a staged database
+        # alone is not evidence that the active database changed.
+        return bool(journal.get("cutover_started")) and bool(journal.get("database_sha256"))
+    return False
+
+
 def _guardian_present() -> bool:
     result = subprocess.run(["pgrep", "-f", "[r]untime-guardian.sh"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     return result.returncode == 0
@@ -1490,10 +1527,7 @@ class PromotionController:
         recovery_digest = self._verify_recovery(recovery_authorization, recovery_public_key, expected)
         self._assert_not_consumed("recovery", recovery_digest)
 
-        cutover_observed = phase in {
-            "cutover_started", "backend_pointer_switched", "pointer_and_database_promoted",
-            "activating_services", "activation_failed", "manual_recovery_required",
-        } or bool(journal.get("cutover_started"))
+        cutover_observed = _cutover_was_observed(journal)
         if not cutover_observed:
             self._consume_once("recovery", recovery_digest)
             result = self._journal({"phase": "aborted_before_checkpoint", "status": "aborted",
@@ -1669,7 +1703,8 @@ class PromotionController:
                 # Writers may have stopped only partially; never claim resumed
                 # or restore a database when no cutover happened.
                 self._journal({"phase": "manual_recovery_required", "status": "blocked",
-                    "failure_code": reason, "cutover_started": False})
+                    "failure_code": reason, "cutover_started": False,
+                    "cutover_observed": bool(database_replaced)})
                 raise PromotionError(reason, "Promotion stopped before cutover; reconcile the service state.") from exc
             # Only a simulation may prove the no-write rollback path here.
             # Production must not overwrite newer data after starting services.
@@ -1693,7 +1728,8 @@ class PromotionController:
                     "recovery_strategy": "consistent_code_and_database_restore"})
             except Exception as recovery_exc:
                 recovery_reason = recovery_exc.reason_code if isinstance(recovery_exc, PromotionError) else "recovery_unproved"
-                self._journal({"phase": "manual_recovery_required", "status": "blocked", "failure_code": recovery_reason})
+                self._journal({"phase": "manual_recovery_required", "status": "blocked", "failure_code": recovery_reason,
+                    "cutover_observed": bool(database_replaced)})
                 raise PromotionError(recovery_reason, "Promotion recovery is fail-closed.") from exc
             raise PromotionError("promotion_rolled_back", "Promotion failed and was rolled back using the verified checkpoint.") from exc
 

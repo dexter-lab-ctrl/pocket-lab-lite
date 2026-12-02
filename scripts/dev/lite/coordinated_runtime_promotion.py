@@ -859,6 +859,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             "previous_opa_target": adapter.previous_opa_target})
         claimed = False
         finalized = False
+        cutover_observed = False
         try:
             controller._consume_once("promotion", auth["authorization_digest"])
             from api_fastapi.db.migrations import discover_migrations
@@ -922,6 +923,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             native._fsync_directory(Path(database_path()).parent)
             controller._journal({"phase": "pointer_and_database_promoted", "status": "running",
                 "database_sha256": native._sha256(database_path())})
+            cutover_observed = True
             _qualification_interrupt_after(native, "pointer_and_database_promoted")
             # The adapter is bound to the exact authenticated runtime tree
             # staged above.  Passing the pre-cutover qualification runtime
@@ -968,6 +970,7 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
                 # sanitizer removes run/repository paths and credential-like
                 # diagnostics before the journal is persisted.
                 failure["owner_failure"] = _runtime_owner_exception_details(exc, root)
+            failure["cutover_observed"] = cutover_observed
             controller._journal({"phase": "manual_recovery_required", "status": "blocked", **failure})
             if claimed and not finalized:
                 try:

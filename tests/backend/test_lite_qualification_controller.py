@@ -562,6 +562,42 @@ def test_terminal_recovery_acknowledgement_is_not_reported_as_recovery_pass(tmp_
     assert report["qualification_status"] == "BLOCKED"
 
 
+def test_pre_cutover_recovery_is_reconciled_without_claiming_recovery_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path, phase="recovery_required")
+    run["status"] = "BLOCKED"
+    run["candidate_review"] = {"status": "PASS"}
+
+    monkeypatch.setattr(controller, "_candidate_runtime_env", lambda _run: {})
+    monkeypatch.setattr(
+        controller,
+        "_run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "status": "aborted",
+                "disposition": "no_cutover_observed",
+                "sanitized": True,
+            }),
+            stderr="",
+        ),
+    )
+
+    result = controller._recover(
+        run,
+        journal=tmp_path / "run" / "journal.json",
+        recovery_authorization=tmp_path / "run" / "recovery.json",
+        recovery_public_key=tmp_path / "run" / "recovery.pub",
+    )
+
+    assert result["status"] == "BLOCKED"
+    assert result["phase"] == "recovery_required"
+    assert result["recovery"]["status"] == "NOT_RUN"
+    assert result["recovery"]["reason_code"] == "no_cutover_observed"
+    report = json.loads((tmp_path / "run" / "evidence" / "recovery.json").read_text(encoding="utf-8"))
+    assert report["status"] == "NOT_RUN"
+    assert report["qualification_status"] == "BLOCKED"
+
+
 def test_recovery_cli_paths_are_resolved_inside_run_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     run = _run(tmp_path, phase="committed")
