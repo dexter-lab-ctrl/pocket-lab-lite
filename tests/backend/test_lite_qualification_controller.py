@@ -817,6 +817,7 @@ def test_start_records_identity_anchors_before_owner_checkpoint(tmp_path: Path, 
     for relative in ("home", "base/pwa/current", "state", "runtime"):
         (root / relative).mkdir(mode=0o700, parents=True, exist_ok=True)
     events: list[str] = []
+    commands: list[list[str]] = []
 
     class FakeRunner:
         SERVICE_NAMES = ["pocket-api"]
@@ -854,7 +855,11 @@ def test_start_records_identity_anchors_before_owner_checkpoint(tmp_path: Path, 
         "POCKETLAB_COORDINATED_API_URL": "http://127.0.0.1:1",
     })
     monkeypatch.setattr(controller, "_baseline_start_script", lambda value: root / "baseline-start.sh")
-    monkeypatch.setattr(controller, "_run", lambda *args, **kwargs: type("Result", (), {"returncode": 0})())
+    def fake_run(*args, **kwargs):
+        commands.append(list(args[0]))
+        return type("Result", (), {"returncode": 0})()
+
+    monkeypatch.setattr(controller, "_run", fake_run)
 
     updated = controller._start(run)
 
@@ -863,4 +868,12 @@ def test_start_records_identity_anchors_before_owner_checkpoint(tmp_path: Path, 
     assert updated["baseline_identity"]["installed_artifact"]["status"] == "PASS"
     assert updated["baseline_identity"]["policy"]["revision"] == "qualification-policy"
     assert events.index("install-backend") < events.index("seed-policy") < events.index("observe")
+    install_commands = [
+        command
+        for command in commands
+        if len(command) >= 2 and command[0] == "bash" and "install-pwa-ui.sh" in command[1]
+    ]
+    assert len(install_commands) == 1
+    assert "/baseline/" in install_commands[0][1]
+    assert "/candidate/" not in install_commands[0][1]
     assert controller._read_manifest(root / controller.MANIFEST_NAME)["phase"] == "awaiting_owner"

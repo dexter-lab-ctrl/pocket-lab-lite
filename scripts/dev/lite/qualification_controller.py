@@ -1020,12 +1020,15 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
         commit=validated["baseline_sha"],
         run_id=str(validated["run_id"]),
     )
-    # The exact T0--T2 baseline predates the authenticated release marker
-    # writer.  Use the current checked-in installer with the independently
-    # prepared baseline assets so the live lane has a real prior PWA identity
-    # to restore and verify.  This does not change the baseline source tree;
-    # it only provides the run-owned installation boundary needed by recovery.
-    install = paths["candidate"] / "pocket-lab-final-structure" / "pocket-lab-bootstrap-production-scripts-patched" / "scripts" / "install-pwa-ui.sh"
+    # Install the baseline PWA through the exact baseline installer.  Running
+    # the candidate installer here would execute the candidate release-runtime
+    # reconciliation against the shared baseline database and apply candidate
+    # migrations before the baseline API starts.  That would turn a distinct
+    # baseline checkpoint into a mixed-generation database and make startup
+    # fail closed with "database schema is newer than this runtime".  The
+    # baseline installer already records the run-owned prior PWA identity; its
+    # contract is the correct owner for this pre-cutover generation.
+    install = paths["baseline"] / "pocket-lab-final-structure" / "pocket-lab-bootstrap-production-scripts-patched" / "scripts" / "install-pwa-ui.sh"
     installed = _run(["bash", str(install)], cwd=paths["baseline"], env=env, timeout=180)
     if installed.returncode != 0:
         raise QualificationControllerError("baseline_install_failed", "The isolated baseline PWA installation failed.")
