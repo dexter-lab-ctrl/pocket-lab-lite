@@ -1020,7 +1020,12 @@ def _start(run: dict[str, Any]) -> dict[str, Any]:
         commit=validated["baseline_sha"],
         run_id=str(validated["run_id"]),
     )
-    install = paths["baseline"] / "pocket-lab-final-structure" / "pocket-lab-bootstrap-production-scripts-patched" / "scripts" / "install-pwa-ui.sh"
+    # The exact T0--T2 baseline predates the authenticated release marker
+    # writer.  Use the current checked-in installer with the independently
+    # prepared baseline assets so the live lane has a real prior PWA identity
+    # to restore and verify.  This does not change the baseline source tree;
+    # it only provides the run-owned installation boundary needed by recovery.
+    install = paths["candidate"] / "pocket-lab-final-structure" / "pocket-lab-bootstrap-production-scripts-patched" / "scripts" / "install-pwa-ui.sh"
     installed = _run(["bash", str(install)], cwd=paths["baseline"], env=env, timeout=180)
     if installed.returncode != 0:
         raise QualificationControllerError("baseline_install_failed", "The isolated baseline PWA installation failed.")

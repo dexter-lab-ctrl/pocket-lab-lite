@@ -198,6 +198,8 @@ def test_live_activation_of_staged_runtime_selects_candidate_switch_path(tmp_pat
     adapter = object.__new__(module.LiveQualificationServiceAdapter)
     adapter.native = Native
     adapter.runtime_root = runtime
+    adapter.candidate_runtime_root = runtime
+    adapter.env = {}
     adapter.binding = {"root": tmp_path, "state": tmp_path / "state"}
     adapter.events = []
     calls = []
@@ -212,6 +214,97 @@ def test_live_activation_of_staged_runtime_selects_candidate_switch_path(tmp_pat
         ["activate-opa"],
         ["bash", str(reconcile), "--repair", "--reason", "coordinated_live_qualification"],
     ]
+
+
+def test_recovery_restores_and_validates_previous_pwa_identity(tmp_path):
+    module = _module()
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+        @staticmethod
+        def _sha256(path):
+            import hashlib
+
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+        @staticmethod
+        def _fsync_directory(_path):
+            return None
+
+    root = tmp_path / "root"
+    (root / "pwa_dist").mkdir(parents=True)
+    state = tmp_path / "state"
+    promotions = state / "backend-runtime" / "promotions"
+    promotions.mkdir(parents=True)
+    marker = {
+        "source_commit": "a" * 40,
+        "artifact_sha256": "b" * 64,
+        "release_tag": "lite-baseline",
+        "verified": True,
+    }
+    previous = promotions / "previous-pwa-identity.json"
+    previous.write_text(json.dumps(marker), encoding="utf-8")
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.binding = {"root": root, "state": state}
+    identity = {
+        "frontend_source_commit": marker["source_commit"],
+        "frontend_artifact_sha256": marker["artifact_sha256"],
+        "frontend_generation": marker["release_tag"],
+    }
+    journal = {
+        "previous_pwa_identity_file": previous.name,
+        "previous_pwa_identity_sha256": Native._sha256(previous),
+        "previous_runtime_identity": identity,
+    }
+
+    adapter.restore_previous_identity(journal)
+
+    assert json.loads((root / "pwa_dist/installed-release-identity.json").read_text(encoding="utf-8")) == marker
+
+
+def test_recovery_rejects_mismatched_previous_pwa_identity(tmp_path):
+    module = _module()
+
+    class Native:
+        class PromotionError(RuntimeError):
+            def __init__(self, reason_code, message):
+                super().__init__(message)
+                self.reason_code = reason_code
+
+        @staticmethod
+        def _sha256(path):
+            import hashlib
+
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+    state = tmp_path / "state"
+    promotions = state / "backend-runtime" / "promotions"
+    promotions.mkdir(parents=True)
+    previous = promotions / "previous-pwa-identity.json"
+    previous.write_text(json.dumps({
+        "source_commit": "a" * 40,
+        "artifact_sha256": "b" * 64,
+        "release_tag": "lite-baseline",
+        "verified": True,
+    }), encoding="utf-8")
+    adapter = object.__new__(module.LiveQualificationServiceAdapter)
+    adapter.native = Native
+    adapter.binding = {"root": tmp_path / "root", "state": state}
+    with pytest.raises(Native.PromotionError, match="does not match"):
+        adapter.restore_previous_identity({
+            "previous_pwa_identity_file": previous.name,
+            "previous_pwa_identity_sha256": Native._sha256(previous),
+            "previous_runtime_identity": {
+                "frontend_source_commit": "c" * 40,
+                "frontend_artifact_sha256": "b" * 64,
+                "frontend_generation": "lite-baseline",
+            },
+        })
 
 
 def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_path):
@@ -249,8 +342,8 @@ def test_live_health_uses_prepared_runtime_identity_projection(monkeypatch, tmp_
         }
     }
     adapter._probe = lambda _base, _path: (200, {"runtime_identity": {"status": "not-used"}})
-    adapter._pwa_matches = lambda: True
-    adapter._opa_matches = lambda: True
+    adapter._pwa_matches = lambda _expected: True
+    adapter._opa_matches = lambda _expected: True
     adapter._runtime_identity = lambda: {
         "status": "stable",
         "execution_eligible": True,
@@ -323,8 +416,8 @@ def test_live_health_waits_for_runtime_identity_convergence(monkeypatch, tmp_pat
     )
     adapter._snapshot = lambda: {"services": {name: {"status": "online"} for name in names}}
     adapter._probe = lambda _base, _path: (200, {})
-    adapter._pwa_matches = lambda: True
-    adapter._opa_matches = lambda: True
+    adapter._pwa_matches = lambda _expected: True
+    adapter._opa_matches = lambda _expected: True
     identities = iter([
         {"status": "degraded", "execution_eligible": False, "converged": False},
         *[

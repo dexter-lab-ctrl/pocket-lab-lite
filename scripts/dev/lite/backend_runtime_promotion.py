@@ -1284,7 +1284,7 @@ class ServiceAdapter:
     def resume(self) -> dict[str, Any]:
         return {"status": "resumed", "sanitized": True}
 
-    def health(self) -> dict[str, Any]:
+    def health(self, *, expected: Mapping[str, Any] | None = None) -> dict[str, Any]:
         return {"healthy": False, "sanitized": True}
 
     def writes_observed(self, database: Path, checkpoint_sha256: str) -> bool:
@@ -1312,7 +1312,7 @@ class SimulationAdapter(ServiceAdapter):
         self.events.append("resume")
         return {"status": "resumed", "sanitized": True}
 
-    def health(self) -> dict[str, Any]:
+    def health(self, *, expected: Mapping[str, Any] | None = None) -> dict[str, Any]:
         self.events.append("health")
         return {"healthy": self.health_result, "consecutive_observations": HEALTH_OBSERVATIONS if self.health_result else 1, "sanitized": True}
 
@@ -1363,7 +1363,7 @@ class ProductionServiceAdapter(ServiceAdapter):
             raise PromotionError("service_activation_failed", "The owned runtime reconciler did not converge the selected backend.")
         return {"status": "activated", "service_owner": "runtime-reconciler", "sanitized": True}
 
-    def health(self) -> dict[str, Any]:
+    def health(self, *, expected: Mapping[str, Any] | None = None) -> dict[str, Any]:
         observations = []
         for _ in range(HEALTH_OBSERVATIONS):
             pm2 = _pm2_snapshot()
@@ -1556,11 +1556,17 @@ class PromotionController:
                 raise PromotionError("runtime_pointer_changed", "The active runtime pointer changed during recovery admission.")
             _copy_sqlite_backup(checkpoint, self.inputs.database)
             _write_pointer(self.inputs.state_root, previous_pointer)
+            restore_previous_identity = getattr(self.adapter, "restore_previous_identity", None)
+            if callable(restore_previous_identity):
+                restore_previous_identity(journal)
+            set_recovery_identity = getattr(self.adapter, "set_recovery_identity", None)
+            if callable(set_recovery_identity):
+                set_recovery_identity(journal.get("previous_runtime_identity"))
             prior_root = Path(str(previous_pointer.get("release_root") or "")) if previous_pointer.get("kind") == "artifact" else self.inputs.release_root.parent / "source-checkout"
             if not prior_root.is_dir() and isinstance(self.adapter, ProductionServiceAdapter):
                 raise PromotionError("recovery_previous_runtime_missing", "The previous runtime root is unavailable.")
             activated = self.adapter.activate(prior_root)
-            health = self.adapter.health()
+            health = self.adapter.health(expected=journal.get("previous_runtime_identity"))
             if health.get("healthy") is not True or int(health.get("consecutive_observations") or 0) < HEALTH_OBSERVATIONS:
                 raise PromotionError("recovery_health_failed", "The recovered runtime did not pass consecutive health observations.")
             self.adapter.resume()

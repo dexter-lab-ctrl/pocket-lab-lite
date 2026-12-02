@@ -517,10 +517,12 @@ class LiveQualificationServiceAdapter:
         self.scope = scope
         self.assets = Path(assets)
         self.runtime_root = Path(runtime_root)
+        self.candidate_runtime_root = Path(runtime_root)
         self.policy_source_dir = Path(policy_source_dir) if policy_source_dir is not None else self.runtime_root / "security/policies/opa/pocketlab"
         self.artifact_sha256 = str(artifact_sha256 or scope.get("source_sha256") or "")
         self.events = []
         self.last_owner_failure = None
+        self._recovery_identity = None
         pwa = binding["root"] / "pwa_dist"
         active_pwa = pwa / "current"
         active_opa = binding["state"] / "opa" / "active"
@@ -600,10 +602,10 @@ class LiveQualificationServiceAdapter:
         temporary.symlink_to(os.path.relpath(target, link.parent))
         os.replace(temporary, link)
 
-    def _run(self, command, *, timeout=120, capture=False):
+    def _run(self, command, *, timeout=120, capture=False, env=None, cwd=None):
         command_name = Path(str(command[1] if len(command) > 1 and str(command[0]) in {"bash", "sh", "python", "python3"} else command[0])).name
         try:
-            result = subprocess.run(command, cwd=str(self.runtime_root), env=self.env,
+            result = subprocess.run(command, cwd=str(cwd or self.runtime_root), env=dict(env or self.env),
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
                 stderr=subprocess.PIPE if capture else subprocess.DEVNULL,
                 text=True, timeout=timeout, check=False)
@@ -673,17 +675,38 @@ class LiveQualificationServiceAdapter:
 
     def activate(self, release_root):
         self.events.append("activate")
-        reconcile = self.runtime_root / "bootstrap/scripts/lite/reconcile-runtime.sh"
-        if Path(release_root).resolve() == self.runtime_root.resolve():
+        selected_root = Path(release_root).resolve(strict=True)
+        candidate_root = getattr(self, "candidate_runtime_root", self.runtime_root)
+        candidate_activation = selected_root == Path(candidate_root).resolve(strict=True)
+        selected_env = dict(self.env)
+        selected_env["PYTHONPATH"] = os.pathsep.join(filter(None, (
+            str(selected_root / "runtime"),
+            str(selected_root / "runtime" / "supervisors"),
+            self.env.get("PYTHONPATH", ""),
+        )))
+        selected_env["POCKETLAB_COORDINATED_RUNTIME_ROOT"] = str(selected_root)
+        if not candidate_activation and isinstance(self._recovery_identity, dict):
+            selected_env["POCKETLAB_LITE_SOURCE_COMMIT"] = str(
+                self._recovery_identity.get("backend_source_commit") or ""
+            )
+        reconcile = selected_root / "bootstrap/scripts/lite/reconcile-runtime.sh"
+        if candidate_activation:
+            self.runtime_root = selected_root
+            self.env = selected_env
             install = self.runtime_root / "bootstrap/scripts/install-pwa-ui.sh"
-            self._run(["bash", str(install)], timeout=180)
+            self._run(["bash", str(install)], timeout=180, env=self.env, cwd=self.runtime_root)
             self._activate_opa()
         else:
             self._restore_pointer(self.binding["root"] / "pwa_dist/current",
                 self.binding["root"] / "pwa_dist", self.previous_pwa_target, "PWA")
             self._restore_pointer(self.binding["state"] / "opa/active",
                 self.binding["state"] / "opa", self.previous_opa_target, "OPA")
-        self._run(["bash", str(reconcile), "--repair", "--reason", "coordinated_live_qualification"], timeout=180)
+            self.runtime_root = selected_root
+            self.env = selected_env
+            self.policy_source_dir = selected_root / "security/policies/opa/pocketlab"
+        if not reconcile.is_file() or reconcile.is_symlink():
+            raise self.native.PromotionError("runtime_controller_missing", "The selected runtime reconciliation controller is unavailable.")
+        self._run(["bash", str(reconcile), "--repair", "--reason", "coordinated_live_qualification"], timeout=180, env=self.env, cwd=self.runtime_root)
         return {"status": "activated", "service_owner": "runtime-reconciler",
                 "release_root": str(release_root), "sanitized": True}
 
@@ -719,22 +742,129 @@ class LiveQualificationServiceAdapter:
         except Exception:
             return {}
 
-    def _pwa_matches(self):
+    def _pwa_identity(self):
         marker = self.binding["root"] / "pwa_dist/installed-release-identity.json"
+        if marker.is_symlink() or not marker.is_file():
+            raise self.native.PromotionError("pwa_identity_unavailable", "The installed PWA identity marker is unavailable.")
         try:
             payload = json.loads(marker.read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            raise self.native.PromotionError("pwa_identity_unavailable", "The installed PWA identity marker is unavailable.")
+        if not isinstance(payload, dict) or payload.get("verified") is not True:
+            raise self.native.PromotionError("pwa_identity_invalid", "The installed PWA identity marker is invalid.")
+        return payload
+
+    def _pwa_matches(self, expected):
+        try:
+            payload = self._pwa_identity()
+        except Exception:
             return False
-        return (payload.get("source_commit") == self.scope["source_commit"]
-                and payload.get("artifact_sha256") == self.scope["frontend_sha256"]
+        return (payload.get("source_commit") == expected.get("frontend_source_commit")
+                and payload.get("artifact_sha256") == expected.get("frontend_artifact_sha256")
+                and payload.get("release_tag") == expected.get("frontend_generation")
                 and payload.get("verified") is True)
 
-    def _opa_matches(self):
+    def _opa_matches(self, expected):
         status, payload = self._probe(self.binding["opa_url"], "/v1/data/pocketlab/meta/revision")
-        return status == 200 and payload.get("result") == self.scope["policy_baseline"]
+        return status == 200 and payload.get("result") == expected.get("policy_revision")
 
-    def health(self):
+    def _database_schema(self):
+        try:
+            with sqlite3.connect(str(self.binding["database"]), timeout=2) as conn:
+                row = conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()
+                value = int(row[0] or 0) if row else 0
+        except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
+            raise self.native.PromotionError("runtime_identity_unavailable", "The isolated SQLite migration ledger could not be observed.") from exc
+        if value <= 0:
+            raise self.native.PromotionError("runtime_identity_unavailable", "The isolated SQLite migration ledger is incomplete.")
+        return value
+
+    def _observed_opa_revision(self):
+        status, payload = self._probe(self.binding["opa_url"], "/v1/data/pocketlab/meta/revision")
+        revision = payload.get("result") if isinstance(payload, dict) else None
+        if status != 200 or not isinstance(revision, str) or not revision:
+            raise self.native.PromotionError("policy_identity_unavailable", "The active isolated OPA revision could not be observed.")
+        return revision
+
+    def capture_previous_identity(self, previous_pointer):
+        pwa = self._pwa_identity()
+        policy = self._observed_opa_revision()
+        return {
+            "backend_source_commit": str(previous_pointer.get("source_commit") or ""),
+            "backend_artifact_sha256": str(previous_pointer.get("artifact_sha256") or ""),
+            "backend_source_inventory_sha256": str(previous_pointer.get("payload_sha256") or ""),
+            "frontend_source_commit": str(pwa.get("source_commit") or ""),
+            "frontend_artifact_sha256": str(pwa.get("artifact_sha256") or ""),
+            "frontend_generation": str(pwa.get("release_tag") or ""),
+            "policy_revision": policy,
+            "sqlite_schema_version": self._database_schema(),
+            "coordinated_generation": str(previous_pointer.get("generation") or ""),
+            "sanitized": True,
+        }
+
+    def set_recovery_identity(self, identity):
+        if not isinstance(identity, dict):
+            raise self.native.PromotionError("recovery_identity_unavailable", "The recovery journal has no prior runtime identity.")
+        required = (
+            "backend_source_commit", "backend_artifact_sha256",
+            "frontend_source_commit", "frontend_artifact_sha256",
+            "frontend_generation", "policy_revision",
+            "sqlite_schema_version", "coordinated_generation",
+        )
+        if any(not str(identity.get(key) or "") for key in required):
+            raise self.native.PromotionError("recovery_identity_unavailable", "The recovery journal has an incomplete prior runtime identity.")
+        self._recovery_identity = dict(identity)
+
+    def restore_previous_identity(self, journal):
+        relative = journal.get("previous_pwa_identity_file")
+        expected_digest = journal.get("previous_pwa_identity_sha256")
+        if not isinstance(relative, str) or Path(relative).is_absolute() or ".." in Path(relative).parts:
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity path is invalid.")
+        source_path = Path(self.binding["state"]) / "backend-runtime" / "promotions" / relative
+        parent = (Path(self.binding["state"]) / "backend-runtime" / "promotions").resolve(strict=True)
+        if source_path.is_symlink() or not source_path.is_file():
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity is unavailable.")
+        source = source_path.resolve(strict=True)
+        try:
+            source.relative_to(parent)
+        except ValueError as exc:
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity escaped the promotion root.") from exc
+        if self.native._sha256(source) != expected_digest:
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity changed.")
+        try:
+            prior_identity = json.loads(source.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity is not valid JSON.") from exc
+        expected_identity = journal.get("previous_runtime_identity")
+        if not isinstance(expected_identity, dict) or any(
+            prior_identity.get(marker) != expected_identity.get(identity_key)
+            for marker, identity_key in (
+                ("source_commit", "frontend_source_commit"),
+                ("artifact_sha256", "frontend_artifact_sha256"),
+                ("release_tag", "frontend_generation"),
+            )
+        ) or prior_identity.get("verified") is not True:
+            raise self.native.PromotionError("recovery_pwa_identity_invalid", "The prior PWA identity does not match the recovery journal.")
+        target = Path(self.binding["root"]) / "pwa_dist" / "installed-release-identity.json"
+        temporary = target.with_name(f".{target.name}.recovery.next")
+        temporary.write_bytes(source.read_bytes())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, target)
+        self.native._fsync_directory(target.parent)
+
+    def health(self, *, expected=None):
         self.events.append("health")
+        if expected is None:
+            expected = {
+                "backend_source_commit": self.scope.get("source_commit"),
+                "backend_artifact_sha256": self.artifact_sha256,
+                "frontend_source_commit": self.scope.get("source_commit"),
+                "frontend_artifact_sha256": self.scope.get("frontend_sha256"),
+                "frontend_generation": self.scope.get("release_tag"),
+                "policy_revision": self.scope.get("policy_baseline"),
+                "sqlite_schema_version": self.scope.get("target_schema"),
+                "coordinated_generation": _coordinated_generation(self.scope),
+            }
         observations = 0
         runtime_identity = False
         identity = {}
@@ -750,19 +880,18 @@ class LiveQualificationServiceAdapter:
             runtime_status, _ = self._probe(self.binding["api_url"], "/api/lite/runtime")
             proxy_status, _ = self._probe(self.binding["proxy_url"], "/")
             identity = self._runtime_identity()
-            expected_generation = _coordinated_generation(self.scope)
             runtime_identity = (runtime_status == 200
                 and identity.get("status") == "stable"
                 and identity.get("execution_eligible") is True
                 and identity.get("converged") is True
-                and identity.get("authenticated_source_commit") == self.scope.get("source_commit")
-                and identity.get("installed_artifact_sha256") == self.artifact_sha256
-                and identity.get("frontend_generation") == self.scope.get("release_tag")
-                and identity.get("loaded_policy_revision") == self.scope.get("policy_baseline")
-                and identity.get("sqlite_schema_version") == self.scope.get("target_schema")
-                and identity.get("coordinated_generation") == expected_generation)
+                and identity.get("authenticated_source_commit") == expected.get("backend_source_commit")
+                and identity.get("installed_artifact_sha256") == expected.get("backend_artifact_sha256")
+                and identity.get("frontend_generation") == expected.get("frontend_generation")
+                and identity.get("loaded_policy_revision") == expected.get("policy_revision")
+                and identity.get("sqlite_schema_version") == expected.get("sqlite_schema_version")
+                and identity.get("coordinated_generation") == expected.get("coordinated_generation"))
             sample_ok = (processes and health_status == 200 and ready_status == 200
-                and proxy_status == 200 and self._pwa_matches() and self._opa_matches()
+                and proxy_status == 200 and self._pwa_matches(expected) and self._opa_matches(expected)
                 and runtime_identity)
             # Runtime reconciliation has its own bounded stable-uptime and
             # consecutive-observation contract.  A newly activated isolated
@@ -847,7 +976,17 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
         previous_pointer = native._read_pointer(binding["state"])
         if previous_pointer.get("kind") not in {"artifact", "source_checkout"}:
             raise PermissionError("previous_pointer_invalid")
+        # Capture the independently observed pre-cutover identity before any
+        # writer or pointer mutation. Recovery must validate this exact prior
+        # state; the candidate scope is not a valid recovery expectation.
+        previous_identity = adapter.capture_previous_identity(previous_pointer)
         os.environ["POCKETLAB_PROCESS_ROLE"] = "coordinated-promotion-controller"
+        controller.journal_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        previous_marker = binding["root"] / "pwa_dist" / "installed-release-identity.json"
+        previous_pwa_identity_path = controller.journal_path.parent / "previous-pwa-identity.json"
+        shutil.copyfile(previous_marker, previous_pwa_identity_path)
+        os.chmod(previous_pwa_identity_path, 0o600)
+        previous_pwa_identity_sha256 = native._sha256(previous_pwa_identity_path)
         controller._journal({"phase": "admitted", "status": "running", "mode": "live_isolated_qualification",
             "grant_id": grant_id, "handoff_sha256": row["handoff_sha256"],
             "authorization_digest": auth["authorization_digest"], "recovery_authorization_digest": recovery_digest,
@@ -856,7 +995,10 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             "candidate_release_root": str(installed_runtime_root),
             "backend_artifact_sha256": backend_artifact["artifact_sha256"],
             "previous_pwa_target": adapter.previous_pwa_target,
-            "previous_opa_target": adapter.previous_opa_target})
+            "previous_opa_target": adapter.previous_opa_target,
+            "previous_runtime_identity": previous_identity,
+            "previous_pwa_identity_file": previous_pwa_identity_path.name,
+            "previous_pwa_identity_sha256": previous_pwa_identity_sha256})
         claimed = False
         finalized = False
         cutover_observed = False
