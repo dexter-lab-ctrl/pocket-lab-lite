@@ -22,10 +22,10 @@ def _artifact(tmp_path: Path, source_sha: str = "a" * 40):
             path.read_bytes(),
             0o644,
         )
-        for version in promotion.FEATURE_MIGRATIONS
+        for version in range(1, promotion.REQUIRED_SCHEMA + 1)
         for path in SCHEMA.glob(f"{version:04d}_*.sql")
     ]
-    assert len(records) == len(promotion.FEATURE_MIGRATIONS)
+    assert len(records) == promotion.REQUIRED_SCHEMA
     records.extend([
         ("bootstrap/scripts/start-dashboard.sh", b"#!/usr/bin/env bash\nexit 0\n", 0o755),
         ("controller/backend_runtime_promotion.py", promotion.CONTROLLER_SOURCE.read_bytes(), 0o755),
@@ -209,6 +209,24 @@ def test_isolated_failure_modes_and_restart_reconciliation_fail_closed(tmp_path:
     assert reconciled["status"] == "recovery_required"
     assert reconciled["destructive_action"] == "none"
     assert all(item["destructive_action"] == "none" for item in reconciled["journals"])
+
+
+def test_isolated_baseline_can_be_built_from_verified_artifact_without_checkout_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    artifact, manifest, checksums, _external, contract = _artifact(tmp_path, source_sha="e" * 40)
+    monkeypatch.setattr(promotion, "RUNTIME_SOURCE", tmp_path / "absent-runtime-source")
+
+    result = promotion.qualify_isolated(
+        artifact=artifact,
+        manifest_path=manifest,
+        checksums_path=checksums,
+        workspace=tmp_path / "source-less-qualification",
+        device_id="server",
+    )
+
+    assert result["status"] == "PASS"
+    assert result["migration"]["source_schema"] == 42
+    assert result["migration"]["target_schema"] == promotion.REQUIRED_SCHEMA
+    assert result["phone_checkout_touched"] is False
 
 
 def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tmp_path: Path):

@@ -690,11 +690,11 @@ def _migration_statements(sql: str) -> Iterator[str]:
         raise PromotionError("migration_sql_invalid", "A candidate migration is incomplete.")
 
 
-def _artifact_migration_sql(artifact: Path, manifest: Mapping[str, Any]) -> dict[int, str]:
+def _artifact_migration_sql(artifact: Path, manifest: Mapping[str, Any], *, start_version: int = 43) -> dict[int, str]:
     contract = {int(item["version"]): item for item in manifest.get("migration_contract", []) if isinstance(item, dict)}
     result: dict[int, str] = {}
     with zipfile.ZipFile(artifact) as archive:
-        for version in range(43, _target_schema(list(contract.values())) + 1):
+        for version in range(start_version, _target_schema(list(contract.values())) + 1):
             item = contract.get(version)
             if not item:
                 raise PromotionError("migration_contract_missing", "The artifact is missing a required feature migration.")
@@ -1814,16 +1814,30 @@ class PromotionController:
         return digest
 
 
-def _make_test_database(path: Path, contract: Sequence[Mapping[str, Any]], schema: int = 42) -> None:
+def _make_test_database(
+    path: Path,
+    contract: Sequence[Mapping[str, Any]],
+    schema: int = 42,
+    *,
+    migration_sql: Mapping[int, str] | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
     connection.execute("PRAGMA journal_mode=WAL")
     schema_dir = RUNTIME_SOURCE / "api_fastapi" / "db" / "schema"
     for item in contract[:schema]:
         paths = list(schema_dir.glob(f"{int(item['version']):04d}_{item['name']}.sql"))
-        if len(paths) != 1:
+        if len(paths) == 1:
+            sql = paths[0].read_text(encoding="utf-8")
+        elif migration_sql is not None and int(item["version"]) in migration_sql:
+            # The physical qualifier intentionally runs from the transferred,
+            # verified runtime package rather than assuming the phone checkout
+            # contains the candidate's source tree.  The package migration
+            # bytes have already been checked against the signed contract.
+            sql = migration_sql[int(item["version"])]
+        else:
             raise PromotionError("migration_source_missing", "The isolated baseline is missing an authoritative migration file.")
-        for statement in _migration_statements(paths[0].read_text(encoding="utf-8")):
+        for statement in _migration_statements(sql):
             connection.execute(statement)
         connection.execute("INSERT INTO schema_migrations(version,name,applied_at,checksum) VALUES (?,?,?,?)", (item["version"], item["name"], _utc(), item["checksum"]))
     connection.execute("CREATE TABLE IF NOT EXISTS qualification_marker (value TEXT NOT NULL)")
@@ -1842,7 +1856,8 @@ def qualify_isolated(*, artifact: Path, manifest_path: Path, checksums_path: Pat
     workspace.mkdir(parents=True, mode=0o700)
     contract = list(manifest.get("migration_contract") or [])
     database = workspace / "state" / DATABASE_NAME
-    _make_test_database(database, contract, 42)
+    baseline_migrations = _artifact_migration_sql(artifact, manifest, start_version=1)
+    _make_test_database(database, contract, 42, migration_sql=baseline_migrations)
     backup = create_backup(database=database, backup_root=workspace / "backup", source_sha=str(manifest["source_commit"]), device_id=device_id, contract=contract)
     restore = restore_rehearsal(backup_manifest=Path(backup["backup_manifest"]), restore_root=workspace / "restore", contract=contract)
     migration = migration_rehearsal(backup_manifest=Path(backup["backup_manifest"]), artifact=artifact, artifact_manifest=manifest_path, rehearsal_root=workspace / "migration", old_schema=42)
