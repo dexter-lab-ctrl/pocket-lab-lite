@@ -88,6 +88,10 @@ def test_qualification_owner_session_lifetime_is_long_lived_but_harness_only():
     assert result["POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS"] == str(7 * 24 * 60 * 60)
     assert result["POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS"] == str(30 * 24 * 60 * 60)
     assert result["POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY"] == "bounded-long-lived"
+    assert "POCKETLAB_IDENTITY_OWNER_CLAIM_TTL_SECONDS" not in result
+    assert "POCKETLAB_IDENTITY_OWNER_AUTHORITY_TTL_SECONDS" not in result
+    assert "POCKETLAB_IDENTITY_WEBAUTHN_CHALLENGE_TTL_SECONDS" not in result
+    assert "POCKETLAB_IDENTITY_STEP_UP_TTL_SECONDS" not in result
 
     production_env = {
         "POCKETLAB_ENVIRONMENT": "production",
