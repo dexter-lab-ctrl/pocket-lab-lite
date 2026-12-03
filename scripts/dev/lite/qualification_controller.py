@@ -27,6 +27,7 @@ import shutil
 import socket
 import ssl
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,9 @@ import urllib.parse
 import urllib.request
 from typing import Any, Iterator, Mapping
 import zipfile
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -62,6 +66,9 @@ EXIT_SUCCESS = 0
 EXIT_AWAITING_OPERATOR = 3
 EXIT_FAILED = 2
 EXIT_BLOCKED = 4
+
+QUALIFICATION_ASSURANCE_PROFILE = "security-assurance-runner"
+QUALIFICATION_ASSURANCE_KEY_DIR = ".pocketlab-qualification"
 
 # Candidate review owns only the isolated OPA process.  Once the review lane
 # is stopped, the live promotion owner starts and quiesces the complete
@@ -168,6 +175,113 @@ def _sha256(value: bytes | Path) -> str:
     if isinstance(value, Path):
         value = value.read_bytes()
     return hashlib.sha256(value).hexdigest()
+
+
+def _qualification_assurance_key_path(run: Mapping[str, Any]) -> Path:
+    """Return the deterministic external path for one run's assurance key.
+
+    The path is deliberately outside both the repository and the run root.
+    The manifest records only the public fingerprint that is passed to the
+    isolated API process; it never records this path or private key material.
+    """
+    run_id = str(run.get("run_id") or "")
+    if len(run_id) != 24 or any(char not in "0123456789abcdef" for char in run_id.casefold()):
+        raise QualificationControllerError("run_identity_invalid", "The qualification run identity is invalid for assurance material.")
+    home = Path.home().expanduser().resolve(strict=False)
+    directory = home / QUALIFICATION_ASSURANCE_KEY_DIR
+    if directory.is_symlink():
+        raise QualificationControllerError("assurance_key_directory_invalid", "The qualification assurance directory may not be a symlink.")
+    return directory / f"pocketlab-lite-{run_id}-security-assurance.key"
+
+
+def _assurance_material(run: Mapping[str, Any], *, create: bool) -> dict[str, str] | None:
+    """Create or validate the run-owned synthetic assurance signer.
+
+    This signer is only for the non-Owner policy-source synchronization step.
+    It is intentionally distinct from the human Owner WebAuthn authority,
+    release-signing key, trusted-time key, promotion key and recovery key.
+    """
+    path = _qualification_assurance_key_path(run)
+    directory = path.parent
+    if directory.exists() and (directory.is_symlink() or not directory.is_dir()):
+        raise QualificationControllerError("assurance_key_directory_invalid", "The qualification assurance directory is not a regular directory.")
+    if create:
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if directory.is_symlink():
+            raise QualificationControllerError("assurance_key_directory_invalid", "The qualification assurance directory may not be a symlink.")
+        try:
+            directory.chmod(0o700)
+        except OSError as exc:
+            raise QualificationControllerError("assurance_key_directory_invalid", "The qualification assurance directory permissions could not be restricted.") from exc
+        if not path.exists():
+            key = Ed25519PrivateKey.generate()
+            raw = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+            try:
+                descriptor = os.open(path, flags, 0o600)
+            except FileExistsError:
+                descriptor = -1
+            if descriptor >= 0:
+                try:
+                    written = os.write(descriptor, raw)
+                    if written != len(raw):
+                        raise OSError("assurance key write was incomplete")
+                    os.fchmod(descriptor, stat.S_IRUSR | stat.S_IWUSR)
+                finally:
+                    os.close(descriptor)
+                path.chmod(0o600)
+    if not path.exists():
+        if create:
+            raise QualificationControllerError("assurance_key_create_failed", "The qualification assurance key could not be created.")
+        return None
+    if path.is_symlink() or not path.is_file():
+        raise QualificationControllerError("assurance_key_invalid", "The qualification assurance key is not a regular file.")
+    if stat.S_IMODE(path.stat().st_mode) != 0o600:
+        raise QualificationControllerError("assurance_key_permissions_invalid", "The qualification assurance key must be mode 0600.")
+    try:
+        raw = path.read_bytes()
+        key = Ed25519PrivateKey.from_private_bytes(raw)
+    except (OSError, ValueError) as exc:
+        raise QualificationControllerError("assurance_key_invalid", "The qualification assurance key is invalid.") from exc
+    public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    return {
+        "principal_id": f"qualification-{str(run['run_id'])}",
+        "public_key_fingerprint": "sha256:" + hashlib.sha256(public).hexdigest(),
+    }
+
+
+def _qualification_assurance_env(run: Mapping[str, Any]) -> dict[str, str]:
+    """Return only public, process-approval assurance settings for a run."""
+    material = _assurance_material(run, create=False)
+    if material is None:
+        return {}
+    return {
+        "POCKETLAB_HARNESS_BOOTSTRAP_APPROVED": "1",
+        "POCKETLAB_HARNESS_BOOTSTRAP_PROFILE": QUALIFICATION_ASSURANCE_PROFILE,
+        "POCKETLAB_HARNESS_BOOTSTRAP_PRINCIPAL_ID": material["principal_id"],
+        "POCKETLAB_HARNESS_BOOTSTRAP_PUBLIC_KEY_FINGERPRINT": material["public_key_fingerprint"],
+    }
+
+
+def _remove_qualification_assurance_key(run: Mapping[str, Any]) -> bool:
+    """Remove only the exact disposable assurance key owned by this run."""
+    path = _qualification_assurance_key_path(run)
+    directory = path.parent
+    if path.is_symlink():
+        return False
+    if not path.exists():
+        return True
+    if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != 0o600:
+        return False
+    try:
+        raw = path.read_bytes()
+        Ed25519PrivateKey.from_private_bytes(raw)
+        path.unlink()
+        if directory.is_dir() and not directory.is_symlink() and not any(directory.iterdir()):
+            directory.rmdir()
+        return True
+    except (OSError, ValueError):
+        return False
 
 
 def _contract_digest(value: Any) -> str:
@@ -1883,6 +1997,11 @@ def _candidate_review_env(
         "POCKETLAB_COORDINATED_LIVE_QUALIFICATION": "1",
         "POCKETLAB_RELEASE_MIGRATION_REHEARSAL": "1",
     })
+    # The controller creates one disposable security-assurance signer before
+    # the candidate API starts.  Bind only its public process-approval
+    # metadata here; the private key remains outside the repository and is
+    # used in memory only by the policy-sync continuation.
+    env.update(_qualification_assurance_env(validated))
     if opa_port is not None:
         if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
             raise QualificationControllerError("candidate_opa_port_invalid", "The candidate OPA endpoint must use a run-owned loopback port.")
@@ -2145,6 +2264,10 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     if prior.get("status") == "PASS" and prior_services and all(_owned_process(int(item.get("pid") or 0), str(validated["run_id"])) for item in prior_services):
         return validated
     _stop_candidate_review_services(validated)
+    # Provision the process-level approval before starting the API.  This
+    # keeps policy-source reconciliation on the existing backend harness path
+    # and avoids an untracked manual API restart during a live qualification.
+    _assurance_material(validated, create=True)
     candidate_root = root / "candidate-review"
     if candidate_root.exists():
         if candidate_root.is_symlink():
@@ -2434,10 +2557,77 @@ def _candidate_policy_runtime_observation(database: Path, env: Mapping[str, str]
     }
 
 
+def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Queue the fixed policy-source sync through the existing assurance API.
+
+    The policy-sync endpoint is intentionally not a generic policy loader.  It
+    accepts only a short-lived, key-bound ``security-assurance-runner`` session
+    and owns the source-selection/verification rules on the backend.  Keep the
+    session token in this process only, revoke it in all paths, and persist
+    only sanitized operation state.
+    """
+    validated = _validate_run(run)
+    material = _assurance_material(validated, create=False)
+    api_url = str(review.get("api_url") or "").strip()
+    if material is None or not api_url:
+        raise QualificationControllerError("candidate_policy_assurance_unavailable", "The candidate policy owner has no run-owned assurance bootstrap material.")
+    assurance_env = dict(env)
+    assurance_env["POCKETLAB_HARNESS_API_URL"] = api_url
+    lease: dict[str, Any] | None = None
+    sync: dict[str, Any] | None = None
+    revoke: dict[str, Any] | None = None
+    session_token = ""
+    try:
+        from scripts.dev.lite import harness as harness_client
+        from scripts.dev.lite import security_assurance
+
+        with _environment(assurance_env):
+            lease = harness_client.bootstrap_session(
+                principal_id=material["principal_id"],
+                key_file=str(_qualification_assurance_key_path(validated)),
+                ttl_seconds=300,
+            )
+            session_token = str(lease.get("session_token") or "").strip()
+            if not session_token:
+                raise QualificationControllerError("candidate_policy_assurance_failed", "The assurance bootstrap did not return a session.")
+            try:
+                sync = security_assurance._sync_policy(
+                    {"session_token": session_token},
+                    wait_seconds=120,
+                    principal_id=material["principal_id"],
+                    key_file=str(_qualification_assurance_key_path(validated)),
+                    session_ttl_seconds=300,
+                )
+            finally:
+                revoke = harness_client.revoke_authenticated_principal(session_token=session_token)
+    except QualificationControllerError:
+        raise
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        raise QualificationControllerError("candidate_policy_assurance_failed", "The candidate policy source sync could not obtain valid assurance.") from exc
+    sanitized_sync = sync if isinstance(sync, dict) else {"status": "BLOCKED"}
+    sanitized_revoke = revoke if isinstance(revoke, dict) else {"status": "UNKNOWN"}
+    sync_status = str(sanitized_sync.get("status") or "").upper()
+    revoke_status = str(sanitized_revoke.get("status") or "").upper()
+    evidence = {
+        "status": "PASS" if sync_status == "PASS" and revoke_status in {"PASS", "REVOKED", "OK", ""} else "BLOCKED",
+        "sync": sanitized_sync,
+        "session_revocation": sanitized_revoke,
+        "principal_id": material["principal_id"],
+        "public_key_fingerprint": material["public_key_fingerprint"],
+        "api_origin": api_url,
+        "session_token_persisted": False,
+        "sanitized": True,
+    }
+    if evidence["status"] != "PASS":
+        raise QualificationControllerError("candidate_policy_assurance_failed", "The candidate policy source sync did not complete with independently bounded assurance.")
+    return evidence
+
+
 def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
     """Advance the actual candidate policy owner for a queued source update."""
     validated, review, database, state, env, opa_port = _candidate_review_context(run)
     paths = validated["paths_resolved"]
+    assurance = _candidate_policy_source_sync(validated, review, env)
     env["POCKETLAB_PROCESS_ROLE"] = "core-supervisor"
     command = [
         sys.executable,
@@ -2476,7 +2666,7 @@ def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
         payload["event"] = "policy_already_converged"
         payload["acted"] = False
         payload["convergence_observed"] = True
-    reconciliation = {"status": "PASS" if passed else "BLOCKED", "owner": payload, "observation": observation, "sanitized": True}
+    reconciliation = {"status": "PASS" if passed else "BLOCKED", "assurance": assurance, "owner": payload, "observation": observation, "sanitized": True}
     if not passed:
         updated = _write_phase(validated, phase="policy_reconciliation_required", next_action="repair_candidate_policy_owner", status="BLOCKED", candidate_review=refreshed_review, policy_reconciliation=reconciliation)
         _report(updated, "policy-reconciliation.json", reconciliation)
@@ -2916,15 +3106,17 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     env = _base_env(validated)
     candidate_services_stopped = _stop_candidate_review_services(validated)
     trust_cleanup_ok = _stop_trust_services(validated)
-    cleanup_ok = candidate_services_stopped and trust_cleanup_ok and runner._cleanup(env)
+    runtime_cleanup_ok = runner._cleanup(env)
+    assurance_key_cleanup_ok = _remove_qualification_assurance_key(validated)
+    cleanup_ok = candidate_services_stopped and trust_cleanup_ok and runtime_cleanup_ok and assurance_key_cleanup_ok
     prior_status = str(validated.get("status") or "UNVALIDATED")
     # Cleanup is an operational disposition, never qualification evidence.
     # Preserve an unresolved or failed result even when owned services stop
     # cleanly; otherwise a cleanup-only success would mask a missing cutover,
     # recovery or human-authority requirement.
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
-    updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
-    _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "root_removed": False, "sanitized": True})
+    updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
+    _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
     if remove_root and cleanup_ok:
         root = Path(str(updated["run_root"])).resolve()
         if root == ROOT or root == Path("/") or root.is_symlink():

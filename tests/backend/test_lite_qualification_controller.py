@@ -104,6 +104,73 @@ def test_qualification_owner_session_lifetime_is_long_lived_but_harness_only():
     assert "POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS" not in production_env
 
 
+def test_candidate_review_binds_run_owned_assurance_metadata_without_persisting_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    material = controller._assurance_material(run, create=True)
+    assert material is not None
+    key_path = controller._qualification_assurance_key_path(run)
+    assert key_path.is_file()
+    assert stat.S_IMODE(key_path.stat().st_mode) == 0o600
+
+    monkeypatch.setattr(controller, "_base_env", lambda _run: {})
+    env = controller._candidate_review_env(
+        run,
+        database=tmp_path / "run" / "candidate.sqlite3",
+        state=tmp_path / "run" / "candidate-state",
+        base=tmp_path / "run" / "candidate-base",
+        api_port=31011,
+        caddy_port=31012,
+    )
+    assert env["POCKETLAB_HARNESS_BOOTSTRAP_APPROVED"] == "1"
+    assert env["POCKETLAB_HARNESS_BOOTSTRAP_PROFILE"] == "security-assurance-runner"
+    assert env["POCKETLAB_HARNESS_BOOTSTRAP_PRINCIPAL_ID"] == f"qualification-{run['run_id']}"
+    assert env["POCKETLAB_HARNESS_BOOTSTRAP_PUBLIC_KEY_FINGERPRINT"] == material["public_key_fingerprint"]
+    assert "PRIVATE" not in json.dumps(env)
+    assert controller._remove_qualification_assurance_key(run) is True
+    assert not key_path.exists()
+
+
+def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    run = _run(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    controller._assurance_material(run, create=True)
+    from scripts.dev.lite import harness as harness_client
+    from scripts.dev.lite import security_assurance
+
+    observed: dict[str, object] = {}
+
+    def fake_bootstrap_session(**kwargs):
+        observed["bootstrap"] = dict(kwargs)
+        observed["bootstrap_env"] = dict(__import__("os").environ)
+        return {"session_token": "session-secret"}
+
+    def fake_sync_policy(lease, **kwargs):
+        observed["lease"] = dict(lease)
+        observed["sync_kwargs"] = dict(kwargs)
+        return {"status": "PASS", "request": {"accepted": True}, "preflight": {"status": "ready"}, "sanitized": True}
+
+    def fake_revoke(*, session_token):
+        observed["revoked"] = session_token
+        return {"status": "PASS", "sanitized": True}
+
+    monkeypatch.setattr(harness_client, "bootstrap_session", fake_bootstrap_session)
+    monkeypatch.setattr(harness_client, "revoke_authenticated_principal", fake_revoke)
+    monkeypatch.setattr(security_assurance, "_sync_policy", fake_sync_policy)
+    evidence = controller._candidate_policy_source_sync(
+        run,
+        {"api_url": "http://127.0.0.1:31234"},
+        {"POCKETLAB_ENVIRONMENT": "qualification"},
+    )
+
+    assert evidence["status"] == "PASS"
+    assert evidence["session_token_persisted"] is False
+    assert observed["bootstrap_env"]["POCKETLAB_HARNESS_API_URL"] == "http://127.0.0.1:31234"
+    assert observed["revoked"] == "session-secret"
+    assert "session-secret" not in json.dumps(evidence)
+    assert controller._remove_qualification_assurance_key(run) is True
+
+
 def test_qualification_lease_renewal_is_bounded_and_does_not_resurrect_expired_run(tmp_path: Path):
     current_expiry = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
     run = _run(tmp_path, phase="awaiting_owner", expires_at=current_expiry)
@@ -616,6 +683,7 @@ def test_candidate_policy_reconcile_records_owner_and_observed_convergence(tmp_p
     review = {"status": "PASS", "services": [{"name": "candidate-opa", "pm2_name": "pocket-opa", "pid": 10}]}
     env = {"POCKETLAB_PROCESS_ROLE": "core-supervisor"}
     monkeypatch.setattr(controller, "_candidate_review_context", lambda _run: (validated, review, database, state, env, 38123))
+    monkeypatch.setattr(controller, "_candidate_policy_source_sync", lambda *_args: {"status": "PASS", "session_token_persisted": False, "sanitized": True})
     monkeypatch.setattr(
         controller,
         "_run",
@@ -666,6 +734,7 @@ def test_candidate_policy_reconcile_accepts_already_converged_policy(tmp_path: P
     review = {"status": "PASS", "services": [{"name": "candidate-opa", "pm2_name": "pocket-opa", "pid": 10}]}
     env = {"POCKETLAB_PROCESS_ROLE": "core-supervisor"}
     monkeypatch.setattr(controller, "_candidate_review_context", lambda _run: (validated, review, database, state, env, 38123))
+    monkeypatch.setattr(controller, "_candidate_policy_source_sync", lambda *_args: {"status": "PASS", "session_token_persisted": False, "sanitized": True})
     monkeypatch.setattr(
         controller,
         "_run",
