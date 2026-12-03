@@ -2557,6 +2557,30 @@ def _candidate_policy_runtime_observation(database: Path, env: Mapping[str, str]
     }
 
 
+def _candidate_policy_supervisor(run: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+    """Run the existing candidate core supervisor for one queued policy op."""
+    validated = _validate_run(run)
+    paths = validated["paths_resolved"]
+    supervisor_env = dict(env)
+    supervisor_env["POCKETLAB_PROCESS_ROLE"] = "core-supervisor"
+    command = [
+        sys.executable,
+        "-c",
+        "from pocketlab_core_supervisor import LiteCoreSupervisor; import json; result = LiteCoreSupervisor().reconcile_policy_activation(); print(json.dumps(result or {'event': 'no_policy_activation'}, sort_keys=True))",
+    ]
+    result = _run(command, env=supervisor_env, cwd=paths["candidate"], timeout=180)
+    try:
+        payload = json.loads((result.stdout or "{}").strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
+    if not isinstance(payload, dict):
+        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
+    payload["stderr_tail"] = _sanitize_tail(result.stderr, Path(str(validated["run_root"])))
+    payload["returncode"] = int(result.returncode)
+    payload["sanitized"] = True
+    return payload
+
+
 def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
     """Queue the fixed policy-source sync through the existing assurance API.
 
@@ -2596,13 +2620,39 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
             if not session_token:
                 raise QualificationControllerError("candidate_policy_assurance_failed", "The assurance bootstrap did not return a session.")
             try:
-                sync = security_assurance._sync_policy(
-                    {"session_token": session_token},
-                    wait_seconds=120,
-                    principal_id=material["principal_id"],
-                    key_file=assurance_key_file,
-                    session_ttl_seconds=300,
+                # The API queues the source-selected operation; the existing
+                # core supervisor is the owner that validates and applies it.
+                # Queueing and waiting in ``security_assurance._sync_policy``
+                # before invoking that owner would deadlock this isolated
+                # candidate-review lane, which intentionally starts only the
+                # API, Caddy and OPA services.
+                queued = security_assurance._request(
+                    "POST",
+                    "/api/lite/harness/security-assurance/policy-sync",
+                    {},
+                    authenticated=True,
+                    session_token=session_token,
                 )
+                owner = _candidate_policy_supervisor(validated, env)
+                deadline = time.monotonic() + 120.0
+                preflight: dict[str, Any] = {}
+                while True:
+                    preflight = security_assurance._request(
+                        "GET",
+                        "/api/lite/harness/security-assurance/preflight?suite_id=standard",
+                        authenticated=True,
+                        session_token=session_token,
+                    )
+                    if str(preflight.get("status") or "").casefold() == "ready" or time.monotonic() >= deadline:
+                        break
+                    time.sleep(min(2.0, max(0.1, deadline - time.monotonic())))
+                sync = {
+                    "status": "PASS" if str(preflight.get("status") or "").casefold() == "ready" and int(owner.get("returncode", 1)) == 0 else "BLOCKED",
+                    "request": queued,
+                    "owner": owner,
+                    "preflight": preflight,
+                    "sanitized": True,
+                }
             finally:
                 revoke = harness_client.revoke_authenticated_principal(session_token=session_token)
     except QualificationControllerError:
@@ -2631,24 +2681,10 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
 def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
     """Advance the actual candidate policy owner for a queued source update."""
     validated, review, database, state, env, opa_port = _candidate_review_context(run)
-    paths = validated["paths_resolved"]
     assurance = _candidate_policy_source_sync(validated, review, env)
-    env["POCKETLAB_PROCESS_ROLE"] = "core-supervisor"
-    command = [
-        sys.executable,
-        "-c",
-        "from pocketlab_core_supervisor import LiteCoreSupervisor; import json; result = LiteCoreSupervisor().reconcile_policy_activation(); print(json.dumps(result or {'event': 'no_policy_activation'}, sort_keys=True))",
-    ]
-    result = _run(command, env=env, cwd=paths["candidate"], timeout=180)
-    try:
-        payload = json.loads((result.stdout or "{}").strip().splitlines()[-1])
-    except (json.JSONDecodeError, IndexError):
-        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
+    payload = ((assurance.get("sync") or {}).get("owner") if isinstance(assurance.get("sync"), Mapping) else None)
     if not isinstance(payload, dict):
-        payload = {"event": "policy_reconciliation_invalid_output", "acted": False}
-    payload["stderr_tail"] = _sanitize_tail(result.stderr, Path(str(validated["run_root"])))
-    payload["returncode"] = int(result.returncode)
-    payload["sanitized"] = True
+        payload = _candidate_policy_supervisor(validated, env)
     try:
         refreshed_review = _refresh_candidate_opa_service(validated, review, env)
     except QualificationControllerError:
@@ -2666,7 +2702,7 @@ def candidate_policy_reconcile(run: dict[str, Any]) -> dict[str, Any]:
     )
     activation_owned = payload.get("event") == "policy_activation_active" and payload.get("acted") is True
     already_converged = payload.get("event") == "no_policy_activation" and independently_converged
-    passed = result.returncode == 0 and independently_converged and (activation_owned or already_converged)
+    passed = int(payload.get("returncode", 1)) == 0 and independently_converged and (activation_owned or already_converged)
     if already_converged:
         payload["event"] = "policy_already_converged"
         payload["acted"] = False

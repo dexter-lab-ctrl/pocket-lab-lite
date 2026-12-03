@@ -146,10 +146,13 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
         observed["bootstrap_env"] = dict(__import__("os").environ)
         return {"session_token": "session-secret"}
 
-    def fake_sync_policy(lease, **kwargs):
-        observed["lease"] = dict(lease)
-        observed["sync_kwargs"] = dict(kwargs)
-        return {"status": "PASS", "request": {"accepted": True}, "preflight": {"status": "ready"}, "sanitized": True}
+    def fake_request(method, path, payload=None, *, authenticated=False, session_token=None, **kwargs):
+        observed.setdefault("requests", []).append({"method": method, "path": path, "authenticated": authenticated})
+        if method == "POST":
+            return {"status": "queued", "operation_id": "operation"}
+        return {"status": "ready", "sanitized": True}
+
+    monkeypatch.setattr(controller, "_candidate_policy_supervisor", lambda *_args: {"returncode": 0, "acted": True, "event": "policy_activation_active", "revision": "candidate-policy", "sanitized": True})
 
     def fake_revoke(*, session_token):
         observed["revoked"] = session_token
@@ -157,7 +160,7 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
 
     monkeypatch.setattr(harness_client, "bootstrap_session", fake_bootstrap_session)
     monkeypatch.setattr(harness_client, "revoke_authenticated_principal", fake_revoke)
-    monkeypatch.setattr(security_assurance, "_sync_policy", fake_sync_policy)
+    monkeypatch.setattr(security_assurance, "_request", fake_request)
     evidence = controller._candidate_policy_source_sync(
         run,
         {"api_url": "http://127.0.0.1:31234"},
@@ -169,6 +172,10 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
     assert observed["bootstrap"]["key_file"] == str(key_path)
     assert Path(observed["bootstrap"]["key_file"]).is_relative_to(key_path.parent)
     assert observed["bootstrap_env"]["POCKETLAB_HARNESS_API_URL"] == "http://127.0.0.1:31234"
+    assert [item["path"] for item in observed["requests"]] == [
+        "/api/lite/harness/security-assurance/policy-sync",
+        "/api/lite/harness/security-assurance/preflight?suite_id=standard",
+    ]
     assert observed["revoked"] == "session-secret"
     assert "session-secret" not in json.dumps(evidence)
     assert controller._remove_qualification_assurance_key(run) is True
