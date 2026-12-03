@@ -2482,6 +2482,13 @@ def _candidate_runtime_env(run: Mapping[str, Any]) -> dict[str, str]:
         # runtime set, while remaining bounded to this run-owned allowlist.
         "POCKETLAB_QUALIFICATION_PM2_ALLOW_SERVICES": ",".join(COORDINATED_PM2_SERVICES),
     })
+    baseline_recovery_database = str(validated.get("baseline_recovery_database") or "").strip()
+    if baseline_recovery_database:
+        recovery_path = _run_owned_path(validated, baseline_recovery_database, "baseline_recovery_database")
+        if recovery_path.is_symlink() or not recovery_path.is_file():
+            raise QualificationControllerError("baseline_recovery_database_missing", "The isolated baseline recovery database is unavailable.")
+        env["POCKETLAB_QUALIFICATION_RECOVERY_DATABASE"] = str(recovery_path)
+        env["POCKETLAB_QUALIFICATION_BASELINE_DATABASE"] = str(recovery_path)
     return env
 
 
@@ -2876,6 +2883,49 @@ def _wait_for_candidate_database_quiescence(run: Mapping[str, Any], *, timeout_s
     raise QualificationControllerError("candidate_database_quiescence_timeout", "The candidate review writer did not release its database within the bounded handoff window.")
 
 
+def _prepare_baseline_recovery_snapshot(run: Mapping[str, Any]) -> dict[str, Any]:
+    """Capture the exact pre-candidate SQLite generation for live recovery.
+
+    The browser review database is deliberately migrated to the candidate
+    schema so the candidate API can own the review and execution-grant flow.
+    It is therefore not a valid checkpoint for restarting the older baseline
+    runtime.  Keep the baseline generation as a separate, run-owned SQLite
+    backup; the native promotion owner still claims and finalizes authority
+    in the candidate control database.
+    """
+    validated = _validate_run(dict(run))
+    paths = validated["paths_resolved"]
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    source = paths["state"] / "pocketlab-lite.sqlite3"
+    target = paths["state"] / "backend-runtime" / "qualification-baseline-recovery.sqlite3"
+    if source.is_symlink() or not source.is_file():
+        raise QualificationControllerError("baseline_recovery_database_missing", "The isolated baseline database is unavailable for recovery.")
+    try:
+        source.resolve(strict=True).relative_to(root)
+        target.resolve(strict=False).relative_to(root)
+    except ValueError as exc:
+        raise QualificationControllerError("baseline_recovery_database_scope_invalid", "The isolated baseline recovery database escaped the qualification root.") from exc
+    if target.is_symlink():
+        raise QualificationControllerError("baseline_recovery_database_symlink", "The baseline recovery database may not be a symlink.")
+    backup = _copy_sqlite_snapshot(source, target, root)
+    try:
+        with sqlite3.connect(f"file:{target}?mode=ro", uri=True, timeout=5) as conn:
+            row = conn.execute("SELECT COALESCE(MAX(version),0) FROM schema_migrations").fetchone()
+            schema = int(row[0] or 0) if row else 0
+    except sqlite3.Error as exc:
+        raise QualificationControllerError("baseline_recovery_database_invalid", "The isolated baseline recovery database schema could not be observed.") from exc
+    if schema <= 0:
+        raise QualificationControllerError("baseline_recovery_database_invalid", "The isolated baseline recovery database has no migration ledger.")
+    return {
+        "status": "PASS",
+        "database": _root_relative(target, root),
+        "schema": schema,
+        "sha256": _sha256(target),
+        "backup": backup,
+        "sanitized": True,
+    }
+
+
 def _ensure_prepared_handoff(run: dict[str, Any], grant_id: str) -> dict[str, Any]:
     """Complete the release-worker handoff before stopping the review lane."""
     validated = _validate_run(run)
@@ -2998,6 +3048,15 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
         raise QualificationControllerError("candidate_review_not_ready", "Actual coordinated promotion requires the exact candidate runtime review lane.")
     if not _stop_candidate_review_services(validated):
         raise QualificationControllerError("candidate_review_cleanup_failed", "The browser review owners could not be stopped before live promotion.")
+    recovery_snapshot = _prepare_baseline_recovery_snapshot(validated)
+    validated = _write_phase(
+        validated,
+        phase=str(validated.get("phase") or "owner_ready"),
+        next_action="prepare_current_isolated_cutover_checkpoint",
+        status=str(validated.get("status") or "RUNNING"),
+        baseline_recovery_database=recovery_snapshot["database"],
+        baseline_recovery_snapshot=recovery_snapshot,
+    )
     _wait_for_candidate_database_quiescence(validated)
     validated = dict(validated)
     validated["candidate_review"] = {**(validated.get("candidate_review") or {}), "services": [], "status": "PASS", "review_services_stopped": True}

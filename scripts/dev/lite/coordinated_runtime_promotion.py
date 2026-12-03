@@ -403,25 +403,64 @@ def prepare(grant_id):
         _copy_handoff_asset(directory, package.SOURCE_ASSET, assets / package.SOURCE_ASSET,
             trust, limit=package.MAX_SOURCE_BYTES)
         checkpoint = root/"checkpoint.sqlite3"
-        checkpoint_info = preflight._checkpoint(checkpoint,expected_schema=scope["current_schema"],deadline_ns=deadline)
-        os.chmod(checkpoint,0o600)
+        # The candidate review database is intentionally migrated to the
+        # target schema so that it can issue and claim the candidate's
+        # execution grant.  It is therefore not a safe SQLite image for
+        # restarting the older baseline runtime during recovery.  The
+        # controller supplies a separately captured, run-owned baseline
+        # image only in the isolated live lane.  Keep the ordinary/offline
+        # path unchanged when that input is absent.
         from api_fastapi.db.migrations import discover_migrations
         contract = [{"version":m.version,"name":m.name,"checksum":m.checksum}
                     for m in discover_migrations(root/"source"/package.MIGRATION_PREFIX)]
         if native._target_schema(contract)!=scope["target_schema"]:
             raise PermissionError("coordinated_migration_contract_changed")
-        validation = native.validate_database(checkpoint,contract,expected_schema=scope["current_schema"])
+        configured_recovery = os.environ.get("POCKETLAB_QUALIFICATION_RECOVERY_DATABASE", "").strip()
+        if configured_recovery:
+            recovery_source = Path(configured_recovery).expanduser().resolve(strict=True)
+            try:
+                recovery_source.relative_to(q.root().resolve(strict=True))
+            except ValueError as exc:
+                raise PermissionError("coordinated_recovery_checkpoint_scope_invalid") from exc
+            if recovery_source.is_symlink() or not recovery_source.is_file():
+                raise PermissionError("coordinated_recovery_checkpoint_unavailable")
+            native._copy_sqlite_backup(recovery_source, checkpoint)
+            checkpoint_info = native.validate_database(checkpoint, contract)
+            recovery_checkpoint_schema = int(checkpoint_info.get("schema_version") or 0)
+            if recovery_checkpoint_schema <= 0 or recovery_checkpoint_schema > int(scope["current_schema"]):
+                raise PermissionError("coordinated_recovery_checkpoint_schema_invalid")
+            checkpoint_info["source"] = "run_owned_baseline_generation"
+        else:
+            checkpoint_info = preflight._checkpoint(checkpoint,expected_schema=scope["current_schema"],deadline_ns=deadline)
+            recovery_checkpoint_schema = int(scope["current_schema"])
+        os.chmod(checkpoint,0o600)
+        if configured_recovery:
+            validation = native.validate_database(checkpoint,contract)
+        else:
+            validation = native.validate_database(checkpoint,contract,expected_schema=scope["current_schema"])
         checkpoint_sha = validation["sha256"]
+        # Preserve the candidate control database separately.  The live
+        # owner uses this exact image to claim/finalize authority; the
+        # baseline image above remains the recovery target.
+        control_checkpoint = root / "control-checkpoint.sqlite3"
+        native._copy_sqlite_backup(database_path(), control_checkpoint)
+        control_validation = native.validate_database(control_checkpoint, contract, expected_schema=scope["current_schema"])
+        control_checkpoint_sha = control_validation["sha256"]
         # The offline copy is not the running device and cannot revive a
         # grant. Its independently approved checkpoint is the recovery target.
         summary = {"schema_version":1,"grant_id":grant_id,"handoff_sha256":row["handoff_sha256"],
             "scope":scope,"migration_contract":contract,"checkpoint_sha256":checkpoint_sha,
+            "recovery_checkpoint_schema": recovery_checkpoint_schema,
+            "checkpoint_source": "run_owned_baseline_generation" if configured_recovery else "live_database",
+            "control_checkpoint": control_validation,
+            "control_checkpoint_sha256": control_checkpoint_sha,
             "backend_artifact":backend_artifact,
             "contract_sha256":native._sha256_bytes(native._canonical(contract)),
             "source_tree_sha256":_tree_digest(root/"source",native),"frontend_tree_sha256":_tree_digest(root/"frontend",native),
             "source_evidence":staged,"frontend_evidence":frontend,"checkpoint":checkpoint_info,
             "derived_checksums_sha256": native._sha256(checksums),
-            "mode":"offline_qualification","production_execution":False}
+            "mode":"live_qualification" if configured_recovery else "offline_qualification",
+            "production_execution":False}
         native._atomic_json(root/"preflight.json",summary,redact=False)
         return {**summary,"status":"checkpoint_ready","preflight_sha256":native._sha256(root/"preflight.json")}
 
@@ -768,9 +807,10 @@ class LiveQualificationServiceAdapter:
         status, payload = self._probe(self.binding["opa_url"], "/v1/data/pocketlab/meta/revision")
         return status == 200 and payload.get("result") == expected.get("policy_revision")
 
-    def _database_schema(self):
+    def _database_schema(self, database=None):
+        selected_database = Path(database or self.binding["database"]).expanduser().resolve(strict=True)
         try:
-            with sqlite3.connect(str(self.binding["database"]), timeout=2) as conn:
+            with sqlite3.connect(str(selected_database), timeout=2) as conn:
                 row = conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()
                 value = int(row[0] or 0) if row else 0
         except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
@@ -789,6 +829,7 @@ class LiveQualificationServiceAdapter:
     def capture_previous_identity(self, previous_pointer):
         pwa = self._pwa_identity()
         policy = self._observed_opa_revision()
+        baseline_database = self.env.get("POCKETLAB_QUALIFICATION_BASELINE_DATABASE")
         return {
             "backend_source_commit": str(previous_pointer.get("source_commit") or ""),
             "backend_artifact_sha256": str(previous_pointer.get("artifact_sha256") or ""),
@@ -797,7 +838,7 @@ class LiveQualificationServiceAdapter:
             "frontend_artifact_sha256": str(pwa.get("artifact_sha256") or ""),
             "frontend_generation": str(pwa.get("release_tag") or ""),
             "policy_revision": policy,
-            "sqlite_schema_version": self._database_schema(),
+            "sqlite_schema_version": self._database_schema(baseline_database),
             "coordinated_generation": str(previous_pointer.get("generation") or ""),
             "sanitized": True,
         }
@@ -868,6 +909,11 @@ class LiveQualificationServiceAdapter:
         observations = 0
         runtime_identity = False
         identity = {}
+        baseline_identity = (
+            isinstance(expected, dict)
+            and str(expected.get("backend_source_commit") or "") != str(self.scope.get("source_commit") or "")
+            and int(expected.get("sqlite_schema_version") or 0) < int(self.scope.get("target_schema") or 0)
+        )
         deadline = time.monotonic() + self._HEALTH_MAX_WAIT_SECONDS
         while observations < self._HEALTH_OBSERVATIONS and time.monotonic() < deadline:
             snapshot = self._snapshot()
@@ -879,17 +925,42 @@ class LiveQualificationServiceAdapter:
             ready_status, _ = self._probe(self.binding["api_url"], "/ready")
             runtime_status, _ = self._probe(self.binding["api_url"], "/api/lite/runtime")
             proxy_status, _ = self._probe(self.binding["proxy_url"], "/")
-            identity = self._runtime_identity()
-            runtime_identity = (runtime_status == 200
-                and identity.get("status") == "stable"
-                and identity.get("execution_eligible") is True
-                and identity.get("converged") is True
-                and identity.get("authenticated_source_commit") == expected.get("backend_source_commit")
-                and identity.get("installed_artifact_sha256") == expected.get("backend_artifact_sha256")
-                and identity.get("frontend_generation") == expected.get("frontend_generation")
-                and identity.get("loaded_policy_revision") == expected.get("policy_revision")
-                and identity.get("sqlite_schema_version") == expected.get("sqlite_schema_version")
-                and identity.get("coordinated_generation") == expected.get("coordinated_generation"))
+            if baseline_identity:
+                # The exact main baseline predates the candidate's runtime
+                # identity projection.  Recovery must still prove the
+                # restored source pointer, PWA/OPA identities and SQLite
+                # ledger independently; it must not pretend that a missing
+                # legacy projection is a stable candidate identity.
+                pointer = self.native._read_pointer(self.binding["state"])
+                schema_ok = self._database_schema() == int(expected.get("sqlite_schema_version") or 0)
+                pointer_ok = (
+                    pointer.get("source_commit") == expected.get("backend_source_commit")
+                    and (not expected.get("backend_artifact_sha256")
+                         or pointer.get("artifact_sha256") == expected.get("backend_artifact_sha256"))
+                    and (not expected.get("coordinated_generation")
+                         or pointer.get("generation") == expected.get("coordinated_generation"))
+                )
+                runtime_status_ok = runtime_status in {200, 404}
+                identity = {
+                    "status": "legacy_baseline_observed",
+                    "source_commit": pointer.get("source_commit"),
+                    "sqlite_schema_version": self._database_schema(),
+                    "runtime_identity_projection": "not_available_on_baseline",
+                    "sanitized": True,
+                }
+                runtime_identity = runtime_status_ok and schema_ok and pointer_ok
+            else:
+                identity = self._runtime_identity()
+                runtime_identity = (runtime_status == 200
+                    and identity.get("status") == "stable"
+                    and identity.get("execution_eligible") is True
+                    and identity.get("converged") is True
+                    and identity.get("authenticated_source_commit") == expected.get("backend_source_commit")
+                    and identity.get("installed_artifact_sha256") == expected.get("backend_artifact_sha256")
+                    and identity.get("frontend_generation") == expected.get("frontend_generation")
+                    and identity.get("loaded_policy_revision") == expected.get("policy_revision")
+                    and identity.get("sqlite_schema_version") == expected.get("sqlite_schema_version")
+                    and identity.get("coordinated_generation") == expected.get("coordinated_generation"))
             sample_ok = (processes and health_status == 200 and ready_status == 200
                 and proxy_status == 200 and self._pwa_matches(expected) and self._opa_matches(expected)
                 and runtime_identity)
@@ -915,6 +986,34 @@ class LiveQualificationServiceAdapter:
 
     def writes_observed(self, database, checkpoint_sha256):
         return self.native._sha256(database) != checkpoint_sha256
+
+    def finalize_recovery_claim(self, journal):
+        """Finalize the failed live claim before restoring the baseline DB.
+
+        The live candidate database contains the audited cutover claim, while
+        the recovery checkpoint is the older baseline image.  The native
+        recovery owner calls this hook after its newer-write fence and before
+        replacing the database, so the owner mutation cannot be confused with
+        an untrusted post-cutover write.
+        """
+        _native, execution, _trust, _preflight, _package, _q, _database_path, _read_connection = _runtime()
+        grant_id = str(journal.get("grant_id") or "")
+        authorization_sha256 = str(journal.get("authorization_digest") or "")
+        if not grant_id or not authorization_sha256:
+            raise self.native.PromotionError("recovery_grant_binding_invalid", "The interrupted live claim is not bound to its promotion authority.")
+        finalization = execution.finish_cutover(
+            grant_id,
+            authorization_sha256,
+            rehearsed=False,
+        )
+        if finalization != "failed":
+            raise self.native.PromotionError("recovery_grant_finalization_invalid", "The interrupted live claim could not be finalized as failed.")
+        return {
+            "status": "failed_grant_finalized",
+            "grant_id_present": True,
+            "finalization": finalization,
+            "sanitized": True,
+        }
 
 
 def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_authorization,
@@ -1019,24 +1118,26 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             quiesce = adapter.quiesce()
             if quiesce.get("status") != "quiesced":
                 raise PermissionError("writer_quiescence_failed")
-            pre_claim_checkpoint = controller.journal_path.parent / "checkpoint-pre-claim.sqlite3"
+            control_checkpoint = controller.journal_path.parent / "control-checkpoint-pre-claim.sqlite3"
             pre_claim_sha = _capture_quiesced_checkpoint(
                 controller=controller, database_path=database_path, native=native,
-                checkpoint=pre_claim_checkpoint, expected_sha256=doc["checkpoint_sha256"])
+                checkpoint=control_checkpoint,
+                expected_sha256=doc.get("control_checkpoint_sha256") or doc["checkpoint_sha256"])
             # The claim is an actual backend-owner mutation and is deliberately
             # made only after the prepared checkpoint has been independently
             # matched.  Capture its audited state as the immutable input for
             # the target generation so finish_cutover survives the DB switch.
             execution.claim_cutover(grant_id, row["handoff_sha256"], auth["authorization_digest"])
             claimed = True
-            checkpoint = controller.journal_path.parent / "checkpoint.sqlite3"
-            checkpoint_sha = _capture_quiesced_checkpoint(
+            control_checkpoint = controller.journal_path.parent / "control-checkpoint.sqlite3"
+            control_checkpoint_sha = _capture_quiesced_checkpoint(
                 controller=controller, database_path=database_path, native=native,
-                checkpoint=checkpoint)
-            if checkpoint_sha == pre_claim_sha:
+                checkpoint=control_checkpoint)
+            if control_checkpoint_sha == pre_claim_sha:
                 raise PermissionError("cutover_claim_not_observed")
             controller._journal({"phase": "checkpointed", "status": "running",
-                "checkpoint_sha256": checkpoint_sha,
+                "checkpoint_sha256": doc["checkpoint_sha256"],
+                "control_checkpoint_sha256": control_checkpoint_sha,
                 "recovery_authorization_checkpoint_sha256": doc["checkpoint_sha256"],
                 "pre_claim_checkpoint_sha256": pre_claim_sha,
                 "claim_observed": True})
@@ -1044,11 +1145,13 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             target = root / "generation"
             target.mkdir(mode=0o700, exist_ok=False)
             database = target / "database.sqlite3"
-            native._copy_sqlite_backup(checkpoint, database)
+            native._copy_sqlite_backup(control_checkpoint, database)
             migration = _migrate_copy(database, root / "source", contract, scope, native,
                                        preserve_grant_id=grant_id)
             controller._journal({"phase": "database_staged", "status": "running",
-                "database_sha256": migration["sha256"], "checkpoint_sha256": checkpoint_sha})
+                "database_sha256": migration["sha256"],
+                "checkpoint_sha256": doc["checkpoint_sha256"],
+                "control_checkpoint_sha256": control_checkpoint_sha})
             _qualification_interrupt_after(native, "database_staged")
             with read_connection() as conn:
                 current, _ = execution.current(conn, grant_id, states=("cutover_claimed",))
@@ -1217,6 +1320,12 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
         confirm_recovery=True,
     )
     if result.get("status") != "rolled_back":
+        return result
+    # Current native recovery finalizes a live interrupted claim before it
+    # restores the baseline checkpoint.  Keep the legacy post-restore helper
+    # only for journals created before that hook existed; calling it again on
+    # the restored baseline would incorrectly report a missing claim.
+    if isinstance(result.get("grant_finalization"), dict):
         return result
 
     # The live cutover path deliberately defers failed-grant finalization

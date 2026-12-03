@@ -4,6 +4,8 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import sqlite3
+import time
 import zipfile
 
 import pytest
@@ -191,6 +193,52 @@ def test_resumable_cutover_owns_worker_handoff_and_database_quiescence():
     assert "POCKETLAB_RELEASE_RECOVERY_KEY_SHA256" in source
     assert "BEGIN IMMEDIATE" in source
     assert "execution_handoff_unavailable" in source
+
+
+def test_live_cutover_keeps_a_run_owned_baseline_recovery_snapshot(tmp_path: Path):
+    controller = _controller_module()
+    run_root = tmp_path / "run"
+    state = run_root / "state"
+    run_root.mkdir()
+    state.mkdir()
+    database = state / "pocketlab-lite.sqlite3"
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at TEXT, checksum TEXT)")
+        connection.execute("INSERT INTO schema_migrations VALUES (63, 'baseline', 'now', 'checksum')")
+        connection.commit()
+    run = {
+        "run_id": "run-test",
+        "run_root": str(run_root),
+        "baseline_sha": "a" * 40,
+        "candidate_sha": "b" * 40,
+        "expires_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)),
+        "paths": {
+            "baseline": "baseline",
+            "candidate": "candidate",
+            "runtime": "runtime",
+            "state": "state",
+            "base_dir": "base",
+            "evidence": "evidence",
+            "manifest": "qualification-run.json",
+        },
+    }
+    result = controller._prepare_baseline_recovery_snapshot(run)
+    snapshot = run_root / result["database"]
+    assert result["status"] == "PASS"
+    assert result["schema"] == 63
+    assert snapshot.is_file()
+    with sqlite3.connect(snapshot) as connection:
+        assert connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 63
+
+
+def test_live_recovery_uses_baseline_checkpoint_and_finalizes_claim_before_restore():
+    source = (ROOT / "scripts/dev/lite/coordinated_runtime_promotion.py").read_text(encoding="utf-8")
+    native = (ROOT / "scripts/dev/lite/backend_runtime_promotion.py").read_text(encoding="utf-8")
+    assert '"POCKETLAB_QUALIFICATION_RECOVERY_DATABASE"' in source
+    assert '"control_checkpoint_sha256"' in source
+    assert '"checkpoint_source": "run_owned_baseline_generation"' in source
+    assert "finalize_recovery_claim" in source
+    assert "finalize_recovery_claim = getattr(self.adapter, \"finalize_recovery_claim\", None)" in native
 
 
 def test_live_qualification_interrupt_is_durable_and_disabled_by_default(monkeypatch):

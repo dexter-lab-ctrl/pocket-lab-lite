@@ -1554,6 +1554,17 @@ class PromotionController:
                 raise PromotionError("post_promotion_writes_observed", "Newer writes appeared before checkpoint restoration.")
             if _read_pointer(self.inputs.state_root) != current_pointer:
                 raise PromotionError("runtime_pointer_changed", "The active runtime pointer changed during recovery admission.")
+            # The live qualification owner keeps the candidate control
+            # database as the active file until this point.  Finalize its
+            # interrupted cutover claim after the newer-write fence, then
+            # restore the separately retained baseline SQLite image.  This
+            # hook is intentionally optional so ordinary/native recovery
+            # keeps its existing transaction boundary.
+            finalize_recovery_claim = getattr(self.adapter, "finalize_recovery_claim", None)
+            grant_finalization = None
+            if callable(finalize_recovery_claim):
+                grant_finalization = finalize_recovery_claim(journal)
+                self._journal({"grant_finalization": grant_finalization})
             _copy_sqlite_backup(checkpoint, self.inputs.database)
             _write_pointer(self.inputs.state_root, previous_pointer)
             restore_previous_identity = getattr(self.adapter, "restore_previous_identity", None)
@@ -1573,8 +1584,11 @@ class PromotionController:
             result = self._journal({"phase": "rolled_back", "status": "rolled_back",
                 "recovery_authorization_digest": recovery_digest,
                 "recovery_disposition": "recovery_completed_and_verified",
-                "health": health, "activation": activated})
-            return {"status": "rolled_back", "disposition": "recovery_completed_and_verified", "health": health, "journal_payload": result, "sanitized": True}
+                "health": health, "activation": activated,
+                "grant_finalization": grant_finalization})
+            return {"status": "rolled_back", "disposition": "recovery_completed_and_verified", "health": health,
+                    "activation": activated, "grant_finalization": grant_finalization,
+                    "journal_payload": result, "sanitized": True}
         except Exception as exc:
             reason = exc.reason_code if isinstance(exc, PromotionError) else "recovery_runtime_error"
             self._journal({"phase": "manual_recovery_required", "status": "blocked", "failure_code": reason,
