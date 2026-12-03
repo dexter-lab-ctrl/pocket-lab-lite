@@ -51838,6 +51838,20 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/backend/test_lite_coordinated_runtime_qualification.py": [
+        {
+          "source": "component:browser",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/backend/test_lite_database_restore_reconciliation.py": [
         {
           "source": "journey:backup-create",
@@ -66026,6 +66040,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_development_documentation_platform.py",
           "type": "verified_by"
         },
@@ -76162,6 +76180,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_enterprise_identity_p2.py",
           "type": "verified_by"
         },
@@ -77469,6 +77491,10 @@
         },
         {
           "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
           "type": "verified_by"
         },
         {
@@ -86437,6 +86463,15 @@
       "source": "domain:drift",
       "target": "subject:pocketlab.commands.drift.rescan",
       "type": "owns"
+    },
+    {
+      "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:1fa242c0f1990786",
+      "source": "reason:interrupted",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "type": "verified_by"
     },
     {
       "evidence": [
@@ -103309,6 +103344,15 @@
     },
     {
       "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:88d489e6307490cf",
+      "source": "reason:disabled",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "contracts/generated/lite-openapi.json"
       ],
       "id": "rel:88d5a08ff499e047",
@@ -111120,6 +111164,15 @@
       "id": "rel:bb0baf817fd7603f",
       "source": "reason:destination_storage_unavailable",
       "target": "test:tests/backend/test_lite_photo_backup_reliability.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:bb0e8d4571fdaaca",
+      "source": "component:browser",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
       "type": "verified_by"
     },
     {
@@ -121953,7 +122006,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "fcf0a02e75dfce5698feb5facc94850d95ba35df581610138e839b430773049c",
+  "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4",
   "statistics": {
     "entity_count": 1626,
     "entity_type_counts": {
@@ -121979,7 +122032,7 @@
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4503,
+    "relation_count": 4506,
     "source_count": 392
   }
 }

@@ -27220,6 +27220,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:1fa242c0f1990786",
+      "source": "reason:interrupted",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "pocket-lab-final-structure/runtime/api_fastapi/routers/lite.py",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/lite_identity_p1.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py",
@@ -53404,6 +53418,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:88d489e6307490cf",
+      "source": "reason:disabled",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-openapi.json"
       ],
       "id": "rel:88d5a08ff499e047",
@@ -65520,6 +65548,20 @@
       "id": "rel:bb0baf817fd7603f",
       "source": "reason:destination_storage_unavailable",
       "target": "test:tests/backend/test_lite_photo_backup_reliability.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "id": "rel:bb0e8d4571fdaaca",
+      "source": "component:browser",
+      "target": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
       "type": "verified_by"
     },
     {

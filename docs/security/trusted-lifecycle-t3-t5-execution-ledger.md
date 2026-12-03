@@ -548,3 +548,48 @@ remaining substantive qualification gaps are unchanged: live interruption,
 startup reconciliation, separately authorized recovery, newer-write
 preservation, and live backend-projected physical System UI. Production
 activation remains disabled and T6/T7 remain out of scope.
+
+### Latest exact-candidate physical continuation — 2026-12-03
+
+| Requirement/package | Current evidence | Status |
+|---|---|---|
+| SC-R02 / C01 independent runtime identity | Physical run-owned API/worker identity and declared isolated SQLite evidence passed; installed same-UID identity limitations remain | VALIDATED — PHYSICAL, SCOPED |
+| SC-R07 / C04 runtime package | Exact current SHA package verified on ARM64/Termux; artifact digest, bounds, migrations and cleanup recorded | VALIDATED — PHYSICAL |
+| SC-R01 / C05 coordinated activation | Prior native live cutover passed for exact candidate 33074dde; current source delta does not touch live promotion owner | PASS — LIVE ISOLATED, PRIOR EXACT CANDIDATE |
+| SC-R03 / C06 recovery | No new interruption or recovery execution; terminal committed journal is not recovery evidence | PARTIAL / NOT RUN |
+| SC-R06 / C09 System Manage | Current physical Android lane passed 13 safe interactions, exact identity checks, screenshots and no unsafe writes; fixture-backed backend mode | VALIDATED — PHYSICAL UI FIXTURE |
+| SC-R05 / C11 executable qualification | Focused backend regression 23/23, physical package/API/UI entry points executed; broad final gates remain pending | PARTIALLY VALIDATED |
+| C08 ARM64/Termux | Package, migration, integrity, resource observations and cleanup passed; native full cutover/recovery matrix remains open | PARTIAL |
+| C10 performance | Existing System-only thresholds and attribution remain unchanged; historical 0/9 target and 0/9 hard-gate result retained | RESIDUAL |
+| Q6 | Physical Android package/API/UI evidence passed within declared scope; two-host lane is blocked without a secondary device | PARTIAL |
+| Q7 | Final canonical generation and repository gates are the next controlled phase | PENDING |
+| Q8 | Exact-head CI is intentionally not monitored in this continuation per operator instruction | NOT RUN |
+| Q9 | Final evidence reconciliation, restoration and PR presentation remain | IN PROGRESS |
+
+Evidence locations:
+- .pocketlab-dev/final-physical-evidence/pr663-backend-runtime-promotion-76cd5e4d.json
+- .pocketlab-dev/final-physical-evidence/pr657-system-health-android-76cd5e4dc829.json
+- .pocketlab-dev/final-physical-evidence/pr657-system-health-android-ui-76cd5e4dc829/pr657-system-health-android-ui-final-76cd5e4dc829.json
+- .pocketlab-dev/trusted-lifecycle-t0-t5-qualification-engineering-transcript-2026-12-01.md
+
+The app-update notice was not accepted. The shared close-X implementation was
+already present in LiteServiceWorkerUpdateNotice and its tests; no production
+or qualification update was applied.
+
+### Final local repository gate — 2026-12-03
+
+The final `task lite:check` completed with the exact repository-compatible JDK
+at `/home/dj/.cache/pocketlab-java/jdk-exact-17.0.20.1`. The protected tool
+version check was not bypassed. The readiness matrix reported 20 passed and 0
+failed; `task lite:docs:check`, generated documentation checks, backend,
+frontend, Storybook, mocked browser, accessibility, redaction and runtime
+resilience checks all passed. The Codebase Map projection was 9,980,453 bytes
+under the unchanged 10,000,000-byte limit, and `git diff --check` passed.
+
+Exact-head CI was intentionally not monitored in this continuation, so no
+new CI result is claimed here. The final source disposition remains
+`PARTIAL / NOT MERGE-READY`: the current candidate still requires live
+interruption/startup reconciliation, separately authorized recovery,
+newer-write preservation and live backend-projected physical System UI
+evidence. Production activation, release publication, merge and auto-merge
+remain disabled.

@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "1cb69b0e2af3f57c95b470f092d589efafb5ff211fc11da39ef7260cc3bdc414",
+    "aggregate_fingerprint": "44e7d2a98909bbef610b4b8f10b78e54d733148e93406730e171dabf626ed3f9",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -173,7 +173,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_storage_faults.py": "41bea79d33cf41b184235ccdd9c825b42c717eb82c3287dee5ae9bd58fc1972e",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_storage_guard.py": "509ea8597efff1ce086bacf9be1f880441769bbaed9ab8c3e67cf8f507fcb93a",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_system_health.py": "69aab9b3ce2f5df888f4d3b065b352d58b80af0184b05e73188a1fb7c6b09b15",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_webauthn.py": "92031b51af43d78839be3678b64e06eb7ed811db86dcc1bba87ea5d66639ee47",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_webauthn.py": "683c878d0765ef1508fba93fbeeaac9b58c9805c3ae76a89b299cbe50c4ba0d0",
       "pocket-lab-final-structure/runtime/api_fastapi/services/live_status.py": "b0192e5b2d68fb235b051d6496cf055f46c3899f77cb0f46e84936dd50250d6a",
       "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py": "40bf8bb41a113eea49c88486949a09ad39d2fcb46f02b8d8635e318c912d1b99",
       "pocket-lab-final-structure/runtime/api_fastapi/services/operation_events.py": "a51d5763bbc2d1b201b017fe05ddd1737bf05f7a5a769ec0d66b8991285e90fe",

@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: b80f86b83d48b2c7093066cf1c019ff5445bed8f4e7f28aa31284bc0b951e427
+source_fingerprint: 11b80b7654232f02116aa11045991035194c2f6bac7718601e44c837e6106376
 schema_revision: 1
 validation_status: generated
 ---
@@ -225,6 +225,8 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_HARNESS_SESSION`
 - `POCKETLAB_HARNESS_TARGET_DEVICE_ID`
 - `POCKETLAB_IAC_DIR`
+- `POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS`
+- `POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS`
 - `POCKETLAB_IDENTITY_SETUP_TOKEN`
 - `POCKETLAB_JETSTREAM_MAX_BYTES`
 - `POCKETLAB_K6_VERSION`
@@ -251,6 +253,7 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LITE_SECURE_ORIGIN`
 - `POCKETLAB_LITE_SECURITY_STORE_MODE`
 - `POCKETLAB_LITE_SOURCE_COMMIT`
+- `POCKETLAB_LITE_VERIFIED_ORIGIN`
 - `POCKETLAB_LOCAL_DIST_ZIP`
 - `POCKETLAB_LOCAL_RELEASE_CHECKSUMS`
 - `POCKETLAB_LOCAL_RELEASE_MANIFEST`
@@ -270,9 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LONG_GATE_ADAPTIVE_SAMPLE_INTERVAL_SECONDS`
 - `POCKETLAB_LONG_GATE_ADAPTIVE_WALL_P99_MS`
 - `POCKETLAB_LONG_GATE_ANDROID_OPERATOR_TIMEOUT_SECONDS`
-- `POCKETLAB_LONG_GATE_ANDROID_RESUME_CYCLES`
-- `POCKETLAB_LONG_GATE_ANDROID_SCENARIO`
-- `POCKETLAB_LONG_GATE_BASE_URL`
 
 ## Process roles
 

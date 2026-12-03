@@ -624,3 +624,56 @@ merge and auto-merge remain disabled. Recovery/newer-write qualification and
 live backend-projected physical System UI remain the explicit merge-readiness
 gaps; this handover does not convert fixture evidence into live projection
 evidence.
+
+## Final physical and source-fix continuation — 2026-12-03
+
+This section supersedes only the active dispositions that were advanced by the
+latest exact candidate. Historical evidence remains tied to its original SHA.
+
+| Item | Current evidence | Disposition |
+|---|---|---|
+| Main/base | 9bc53ce047c800be71cd76f1a37e79659af1ca4d | VERIFIED |
+| Current code-bearing candidate | 76cd5e4dc8293de4c642e5bfd9271a844552a725 | VERIFIED |
+| Source fix | backend runtime qualifier builds the baseline from verified artifact migrations when the phone checkout lacks candidate schema | IMPLEMENTED |
+| Focused regression | tests/backend/test_lite_backend_runtime_promotion.py: 23 passed | VERIFIED |
+| Physical package lane | final-physical-evidence/pr663-backend-runtime-promotion-76cd5e4d.json | PASS — PHYSICAL |
+| Physical System Health API lane | final-physical-evidence/pr657-system-health-android-76cd5e4dc829.json | PASS — PHYSICAL |
+| Physical System UI lane | final-physical-evidence/pr657-system-health-android-ui-76cd5e4dc829/pr657-system-health-android-ui-final-76cd5e4dc829.json | PASS — PHYSICAL UI |
+| Physical UI identity | manifest, response header, page meta all equal current candidate; 13 safe interactions; light/dark screenshots | VERIFIED |
+| Physical UI backend boundary | backend_mode=isolated_candidate_ui_fixture; live_backend_summary=false | PARTIAL — live projection not claimed |
+| Prior live coordinated cutover | candidate 33074dde1f77eb380a6cc2bbbb249acec73743f7 | PASS — LIVE ISOLATED for that exact candidate |
+| Server Phone | clean main at 9bc53ce047c800be71cd76f1a37e79659af1ca4d | PASS — RESTORED |
+
+The current source delta after the prior live cutover is limited to physical
+qualifier baseline construction from authenticated package bytes and its
+regression coverage. It does not change the native live promotion owner path.
+The prior live cutover therefore remains valid for that exact candidate and
+path, but is not relabeled as an exact-current-SHA live cutover.
+
+The broader two-host Android lane remains BLOCKED because no authorized
+secondary phone is available. No secondary device was fabricated. The
+single-host physical Android package/API/UI lanes passed within their declared
+scope.
+
+Recovery remains PARTIAL: the terminal committed journal is not interruption
+or recovery evidence. Live durable-boundary interruption, startup
+reconciliation, separately authorized recovery, and deliberate newer-write
+preservation remain open. Production release, production activation, merge,
+and auto-merge remain disabled; T6/T7 remain out of scope.
+
+## Final local repository gate continuation — 2026-12-03
+
+The final local repository gate completed with the repository-compatible JDK
+at `/home/dj/.cache/pocketlab-java/jdk-exact-17.0.20.1`. The protected tool
+version guard remained enabled and all 20 readiness items passed, including
+the backend, frontend, Storybook, mocked browser, accessibility, redaction,
+documentation-platform and generated-artifact checks. `task lite:docs:check`
+passed, the Codebase Map browser projection remained below the unchanged
+10,000,000-byte limit at 9,980,453 bytes, and `git diff --check` passed.
+
+This local gate result does not replace exact-head GitHub Actions evidence;
+CI was intentionally not monitored during this continuation. The current
+candidate remains `76cd5e4dc8293de4c642e5bfd9271a844552a725`, and the PR
+remains draft and not merge-ready because current-candidate interruption,
+startup reconciliation, separately authorized recovery, newer-write
+preservation and live backend-projected physical System UI remain open.

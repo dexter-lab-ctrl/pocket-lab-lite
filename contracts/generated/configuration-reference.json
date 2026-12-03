@@ -4427,6 +4427,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
         "scripts/dev/lite/recover-main-database.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
@@ -5536,6 +5537,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "scripts/dev/lite/harness.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-system-health-android-ui-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py"
       ],
@@ -5575,6 +5577,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
@@ -5618,6 +5621,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
@@ -5642,6 +5646,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
@@ -5666,6 +5671,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
@@ -5836,6 +5842,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_assurance_faults.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/recover-main-database.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
@@ -6600,7 +6607,8 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
-        "pocket-lab-final-structure"
+        "pocket-lab-final-structure",
+        "scripts"
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS",
@@ -6608,7 +6616,9 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -6636,7 +6646,8 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
-        "pocket-lab-final-structure"
+        "pocket-lab-final-structure",
+        "scripts"
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS",
@@ -6644,7 +6655,9 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py",
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -9757,6 +9770,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
         "scripts/dev/lite/qualification_controller.py"
       ],
       "safe_default": "source-defined or empty",
@@ -9786,7 +9800,8 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
-        "pocket-lab-final-structure"
+        "pocket-lab-final-structure",
+        "scripts"
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_LITE_VERIFIED_ORIGIN",
@@ -9794,7 +9809,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py"
+        "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
+        "scripts/dev/lite/qualification_controller.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -14263,6 +14279,25 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "POCKETLAB_QUALIFICATION_BASELINE_DATABASE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "POCKETLAB_QUALIFICATION_CA",
       "production": true,
       "required": false,
@@ -14396,6 +14431,25 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "POCKETLAB_QUALIFICATION_INTERRUPT_AFTER",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "POCKETLAB_QUALIFICATION_LOG_DIR",
       "production": true,
       "required": false,
@@ -14465,6 +14519,25 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "pocket-lab-final-structure",
         "scripts"
       ],
@@ -14501,6 +14574,25 @@
         "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
       "safe_default": "0",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_QUALIFICATION_RECOVERY_DATABASE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
       "wsl2": true
     },
@@ -18654,6 +18746,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py",
         "pocket-lab-final-structure/runtime/tests/test_observability_status.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/recover-main-database.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
@@ -20385,7 +20478,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "d9b88d87eafcd9f4527205a271221989d00dabbdaaee318ab65c97e678825119",
+    "aggregate_fingerprint": "8e7b8277bd061fdcdf82146babb0e16547b5005c1af6be884f7395cb796391ee",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -20564,7 +20657,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_storage_faults.py": "41bea79d33cf41b184235ccdd9c825b42c717eb82c3287dee5ae9bd58fc1972e",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_storage_guard.py": "509ea8597efff1ce086bacf9be1f880441769bbaed9ab8c3e67cf8f507fcb93a",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_system_health.py": "69aab9b3ce2f5df888f4d3b065b352d58b80af0184b05e73188a1fb7c6b09b15",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_webauthn.py": "92031b51af43d78839be3678b64e06eb7ed811db86dcc1bba87ea5d66639ee47",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_webauthn.py": "683c878d0765ef1508fba93fbeeaac9b58c9805c3ae76a89b299cbe50c4ba0d0",
       "pocket-lab-final-structure/runtime/api_fastapi/services/live_status.py": "b0192e5b2d68fb235b051d6496cf055f46c3899f77cb0f46e84936dd50250d6a",
       "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py": "40bf8bb41a113eea49c88486949a09ad39d2fcb46f02b8d8635e318c912d1b99",
       "pocket-lab-final-structure/runtime/api_fastapi/services/operation_events.py": "a51d5763bbc2d1b201b017fe05ddd1737bf05f7a5a769ec0d66b8991285e90fe",

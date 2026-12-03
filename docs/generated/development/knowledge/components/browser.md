@@ -63,6 +63,7 @@ Hosts the installed or web PWA and enforces browser-origin boundaries.
 - protected_by: `Browser trust boundary`
 - recovers_with: `Pocket Lab UI unavailable`
 - verified_by: `tests/backend/test_lite_api.py`
+- verified_by: `tests/backend/test_lite_coordinated_runtime_qualification.py`
 - verified_by: `tests/backend/test_lite_development_documentation_platform.py`
 - verified_by: `tests/backend/test_lite_n6b_install_surface.py`
 - verified_by: `tests/backend/test_lite_native_release.py`
