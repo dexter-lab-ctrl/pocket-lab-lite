@@ -50,7 +50,14 @@ PROMOTION = ROOT / "scripts" / "dev" / "lite" / "backend_runtime_promotion.py"
 TRUST_BOOTSTRAP = ROOT / "scripts" / "dev" / "lite" / "qualification_trust_bootstrap.py"
 MANIFEST_NAME = "qualification-run.json"
 SCHEMA = "pocketlab.coordinated-runtime-qualification/v2"
-DEFAULT_TTL_MINUTES = 20
+# The qualification harness is intentionally long-lived enough for a human
+# operator to pause between browser, device and runtime checkpoints.  This is
+# a run lease, not an authorization grant.  The trust bootstrap bounds the
+# same value to 24 hours and the explicit ``renew`` command extends an active
+# run without resurrecting an expired checkpoint.
+DEFAULT_TTL_MINUTES = 24 * 60
+QUALIFICATION_OWNER_SESSION_IDLE_SECONDS = 7 * 24 * 60 * 60
+QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS = 30 * 24 * 60 * 60
 EXIT_SUCCESS = 0
 EXIT_AWAITING_OPERATOR = 3
 EXIT_FAILED = 2
@@ -118,6 +125,30 @@ def _utc() -> str:
 
 def _expiry(minutes: int = DEFAULT_TTL_MINUTES) -> str:
     return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat().replace("+00:00", "Z")
+
+
+def _apply_qualification_owner_lifetime(env: dict[str, str]) -> dict[str, str]:
+    """Give the disposable qualification Owner a long, bounded session.
+
+    This deliberately does not change owner-setup claims, WebAuthn challenge
+    TTLs, or purpose-bound step-up assurance.  Those values must remain
+    short-lived and one-use.  Only an explicitly isolated qualification
+    environment receives the session lifetime override; production and normal
+    development processes retain their repository defaults.
+    """
+    if (
+        env.get("POCKETLAB_ENVIRONMENT") == "qualification"
+        and env.get("POCKETLAB_HARNESS_ENABLED") == "1"
+        and env.get("POCKETLAB_TEST_AUTH_BYPASS") == "0"
+    ):
+        env.update(
+            {
+                "POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS": str(QUALIFICATION_OWNER_SESSION_IDLE_SECONDS),
+                "POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS": str(QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS),
+                "POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY": "bounded-long-lived",
+            }
+        )
+    return env
 
 
 def _epoch(value: str | None) -> float:
@@ -540,6 +571,7 @@ def _base_env(run: Mapping[str, Any]) -> dict[str, str]:
     if not node.is_file() or not all(path.is_file() for path in binaries.values()):
         raise QualificationControllerError("runtime_toolchain_missing", "The run-owned qualification toolchain is unavailable.")
     env = runner._environment(root, str(run["run_id"]), str(run["baseline_sha"]), dict(run["ports"]), binaries, node)
+    _apply_qualification_owner_lifetime(env)
     env.update({
         "POCKETLAB_REPO_ROOT": str(paths["baseline"]),
         "POCKETLAB_CANDIDATE_SOURCE_COMMIT": str(run["baseline_sha"]),
@@ -1207,6 +1239,16 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "created_at": _utc(),
         "updated_at": _utc(),
         "expires_at": _expiry(ttl_minutes),
+        "qualification_owner_policy": {
+            "session_idle_seconds": QUALIFICATION_OWNER_SESSION_IDLE_SECONDS,
+            "session_absolute_seconds": QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS,
+            "run_lease_minutes": int(ttl_minutes),
+            "run_lease_mode": "bounded-renewable",
+            "webauthn_challenge_policy": "short-lived-one-use-unchanged",
+            "purpose_bound_assurance_policy": "short-lived-one-use-unchanged",
+            "production_activation": False,
+            "sanitized": True,
+        },
         "ports": ports,
         "binaries": {key: str(value) for key, value in copied.items() if key != "pm2"},
         "pm2": {"path": str(copied["pm2"]), "mode": "qualification_pm2_shim", "native_pm2_qualification": "not_run"},
@@ -1238,6 +1280,55 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     run["manifest"] = str(path)
     _report(run, "qualification-controller.json", {**run, "manifest": "<qualification-root>/qualification-run.json"})
     return run
+
+
+def renew(run: dict[str, Any], *, ttl_minutes: int = DEFAULT_TTL_MINUTES) -> dict[str, Any]:
+    """Extend an active qualification lease without reviving an expired run.
+
+    Renewal is intentionally an operator action.  It updates only the
+    run-owned checkpoint and never changes database sessions, Owner identity,
+    WebAuthn challenges, grants, promotion authority or recovery authority.
+    """
+    validated = _validate_run(run, allow_expired=True)
+    if _epoch(str(validated.get("expires_at") or "")) <= time.time():
+        raise QualificationControllerError("checkpoint_expired", "The qualification checkpoint has expired and cannot be renewed.")
+    if str(validated.get("phase") or "") == "cleaned" or str(validated.get("status") or "") in {"PASS", "FAIL"}:
+        raise QualificationControllerError("run_not_renewable", "The qualification run is terminal and cannot be renewed.")
+    if not isinstance(ttl_minutes, int) or not 1 <= ttl_minutes <= 24 * 60:
+        raise QualificationControllerError("qualification_ttl_invalid", "The qualification lease must be between 1 minute and 24 hours.")
+    updated = _write_phase(
+        validated,
+        phase=str(validated.get("phase") or "prepared"),
+        next_action=str(validated.get("next_action") or "status"),
+        status=str(validated.get("status") or "RUNNING"),
+        expires_at=_expiry(ttl_minutes),
+        qualification_owner_policy={
+            "session_idle_seconds": QUALIFICATION_OWNER_SESSION_IDLE_SECONDS,
+            "session_absolute_seconds": QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS,
+            "run_lease_minutes": int(ttl_minutes),
+            "run_lease_mode": "bounded-renewable",
+            "webauthn_challenge_policy": "short-lived-one-use-unchanged",
+            "purpose_bound_assurance_policy": "short-lived-one-use-unchanged",
+            "production_activation": False,
+            "sanitized": True,
+        },
+    )
+    _report(
+        updated,
+        "qualification-lease.json",
+        {
+            "status": "PASS",
+            "run_id": updated["run_id"],
+            "candidate_sha": updated["candidate_sha"],
+            "expires_at": updated["expires_at"],
+            "lease_mode": "bounded-renewable",
+            "owner_session_policy": "qualification-only-7d-idle-30d-absolute",
+            "webauthn_policy": "short-lived-one-use-unchanged",
+            "production_activation": False,
+            "sanitized": True,
+        },
+    )
+    return updated
 
 
 def _start(run: dict[str, Any]) -> dict[str, Any]:
@@ -2696,6 +2787,9 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name)
         command.add_argument("--run-root", type=Path, required=True)
     commands.choices["cleanup"].add_argument("--remove-root", action="store_true")
+    renew_parser = commands.add_parser("renew")
+    renew_parser.add_argument("--run-root", type=Path, required=True)
+    renew_parser.add_argument("--ttl-minutes", type=int, default=DEFAULT_TTL_MINUTES)
     owner = commands.add_parser("await-owner")
     owner.add_argument("--run-root", type=Path, required=True)
     owner.add_argument("--origin", required=True)
@@ -2769,6 +2863,10 @@ def main(argv: list[str] | None = None) -> int:
             if validated.get("status") == "BLOCKED":
                 return EXIT_BLOCKED
             return EXIT_SUCCESS
+        if args.command == "renew":
+            renewed = renew(run, ttl_minutes=args.ttl_minutes)
+            _print(renewed)
+            return EXIT_AWAITING_OPERATOR
         if args.command == "await-owner":
             _print(await_owner(run, args.origin))
             return EXIT_AWAITING_OPERATOR

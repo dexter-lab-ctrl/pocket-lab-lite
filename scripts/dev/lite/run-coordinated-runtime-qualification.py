@@ -57,6 +57,13 @@ SERVICE_NAMES = (
 )
 SHA_LENGTH = 40
 
+# Qualification-only session lifetime.  WebAuthn challenges, owner-setup
+# claims and purpose-bound step-up assurance remain short-lived and one-use;
+# only the disposable browser session is allowed to survive a long operator
+# pause.
+QUALIFICATION_OWNER_SESSION_IDLE_SECONDS = 7 * 24 * 60 * 60
+QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS = 30 * 24 * 60 * 60
+
 
 class QualificationError(RuntimeError):
     """An expected, sanitized qualification failure."""
@@ -542,6 +549,9 @@ def _environment(root: Path, run_id: str, commit: str, ports: dict[str, int], bi
         "POCKETLAB_HARNESS_PROVISIONING_TOKEN": "qualification-provisioning-" + run_id,
         "POCKETLAB_QUALIFICATION_OWNER": "0",
         "POCKETLAB_TEST_AUTH_BYPASS": "0",
+        "POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS": str(QUALIFICATION_OWNER_SESSION_IDLE_SECONDS),
+        "POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS": str(QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS),
+        "POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY": "bounded-long-lived",
         # The one-time setup authority is derived from the run identity and is
         # intentionally kept in the process environment only.  It is never
         # written to the manifest or qualification evidence.

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -75,6 +75,46 @@ def test_manifest_rejects_expired_checkpoint(tmp_path: Path):
     run = _run(tmp_path, expires_at="2020-01-01T00:00:00Z")
     with pytest.raises(controller.QualificationControllerError, match="expired"):
         controller._validate_run(run)
+
+
+def test_qualification_owner_session_lifetime_is_long_lived_but_harness_only():
+    qualification_env = {
+        "POCKETLAB_ENVIRONMENT": "qualification",
+        "POCKETLAB_HARNESS_ENABLED": "1",
+        "POCKETLAB_TEST_AUTH_BYPASS": "0",
+    }
+    result = controller._apply_qualification_owner_lifetime(qualification_env)
+
+    assert result["POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS"] == str(7 * 24 * 60 * 60)
+    assert result["POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS"] == str(30 * 24 * 60 * 60)
+    assert result["POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY"] == "bounded-long-lived"
+
+    production_env = {
+        "POCKETLAB_ENVIRONMENT": "production",
+        "POCKETLAB_HARNESS_ENABLED": "0",
+        "POCKETLAB_TEST_AUTH_BYPASS": "0",
+    }
+    assert controller._apply_qualification_owner_lifetime(production_env) == production_env
+    assert "POCKETLAB_IDENTITY_SESSION_IDLE_SECONDS" not in production_env
+    assert "POCKETLAB_IDENTITY_SESSION_ABSOLUTE_SECONDS" not in production_env
+
+
+def test_qualification_lease_renewal_is_bounded_and_does_not_resurrect_expired_run(tmp_path: Path):
+    current_expiry = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+    run = _run(tmp_path, phase="awaiting_owner", expires_at=current_expiry)
+    renewed = controller.renew(run, ttl_minutes=60)
+
+    assert renewed["expires_at"] > run["expires_at"]
+    assert renewed["qualification_owner_policy"]["run_lease_mode"] == "bounded-renewable"
+    assert renewed["qualification_owner_policy"]["webauthn_challenge_policy"] == "short-lived-one-use-unchanged"
+    lease = tmp_path / "run" / "evidence" / "qualification-lease.json"
+    assert json.loads(lease.read_text(encoding="utf-8"))["production_activation"] is False
+
+    expired_root = tmp_path / "expired"
+    expired_root.mkdir()
+    expired = _run(expired_root, phase="awaiting_owner", expires_at="2020-01-01T00:00:00Z")
+    with pytest.raises(controller.QualificationControllerError, match="cannot be renewed"):
+        controller.renew(expired, ttl_minutes=60)
 
 
 def test_manifest_rejects_run_path_escape(tmp_path: Path):

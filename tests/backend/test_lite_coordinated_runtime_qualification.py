@@ -64,6 +64,15 @@ def test_coordinated_runtime_binds_supervisor_nats_probe_to_isolated_port():
     assert '"POCKETLAB_LITE_NATS_PORT": str(ports["nats"])' in source
 
 
+def test_qualification_owner_session_policy_is_bounded_and_not_auth_bypass():
+    runner = _runner_module()
+    source = RUNNER.read_text(encoding="utf-8")
+    assert runner.QUALIFICATION_OWNER_SESSION_IDLE_SECONDS == 7 * 24 * 60 * 60
+    assert runner.QUALIFICATION_OWNER_SESSION_ABSOLUTE_SECONDS == 30 * 24 * 60 * 60
+    assert '"POCKETLAB_TEST_AUTH_BYPASS": "0"' in source
+    assert '"POCKETLAB_QUALIFICATION_OWNER_SESSION_POLICY": "bounded-long-lived"' in source
+
+
 def test_coordinated_runtime_binds_supervisor_lifecycle_lock_to_run_root():
     source = RUNNER.read_text(encoding="utf-8")
     assert '"POCKETLAB_START_DASHBOARD_LOCK": str(root / "locks" / "start-dashboard.sh.lock")' in source
