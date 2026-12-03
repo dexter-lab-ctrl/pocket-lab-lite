@@ -150,7 +150,17 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
         observed.setdefault("requests", []).append({"method": method, "path": path, "authenticated": authenticated})
         if method == "POST":
             return {"status": "queued", "operation_id": "operation"}
-        return {"status": "ready", "sanitized": True}
+        return {
+            "source": {
+                "durable": True,
+                "active_revision": "candidate-policy",
+                "known_good_revision": "candidate-policy",
+                "repository_revision": "candidate-policy",
+                "source_update_required": False,
+                "activation_in_progress": False,
+            },
+            "sanitized": True,
+        }
 
     monkeypatch.setattr(controller, "_candidate_policy_supervisor", lambda *_args: {"returncode": 0, "acted": True, "event": "policy_activation_active", "revision": "candidate-policy", "sanitized": True})
 
@@ -174,7 +184,7 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
     assert observed["bootstrap_env"]["POCKETLAB_HARNESS_API_URL"] == "http://127.0.0.1:31234"
     assert [item["path"] for item in observed["requests"]] == [
         "/api/lite/harness/security-assurance/policy-sync",
-        "/api/lite/harness/security-assurance/preflight?suite_id=standard",
+        "/api/lite/harness/security-assurance/policy-sync/status",
     ]
     assert observed["revoked"] == "session-secret"
     assert "session-secret" not in json.dumps(evidence)

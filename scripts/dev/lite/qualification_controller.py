@@ -2635,22 +2635,44 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
                 )
                 owner = _candidate_policy_supervisor(validated, env)
                 deadline = time.monotonic() + 120.0
-                preflight: dict[str, Any] = {}
+                source_status: dict[str, Any] = {}
                 while True:
-                    preflight = security_assurance._request(
+                    source_status = security_assurance._request(
                         "GET",
-                        "/api/lite/harness/security-assurance/preflight?suite_id=standard",
+                        "/api/lite/harness/security-assurance/policy-sync/status",
                         authenticated=True,
                         session_token=session_token,
                     )
-                    if str(preflight.get("status") or "").casefold() == "ready" or time.monotonic() >= deadline:
+                    source = source_status.get("source") if isinstance(source_status.get("source"), Mapping) else {}
+                    active_revision = str(source.get("active_revision") or "")
+                    known_good_revision = str(source.get("known_good_revision") or "")
+                    repository_revision = str(source.get("repository_revision") or "")
+                    source_ready = (
+                        bool(source.get("durable"))
+                        and not bool(source.get("source_update_required"))
+                        and not bool(source.get("activation_in_progress"))
+                        and bool(active_revision)
+                        and active_revision == known_good_revision == repository_revision
+                    )
+                    if source_ready or time.monotonic() >= deadline:
                         break
                     time.sleep(min(2.0, max(0.1, deadline - time.monotonic())))
+                source = source_status.get("source") if isinstance(source_status.get("source"), Mapping) else {}
+                active_revision = str(source.get("active_revision") or "")
+                known_good_revision = str(source.get("known_good_revision") or "")
+                repository_revision = str(source.get("repository_revision") or "")
+                source_ready = (
+                    bool(source.get("durable"))
+                    and not bool(source.get("source_update_required"))
+                    and not bool(source.get("activation_in_progress"))
+                    and bool(active_revision)
+                    and active_revision == known_good_revision == repository_revision
+                )
                 sync = {
-                    "status": "PASS" if str(preflight.get("status") or "").casefold() == "ready" and int(owner.get("returncode", 1)) == 0 else "BLOCKED",
+                    "status": "PASS" if source_ready and int(owner.get("returncode", 1)) == 0 else "BLOCKED",
                     "request": queued,
                     "owner": owner,
-                    "preflight": preflight,
+                    "source_status": source_status,
                     "sanitized": True,
                 }
             finally:
