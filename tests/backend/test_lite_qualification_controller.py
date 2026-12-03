@@ -135,6 +135,7 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
     run = _run(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     controller._assurance_material(run, create=True)
+    key_path = controller._qualification_assurance_key_path(run)
     from scripts.dev.lite import harness as harness_client
     from scripts.dev.lite import security_assurance
 
@@ -165,6 +166,8 @@ def test_candidate_policy_source_sync_uses_ephemeral_session_and_revokes_it(tmp_
 
     assert evidence["status"] == "PASS"
     assert evidence["session_token_persisted"] is False
+    assert observed["bootstrap"]["key_file"] == str(key_path)
+    assert Path(observed["bootstrap"]["key_file"]).is_relative_to(key_path.parent)
     assert observed["bootstrap_env"]["POCKETLAB_HARNESS_API_URL"] == "http://127.0.0.1:31234"
     assert observed["revoked"] == "session-secret"
     assert "session-secret" not in json.dumps(evidence)

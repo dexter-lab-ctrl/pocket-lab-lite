@@ -2571,6 +2571,11 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
     api_url = str(review.get("api_url") or "").strip()
     if material is None or not api_url:
         raise QualificationControllerError("candidate_policy_assurance_unavailable", "The candidate policy owner has no run-owned assurance bootstrap material.")
+    # Capture the external key path before entering the isolated child
+    # environment.  That environment intentionally points HOME at the
+    # run-owned root; recomputing Path.home() inside it would make the
+    # harness see a repository-local key and reject the bootstrap.
+    assurance_key_file = str(_qualification_assurance_key_path(validated))
     assurance_env = dict(env)
     assurance_env["POCKETLAB_HARNESS_API_URL"] = api_url
     lease: dict[str, Any] | None = None
@@ -2584,7 +2589,7 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
         with _environment(assurance_env):
             lease = harness_client.bootstrap_session(
                 principal_id=material["principal_id"],
-                key_file=str(_qualification_assurance_key_path(validated)),
+                key_file=assurance_key_file,
                 ttl_seconds=300,
             )
             session_token = str(lease.get("session_token") or "").strip()
@@ -2595,7 +2600,7 @@ def _candidate_policy_source_sync(run: Mapping[str, Any], review: Mapping[str, A
                     {"session_token": session_token},
                     wait_seconds=120,
                     principal_id=material["principal_id"],
-                    key_file=str(_qualification_assurance_key_path(validated)),
+                    key_file=assurance_key_file,
                     session_ttl_seconds=300,
                 )
             finally:
