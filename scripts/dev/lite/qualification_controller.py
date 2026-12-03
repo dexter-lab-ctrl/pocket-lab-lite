@@ -1041,6 +1041,173 @@ def _stop_trust_services(run: Mapping[str, Any]) -> bool:
     return stopped
 
 
+def _replace_run_owned_tree(source: Path, destination: Path, root: Path) -> None:
+    """Atomically replace a run-owned trust tree with validated files.
+
+    Trust renewal must not leave a partially copied root visible to a release
+    worker.  The source is first copied to a sibling staging directory and
+    the completed directory is then swapped into place.  This helper is
+    intentionally limited to the disposable qualification root.
+    """
+    root = root.resolve(strict=True)
+    source_input = source.expanduser()
+    destination_input = destination.expanduser()
+    if source_input.is_symlink() or destination_input.is_symlink():
+        raise QualificationControllerError("trust_renewal_tree_invalid", "The run-owned trust tree may not be a symlink.")
+    source = source_input.resolve(strict=True)
+    destination = destination_input.resolve(strict=False)
+    for path, label in ((source, "trust source"), (destination, "trust destination")):
+        try:
+            path.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("trust_renewal_path_invalid", f"The {label} escaped the qualification root.") from exc
+    if not source.is_dir():
+        raise QualificationControllerError("trust_renewal_tree_invalid", "The run-owned trust tree is not a regular directory.")
+    stage = destination.parent / f".{destination.name}.renewal-{secrets.token_hex(8)}"
+    backup = destination.parent / f".{destination.name}.previous-{secrets.token_hex(8)}"
+    try:
+        shutil.copytree(source, stage, symlinks=False)
+        if destination.exists():
+            os.replace(destination, backup)
+        os.replace(stage, destination)
+    except (OSError, shutil.Error) as exc:
+        if not destination.exists() and backup.exists():
+            os.replace(backup, destination)
+        raise QualificationControllerError("trust_renewal_replace_failed", "The run-owned trust tree could not be replaced atomically.") from exc
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)
+        if backup.exists():
+            shutil.rmtree(backup, ignore_errors=True)
+
+
+def _replace_run_owned_file(source: Path, destination: Path, root: Path) -> None:
+    """Atomically replace one run-owned trust file while preserving mode."""
+    root = root.resolve(strict=True)
+    source_input = source.expanduser()
+    destination_input = destination.expanduser()
+    if source_input.is_symlink() or destination_input.is_symlink():
+        raise QualificationControllerError("trust_renewal_file_invalid", "The run-owned trust file may not be a symlink.")
+    source = source_input.resolve(strict=True)
+    destination = destination_input.resolve(strict=False)
+    for path, label in ((source, "trust source"), (destination, "trust destination")):
+        try:
+            path.relative_to(root)
+        except ValueError as exc:
+            raise QualificationControllerError("trust_renewal_path_invalid", f"The {label} escaped the qualification root.") from exc
+    if not source.is_file():
+        raise QualificationControllerError("trust_renewal_file_invalid", "The run-owned trust file is not a regular file.")
+    stage = destination.with_name(f".{destination.name}.renewal-{secrets.token_hex(8)}")
+    try:
+        shutil.copy2(source, stage)
+        stage.chmod(source.stat().st_mode & 0o777)
+        os.replace(stage, destination)
+    except (OSError, shutil.Error) as exc:
+        raise QualificationControllerError("trust_renewal_replace_failed", "The run-owned trust file could not be replaced atomically.") from exc
+    finally:
+        stage.unlink(missing_ok=True)
+
+
+def _renew_qualification_trust(run: dict[str, Any], *, ttl_minutes: int) -> dict[str, Any]:
+    """Rotate only disposable trust/time inputs for an active qualification run.
+
+    The original controller made the run lease renewable but left the signed
+    metadata and local trusted-time certificate at the lifetime chosen during
+    ``prepare``.  A human pause could therefore outlive the trust inputs and
+    fail closed with ``metadata_expired``.  Renewal preserves the isolated
+    databases and Owner session, rotates only run-owned disposable authorities,
+    and records fresh material before the release worker is invoked again.
+    """
+    validated = _validate_run(run)
+    trust = validated.get("trust") if isinstance(validated.get("trust"), Mapping) else {}
+    if trust.get("status") != "PASS" or not validated.get("services", {}).get("started"):
+        return validated
+    phase = str(validated.get("phase") or "")
+    if phase in {"committed", "recovery_required", "recovering", "recovered", "cleaned"}:
+        raise QualificationControllerError("trust_renewal_phase_invalid", "Qualification trust cannot be renewed after coordinated cutover has begun.")
+    root = Path(str(validated["run_root"])).resolve(strict=True)
+    assets = root / "candidate-assets" / "assets"
+    if not assets.is_dir() or assets.is_symlink():
+        raise QualificationControllerError("qualification_trust_material_missing", "The run-owned candidate assets are unavailable for trust renewal.")
+    renewal_root = root / f".trust-renewal-{secrets.token_hex(8)}"
+    renewal_root.mkdir(mode=0o700)
+    try:
+        from scripts.dev.lite.qualification_trust_bootstrap import renew as renew_trust
+
+        renewed = renew_trust(
+            run_root=renewal_root,
+            source_run_root=root,
+            assets=assets,
+            tag=str(validated["candidate_release_tag"]),
+            commit=str(validated["candidate_sha"]),
+            release_port=int(validated["ports"]["release"]),
+            time_port=int(validated["ports"]["time"]),
+            ttl_minutes=ttl_minutes,
+            source_root=root / "candidate",
+            source_root_boundary=root,
+        )
+        _stop_trust_services(validated)
+
+        new_trust_root = renewal_root / "state" / "release-trust"
+        primary_trust_root = root / "state" / "release-trust"
+        _replace_run_owned_tree(new_trust_root, primary_trust_root, root)
+        for relative in ("trust-review/state/release-trust", "candidate-review/state/release-trust"):
+            destination = root / relative
+            if destination.exists() and not destination.is_symlink():
+                _replace_run_owned_tree(new_trust_root, destination, root)
+        secrets_source = renewal_root / "secrets"
+        secrets_destination = root / "secrets"
+        secrets_destination.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for name in (
+            "release-signing.key",
+            "provenance-signing.key",
+            "trusted-time-signing.key",
+            "trusted-time-cert.pem",
+            "trusted-time-key.pem",
+        ):
+            _replace_run_owned_file(secrets_source / name, secrets_destination / name, root)
+        metadata = renewal_root / "trust-metadata"
+        if metadata.is_dir():
+            _replace_run_owned_tree(metadata, root / "trust-metadata", root)
+
+        refreshed = dict(validated)
+        refreshed["trust"] = dict(renewed)
+        refreshed["trust_renewal"] = {
+            "status": "PASS",
+            "renewed_at": _utc(),
+            "ttl_minutes": int(ttl_minutes),
+            "candidate_sha": refreshed["candidate_sha"],
+            "same_candidate_assets": True,
+            "production_execution": False,
+            "sanitized": True,
+        }
+        refreshed["trust_services"] = []
+        services = _start_trust_services(refreshed, _base_env(refreshed))
+        refreshed["trust_services"] = services
+        updated = _write_phase(
+            refreshed,
+            phase=phase,
+            next_action=str(validated.get("next_action") or "status"),
+            status=str(validated.get("status") or "RUNNING"),
+            trust=dict(renewed),
+            trust_renewal=refreshed["trust_renewal"],
+            trust_services=services,
+        )
+        _report(updated, "qualification-trust-renewal.json", {
+            **refreshed["trust_renewal"],
+            "trust_root_sha256": renewed.get("root_sha256"),
+            "attestation_root_sha256": renewed.get("attestation_root_sha256"),
+            "time_key_sha256": renewed.get("time_key_sha256"),
+        })
+        return updated
+    except QualificationControllerError:
+        raise
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        raise QualificationControllerError("qualification_trust_renewal_failed", "The disposable qualification trust could not be renewed safely.") from exc
+    finally:
+        shutil.rmtree(renewal_root, ignore_errors=True)
+
+
 def _initialize_release_projection(
     run: Mapping[str, Any],
     env: Mapping[str, str],
@@ -1296,11 +1463,12 @@ def renew(run: dict[str, Any], *, ttl_minutes: int = DEFAULT_TTL_MINUTES) -> dic
         raise QualificationControllerError("run_not_renewable", "The qualification run is terminal and cannot be renewed.")
     if not isinstance(ttl_minutes, int) or not 1 <= ttl_minutes <= 24 * 60:
         raise QualificationControllerError("qualification_ttl_invalid", "The qualification lease must be between 1 minute and 24 hours.")
+    renewed_trust = _renew_qualification_trust(validated, ttl_minutes=ttl_minutes)
     updated = _write_phase(
-        validated,
-        phase=str(validated.get("phase") or "prepared"),
-        next_action=str(validated.get("next_action") or "status"),
-        status=str(validated.get("status") or "RUNNING"),
+        renewed_trust,
+        phase=str(renewed_trust.get("phase") or "prepared"),
+        next_action=str(renewed_trust.get("next_action") or "status"),
+        status=str(renewed_trust.get("status") or "RUNNING"),
         expires_at=_expiry(ttl_minutes),
         qualification_owner_policy={
             "session_idle_seconds": QUALIFICATION_OWNER_SESSION_IDLE_SECONDS,

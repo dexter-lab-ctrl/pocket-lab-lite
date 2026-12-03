@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import ssl
+import stat
 import subprocess
 import sys
 from typing import Any
@@ -48,6 +49,9 @@ PROVENANCE_SCHEMA = "pocketlab.qualification-provenance/v1"
 PROVENANCE_ROOT_SCHEMA = "pocketlab.qualification-provenance-root/v1"
 PROVENANCE_DOMAIN = b"PocketLab qualification provenance v1\n"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
+RELEASE_SIGNING_SEED = "release-signing.key"
+PROVENANCE_SIGNING_SEED = "provenance-signing.key"
+TRUSTED_TIME_SIGNING_SEED = "trusted-time-signing.key"
 
 
 def _utc_after(minutes: int) -> str:
@@ -59,9 +63,9 @@ def _trust_lifetime_minutes(qualification_ttl_minutes: int) -> tuple[int, int]:
 
     The controller deliberately keeps the run checkpoint bounded, while a
     human WebAuthn pause may consume most of that window.  Signed metadata
-    must therefore outlive the checkpoint; otherwise a valid resumed run can
-    fail closed with ``metadata_expired`` and cannot refresh because the
-    disposable signing seed is not persisted in the run manifest.
+    must therefore outlive the checkpoint.  Renewal re-signs metadata with
+    the same run-owned release root; it never replaces an already accepted
+    root without an explicit, independently signed root transition.
     """
     try:
         ttl = int(qualification_ttl_minutes)
@@ -100,9 +104,55 @@ def _public(private: Ed25519PrivateKey) -> bytes:
     return private.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
 
-def _schema_max() -> int:
+def _private_bytes(private: Ed25519PrivateKey) -> bytes:
+    return private.private_bytes(
+        serialization.Encoding.Raw,
+        serialization.PrivateFormat.Raw,
+        serialization.NoEncryption(),
+    )
+
+
+def _load_signer(path: Path) -> Ed25519PrivateKey:
+    """Load one run-owned seed without accepting links or broad permissions."""
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError("qualification_signing_material_missing")
+    mode = stat.S_IMODE(path.stat().st_mode)
+    if mode & 0o077:
+        raise RuntimeError("qualification_signing_material_permissions_invalid")
+    raw = path.read_bytes()
+    if len(raw) != 32:
+        raise RuntimeError("qualification_signing_material_invalid")
+    try:
+        return Ed25519PrivateKey.from_private_bytes(raw)
+    except ValueError as exc:
+        raise RuntimeError("qualification_signing_material_invalid") from exc
+
+
+def _write_signing_material(secrets: Path, *, release: Ed25519PrivateKey,
+                            provenance: Ed25519PrivateKey,
+                            trusted_time: Ed25519PrivateKey) -> None:
+    """Persist disposable seeds only inside the run-owned 0700 secrets tree.
+
+    These files are intentionally absent from the manifest and evidence. They
+    allow a bounded renewal to re-sign metadata while preserving the already
+    accepted release root; they are never production trust material.
+    """
+    _write(secrets / RELEASE_SIGNING_SEED, _private_bytes(release), mode=0o600)
+    _write(secrets / PROVENANCE_SIGNING_SEED, _private_bytes(provenance), mode=0o600)
+    _write(secrets / TRUSTED_TIME_SIGNING_SEED, _private_bytes(trusted_time), mode=0o600)
+
+
+def _load_signing_material(secrets: Path) -> tuple[Ed25519PrivateKey, Ed25519PrivateKey, Ed25519PrivateKey]:
+    return (
+        _load_signer(secrets / RELEASE_SIGNING_SEED),
+        _load_signer(secrets / PROVENANCE_SIGNING_SEED),
+        _load_signer(secrets / TRUSTED_TIME_SIGNING_SEED),
+    )
+
+
+def _schema_max(source_root: Path = ROOT) -> int:
     versions = []
-    for path in (ROOT / "pocket-lab-final-structure" / "runtime" / "api_fastapi" / "db" / "schema").glob("[0-9][0-9][0-9][0-9]_*.sql"):
+    for path in (source_root / "pocket-lab-final-structure" / "runtime" / "api_fastapi" / "db" / "schema").glob("[0-9][0-9][0-9][0-9]_*.sql"):
         try:
             versions.append(int(path.name[:4]))
         except ValueError:
@@ -143,7 +193,10 @@ def _provenance_root(private: Ed25519PrivateKey, *, expires: str) -> dict[str, A
 
 
 def _certificate(directory: Path, *, validity_minutes: int = 45) -> tuple[Path, Path]:
-    if not isinstance(validity_minutes, int) or not 1 <= validity_minutes <= 24 * 60 + 10:
+    # The maximum run lease is 24 hours. The bootstrap keeps the root valid
+    # for five minutes beyond that lease and the TLS certificate five minutes
+    # beyond the root, so the bounded envelope is fifteen minutes.
+    if not isinstance(validity_minutes, int) or not 1 <= validity_minutes <= 24 * 60 + 15:
         raise ValueError("qualification_tls_lifetime_invalid")
     key = _RSA_PRIVATE_KEY.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
@@ -189,7 +242,43 @@ def _provenance_bundle(directory: Path, signer: Ed25519PrivateKey, *, commit: st
     _write(directory / "pocketlab-lite-provenance.jsonl", b"\n".join(canonical_bytes(item) for item in lines) + b"\n", mode=0o400)
 
 
-def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_port: int, time_port: int, ttl_minutes: int = 20) -> dict[str, Any]:
+def _qualification_git_environment(source_root: Path, commit: str, workspace: Path) -> dict[str, str]:
+    """Give an extracted exact candidate a clean Git identity for metadata generation."""
+    git_dir = workspace / "git"
+    index = workspace / "index"
+    initialized = subprocess.run(
+        ["git", "init", "--bare", str(git_dir)],
+        cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, timeout=30, check=False,
+    )
+    if initialized.returncode != 0:
+        raise RuntimeError("qualification_git_identity_init_failed")
+    fetched = subprocess.run(
+        ["git", "--git-dir", str(git_dir), "fetch", str(ROOT), f"{commit}:refs/heads/qualification"],
+        cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, timeout=60, check=False,
+    )
+    if fetched.returncode != 0:
+        raise RuntimeError("qualification_git_identity_fetch_failed")
+    head = subprocess.run(
+        ["git", "--git-dir", str(git_dir), "symbolic-ref", "HEAD", "refs/heads/qualification"],
+        cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, timeout=30, check=False,
+    )
+    if head.returncode != 0:
+        raise RuntimeError("qualification_git_identity_head_failed")
+    tree = subprocess.run(
+        ["git", "--git-dir", str(git_dir), "--work-tree", str(source_root), "read-tree", "HEAD"],
+        cwd=str(ROOT), env={**os.environ, "GIT_INDEX_FILE": str(index)},
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, timeout=30, check=False,
+    )
+    if tree.returncode != 0:
+        raise RuntimeError("qualification_git_identity_index_failed")
+    return {"GIT_DIR": str(git_dir), "GIT_WORK_TREE": str(source_root), "GIT_INDEX_FILE": str(index)}
+
+
+def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_port: int, time_port: int, ttl_minutes: int = 20, source_root: Path | None = None, source_root_boundary: Path | None = None) -> dict[str, Any]:
     """Create the exact run-owned trust inputs before service startup."""
     root_ttl_minutes, metadata_ttl_minutes = _trust_lifetime_minutes(ttl_minutes)
     root = (run_root / "state" / "release-trust").resolve()
@@ -210,8 +299,12 @@ def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_po
     _write(root_path, canonical_bytes(root_record), mode=0o400)
     _write(attestation_path, canonical_bytes(provenance_record), mode=0o400)
     _write(root / "time-public-key.bin", _public(time_signer), mode=0o400)
-    time_private = secrets / "trusted-time-signing.key"
-    _write(time_private, time_signer.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()), mode=0o600)
+    _write_signing_material(
+        secrets,
+        release=release_signer,
+        provenance=provenance_signer,
+        trusted_time=time_signer,
+    )
     # The TLS transport certificate must cover the complete resumable
     # qualification checkpoint.  A fixed 45-minute certificate can expire
     # while a human is completing WebAuthn, leaving the signed time authority
@@ -229,17 +322,31 @@ def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_po
 
     metadata = run_root / "trust-metadata"
     expires = _utc_after(metadata_ttl_minutes)
+    selected_source = (source_root or ROOT).resolve(strict=True)
+    if source_root is not None:
+        try:
+            selected_source.relative_to((source_root_boundary or run_root).resolve(strict=True))
+        except ValueError as exc:
+            raise RuntimeError("qualification_source_root_outside_run") from exc
+    prepare_script = selected_source / "scripts" / "dev" / "lite" / "prepare_trusted_release_candidate.py"
+    sign_script = selected_source / "scripts" / "dev" / "lite" / "sign_trusted_release_candidate.py"
+    if not prepare_script.is_file() or not sign_script.is_file():
+        raise RuntimeError("qualification_source_tools_missing")
+    git_env = dict(os.environ)
+    if source_root is not None:
+        git_env.update(_qualification_git_environment(selected_source, commit, run_root / "qualification-git"))
     prepared = subprocess.run([
-        sys.executable, str(PREPARE), "--assets", str(assets), "--output", str(metadata),
+        sys.executable, str(prepare_script), "--assets", str(assets), "--output", str(metadata),
         "--tag", tag, "--commit", commit, "--channel", "stable", "--root-version", "1",
-        "--expires", expires, "--schema-min", "1", "--schema-max", str(_schema_max()),
-    ], cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
+        "--expires", expires, "--schema-min", "1", "--schema-max", str(_schema_max(selected_source)),
+    ], cwd=str(selected_source), env=git_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
     if prepared.returncode != 0:
         raise RuntimeError("qualification_release_metadata_prepare_failed")
     signing_env = dict(os.environ)
     signing_env["POCKETLAB_RELEASE_PUBLIC_ROOT"] = json.dumps(root_record, sort_keys=True, separators=(",", ":"))
     signing_env["POCKETLAB_RELEASE_SIGNING_SEEDS"] = json.dumps([_b64(release_signer.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))])
-    signed = subprocess.run([sys.executable, str(SIGN), str(metadata), str(assets)], cwd=str(ROOT), env=signing_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
+    signing_env.update(git_env)
+    signed = subprocess.run([sys.executable, str(sign_script), str(metadata), str(assets)], cwd=str(selected_source), env=signing_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
     if signed.returncode != 0:
         raise RuntimeError("qualification_release_metadata_sign_failed")
     for path in metadata.iterdir():
@@ -252,6 +359,125 @@ def bootstrap(*, run_root: Path, assets: Path, tag: str, commit: str, release_po
         "root_sha256": _sha256(root_path),
         "attestation_root_sha256": _sha256(attestation_path),
         "time_key_sha256": _sha256(root / "time-public-key.bin"),
+        "release_port": int(release_port),
+        "time_port": int(time_port),
+        "candidate_relative": "state/release-trust/candidate",
+        "certificate_relative": "secrets/trusted-time-cert.pem",
+        "production_execution": False,
+        "sanitized": True,
+    }
+
+
+def renew(*, run_root: Path, source_run_root: Path, assets: Path, tag: str,
+          commit: str, release_port: int, time_port: int, ttl_minutes: int = 20,
+          source_root: Path | None = None, source_root_boundary: Path | None = None) -> dict[str, Any]:
+    """Renew metadata and trusted-time transport without changing the root.
+
+    The release verifier stores the accepted root hash in durable state.  A
+    renewal that generated a fresh root would therefore require a valid
+    old-root-signed transition and could not be treated as a session refresh.
+    This operation keeps the existing root, provenance root and time public
+    key byte-for-byte identical, and only re-signs the candidate metadata
+    with the persisted disposable seeds.  If those seeds or the original
+    root are absent, renewal fails closed and the caller must create a new
+    qualification run.
+    """
+    root_ttl_minutes, metadata_ttl_minutes = _trust_lifetime_minutes(ttl_minutes)
+    _ = root_ttl_minutes
+    source_run_root = source_run_root.resolve(strict=True)
+    if source_run_root.is_symlink() or run_root.exists():
+        raise RuntimeError("qualification_trust_renewal_root_invalid")
+    source_trust = source_run_root / "state" / "release-trust"
+    source_secrets = source_run_root / "secrets"
+    source_root_path = source_trust / "root.json"
+    source_attestation_path = source_trust / "qualification-provenance-root.json"
+    source_time_public_path = source_trust / "time-public-key.bin"
+    for path in (source_root_path, source_attestation_path, source_time_public_path):
+        if path.is_symlink() or not path.is_file():
+            raise RuntimeError("qualification_trust_renewal_material_missing")
+    release_signer, provenance_signer, time_signer = _load_signing_material(source_secrets)
+    root_record = json.loads(source_root_path.read_text(encoding="utf-8"))
+    try:
+        root_expires = datetime.fromisoformat(str(root_record["expires"]).replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError("qualification_trust_renewal_root_invalid") from exc
+    now = datetime.now(timezone.utc)
+    if root_expires <= now or root_expires <= now + timedelta(minutes=metadata_ttl_minutes):
+        raise RuntimeError("qualification_trust_root_window_insufficient")
+    if _public(release_signer) != base64.b64decode(root_record["keys"][0]["public_key"]):
+        raise RuntimeError("qualification_trust_signing_key_mismatch")
+    attestation_record = json.loads(source_attestation_path.read_text(encoding="utf-8"))
+    if _public(provenance_signer) != base64.b64decode(attestation_record["public_key"]):
+        raise RuntimeError("qualification_provenance_signing_key_mismatch")
+    if _public(time_signer) != source_time_public_path.read_bytes():
+        raise RuntimeError("qualification_trusted_time_signing_key_mismatch")
+
+    output_root = run_root.resolve()
+    output_trust = output_root / "state" / "release-trust"
+    output_candidate = output_trust / "candidate"
+    output_secrets = output_root / "secrets"
+    output_trust.mkdir(mode=0o700, parents=True)
+    output_candidate.mkdir(mode=0o700)
+    output_secrets.mkdir(mode=0o700)
+    _write(output_trust / "root.json", source_root_path.read_bytes(), mode=0o400)
+    _write(output_trust / "qualification-provenance-root.json", source_attestation_path.read_bytes(), mode=0o400)
+    _write(output_trust / "time-public-key.bin", source_time_public_path.read_bytes(), mode=0o400)
+    _write_signing_material(
+        output_secrets,
+        release=release_signer,
+        provenance=provenance_signer,
+        trusted_time=time_signer,
+    )
+    cert, tls_private = _certificate(output_secrets, validity_minutes=min(24 * 60 + 15, max(1, int((root_expires - now).total_seconds() // 60))))
+
+    names = ["dist.zip", "pocketlab-lite-release.json", "checksums.txt"]
+    if (assets / "pocketlab-lite-source.zip").is_file():
+        names.append("pocketlab-lite-source.zip")
+    for name in names:
+        source = assets / name
+        if not source.is_file() or source.is_symlink():
+            raise RuntimeError("qualification_release_asset_missing")
+        _write(output_candidate / name, source.read_bytes(), mode=0o400)
+
+    metadata = output_root / "trust-metadata"
+    expires = _utc_after(metadata_ttl_minutes)
+    selected_source = (source_root or ROOT).resolve(strict=True)
+    if source_root is not None:
+        try:
+            selected_source.relative_to((source_root_boundary or source_run_root).resolve(strict=True))
+        except ValueError as exc:
+            raise RuntimeError("qualification_source_root_outside_run") from exc
+    prepare_script = selected_source / "scripts" / "dev" / "lite" / "prepare_trusted_release_candidate.py"
+    sign_script = selected_source / "scripts" / "dev" / "lite" / "sign_trusted_release_candidate.py"
+    if not prepare_script.is_file() or not sign_script.is_file():
+        raise RuntimeError("qualification_source_tools_missing")
+    git_env = dict(os.environ)
+    if source_root is not None:
+        git_env.update(_qualification_git_environment(selected_source, commit, output_root / "qualification-git"))
+    prepared = subprocess.run([
+        sys.executable, str(prepare_script), "--assets", str(assets), "--output", str(metadata),
+        "--tag", tag, "--commit", commit, "--channel", "stable", "--root-version", "1",
+        "--expires", expires, "--schema-min", "1", "--schema-max", str(_schema_max(selected_source)),
+    ], cwd=str(selected_source), env=git_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
+    if prepared.returncode != 0:
+        raise RuntimeError("qualification_release_metadata_prepare_failed")
+    signing_env = dict(os.environ)
+    signing_env["POCKETLAB_RELEASE_PUBLIC_ROOT"] = json.dumps(root_record, sort_keys=True, separators=(",", ":"))
+    signing_env["POCKETLAB_RELEASE_SIGNING_SEEDS"] = json.dumps([_b64(_private_bytes(release_signer))])
+    signing_env.update(git_env)
+    signed = subprocess.run([sys.executable, str(sign_script), str(metadata), str(assets)], cwd=str(selected_source), env=signing_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, check=False)
+    if signed.returncode != 0:
+        raise RuntimeError("qualification_release_metadata_sign_failed")
+    for path in metadata.iterdir():
+        if path.name in {"pocketlab-lite-capabilities.json", "pocketlab-lite-policy-inventory.json", "pocketlab-lite-migration-inventory.json", "pocketlab-lite-trust.dsse.json"}:
+            _write(output_candidate / path.name, path.read_bytes(), mode=0o400)
+    _provenance_bundle(output_candidate, provenance_signer, commit=commit, tag=tag)
+    return {
+        "status": "PASS",
+        "source": "qualification-renewal",
+        "root_sha256": _sha256(output_trust / "root.json"),
+        "attestation_root_sha256": _sha256(output_trust / "qualification-provenance-root.json"),
+        "time_key_sha256": _sha256(output_trust / "time-public-key.bin"),
         "release_port": int(release_port),
         "time_port": int(time_port),
         "candidate_relative": "state/release-trust/candidate",

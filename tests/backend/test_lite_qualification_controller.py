@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sqlite3
+import stat
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -175,6 +176,85 @@ def test_disposable_trusted_time_tls_certificate_can_cover_run_checkpoint(tmp_pa
     else:
         not_after = parsed.not_valid_after.replace(tzinfo=timezone.utc)
     assert not_after > datetime.now(timezone.utc)
+
+
+def test_disposable_trusted_time_tls_certificate_allows_maximum_bounded_renewal(tmp_path: Path):
+    certificate, key = trust_bootstrap._certificate(tmp_path, validity_minutes=24 * 60 + 15)
+
+    assert certificate.is_file()
+    assert key.is_file()
+
+
+def test_trust_renewal_preserves_the_accepted_root_and_persists_only_run_owned_seeds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    source_run = tmp_path / "source-run"
+    source_trust = source_run / "state" / "release-trust"
+    source_secrets = source_run / "secrets"
+    source_trust.mkdir(mode=0o700, parents=True)
+    source_secrets.mkdir(mode=0o700)
+    assets = source_run / "candidate-assets" / "assets"
+    assets.mkdir(mode=0o700, parents=True)
+    for name in ("dist.zip", "pocketlab-lite-release.json", "checksums.txt"):
+        (assets / name).write_bytes(name.encode("ascii"))
+
+    release_signer = trust_bootstrap.Ed25519PrivateKey.generate()
+    provenance_signer = trust_bootstrap.Ed25519PrivateKey.generate()
+    time_signer = trust_bootstrap.Ed25519PrivateKey.generate()
+    root = trust_bootstrap._root_record(
+        release_signer,
+        expires=(datetime.now(timezone.utc) + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
+    )
+    attestation = trust_bootstrap._provenance_root(provenance_signer, expires=root["expires"])
+    trust_bootstrap._write(source_trust / "root.json", trust_bootstrap.canonical_bytes(root), mode=0o400)
+    trust_bootstrap._write(source_trust / "qualification-provenance-root.json", trust_bootstrap.canonical_bytes(attestation), mode=0o400)
+    trust_bootstrap._write(source_trust / "time-public-key.bin", trust_bootstrap._public(time_signer), mode=0o400)
+    trust_bootstrap._write_signing_material(
+        source_secrets,
+        release=release_signer,
+        provenance=provenance_signer,
+        trusted_time=time_signer,
+    )
+
+    source_root = tmp_path / "candidate-source"
+    (source_root / "scripts" / "dev" / "lite").mkdir(mode=0o700, parents=True)
+    (source_root / "scripts" / "dev" / "lite" / "prepare_trusted_release_candidate.py").write_text("# test helper\n", encoding="utf-8")
+    (source_root / "scripts" / "dev" / "lite" / "sign_trusted_release_candidate.py").write_text("# test helper\n", encoding="utf-8")
+    monkeypatch.setattr(trust_bootstrap, "_qualification_git_environment", lambda *_args: {})
+    monkeypatch.setattr(trust_bootstrap, "_schema_max", lambda *_args: 69)
+
+    def fake_run(command, **_kwargs):
+        if "--output" in command:
+            output = Path(command[command.index("--output") + 1])
+            output.mkdir(mode=0o700, parents=True, exist_ok=True)
+            for name in (
+                "pocketlab-lite-capabilities.json",
+                "pocketlab-lite-policy-inventory.json",
+                "pocketlab-lite-migration-inventory.json",
+                "pocketlab-lite-trust.dsse.json",
+            ):
+                (output / name).write_bytes((name + "\n").encode("ascii"))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(trust_bootstrap.subprocess, "run", fake_run)
+    renewed = trust_bootstrap.renew(
+        run_root=tmp_path / "renewed",
+        source_run_root=source_run,
+        assets=assets,
+        tag="lite-2026.12.03.663",
+        commit="c" * 40,
+        release_port=39071,
+        time_port=36419,
+        ttl_minutes=20,
+        source_root=source_root,
+        source_root_boundary=tmp_path,
+    )
+
+    assert renewed["root_sha256"] == trust_bootstrap._sha256(source_trust / "root.json")
+    assert renewed["attestation_root_sha256"] == trust_bootstrap._sha256(source_trust / "qualification-provenance-root.json")
+    assert renewed["time_key_sha256"] == trust_bootstrap._sha256(source_trust / "time-public-key.bin")
+    for name in (trust_bootstrap.RELEASE_SIGNING_SEED, trust_bootstrap.PROVENANCE_SIGNING_SEED, trust_bootstrap.TRUSTED_TIME_SIGNING_SEED):
+        path = tmp_path / "renewed" / "secrets" / name
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not (tmp_path / "renewed" / "qualification-run.json").exists()
 
 
 def test_sha256_hashes_run_owned_public_key_path_contents(tmp_path: Path):
