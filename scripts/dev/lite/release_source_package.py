@@ -10,12 +10,15 @@ tracked edits remain visible.  Untracked paths are never selected.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import gzip
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import posixpath
+import re
 import runpy
 import stat
 import subprocess
@@ -31,6 +34,7 @@ import zipfile
 ARCHIVE_SCHEMA = "pocketlab-lite.source-archive/v1"
 SOURCE_PROVENANCE_SCHEMA = "pocketlab-lite.source-provenance/v1"
 REPOSITORY = "dexter-lab-ctrl/pocket-lab-lite"
+RELEASE_VERSION_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 # These are local/generated namespaces, not source extensions.  Tracked
 # canonical docs, schemas, fixtures and evidence remain eligible unless they
@@ -99,6 +103,64 @@ class SourcePackageError(RuntimeError):
     """Raised when selection, archive creation or validation is unsafe."""
 
 
+def validate_release_output_directory(repo_root: Path, version: str) -> Path:
+    """Create and return a canonical, contained release output directory.
+
+    Release names remain intentionally compatible with the existing dry-run
+    contract (periods, underscores and hyphens are valid), but path-navigation
+    components and symlinked output roots are never accepted.  The returned
+    directory is a direct child of the real ``.pocketlab-dev/releases`` root.
+    """
+
+    if not isinstance(version, str) or not RELEASE_VERSION_RE.fullmatch(version):
+        raise SourcePackageError(f"invalid release dry-run version: {version}")
+    if version in {".", ".."}:
+        raise SourcePackageError("release dry-run version cannot be a path-navigation component")
+
+    repo_root = Path(repo_root).absolute()
+    if repo_root.is_symlink() or not repo_root.is_dir():
+        raise SourcePackageError("release repository root must be a real directory")
+    repo_root = repo_root.resolve(strict=True)
+    private_root = repo_root / ".pocketlab-dev"
+    releases_root = private_root / "releases"
+
+    for candidate in (private_root, releases_root):
+        if candidate.is_symlink():
+            raise SourcePackageError(f"release output root is a symlink: {candidate}")
+
+    private_root.mkdir(mode=0o700, exist_ok=True)
+    releases_root.mkdir(mode=0o700, exist_ok=True)
+    if (
+        private_root.is_symlink()
+        or releases_root.is_symlink()
+        or not private_root.is_dir()
+        or not releases_root.is_dir()
+    ):
+        raise SourcePackageError("release output root is not a real directory")
+
+    canonical_root = releases_root.resolve(strict=True)
+    expected_root = private_root.resolve(strict=True) / "releases"
+    if canonical_root != expected_root or not _under(repo_root, canonical_root):
+        raise SourcePackageError("release output root is outside the repository boundary")
+
+    destination = releases_root / version
+    if destination.is_symlink():
+        raise SourcePackageError("release output directory is a symlink")
+    if destination.exists() and not destination.is_dir():
+        raise SourcePackageError("release output path is not a directory")
+    destination.mkdir(mode=0o700, exist_ok=True)
+    if destination.is_symlink() or not destination.is_dir():
+        raise SourcePackageError("release output path is not a real directory")
+    canonical_destination = destination.resolve(strict=True)
+    if (
+        canonical_destination == canonical_root
+        or canonical_destination.parent != canonical_root
+        or not _under(canonical_root, canonical_destination)
+    ):
+        raise SourcePackageError("release output path escapes the release root")
+    return canonical_destination
+
+
 @dataclass(frozen=True)
 class SelectedPath:
     relative: str
@@ -109,6 +171,7 @@ class SelectedPath:
 @dataclass(frozen=True)
 class Selection:
     paths: tuple[SelectedPath, ...]
+    archive_prefixes: tuple[str, ...]
     excluded_count: int
     missing_count: int
     worktree_state: str
@@ -311,6 +374,7 @@ def select_tracked_paths(
         raise SourcePackageError("approved source selection is empty")
     return Selection(
         paths=tuple(selected),
+        archive_prefixes=normalized_prefixes,
         excluded_count=excluded,
         missing_count=missing,
         worktree_state=_git_worktree_state(repo_root),
@@ -319,12 +383,30 @@ def select_tracked_paths(
     )
 
 
-def _directory_members(selected: Iterable[SelectedPath]) -> list[str]:
+def _directory_members(
+    selected: Iterable[SelectedPath],
+    *,
+    prefixes: Sequence[str] = (".",),
+) -> list[str]:
     directories: set[str] = set()
+    bounded_prefixes = tuple(
+        PurePosixPath(prefix).as_posix().rstrip("/")
+        for prefix in prefixes
+        if prefix != "."
+    )
     for item in selected:
         parts = PurePosixPath(item.relative).parts[:-1]
         for index in range(1, len(parts) + 1):
-            directories.add("/".join(parts[:index]))
+            directory = "/".join(parts[:index])
+            if any(
+                prefix == directory or prefix.startswith(directory + "/")
+                for prefix in bounded_prefixes
+            ):
+                # Profile archives contain only directories at or below their
+                # approved root; ancestor entries would blur the boundary for
+                # consumers that inspect members literally.
+                continue
+            directories.add(directory)
     return sorted(directories)
 
 
@@ -350,7 +432,10 @@ def _write_tar_archive(selection: Selection, temporary: Path, repo_root: Path) -
     with temporary.open("wb") as raw:
         with gzip.GzipFile(fileobj=raw, mode="wb", filename="", mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode="w|", format=tarfile.PAX_FORMAT) as archive:
-                for directory in _directory_members(selection.paths):
+                for directory in _directory_members(
+                    selection.paths,
+                    prefixes=selection.archive_prefixes,
+                ):
                     directory_path = repo_root.joinpath(*PurePosixPath(directory).parts)
                     if directory_path.is_symlink() or not directory_path.is_dir():
                         raise SourcePackageError(f"source directory is not a real directory: {directory}")
@@ -455,7 +540,7 @@ def _validate_member_names(
 
     ordered_names = sorted(normalized)
     for parent, child in zip(ordered_names, ordered_names[1:]):
-        if child.startswith(parent + "/"):
+        if normalized[parent] == "file" and child.startswith(parent + "/"):
             raise SourcePackageError(
                 f"archive contains conflicting file or directory paths: {parent}, {child}"
             )
@@ -568,6 +653,47 @@ def _profile(profile_name: str) -> tuple[tuple[str, ...], tuple[str, ...], tuple
     raise SourcePackageError(f"unknown source archive profile: {profile_name}")
 
 
+def _reject_symlink_components(path: Path) -> Path:
+    """Reject a destination whose existing parent components are symlinks."""
+
+    path = path.absolute()
+    for candidate in (path, *path.parents):
+        if candidate.exists() and candidate.is_symlink():
+            raise SourcePackageError(f"release publication path contains a symlink: {candidate}")
+        if candidate == candidate.anchor:
+            break
+    return path
+
+
+@contextlib.contextmanager
+def _destination_lock(output_path: Path):
+    """Serialize publication for one exact output filename.
+
+    The lock is deliberately adjacent to the destination and is not removed:
+    it is a tiny coordination file, not a release artifact.  All existence
+    checks and both final publications occur while the lock is held, so a
+    later invocation cannot replace an earlier committed archive or
+    provenance record.
+    """
+
+    lock_path = output_path.parent / f".{output_path.name}.lock"
+    if lock_path.is_symlink():
+        raise SourcePackageError(f"release publication lock is a symlink: {lock_path.name}")
+    flags = os.O_CREAT | os.O_RDWR
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    try:
+        descriptor = os.open(lock_path, flags, 0o600)
+    except OSError as exc:
+        raise SourcePackageError(f"unable to create release publication lock: {lock_path.name}") from exc
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(descriptor, fcntl.LOCK_UN)
+        os.close(descriptor)
+
+
 def create_archive(
     repo_root: Path,
     output_path: Path,
@@ -579,92 +705,101 @@ def create_archive(
     source_identity: tuple[str, str] | None = None,
 ) -> dict[str, object]:
     repo_root = repo_root.resolve()
-    output_path = output_path.resolve()
-    if output_path.exists() or output_path.is_symlink():
-        raise SourcePackageError(f"refusing to replace existing release artifact: {output_path.name}")
+    output_path = _reject_symlink_components(Path(output_path))
     if provenance_path is not None:
-        provenance_path = provenance_path.resolve()
-        if provenance_path.exists() or provenance_path.is_symlink():
-            raise SourcePackageError(f"refusing to replace existing provenance: {provenance_path.name}")
+        provenance_path = _reject_symlink_components(Path(provenance_path))
+        if provenance_path == output_path:
+            raise SourcePackageError("archive and provenance paths must be distinct")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    selection = select_tracked_paths(
-        repo_root,
-        prefixes=prefixes,
-        required_paths=required_paths,
-        source_identity=source_identity,
-    )
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{output_path.name}.", suffix=".partial", dir=output_path.parent
-    )
-    os.close(descriptor)
-    temporary = Path(temporary_name)
-    provenance_temporary: Path | None = None
-    provenance_published = False
-    try:
-        selection_digest, file_count, byte_count = _write_tar_archive(selection, temporary, repo_root)
-        validation = validate_tar_archive(
-            temporary,
+    _reject_symlink_components(output_path.parent)
+    with _destination_lock(output_path):
+        if output_path.exists() or output_path.is_symlink():
+            raise SourcePackageError(f"refusing to replace existing release artifact: {output_path.name}")
+        if provenance_path is not None and (provenance_path.exists() or provenance_path.is_symlink()):
+            raise SourcePackageError(f"refusing to replace existing provenance: {provenance_path.name}")
+
+        selection = select_tracked_paths(
+            repo_root,
+            prefixes=prefixes,
             required_paths=required_paths,
-            allowed_prefixes=allowed_prefixes,
+            source_identity=source_identity,
         )
-        archive_digest = _sha256(temporary)
-        result: dict[str, object] = {
-            "schema_version": ARCHIVE_SCHEMA,
-            "artifact": output_path.name,
-            "archive_sha256": archive_digest,
-            "source_commit": selection.source_commit,
-            "source_tree": selection.source_tree,
-            "provenance_schema": SOURCE_PROVENANCE_SCHEMA,
-            "worktree_state": selection.worktree_state,
-            "selection": {
-                "prefixes": [str(prefix) for prefix in prefixes],
-                "selected_file_count": file_count,
-                "selected_byte_count": byte_count,
-                "excluded_tracked_count": selection.excluded_count,
-                "missing_deleted_tracked_count": selection.missing_count,
-                "selection_sha256": selection_digest,
-            },
-            "validation": validation,
-            "created_at": _utc_now(),
-            "repository": REPOSITORY,
-        }
-        if provenance_path is not None:
-            provenance_path.parent.mkdir(parents=True, exist_ok=True)
-            descriptor, provenance_temporary_name = tempfile.mkstemp(
-                prefix=f".{provenance_path.name}.",
-                suffix=".partial",
-                dir=provenance_path.parent,
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{output_path.name}.", suffix=".partial", dir=output_path.parent
+        )
+        os.close(descriptor)
+        temporary = Path(temporary_name)
+        provenance_temporary: Path | None = None
+        provenance_published = False
+        try:
+            selection_digest, file_count, byte_count = _write_tar_archive(selection, temporary, repo_root)
+            validation = validate_tar_archive(
+                temporary,
+                required_paths=required_paths,
+                allowed_prefixes=allowed_prefixes,
             )
-            provenance_temporary = Path(provenance_temporary_name)
-            try:
-                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                    json.dump(result, handle, indent=2, sort_keys=True)
-                    handle.write("\n")
-                    handle.flush()
-                    os.fsync(handle.fileno())
-            except BaseException:
+            archive_digest = _sha256(temporary)
+            result: dict[str, object] = {
+                "schema_version": ARCHIVE_SCHEMA,
+                "artifact": output_path.name,
+                "archive_sha256": archive_digest,
+                "source_commit": selection.source_commit,
+                "source_tree": selection.source_tree,
+                "provenance_schema": SOURCE_PROVENANCE_SCHEMA,
+                "worktree_state": selection.worktree_state,
+                "selection": {
+                    "prefixes": [str(prefix) for prefix in prefixes],
+                    "selected_file_count": file_count,
+                    "selected_byte_count": byte_count,
+                    "excluded_tracked_count": selection.excluded_count,
+                    "missing_deleted_tracked_count": selection.missing_count,
+                    "selection_sha256": selection_digest,
+                },
+                "validation": validation,
+                "created_at": _utc_now(),
+                "repository": REPOSITORY,
+            }
+            if provenance_path is not None:
+                provenance_path.parent.mkdir(parents=True, exist_ok=True)
+                _reject_symlink_components(provenance_path.parent)
+                descriptor, provenance_temporary_name = tempfile.mkstemp(
+                    prefix=f".{provenance_path.name}.",
+                    suffix=".partial",
+                    dir=provenance_path.parent,
+                )
+                provenance_temporary = Path(provenance_temporary_name)
+                try:
+                    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                        json.dump(result, handle, indent=2, sort_keys=True)
+                        handle.write("\n")
+                        handle.flush()
+                        os.fsync(handle.fileno())
+                except BaseException:
+                    provenance_temporary.unlink(missing_ok=True)
+                    raise
+                os.replace(provenance_temporary, provenance_path)
+                provenance_temporary = None
+                provenance_published = True
+            os.replace(temporary, output_path)
+            temporary = Path()
+            return result
+        except BaseException:
+            if temporary.name:
+                temporary.unlink(missing_ok=True)
+            if provenance_temporary is not None:
                 provenance_temporary.unlink(missing_ok=True)
-                raise
-            os.replace(provenance_temporary, provenance_path)
-            provenance_temporary = None
-            provenance_published = True
-        os.replace(temporary, output_path)
-        temporary = Path()
-        return result
-    except BaseException:
-        if temporary.name:
-            temporary.unlink(missing_ok=True)
-        if provenance_temporary is not None:
-            provenance_temporary.unlink(missing_ok=True)
-        if provenance_published and provenance_path is not None and not output_path.exists():
-            # The companion belongs to this invocation and is not useful
-            # without its validated archive.  Historical artifacts are never
-            # targeted because the final paths were refused above.
-            provenance_path.unlink(missing_ok=True)
-        raise
+            if provenance_published and provenance_path is not None and not output_path.exists():
+                # The companion belongs to this invocation and is not useful
+                # without its validated archive.  Historical artifacts are never
+                # targeted because the final paths were refused above.
+                provenance_path.unlink(missing_ok=True)
+            raise
 
 
 def _create_from_cli(args: argparse.Namespace) -> dict[str, object]:
+    if args.command == "validate-output":
+        destination = validate_release_output_directory(Path(args.repo_root), args.version)
+        return {"output_directory": str(destination)}
     prefixes, required, allowed = _profile(args.profile)
     if args.profile == "coordinated":
         result = validate_zip_archive(
@@ -711,6 +846,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     validate_zip.add_argument("--profile", choices=("coordinated",), required=True)
     validate_zip.add_argument("--archive", required=True)
     validate_zip.add_argument("--required", action="append", default=[])
+
+    validate_output = subparsers.add_parser(
+        "validate-output",
+        help="validate and create a contained release dry-run output directory",
+    )
+    validate_output.add_argument("--repo-root", default=".")
+    validate_output.add_argument("--version", required=True)
 
     args = parser.parse_args(argv)
     try:

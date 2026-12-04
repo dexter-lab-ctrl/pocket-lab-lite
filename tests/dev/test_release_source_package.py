@@ -107,6 +107,45 @@ def test_clean_worktree_provenance_is_explicit(tmp_path: Path):
     assert output.is_file()
 
 
+@pytest.mark.parametrize(
+    "version",
+    ["", ".", "..", "../escape", "release/child", r"release\child"],
+)
+def test_release_output_rejects_navigation_and_noncanonical_versions(tmp_path: Path, version: str):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    with pytest.raises(release_source_package.SourcePackageError):
+        release_source_package.validate_release_output_directory(repo, version)
+
+
+def test_release_output_accepts_existing_version_style_and_rejects_symlink_roots(tmp_path: Path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    destination = release_source_package.validate_release_output_directory(
+        repo, "lite-2026.11.26.2"
+    )
+    assert destination == (repo / ".pocketlab-dev/releases/lite-2026.11.26.2").resolve()
+    assert destination.is_dir()
+
+    symlink_root = tmp_path / "symlink-root"
+    symlink_root.mkdir()
+    external = tmp_path / "external-root"
+    external.mkdir()
+    (symlink_root / ".pocketlab-dev").symlink_to(external, target_is_directory=True)
+    with pytest.raises(release_source_package.SourcePackageError):
+        release_source_package.validate_release_output_directory(symlink_root, "safe")
+
+    symlink_destination = tmp_path / "symlink-destination"
+    symlink_destination.mkdir()
+    releases = symlink_destination / ".pocketlab-dev/releases"
+    releases.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (releases / "safe").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(release_source_package.SourcePackageError):
+        release_source_package.validate_release_output_directory(symlink_destination, "safe")
+
+
 def test_dirty_tracked_worktree_content_is_packaged_with_head_identity(tmp_path: Path):
     repo, required = fixture_repo(tmp_path)
     head = git(repo, "rev-parse", "HEAD")
@@ -289,6 +328,38 @@ def test_interrupted_archive_creation_does_not_publish_or_leave_partial_output(
     with pytest.raises(KeyboardInterrupt):
         release_source_package.create_archive(repo, output, required_paths=required)
     assert not output.exists()
+    assert not list(output.parent.glob("*.partial"))
+
+
+def test_concurrent_same_destination_publishes_once_without_clobbering(tmp_path: Path):
+    repo, required = fixture_repo(tmp_path)
+    output = tmp_path / "concurrent" / "source.tar.gz"
+    provenance = output.with_name("source-provenance.json")
+    command = [
+        sys.executable,
+        str(MODULE_PATH),
+        "create",
+        "--profile",
+        "source",
+        "--repo-root",
+        str(repo),
+        "--output",
+        str(output),
+        "--provenance",
+        str(provenance),
+    ]
+    for path in required:
+        command.extend(("--required", path))
+
+    first = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    second = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    first_result = first.communicate(timeout=30)
+    second_result = second.communicate(timeout=30)
+
+    assert sorted((first.returncode, second.returncode)) == [0, 2]
+    assert output.is_file()
+    assert provenance.is_file()
+    release_source_package.validate_tar_archive(output, required_paths=required)
     assert not list(output.parent.glob("*.partial"))
 
 

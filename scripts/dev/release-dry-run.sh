@@ -28,9 +28,10 @@ PYTHON="${POCKETLAB_DEV_PYTHON:-${PYTHON:-.venv/bin/python}}"
 if [[ ! -x "$PYTHON" ]]; then PYTHON=python3; fi
 
 version="${1:-dev-$(date '+%Y%m%d-%H%M%S')}"
-[[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "ERROR invalid release dry-run version: $version" >&2; exit 2; }
-out=".pocketlab-dev/releases/$version"
-mkdir -p -- "$out"
+repo_root="$(pwd -P)"
+out="$($PYTHON scripts/dev/lite/release_source_package.py validate-output \
+  --repo-root "$repo_root" --version "$version" \
+  | "$PYTHON" -c 'import json, sys; print(json.load(sys.stdin)["output_directory"])')"
 iac_dir="pocket-lab-final-structure/pocket-lab-iac-api-compatible"
 
 bash scripts/dev/check-architecture-contract.sh
