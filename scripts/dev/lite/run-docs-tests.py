@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Own one Playwright documentation run and finalize only its scratch root."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+from typing import Sequence
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parents[2]
+sys.path.insert(0, str(SCRIPT_DIR))
+import docs_scratch_lifecycle as lifecycle  # noqa: E402
+
+
+def _playwright_namespace() -> Path:
+    helper = SCRIPT_DIR / "dev-scratch.sh"
+    result = subprocess.run(
+        ["bash", str(helper), "path", "playwright"],
+        cwd=REPO_ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+        env=os.environ.copy(),
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip()[:240]
+        raise lifecycle.LifecycleSafetyError(detail or "unable to allocate documentation scratch namespace")
+    namespace = Path(result.stdout.strip()).resolve()
+    if namespace.name != "playwright" or not namespace.is_dir() or namespace.is_symlink():
+        raise lifecycle.LifecycleSafetyError("documentation scratch helper returned an unexpected namespace")
+    return namespace
+
+
+def _forward_signal(child: subprocess.Popen[bytes], signum: int, manifest: dict) -> None:
+    if child.poll() is not None:
+        return
+    identity = lifecycle._process_identity(child.pid)
+    expected = next(
+        (
+            row
+            for row in manifest.get("owned_subprocesses", [])
+            if row.get("role") == "playwright" and row.get("pid") == child.pid
+        ),
+        None,
+    )
+    if (
+        identity
+        and expected
+        and identity.get("identity_reliable")
+        and identity.get("start_identity") == expected.get("start_identity")
+        and identity.get("process_group_id") == child.pid
+    ):
+        os.killpg(child.pid, signum)
+    else:
+        child.send_signal(signum)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="playwright.docs.config.ts")
+    args, passthrough = parser.parse_known_args(argv)
+
+    namespace = _playwright_namespace()
+    # Pass the configured path through the lifecycle helper without resolving
+    # it first; a symlinked override must fail closed rather than silently
+    # becoming an external scratch root.
+    configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
+    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root)
+    manifest_path = Path(manifest["manifest_path"])
+    run_root = Path(manifest["owned_scratch_path"])
+    if os.environ.get("POCKETLAB_SKIP_DOCS_WEB_SERVER"):
+        lifecycle.update_server_ownership(manifest_path, "external")
+    else:
+        lifecycle.update_server_ownership(manifest_path, "managed-or-reused")
+
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "POCKETLAB_DEV_TMPDIR": str(manifest["scratch_root"]),
+            "POCKETLAB_DOCS_RUN_ID": str(manifest["run_id"]),
+            "POCKETLAB_DOCS_RUN_MANIFEST": str(manifest_path),
+            "POCKETLAB_DOCS_RUN_SCRATCH": str(run_root),
+            "POCKETLAB_DOCS_RUN_TMPDIR": str(run_root / "tmp"),
+            "TMPDIR": str(run_root / "tmp"),
+            "TMP": str(run_root / "tmp"),
+            "TEMP": str(run_root / "tmp"),
+        }
+    )
+    command = [
+        "npx",
+        "--no-install",
+        "playwright",
+        "test",
+        f"--config={args.config}",
+        *passthrough,
+    ]
+    child = subprocess.Popen(
+        command,
+        cwd=REPO_ROOT,
+        env=environment,
+        start_new_session=True,
+    )
+    try:
+        lifecycle.register_process(manifest_path, role="playwright", pid=child.pid)
+    except BaseException:
+        if child.poll() is None:
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            child.wait()
+        raise
+    manifest["owned_subprocesses"] = [
+        {"role": "playwright", **(lifecycle._process_identity(child.pid) or {})}
+    ]
+
+    interrupted_signal: int | None = None
+
+    def handle(signum: int, _frame) -> None:
+        nonlocal interrupted_signal
+        if interrupted_signal is None:
+            interrupted_signal = signum
+        _forward_signal(child, signum, manifest)
+
+    previous = {}
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        previous[signum] = signal.signal(signum, handle)
+    try:
+        raw_status = child.wait()
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+    status = 128 + interrupted_signal if interrupted_signal is not None else (raw_status if raw_status >= 0 else 128 + -raw_status)
+    outcome = "interrupted" if interrupted_signal is not None else ("success" if status == 0 else "failed")
+    try:
+        receipt = lifecycle.finalize_run(
+            manifest_path,
+            outcome=outcome,
+            exit_code=status,
+            signal_number=interrupted_signal,
+        )
+        print(
+            "DOCS_TEST_CLEANUP "
+            + json.dumps(
+                {
+                    "run_id": receipt.get("run_id"),
+                    "test_status": receipt.get("test_outcome", {}).get("status"),
+                    "test_exit_code": receipt.get("test_outcome", {}).get("exit_code"),
+                    "cleanup_status": receipt.get("cleanup", {}).get("status"),
+                    "diagnostics_preserved": receipt.get("diagnostics_preserved"),
+                },
+                sort_keys=True,
+            )
+        )
+    except (lifecycle.LifecycleSafetyError, OSError) as exc:
+        # Cleanup is a distinct outcome.  Never replace the original
+        # Playwright exit status with a cleanup result.
+        print(f"WARNING documentation scratch retained: {exc}", file=sys.stderr)
+    return status
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, lifecycle.LifecycleSafetyError) as exc:
+        print(f"ERROR documentation test lifecycle: {exc}", file=sys.stderr)
+        raise SystemExit(2)

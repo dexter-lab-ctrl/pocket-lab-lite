@@ -177,6 +177,8 @@ jobs:
         run: |
           bash scripts/dev/lite/setup-documentation-tools.sh --install-missing
           bash scripts/dev/lite/setup-parity-tools.sh --install-missing
+      - name: Run bounded developer storage lifecycle regressions
+        run: task lite:dev:storage:regression
       - name: Generate and check contracts and docs
         run: |
           task lite:docs:generate

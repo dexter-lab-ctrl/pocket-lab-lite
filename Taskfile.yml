@@ -76,3 +76,8 @@ tasks:
     desc: Validate the repo-local Pocket Lab development scratch policy and filesystem
     cmds:
       - bash scripts/dev/lite/dev-scratch.sh check manual
+
+  lite:dev:storage:regression:
+    desc: Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'

@@ -544,7 +544,7 @@ tasks:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_development_documentation_platform.py tests/backend/test_lite_complete_documentation_platform.py tests/backend/test_lite_production_architecture_platform.py'
 
   lite:test:docs:
-    desc: Validate the MkDocs portal in external Chrome on desktop and mobile
+    desc: Validate the MkDocs portal with producer-owned per-run scratch on desktop and mobile
     deps: [lite:dev:scratch:prepare, lite:playwright:preflight]
     cmds:
       - npm run test:docs
