@@ -75,48 +75,77 @@ def main(argv: Sequence[str] | None = None) -> int:
     manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
-    if os.environ.get("POCKETLAB_SKIP_DOCS_WEB_SERVER"):
-        lifecycle.update_server_ownership(manifest_path, "external")
-    else:
-        lifecycle.update_server_ownership(manifest_path, "managed-or-reused")
-
-    environment = os.environ.copy()
-    environment.update(
-        {
-            "POCKETLAB_DEV_TMPDIR": str(manifest["scratch_root"]),
-            "POCKETLAB_DOCS_RUN_ID": str(manifest["run_id"]),
-            "POCKETLAB_DOCS_RUN_MANIFEST": str(manifest_path),
-            "POCKETLAB_DOCS_RUN_SCRATCH": str(run_root),
-            "POCKETLAB_DOCS_RUN_TMPDIR": str(run_root / "tmp"),
-            "TMPDIR": str(run_root / "tmp"),
-            "TMP": str(run_root / "tmp"),
-            "TEMP": str(run_root / "tmp"),
-        }
-    )
-    command = [
-        "npx",
-        "--no-install",
-        "playwright",
-        "test",
-        f"--config={args.config}",
-        *passthrough,
-    ]
-    child = subprocess.Popen(
-        command,
-        cwd=REPO_ROOT,
-        env=environment,
-        start_new_session=True,
-    )
+    persistent_evidence = Path(manifest["persistent_evidence_path"])
+    persistent_reports = Path(manifest["persistent_reports_path"])
+    persistent_diagnostics = Path(manifest["persistent_diagnostics_path"])
+    child: subprocess.Popen[bytes] | None = None
     try:
+        if os.environ.get("POCKETLAB_SKIP_DOCS_WEB_SERVER"):
+            lifecycle.update_server_ownership(manifest_path, "external")
+        else:
+            lifecycle.update_server_ownership(manifest_path, "managed-or-reused")
+
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "POCKETLAB_DEV_TMPDIR": str(manifest["scratch_root"]),
+                "POCKETLAB_DOCS_RUN_ID": str(manifest["run_id"]),
+                "POCKETLAB_DOCS_RUN_MANIFEST": str(manifest_path),
+                "POCKETLAB_DOCS_RUN_SCRATCH": str(run_root),
+                "POCKETLAB_DOCS_RUN_TMPDIR": str(run_root),
+                "POCKETLAB_DOCS_RUN_EVIDENCE": str(persistent_evidence),
+                "POCKETLAB_DOCS_RUN_REPORTS": str(persistent_reports),
+                "POCKETLAB_DOCS_RUN_DIAGNOSTICS": str(persistent_diagnostics),
+                "TMPDIR": str(run_root),
+                "TMP": str(run_root),
+                "TEMP": str(run_root),
+            }
+        )
+        command = [
+            "npx",
+            "--no-install",
+            "playwright",
+            "test",
+            f"--config={args.config}",
+            *passthrough,
+        ]
+        child = subprocess.Popen(
+            command,
+            cwd=REPO_ROOT,
+            env=environment,
+            start_new_session=True,
+        )
         lifecycle.register_process(manifest_path, role="playwright", pid=child.pid)
     except BaseException:
-        if child.poll() is None:
+        if child is not None and child.poll() is None:
             try:
                 os.killpg(child.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
             child.wait()
+        try:
+            receipt = lifecycle.finalize_run(
+                manifest_path,
+                outcome="startup-failure",
+                exit_code=2,
+            )
+            print(
+                "DOCS_TEST_CLEANUP "
+                + json.dumps(
+                    {
+                        "run_id": receipt.get("run_id"),
+                        "test_status": receipt.get("test_outcome", {}).get("status"),
+                        "test_exit_code": receipt.get("test_outcome", {}).get("exit_code"),
+                        "cleanup_status": receipt.get("cleanup", {}).get("status"),
+                        "diagnostics_preserved": receipt.get("diagnostics_preserved"),
+                    },
+                    sort_keys=True,
+                )
+            )
+        except (lifecycle.LifecycleSafetyError, OSError) as cleanup_error:
+            print(f"WARNING documentation startup scratch retained: {cleanup_error}", file=sys.stderr)
         raise
+    assert child is not None
     manifest["owned_subprocesses"] = [
         {"role": "playwright", **(lifecycle._process_identity(child.pid) or {})}
     ]
@@ -140,6 +169,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     status = 128 + interrupted_signal if interrupted_signal is not None else (raw_status if raw_status >= 0 else 128 + -raw_status)
     outcome = "interrupted" if interrupted_signal is not None else ("success" if status == 0 else "failed")
+    shutdown = {"signalled": [], "remaining": [], "unresolved": []}
+    try:
+        shutdown = lifecycle.stop_owned_processes(manifest_path)
+    except (lifecycle.LifecycleSafetyError, OSError) as exc:
+        print(f"WARNING owned documentation process shutdown was not established: {exc}", file=sys.stderr)
     try:
         receipt = lifecycle.finalize_run(
             manifest_path,
@@ -156,6 +190,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "test_exit_code": receipt.get("test_outcome", {}).get("exit_code"),
                     "cleanup_status": receipt.get("cleanup", {}).get("status"),
                     "diagnostics_preserved": receipt.get("diagnostics_preserved"),
+                    "owned_process_shutdown": {
+                        "signalled_count": len(shutdown.get("signalled", [])),
+                        "remaining_count": len(shutdown.get("remaining", [])),
+                        "unresolved_count": len(shutdown.get("unresolved", [])),
+                    },
                 },
                 sort_keys=True,
             )

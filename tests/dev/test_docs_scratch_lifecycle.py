@@ -18,6 +18,12 @@ lifecycle = importlib.util.module_from_spec(spec)
 assert spec and spec.loader
 sys.modules[spec.name] = lifecycle
 spec.loader.exec_module(lifecycle)
+SERVER_MODULE_PATH = ROOT / "scripts/dev/lite/docs_mkdocs_server.py"
+server_spec = importlib.util.spec_from_file_location("docs_mkdocs_server_test", SERVER_MODULE_PATH)
+docs_server = importlib.util.module_from_spec(server_spec)
+assert server_spec and server_spec.loader
+sys.modules[server_spec.name] = docs_server
+server_spec.loader.exec_module(docs_server)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -65,6 +71,9 @@ def test_unique_per_run_allocation_isolated_without_shared_cleanup(tmp_path: Pat
     (second_root / "second.txt").write_text("second", encoding="utf-8")
 
     assert first["run_id"] != second["run_id"]
+    assert first["owned_scratch_name"].startswith("docs-")
+    assert len(first["owned_scratch_name"]) == len("docs-") + 6
+    assert first["owned_scratch_name"] != second["owned_scratch_name"]
     first_receipt = lifecycle.finalize_run(
         Path(first["manifest_path"]), outcome="success", exit_code=0
     )
@@ -87,7 +96,32 @@ def test_success_cleanup_is_idempotent_and_receipt_is_persistent(tmp_path: Path)
     receipt = evidence / "receipts" / f"{manifest['run_id']}.json"
     assert receipt.is_file()
     assert "TMPDIR" not in receipt.read_text(encoding="utf-8")
-    assert json.loads(receipt.read_text(encoding="utf-8"))["cleanup"]["removed_owned_scratch"] is True
+    receipt_payload = json.loads(receipt.read_text(encoding="utf-8"))
+    assert receipt_payload["cleanup"]["removed_owned_scratch"] is True
+    assert receipt_payload["test_outcome"] == {"status": "success", "exit_code": 0, "signal": None}
+    assert receipt.stat().st_size <= lifecycle.MAX_RECEIPT_BYTES
+    assert manifest_path.stat().st_size <= lifecycle.MAX_MANIFEST_BYTES
+
+
+def test_overlapping_runs_have_distinct_persistent_reports_and_diagnostics(tmp_path: Path):
+    repo = fixture_repo(tmp_path)
+    scratch = tmp_path / "scratch"
+    evidence = tmp_path / "evidence"
+    first = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence)
+    second = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence)
+
+    first_reports = Path(first["persistent_reports_path"])
+    second_reports = Path(second["persistent_reports_path"])
+    assert first_reports != second_reports
+    (first_reports / "junit.xml").write_text("first", encoding="utf-8")
+    (second_reports / "junit.xml").write_text("second", encoding="utf-8")
+    (Path(first["persistent_diagnostics_path"]) / "mkdocs.log").write_text("first-log", encoding="utf-8")
+    (Path(second["persistent_diagnostics_path"]) / "mkdocs.log").write_text("second-log", encoding="utf-8")
+
+    lifecycle.finalize_run(Path(first["manifest_path"]), outcome="success", exit_code=0)
+    lifecycle.finalize_run(Path(second["manifest_path"]), outcome="success", exit_code=0)
+    assert (first_reports / "junit.xml").read_text(encoding="utf-8") == "first"
+    assert (second_reports / "junit.xml").read_text(encoding="utf-8") == "second"
 
 
 @pytest.mark.parametrize(
@@ -132,6 +166,18 @@ def test_active_owned_process_blocks_cleanup_and_does_not_stop_external_reuse(tm
         child.wait(timeout=5)
 
 
+def test_owned_process_shutdown_is_graceful_and_allows_verified_finalization(tmp_path: Path):
+    _repo, _scratch, _evidence, manifest, manifest_path = start_run(tmp_path)
+    child = subprocess.Popen(["sleep", "60"], start_new_session=True)
+    lifecycle.register_process(manifest_path, role="mkdocs", pid=child.pid)
+    shutdown = lifecycle.stop_owned_processes(manifest_path)
+    assert child.pid in shutdown["signalled"]
+    assert not shutdown["remaining"]
+    child.wait(timeout=5)
+    receipt = lifecycle.finalize_run(manifest_path, outcome="success", exit_code=0)
+    assert receipt["cleanup"]["status"] == "removed-owned-disposable-scratch"
+
+
 def test_active_lease_blocks_cleanup(tmp_path: Path):
     _repo, _scratch, _evidence, manifest, manifest_path = start_run(tmp_path)
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -151,7 +197,7 @@ def test_external_and_reused_servers_are_never_owned_by_cleanup(tmp_path: Path, 
     assert receipt["cleanup"]["removed_owned_scratch"] is True
 
 
-def test_pid_reuse_start_identity_is_treated_as_stale(tmp_path: Path):
+def test_pid_reuse_start_identity_protects_unresolved_ownership(tmp_path: Path):
     _repo, _scratch, _evidence, manifest, manifest_path = start_run(tmp_path)
     child = subprocess.Popen(["sleep", "60"])
     try:
@@ -160,7 +206,9 @@ def test_pid_reuse_start_identity_is_treated_as_stale(tmp_path: Path):
         payload["owned_subprocesses"][0]["start_identity"] = "proc-start:not-the-same-process"
         manifest_path.write_text(json.dumps(payload), encoding="utf-8")
         receipt = lifecycle.finalize_run(manifest_path, outcome="success", exit_code=0)
-        assert receipt["cleanup"]["removed_owned_scratch"] is True
+        assert receipt["cleanup"]["status"] == "protected-unresolved-process-identity"
+        assert receipt["cleanup"]["removed_owned_scratch"] is False
+        assert Path(manifest["owned_scratch_path"]).exists()
     finally:
         child.send_signal(signal.SIGTERM)
         child.wait(timeout=5)
@@ -232,7 +280,43 @@ def test_nested_mount_and_cleanup_permission_errors_are_protected(
     receipt = lifecycle.finalize_run(manifest_path, outcome="success", exit_code=0)
     assert receipt["lifecycle_state"] == "completed-cleanup-blocked"
     assert receipt["cleanup"]["status"] == "cleanup-permission-or-filesystem-error"
+    assert receipt["test_outcome"] == {"status": "success", "exit_code": 0, "signal": None}
     assert run_root.exists()
+
+
+def test_mkdocs_overlay_preserves_required_configuration_boundaries(tmp_path: Path):
+    run_root = tmp_path / "docs-run"
+    run_root.mkdir()
+    config = docs_server._prepare_run_config(run_root)
+    text = config.read_text(encoding="utf-8")
+
+    assert f'docs_dir: "{ROOT / "docs"}"' in text
+    assert f'site_dir: "{run_root / "site"}"' in text
+    assert f'custom_dir: "{ROOT / "docs" / "overrides"}"' in text
+    assert f'- "{ROOT / "scripts/docs/hooks/release_inventory.py"}"' in text
+    assert "site_dir: site" not in text
+    assert "docs_dir: docs" not in text
+
+
+def test_descendant_in_owned_process_group_protects_cleanup(tmp_path: Path):
+    _repo, _scratch, _evidence, manifest, manifest_path = start_run(tmp_path)
+    launcher = subprocess.Popen(
+        ["sh", "-c", "sleep 60 & exit 0"],
+        start_new_session=True,
+    )
+    lifecycle.register_process(manifest_path, role="playwright", pid=launcher.pid)
+    process_group_id = lifecycle._process_identity(launcher.pid)["process_group_id"]
+    launcher.wait(timeout=5)
+    try:
+        receipt = lifecycle.finalize_run(manifest_path, outcome="success", exit_code=0)
+        assert receipt["cleanup"]["status"] == "protected-active-owned-process"
+        assert Path(manifest["owned_scratch_path"]).exists()
+    finally:
+        if process_group_id:
+            try:
+                os.killpg(process_group_id, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
 
 
 def test_tracked_source_and_unknown_scratch_are_not_removed(tmp_path: Path):
@@ -269,9 +353,14 @@ def test_documentation_runner_and_config_keep_reports_separate_from_owned_scratc
     assert "create_run" in runner
     assert "finalize_run" in runner
     assert "POCKETLAB_DOCS_RUN_MANIFEST" in runner
+    assert "POCKETLAB_DOCS_RUN_REPORTS" in runner
+    assert "POCKETLAB_DOCS_RUN_DIAGNOSTICS" in runner
     assert "register_process" in server
-    assert "site_dir:" in server
+    assert 'key="site_dir"' in server
     assert "POCKETLAB_DOCS_RUN_SCRATCH" in config
+    assert "POCKETLAB_DOCS_RUN_EVIDENCE" in config
+    assert "persistentReports" not in config
+    assert "docs-scratch/unmanaged" in config
     assert "reuseExistingServer: !process.env.CI" in config
     assert "lite:test:docs:" in tasks
     assert "playwright-mcp" not in runner

@@ -81,8 +81,10 @@ resulting immutable source identity before publishing a release.
 
 `npm run test:docs` now enters
 `scripts/dev/lite/run-docs-tests.py`. The wrapper uses the existing
-`dev-scratch.sh` contract and allocates a unique
-`playwright/docs-<run-id>/` root for each invocation. The configured root
+`dev-scratch.sh` contract and allocates a unique collision-checked
+`playwright/docs-<short-token>/` root for each invocation. The full UUID run
+identity remains in the manifest and persistent evidence paths; the shorter
+scratch token keeps Chromium Unix socket paths within platform limits. The configured root
 precedence is:
 
 1. `POCKETLAB_DEV_TMPDIR`;
@@ -108,20 +110,38 @@ validation evidence area. It contains only bounded metadata:
 - server ownership and cleanup result.
 
 It never records raw environment variables, credentials, request bodies, or
-unbounded command output. MkDocs diagnostics are files in the owned run root;
-the cleanup receipt is a small sanitized persistent record.
+unbounded command output. MkDocs diagnostics are files in the persistent run
+evidence path; the cleanup receipt is a small sanitized persistent record.
 
 `playwright.docs.config.ts` preserves the existing desktop/mobile projects,
-base URL, browser resolution, reports, JUnit output, trace/screenshot/video
-retention, and `reuseExistingServer: !process.env.CI` behavior. The web-server
-command is now `docs_mkdocs_server.py`, which:
+base URL, browser resolution, trace/screenshot/video retention, and
+`reuseExistingServer: !process.env.CI` behavior. Managed runs publish HTML,
+JUnit, screenshots and traces below the unique persistent evidence path
+`docs-scratch/runs/<run-id>/reports/`; this removes the shared report-writer
+race while keeping the validation evidence tree available to CI artifact
+consumers. The web-server command is now `docs_mkdocs_server.py`, which:
 
 - records the MkDocs process identity when the server is actually started;
 - gives that invocation an isolated temporary MkDocs configuration whose
   generated site directory is inside the run root;
 - keeps the existing server reusable when Playwright elects to reuse it;
 - never claims or stops an externally supplied server; and
-- preserves bounded MkDocs diagnostics on failure.
+- preserves bounded MkDocs diagnostics under the same persistent run path.
+
+The supported `npm run test:docs`, `task lite:test:docs`, and CI entry points
+use the managed wrapper. A direct `npx playwright test --config
+playwright.docs.config.ts` invocation is intentionally unmanaged: it receives
+its own unique scratch/report/diagnostic namespace, does not finalize or
+delete it, and must be treated as operator-owned evidence. It never stops an
+existing documentation server. `POCKETLAB_SKIP_DOCS_WEB_SERVER=1` likewise
+marks the server as external and only the current run's browser evidence is
+owned by the wrapper.
+
+The temporary MkDocs configuration uses guarded, line-structured replacements
+for the four current configuration boundaries (`docs_dir`, `site_dir`,
+`custom_dir`, and the release-inventory hook). Each boundary must occur once;
+configuration drift fails closed rather than silently producing a site with
+the wrong source or output directory.
 
 Successful cleanup requires all of the following immediately before removal:
 
@@ -130,23 +150,34 @@ Successful cleanup requires all of the following immediately before removal:
 - the run root is real, non-symlinked, same-device, and contains no nested
   mount or special-file escape;
 - no tracked source path is inside it;
-- every owned process is stopped or its PID start identity is stale; and
+- every owned process is stopped and its PID/start identity remains
+  revalidated; and
 - no unresolved active lease remains; and
 - the cleanup is for that exact manifest, not a shared namespace or age-based
   directory match.
 
 If the test fails, MkDocs/browser startup fails, configuration fails, or the
 run is interrupted, the original non-zero or signal-derived test status is
-preserved and diagnostics remain. An active or unresolvable owned process,
+preserved and persistent diagnostics remain. An active or unresolvable owned process,
 missing/corrupt manifest, PID mismatch, path traversal, symlink escape,
 permission error, or interrupted cleanup retains the run for later lifecycle
 review. Repeated finalization is idempotent for a terminal manifest. P1A does
 not implement abandoned-root age garbage collection.
 
+After the Playwright launcher exits, the managed wrapper makes one bounded
+graceful `SIGTERM` attempt against each still-running, start-identity-verified
+producer-owned process group. External or reused servers are never signalled;
+PID reuse or any unresolved process identity protects the run root instead.
+
 The existing mocked Playwright runner, its raw-HAR sanitization, Playwright
 MCP output, transform caches, qualification roots, coordinated-runtime roots,
 promoted evidence, and unknown scratch remain outside this producer's cleanup
 scope.
+
+Lifecycle manifests and receipts are bounded (64 KiB and 16 KiB respectively)
+and contain no raw environment, credentials, request bodies or command output.
+They are retained as producer evidence; long-term receipt retention and
+abandoned-run retirement remain P2/P3 policy work.
 
 ## Regression entry points
 

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 import { resolveLiteBrowser } from './scripts/dev/lite/resolve-browser.mjs';
 import { mkdirSync } from 'node:fs';
@@ -17,15 +18,30 @@ const configuredScratch = process.env.POCKETLAB_DEV_TMPDIR
   || '.pocketlab-dev/tmp';
 const pocketLabDevScratchRoot = resolve(repoRoot, configuredScratch);
 const pocketLabDocsNamespace = resolve(pocketLabDevScratchRoot, 'playwright');
+const docsRunId = process.env.POCKETLAB_DOCS_RUN_ID
+  || `direct-${process.pid}-${Date.now()}-${randomUUID().slice(0, 12)}`;
 const pocketLabDocsTempDir = resolve(
-  process.env.POCKETLAB_DOCS_RUN_SCRATCH || pocketLabDocsNamespace,
+  process.env.POCKETLAB_DOCS_RUN_SCRATCH || `${pocketLabDocsNamespace}/${docsRunId}`,
 );
 const pocketLabDocsProcessTempDir = resolve(
-  process.env.POCKETLAB_DOCS_RUN_TMPDIR || `${pocketLabDocsTempDir}/tmp`,
+  process.env.POCKETLAB_DOCS_RUN_TMPDIR || pocketLabDocsTempDir,
+);
+const pocketLabDocsEvidenceRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_EVIDENCE
+    || `${repoRoot}/.pocketlab-dev/validation/docs-scratch/unmanaged/${docsRunId}`,
+);
+const pocketLabDocsReportRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_REPORTS || `${pocketLabDocsEvidenceRoot}/reports`,
+);
+const pocketLabDocsDiagnosticsRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_DIAGNOSTICS || `${pocketLabDocsEvidenceRoot}/diagnostics`,
 );
 
 mkdirSync(pocketLabDocsTempDir, { recursive: true });
 mkdirSync(pocketLabDocsProcessTempDir, { recursive: true });
+mkdirSync(pocketLabDocsEvidenceRoot, { recursive: true });
+mkdirSync(pocketLabDocsReportRoot, { recursive: true });
+mkdirSync(pocketLabDocsDiagnosticsRoot, { recursive: true });
 
 process.env.POCKETLAB_DEV_TMPDIR = pocketLabDevScratchRoot;
 process.env.TMPDIR = pocketLabDocsProcessTempDir;
@@ -40,11 +56,11 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  outputDir: '.pocketlab-dev/docs-test-results',
+  outputDir: resolve(pocketLabDocsReportRoot, 'test-results'),
   reporter: [
     ['list'],
-    ['html', { outputFolder: '.pocketlab-dev/docs-playwright-report', open: 'never' }],
-    ['junit', { outputFile: '.pocketlab-dev/validation/docs-playwright-junit.xml' }],
+    ['html', { outputFolder: resolve(pocketLabDocsReportRoot, 'html'), open: 'never' }],
+    ['junit', { outputFile: resolve(pocketLabDocsReportRoot, 'junit.xml') }],
   ],
   use: {
     baseURL,
@@ -67,6 +83,9 @@ export default defineConfig({
       POCKETLAB_DOCS_RUN_MANIFEST: process.env.POCKETLAB_DOCS_RUN_MANIFEST || '',
       POCKETLAB_DOCS_RUN_SCRATCH: pocketLabDocsTempDir,
       POCKETLAB_DOCS_RUN_TMPDIR: pocketLabDocsProcessTempDir,
+      POCKETLAB_DOCS_RUN_EVIDENCE: pocketLabDocsEvidenceRoot,
+      POCKETLAB_DOCS_RUN_REPORTS: pocketLabDocsReportRoot,
+      POCKETLAB_DOCS_RUN_DIAGNOSTICS: pocketLabDocsDiagnosticsRoot,
       POCKETLAB_DOCS_PYTHON: python,
       TMPDIR: pocketLabDocsProcessTempDir,
       TMP: pocketLabDocsProcessTempDir,

@@ -16,17 +16,24 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 from typing import Any, Iterator, Mapping
 import uuid
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 PRODUCER = "pocketlab-lite.docs-playwright"
 REPOSITORY = "dexter-lab-ctrl/pocket-lab-lite"
 RUN_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 MAX_OWNED_ENTRIES = 200_000
+MAX_SUBPROCESS_ENTRIES = 8
+MAX_LEASE_ENTRIES = 8
+MAX_MANIFEST_BYTES = 64 * 1024
+MAX_RECEIPT_BYTES = 16 * 1024
+MAX_PROCESS_SCAN = 32_768
 
 
 class LifecycleSafetyError(RuntimeError):
@@ -108,6 +115,7 @@ def _process_identity(pid: int) -> dict[str, Any] | None:
         }
     try:
         after_name = raw.rsplit(")", 1)[1].strip().split()
+        process_state = after_name[0]
         start_ticks = after_name[19]
         process_group_id = os.getpgid(pid)
     except (IndexError, OSError, ValueError) as exc:
@@ -122,6 +130,7 @@ def _process_identity(pid: int) -> dict[str, Any] | None:
         "pid": pid,
         "start_identity": f"proc-start:{start_ticks}",
         "process_group_id": process_group_id,
+        "process_state": process_state,
         "identity_reliable": True,
     }
 
@@ -150,7 +159,16 @@ def _manifest_lock(manifest_path: Path) -> Iterator[None]:
         os.close(descriptor)
 
 
-def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
+def _atomic_json(
+    path: Path,
+    payload: Mapping[str, Any],
+    *,
+    max_bytes: int | None = None,
+) -> None:
+    serialized = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    serialized_bytes = serialized.encode("utf-8")
+    if max_bytes is not None and len(serialized_bytes) > max_bytes:
+        raise LifecycleSafetyError(f"lifecycle metadata exceeds its bounded size: {path.name}")
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{path.name}.", suffix=".partial", dir=path.parent
@@ -158,8 +176,7 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     temporary = Path(temporary_name)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2, sort_keys=True)
-            handle.write("\n")
+            handle.write(serialized)
             handle.flush()
             os.fsync(handle.fileno())
         os.chmod(temporary, 0o600)
@@ -173,6 +190,11 @@ def _read_manifest(path: Path) -> dict[str, Any]:
     if path.is_symlink() or not path.is_file():
         raise LifecycleSafetyError("ownership manifest is missing or is a symlink")
     try:
+        if path.stat().st_size > MAX_MANIFEST_BYTES:
+            raise LifecycleSafetyError("ownership manifest exceeds its bounded size")
+    except OSError as exc:
+        raise LifecycleSafetyError("ownership manifest cannot be inspected") from exc
+    try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LifecycleSafetyError("ownership manifest is corrupt") from exc
@@ -183,19 +205,48 @@ def _read_manifest(path: Path) -> dict[str, Any]:
     run_id = payload.get("run_id")
     if not isinstance(run_id, str) or not RUN_ID_RE.fullmatch(run_id):
         raise LifecycleSafetyError("ownership manifest run identity is invalid")
+    evidence_root = path.parents[1]
+    persistent = Path(str(payload.get("persistent_evidence_path") or ""))
+    reports = Path(str(payload.get("persistent_reports_path") or ""))
+    diagnostics = Path(str(payload.get("persistent_diagnostics_path") or ""))
+    expected_persistent = evidence_root / "runs" / run_id
+    if (
+        persistent != expected_persistent
+        or reports != expected_persistent / "reports"
+        or diagnostics != expected_persistent / "diagnostics"
+        or not persistent.is_absolute()
+    ):
+        raise LifecycleSafetyError("persistent documentation evidence paths are not canonical")
+    for candidate in (persistent, reports, diagnostics):
+        if candidate.exists() and candidate.is_symlink():
+            raise LifecycleSafetyError("persistent documentation evidence contains a symlink")
     cleanup = payload.get("cleanup")
     if not isinstance(cleanup, dict):
         raise LifecycleSafetyError("ownership manifest cleanup metadata is corrupt")
     if cleanup.get("receipt_path") != f"receipts/{run_id}.json":
         raise LifecycleSafetyError("ownership manifest receipt path is not canonical")
     leases = payload.get("active_leases")
-    if not isinstance(leases, list):
+    if not isinstance(leases, list) or len(leases) > MAX_LEASE_ENTRIES:
         raise LifecycleSafetyError("ownership manifest lease metadata is corrupt")
+    processes = payload.get("owned_subprocesses")
+    if not isinstance(processes, list) or len(processes) > MAX_SUBPROCESS_ENTRIES:
+        raise LifecycleSafetyError("owned subprocess metadata is corrupt")
+    for row in processes:
+        if not isinstance(row, dict):
+            raise LifecycleSafetyError("owned subprocess metadata is corrupt")
+    for field in ("disposable_artifacts", "preserved_artifacts"):
+        values = payload.get(field)
+        if (
+            not isinstance(values, list)
+            or len(values) > 16
+            or any(not isinstance(value, str) or len(value) > 160 for value in values)
+        ):
+            raise LifecycleSafetyError("lifecycle artifact metadata is corrupt")
     return payload
 
 
 def _write_manifest_locked(path: Path, payload: Mapping[str, Any]) -> None:
-    _atomic_json(path, payload)
+    _atomic_json(path, payload, max_bytes=MAX_MANIFEST_BYTES)
 
 
 def create_run(
@@ -219,19 +270,46 @@ def create_run(
     )
     manifests = _real_directory(evidence / "manifests", create=True)
     _real_directory(evidence / "receipts", create=True)
+    runs = _real_directory(evidence / "runs", create=True)
 
-    run_id = uuid.uuid4().hex
-    owned = namespace / f"docs-{run_id}"
-    try:
-        owned.mkdir(mode=0o700)
-        (owned / "tmp").mkdir(mode=0o700)
-        (owned / "diagnostics").mkdir(mode=0o700)
-        if owned.stat().st_dev != namespace.stat().st_dev:
-            raise LifecycleSafetyError("documentation run crossed a filesystem boundary")
-    except BaseException:
-        if owned.exists() and not owned.is_symlink():
-            shutil.rmtree(owned)
-        raise
+    for _attempt in range(32):
+        run_id = uuid.uuid4().hex
+        # Keep the full UUID in the manifest and persistent evidence identity,
+        # but use a collision-checked short path token so Chromium's Unix
+        # socket paths remain valid on native WSL/Ubuntu checkouts.
+        scratch_name = f"docs-{run_id[:6]}"
+        owned = namespace / scratch_name
+        persistent = runs / run_id
+        owned_created = False
+        persistent_created = False
+        try:
+            owned.mkdir(mode=0o700)
+            owned_created = True
+            (owned / "tmp").mkdir(mode=0o700)
+            (owned / "diagnostics").mkdir(mode=0o700)
+            if owned.stat().st_dev != namespace.stat().st_dev:
+                raise LifecycleSafetyError("documentation run crossed a filesystem boundary")
+            persistent.mkdir(mode=0o700)
+            persistent_created = True
+            (persistent / "reports").mkdir(mode=0o700)
+            (persistent / "diagnostics").mkdir(mode=0o700)
+            if persistent.stat().st_dev != evidence.stat().st_dev:
+                raise LifecycleSafetyError("documentation evidence crossed a filesystem boundary")
+            break
+        except FileExistsError:
+            if owned_created and owned.exists() and not owned.is_symlink():
+                shutil.rmtree(owned)
+            if persistent_created and persistent.exists() and not persistent.is_symlink():
+                shutil.rmtree(persistent)
+            continue
+        except BaseException:
+            if owned_created and owned.exists() and not owned.is_symlink():
+                shutil.rmtree(owned)
+            if persistent_created and persistent.exists() and not persistent.is_symlink():
+                shutil.rmtree(persistent)
+            raise
+    else:
+        raise LifecycleSafetyError("unable to allocate a unique documentation scratch path")
 
     manifest_path = manifests / f"{run_id}.json"
     owner = _process_identity(os.getpid())
@@ -245,18 +323,21 @@ def create_run(
         "repository": identity,
         "scratch_root": str(root),
         "owned_scratch_path": str(owned),
+        "owned_scratch_name": scratch_name,
+        "persistent_evidence_path": str(persistent),
+        "persistent_reports_path": str(persistent / "reports"),
+        "persistent_diagnostics_path": str(persistent / "diagnostics"),
         "owner_process": owner or {"pid": os.getpid(), "start_identity": None, "identity_reliable": False},
         "owned_subprocesses": [],
         "active_leases": [],
         "server_ownership": "unowned-until-started",
         "disposable_artifacts": ["mkdocs-site", "mkdocs-temporary-files", "browser-temporary-files"],
         "preserved_artifacts": [
-            "playwright-report",
-            "junit-report",
+            "persistent-reports",
             "failure-screenshots",
             "failure-traces",
             "failure-video",
-            "mkdocs-diagnostics",
+            "persistent-mkdocs-diagnostics",
         ],
         "cleanup": {
             "status": "pending",
@@ -271,6 +352,8 @@ def create_run(
     except BaseException:
         if owned.exists() and not owned.is_symlink():
             shutil.rmtree(owned)
+        if persistent.exists() and not persistent.is_symlink():
+            shutil.rmtree(persistent)
         raise
     manifest["manifest_path"] = str(manifest_path)
     return manifest
@@ -331,7 +414,10 @@ def _owned_path(manifest: Mapping[str, Any]) -> tuple[Path, Path, Path]:
     root = root.resolve(strict=False)
     owned = owned.resolve(strict=False)
     namespace = root / "playwright"
-    expected = root / "playwright" / f"docs-{run_id}"
+    scratch_name = str(manifest.get("owned_scratch_name") or "")
+    if not re.fullmatch(r"docs-[0-9a-f]{6}", scratch_name):
+        raise LifecycleSafetyError("ownership manifest scratch identity is invalid")
+    expected = root / "playwright" / scratch_name
     if owned != expected or owned.parent != root / "playwright":
         raise LifecycleSafetyError("ownership manifest path is outside its exact run namespace")
     if not root.is_dir() or root.is_symlink() or not namespace.is_dir() or namespace.is_symlink():
@@ -390,6 +476,41 @@ def _entry_metadata(entry: os.DirEntry[str]) -> os.stat_result:
     return entry.stat(follow_symlinks=False)
 
 
+def _process_group_members(process_group_id: int) -> list[dict[str, Any]]:
+    """Return reliable identities for one owned process group.
+
+    The launcher and MkDocs wrappers create a new session, so a registered
+    process-group leader has ``pgid == pid``.  Scanning that exact group lets
+    finalization detect a descendant left behind after the launcher exits,
+    while avoiding any broad Playwright/MCP process matching.
+    """
+
+    if process_group_id <= 0:
+        return []
+    members: list[dict[str, Any]] = []
+    scanned = 0
+    try:
+        entries = os.scandir("/proc")
+    except OSError as exc:
+        raise LifecycleSafetyError("cannot inspect process ownership") from exc
+    with entries:
+        for entry in entries:
+            if not entry.name.isdigit():
+                continue
+            scanned += 1
+            if scanned > MAX_PROCESS_SCAN:
+                raise LifecycleSafetyError("process ownership scan exceeded its bound")
+            identity = _process_identity(int(entry.name))
+            if (
+                identity
+                and identity.get("identity_reliable")
+                and identity.get("process_state") != "Z"
+                and identity.get("process_group_id") == process_group_id
+            ):
+                members.append(identity)
+    return members
+
+
 def _active_owned_processes(manifest: Mapping[str, Any]) -> list[dict[str, Any]]:
     active: list[dict[str, Any]] = []
     for row in manifest.get("owned_subprocesses") or []:
@@ -400,13 +521,124 @@ def _active_owned_processes(manifest: Mapping[str, Any]) -> list[dict[str, Any]]
         if not isinstance(pid, int) or not isinstance(start_identity, str):
             raise LifecycleSafetyError("owned subprocess identity is incomplete")
         actual = _process_identity(pid)
-        if actual is None:
+        if actual is None or actual.get("process_state") == "Z":
             continue
         if not actual.get("identity_reliable"):
             raise LifecycleSafetyError("owned subprocess identity cannot be revalidated")
-        if actual.get("start_identity") == start_identity:
+        if actual.get("start_identity") == start_identity and actual.get("process_state") != "Z":
             active.append(row)
+            process_group_id = actual.get("process_group_id")
+            if process_group_id == pid:
+                for member in _process_group_members(process_group_id):
+                    if member.get("pid") != pid and member.get("pid") != os.getpid():
+                        active.append(
+                            {
+                                "role": f"{row.get('role', 'unknown')}-descendant",
+                                **member,
+                            }
+                        )
+        else:
+            # A live PID with a different start identity is PID reuse.  Its
+            # process group is not ours and must not be inspected or stopped;
+            # ownership is unresolved, so cleanup must remain protected.
+            active.append(
+                {
+                    "role": row.get("role", "unknown"),
+                    "pid": pid,
+                    "unresolved_identity": True,
+                    "reason": "pid-reuse",
+                }
+            )
+            continue
+    for row in manifest.get("owned_subprocesses") or []:
+        pid = row.get("pid")
+        if not isinstance(pid, int):
+            continue
+        actual = _process_identity(pid)
+        if actual is not None and actual.get("process_state") != "Z":
+            continue
+        process_group_id = row.get("process_group_id")
+        if process_group_id != pid:
+            continue
+        for member in _process_group_members(process_group_id):
+            if member.get("pid") != os.getpid():
+                active.append(
+                    {
+                        "role": f"{row.get('role', 'unknown')}-descendant",
+                        **member,
+                    }
+                )
     return active
+
+
+def stop_owned_processes(
+    manifest_path: Path,
+    *,
+    timeout_seconds: float = 5.0,
+) -> dict[str, Any]:
+    """Gracefully stop only currently verified producer-owned process groups.
+
+    Playwright normally tears down its web server, but a browser/configuration
+    abort can leave the managed MkDocs child alive.  This bounded recovery
+    path is invoked by the owner wrapper after the Playwright launcher exits;
+    it never claims or signals an external/reused server and never force-kills.
+    """
+
+    manifest_path = _assert_manifest_path(manifest_path)
+    with _manifest_lock(manifest_path):
+        manifest = _read_manifest(manifest_path)
+        if manifest["lifecycle_state"] != "running":
+            return {"signalled": [], "remaining": [], "unresolved": []}
+        rows = list(manifest.get("owned_subprocesses") or [])
+        ownership = manifest.get("server_ownership")
+
+    signalled: list[int] = []
+    unresolved: list[dict[str, Any]] = []
+    for row in rows:
+        pid = row.get("pid")
+        role = row.get("role")
+        if not isinstance(pid, int) or not isinstance(row.get("start_identity"), str):
+            unresolved.append({"role": role, "pid": pid, "reason": "incomplete-identity"})
+            continue
+        if role == "mkdocs" and ownership != "owned":
+            unresolved.append({"role": role, "pid": pid, "reason": "server-not-owned"})
+            continue
+        actual = _process_identity(pid)
+        if (
+            actual is None
+            or not actual.get("identity_reliable")
+            or actual.get("start_identity") != row.get("start_identity")
+            or actual.get("process_group_id") != pid
+        ):
+            if actual is not None:
+                unresolved.append({"role": role, "pid": pid, "reason": "identity-changed"})
+            continue
+        try:
+            os.killpg(pid, signal.SIGTERM)
+            signalled.append(pid)
+        except ProcessLookupError:
+            continue
+        except OSError:
+            unresolved.append({"role": role, "pid": pid, "reason": "signal-failed"})
+
+    deadline = time.monotonic() + max(0.0, min(timeout_seconds, 5.0))
+    while time.monotonic() < deadline and signalled:
+        if not any(
+            (identity := _process_identity(pid)) is not None
+            and identity.get("process_state") != "Z"
+            for pid in signalled
+        ):
+            break
+        time.sleep(0.05)
+
+    with _manifest_lock(manifest_path):
+        manifest = _read_manifest(manifest_path)
+        remaining = _active_owned_processes(manifest)
+    return {
+        "signalled": signalled,
+        "remaining": remaining,
+        "unresolved": unresolved,
+    }
 
 
 def _verify_owner_process(manifest: Mapping[str, Any]) -> None:
@@ -470,6 +702,8 @@ def _terminal_result(manifest_path: Path, manifest: Mapping[str, Any]) -> dict[s
     if not receipt.is_file() or receipt.is_symlink():
         raise LifecycleSafetyError("terminal documentation run is missing its cleanup receipt")
     try:
+        if receipt.stat().st_size > MAX_RECEIPT_BYTES:
+            raise LifecycleSafetyError("cleanup receipt exceeds its bounded size")
         payload = json.loads(receipt.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LifecycleSafetyError("cleanup receipt is corrupt") from exc
@@ -523,9 +757,18 @@ def finalize_run(
             removed = False
             preserve = True
         elif active:
-            cleanup_status = "protected-active-owned-process"
+            unresolved_process = any(row.get("unresolved_identity") for row in active)
+            cleanup_status = (
+                "protected-unresolved-process-identity"
+                if unresolved_process
+                else "protected-active-owned-process"
+            )
             lifecycle_state = "protected"
-            reason = "owned subprocess remains active"
+            reason = (
+                "owned process identity could not be revalidated"
+                if unresolved_process
+                else "owned subprocess remains active"
+            )
             removed = False
             preserve = True
         elif outcome != "success" or exit_code != 0:
@@ -593,7 +836,11 @@ def finalize_run(
             reason=reason,
         )
         receipt["completed_at"] = completed_at
-        _atomic_json(_receipt_path(manifest_path, manifest), receipt)
+        _atomic_json(
+            _receipt_path(manifest_path, manifest),
+            receipt,
+            max_bytes=MAX_RECEIPT_BYTES,
+        )
         _write_manifest_locked(manifest_path, manifest)
         return receipt
 
