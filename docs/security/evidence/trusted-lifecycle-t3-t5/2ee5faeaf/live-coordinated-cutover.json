@@ -1,0 +1,504 @@
+{
+  "authority": {
+    "issued_after_native_checkpoint": true,
+    "sanitized": true,
+    "status": "PASS"
+  },
+  "baseline_sha": "9bc53ce047c800be71cd76f1a37e79659af1ca4d",
+  "candidate_sha": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+  "owner": {
+    "authentication": "backend_confirmed_human_owner",
+    "authority_epoch": 2,
+    "candidate_sha": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+    "expires_at": "2026-12-01T20:04:36.067841+00:00",
+    "policy_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+    "purpose": "lifecycle.release.prepare",
+    "sanitized": true,
+    "status": "PASS"
+  },
+  "preparation": {
+    "backend_artifact": {
+      "artifact_sha256": "5338ed4d4dcf7181ba8d2991d6bbb7c8aec1ac47b78c43b317329fd0a8ba8571",
+      "artifact_size_bytes": 1472066,
+      "entry_count": 342,
+      "feature_migrations": [
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69
+      ],
+      "payload_sha256": "d2baf60148446a75d25304a8d15334226853f67958b62eaf8a697a93a7d2bb5a",
+      "required_schema": 69,
+      "sanitized": true,
+      "source_commit": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+      "status": "verified"
+    },
+    "checkpoint": {
+      "checkpoint_bytes": 2203648,
+      "checkpoint_schema": 69,
+      "checkpoint_state": "isolated_copy_checked"
+    },
+    "checkpoint_sha256": "426820dca1dc55fcc1162d67c19b02a74ebead7a01a5b99a1925efe4fa8895f7",
+    "contract_sha256": "40e81a094e2ee2963559906db9c59f14fe2c3d297df17bb49c079da8470daabe",
+    "derived_checksums_sha256": "47638ad8e04020ee59ef4939ba9cd1f83ced676a2471b70cb17e4da8e30c7bd1",
+    "frontend_evidence": {
+      "frontend_expanded_bytes": 2907383,
+      "frontend_files": 69,
+      "frontend_identity_sha256": "75397810125e3997c9536894fc8cf2a9935f4e0d2b8ceb6d3295bb7b005cbe46"
+    },
+    "frontend_tree_sha256": "fbdd986e7bea5fdb2439b987809215b07c81fc1525a150516b6cd5ed43140fbe",
+    "grant_id": "0a0423872e884c6ba2b6e76fa5e51199",
+    "handoff_sha256": "72c26c7c0915399aa263826f85697d34437ba9d4f80d4403f20512b8d144e5d3",
+    "migration_contract": [
+      {
+        "checksum": "515a92f95d514ca001502d916eef117704933efbdf2e252a442c409dce06fc3f",
+        "name": "security_store",
+        "version": 1
+      },
+      {
+        "checksum": "4bd90ce24827810900642f810df31e8024a2e22c9b414554869c59ba6964f004",
+        "name": "security_delivery_lifecycle",
+        "version": 2
+      },
+      {
+        "checksum": "ed62cdf82efe5ba87649c85975707d19716db5d8b96448b2662ac29737991bbf",
+        "name": "security_progress_lookup",
+        "version": 3
+      },
+      {
+        "checksum": "2cd552efee0cb696e635731869c1b4c9d95435c83773f2357f5a63d9614b1f65",
+        "name": "security_maintenance",
+        "version": 4
+      },
+      {
+        "checksum": "02e9e3e38da2f10b8e3f320e054c4fe75dd6c68dd1b1996bbfac5cc6d5e7ed57",
+        "name": "security_read_performance",
+        "version": 5
+      },
+      {
+        "checksum": "8bbdea807993dc849bfaaa024bb67a4818c1a3184c85972f6a3e3f4bd5b900d1",
+        "name": "control_plane_projections",
+        "version": 6
+      },
+      {
+        "checksum": "e2900d3e92c7464f76ea9da4a236fb7779b4950ad1977f573a882faf27001663",
+        "name": "app_current_subprojections",
+        "version": 7
+      },
+      {
+        "checksum": "f5894d65c76571388d3c834a71b93318ec1dc00f43f7f89f8c8e2d179631b9c5",
+        "name": "app_current_hot_subprojections",
+        "version": 8
+      },
+      {
+        "checksum": "08abde8f1ec493d74577a1920a73b686dfac7f90bb1f613a61b5c5f41bf44cf2",
+        "name": "lite_revision_events",
+        "version": 9
+      },
+      {
+        "checksum": "1cecf5d22cf12a354ab0f0c78e2cd3aaddf6d206ead509b890c9811d815c93d6",
+        "name": "device_system_profiles",
+        "version": 10
+      },
+      {
+        "checksum": "cefb045871e81afcbffb53ce02997d4e71c4c00ca10faba45f5e26e1ed3d5da3",
+        "name": "device_trust_capability_awareness",
+        "version": 11
+      },
+      {
+        "checksum": "ee5fe0a68353cdb96fb8d8496ab0921cf932c6afef018054427070abbd8eec7b",
+        "name": "device_proactive_health",
+        "version": 12
+      },
+      {
+        "checksum": "22debd67018f8c1c1a7741ee95040b780e86ef8a30177f500c8dba7d748e9318",
+        "name": "device_lifecycle_idempotency",
+        "version": 13
+      },
+      {
+        "checksum": "9d185e029f421f9ab432069bbcba3c90f5208243531074938798853c8f357c8a",
+        "name": "transactional_lifecycle_projection_scheduler",
+        "version": 14
+      },
+      {
+        "checksum": "878b925eede6393ffcdacd682f43f780e56e90482213b24c4d3ad5aacba22e91",
+        "name": "phase3b_system_current_state",
+        "version": 15
+      },
+      {
+        "checksum": "db1e5d0046be31174601d38c83e428f6c67e327090c3687b949577a24aebcbe8",
+        "name": "phase3c_system_aggregates",
+        "version": 16
+      },
+      {
+        "checksum": "5a733ec0c804aca2af52141fb322dab4bfd50bdbdf601358727f38c18f538624",
+        "name": "command_lifecycle_reconciliation",
+        "version": 17
+      },
+      {
+        "checksum": "380a026fcf06552faa81c8819f0e0647235e096f006ce0810d11fa052a906a34",
+        "name": "projection_semantic_hardening",
+        "version": 18
+      },
+      {
+        "checksum": "9ab77ee1621a47ab29ad76c01b8e466a0d14a2d7bbb156e618c32b8fab3bfade",
+        "name": "workflow_projection_process",
+        "version": 19
+      },
+      {
+        "checksum": "e68d69668e67cf753f102317fdda5b1787c2051ed0ab0a74261ad4c47c3451af",
+        "name": "release_runtime_process",
+        "version": 20
+      },
+      {
+        "checksum": "6b7ccaf3fc0a3d4bc38cbbb3ddcde13494b9f77531e4aac2bb3532834982d6f9",
+        "name": "lite_native_release",
+        "version": 21
+      },
+      {
+        "checksum": "c5c8bdc2f1c3ad764862fd6f034a67287fffdc1dc6ced852f602137a3480165c",
+        "name": "device_durable_enrollment",
+        "version": 22
+      },
+      {
+        "checksum": "d899f26031fa69a11de0166b99e5fb3c7fa6d3feaaaf0d346268ec0a2650fd54",
+        "name": "device_runtime_truth",
+        "version": 23
+      },
+      {
+        "checksum": "2d991cdd1fe9a24f8363dfd52b0c0a7fb35e4fe1d428e4184022fb288544c069",
+        "name": "identity_rules_authorization",
+        "version": 24
+      },
+      {
+        "checksum": "34e9e8fea33001d342bf9263e960a45098cb85a60d841d1fc8c726585088f499",
+        "name": "identity_passkeys_rules_p1",
+        "version": 25
+      },
+      {
+        "checksum": "4bd3777a3ddc9a6e5097d3e63ea393edd17e84f276f0007997ae0a4d9d75801d",
+        "name": "enterprise_identity_p2",
+        "version": 26
+      },
+      {
+        "checksum": "723a17c645395d747499aecbc441ae28f60d557ba2ef1a50065d92f6b453772d",
+        "name": "policy_revision_activation_p2",
+        "version": 27
+      },
+      {
+        "checksum": "c0e1b39f4b0a40928ff994aaf47491c6986c2deab7673e6d64eb6fd87e9ebfc7",
+        "name": "policy_approvals_exceptions_p3",
+        "version": 28
+      },
+      {
+        "checksum": "8c05ac611001787121ad52cadf660cb7731dbce9970623988cce578fc8f5f06f",
+        "name": "policy_uncertain_resolution_p2",
+        "version": 29
+      },
+      {
+        "checksum": "fe887f0f99c1180ef479ea6ac45e0b1f7c25dfd3446d090fe5b58ecefbc93dfe",
+        "name": "identity_rules_enterprise_governance",
+        "version": 30
+      },
+      {
+        "checksum": "8e128d0c96d0751ba80e1636665a5e49bd5501c0597747caa96ff6654729287b",
+        "name": "policy_approval_requester_invariants",
+        "version": 31
+      },
+      {
+        "checksum": "5df12b0987a752160dda4f2970aa28fe1e127be8ee65359bbfaf736127c181e1",
+        "name": "qualification_policy_principal",
+        "version": 32
+      },
+      {
+        "checksum": "91d8e0a76a7e5ec9d3781e495bfe18e0bc4b8aefffa2f529dac111a2afac72c5",
+        "name": "recovery_backup_locations",
+        "version": 33
+      },
+      {
+        "checksum": "28a5e9c0db90565883c685dec3874fdf430644341d9dc8dfd75a40beb50f80b4",
+        "name": "harness_synthetic_principals",
+        "version": 34
+      },
+      {
+        "checksum": "d1cd045b515f41a1bed07712f32d204f2b96633536e4eb0a00a39f9ce89e18b4",
+        "name": "security_assurance",
+        "version": 35
+      },
+      {
+        "checksum": "1421ef805eba817feaff7f963ceaa0a14fe8534e1c4956eae4e846ef70e6ef80",
+        "name": "assurance_execution_lifecycle",
+        "version": 36
+      },
+      {
+        "checksum": "1f16d2afda6a3dc88b2d94e2cc567b046a2adf88153dfc7af4a81e2317ecc930",
+        "name": "fleet_multi_role_authorization",
+        "version": 37
+      },
+      {
+        "checksum": "dcaedcf9d44d99fb07895ab314852157b4f41cbf465bad674a6c78af22bd849e",
+        "name": "qualification_target_bound_recovery",
+        "version": 38
+      },
+      {
+        "checksum": "c84441cc13c352773b69c1aedbd585907ea96643e5a777929da03251e676342c",
+        "name": "app_resource_governance",
+        "version": 39
+      },
+      {
+        "checksum": "af84425c0179761b47ab078dec5d27fec1696742145b80c9b2148ed4c7276dc2",
+        "name": "home_activity_read_cursors",
+        "version": 40
+      },
+      {
+        "checksum": "926786b6f279ee6cf4bbeb5cd92032c6ce04921d19118d0f8f99557264cb58fe",
+        "name": "owner_approved_operations",
+        "version": 41
+      },
+      {
+        "checksum": "af04a2a6d07ecf1925c797fb645409ea57a2fa4390c89c95a27b60dd58d79320",
+        "name": "owner_operation_client_pairings",
+        "version": 42
+      },
+      {
+        "checksum": "594bda04b30d11c55d165efb547ebe788fdeae68d06fad8b8def8c2818552831",
+        "name": "system_health_intelligence",
+        "version": 43
+      },
+      {
+        "checksum": "d43f1bc6fa85609fea10132b21199200d414ba5d0fdd7baaa2591ce2a183c2c8",
+        "name": "system_health_audit",
+        "version": 44
+      },
+      {
+        "checksum": "645b3c4d7ea51ab395c36cba4ef5123f6bcce74eddc5d845207c50a3ef88ee7b",
+        "name": "system_health_enrollment_generation",
+        "version": 45
+      },
+      {
+        "checksum": "05ab4630dc17d8eda5dac04ddae1f0ad0a74efe0994cbee35e9ebdc51597bc04",
+        "name": "system_health_recovery_requests",
+        "version": 46
+      },
+      {
+        "checksum": "e3bfdbcfedf3159893491e97b993c5c1b4a0c267bc7ab55dd8cb45d7374ab857",
+        "name": "system_health_approval_action",
+        "version": 47
+      },
+      {
+        "checksum": "615ddf0d828aeb5b45c9e1f68ca40c14ffb4c5f357f88f69193efc7bbb9f2bab",
+        "name": "system_health_owner_recovery_evidence",
+        "version": 48
+      },
+      {
+        "checksum": "0600bb107eeddd59396fcbe1b5b0f390baca62f76a5bfa83bf5e9836abba6ba4",
+        "name": "system_health_control_authority",
+        "version": 49
+      },
+      {
+        "checksum": "894555c0c9addbb95b26da133cadbf57507a0a17e9252ca6ccfc760c44dc9c48",
+        "name": "system_health_maintenance_admission",
+        "version": 50
+      },
+      {
+        "checksum": "dbc9edd93448656afe994ffa1a643c95a43b722f7ba18b9aeb8b2c3623797af1",
+        "name": "system_health_service_owner_evidence",
+        "version": 51
+      },
+      {
+        "checksum": "b638b291b99780032fa71a1077a77c44bda39f9cbba55caf567785ffa12d75f1",
+        "name": "system_health_resolution_and_samples",
+        "version": 52
+      },
+      {
+        "checksum": "cdcad7a2e9379023be73e79eeab7ee1497cbf6a41e90ecd0e6291c2fa4de4a5c",
+        "name": "system_health_host_protection",
+        "version": 53
+      },
+      {
+        "checksum": "df830f0948f0b6fc689cb7a65e835d1039f35bf0fe42a7cca73309a12005f6c5",
+        "name": "system_health_selective_automation",
+        "version": 54
+      },
+      {
+        "checksum": "23b6206035eb9310e019b4eef28c9e23d1044a985a6d236745f06d0fa63edbae",
+        "name": "system_health_activation_fence",
+        "version": 55
+      },
+      {
+        "checksum": "fccf47ef929485a33012a7312d685ab58512d0c130e8413dd7fc62d3d0bf6ffb",
+        "name": "trusted_lifecycle",
+        "version": 56
+      },
+      {
+        "checksum": "bd7b47a5ea0012a8dd5c87b721682dcfe2ece2834dd3699a76bc591657f26f21",
+        "name": "lifecycle_authority",
+        "version": 57
+      },
+      {
+        "checksum": "6da670834d2cd37edb3783c9277eedf8a0bc8f6d9d610130da05c25084168b29",
+        "name": "release_trust_observations",
+        "version": 58
+      },
+      {
+        "checksum": "5175886d105ddb3ecfe1a59b07a1bfe1754efedbba8c2a2951e28b5df7933107",
+        "name": "lifecycle_review_state",
+        "version": 59
+      },
+      {
+        "checksum": "c22254301d1dd20d359edac0537f3c761b6acfc77082e7e4b40227cfa247f8c3",
+        "name": "lifecycle_trusted_time",
+        "version": 60
+      },
+      {
+        "checksum": "457addf945f97299e0e411b67bf3ec62aa6a48de3ec5d2ae463617b94d80416b",
+        "name": "lifecycle_trust_configuration",
+        "version": 61
+      },
+      {
+        "checksum": "d60304c98266721039a6123f25dd2c050cb4acb2baa18a8b94fa86118661368a",
+        "name": "lifecycle_independent_scopes",
+        "version": 62
+      },
+      {
+        "checksum": "6b303946ec4bcdfdc33fea53b0d7d6b7a064cb4d09e936a852e8e236bbdfc61b",
+        "name": "lifecycle_audit_links",
+        "version": 63
+      },
+      {
+        "checksum": "953ffe5b8cc86c8657cd3faa6d1804c94e0034e5da7cea6b52e9036522ebb024",
+        "name": "lifecycle_candidate_consent",
+        "version": 64
+      },
+      {
+        "checksum": "fe24afffab30c721feb1a845c2ba6baa7e1a116e1d995323803a7eb8092ac47a",
+        "name": "lifecycle_policy_execution",
+        "version": 65
+      },
+      {
+        "checksum": "79acbfba9a8a6c24d8051c69f84304536d71393fd4e00757bc259f76baf75701",
+        "name": "lifecycle_release_execution",
+        "version": 66
+      },
+      {
+        "checksum": "029ce6b0e212749c1febb2165441407782b66eb2f3782094a34b8ccb42833a43",
+        "name": "runtime_identity_projection",
+        "version": 67
+      },
+      {
+        "checksum": "699175d83120ae29ebca2d53d81bf650110b0129b8a139b34c57ee03cae8588e",
+        "name": "lifecycle_capability_activation",
+        "version": 68
+      },
+      {
+        "checksum": "3f9927269b4642440387558f1b8bfe432c1b075eadb973fa3e7231cc71b2f7fc",
+        "name": "lifecycle_release_execution_committed",
+        "version": 69
+      }
+    ],
+    "mode": "offline_qualification",
+    "preflight_sha256": "1f7eb14668cbdc6fedc212fdaf53db991639b4a815ba6ca94ca3402ef9488500",
+    "production_execution": false,
+    "schema_version": 1,
+    "scope": {
+      "baseline_commit": "9bc53ce047c800be71cd76f1a37e79659af1ca4d",
+      "capability_id": "lifecycle.release.prepare",
+      "capability_sha256": "5827cbb7b05ca16d7b3757975828e479ed2e55d31222995ec04da3ad1722aa89",
+      "capability_version": 1,
+      "current_schema": 69,
+      "frontend_sha256": "e914a76b18e277869b08fa9db876ab41fefe842b6a93e44204bd4ab8703670d7",
+      "metadata_sha256": "5ea2f9ca8b7148174563ac088e06858b38ad22c4cda34f28325f19711cc1297e",
+      "migration_sha256": "c03e2e4bcce497407653deb1d19a76eb9675995a3a109f8dfdf1317bbb24c911",
+      "policy_baseline": "plr-ef3d1d627de66c5e878176b52dfd9126",
+      "policy_sha256": "cf7543c5404d4fa234150b7c71f6932f078460afe5071a96a408dc5e60e49a53",
+      "purpose": "release-reconciler",
+      "release_tag": "lite-2026.12.01.663",
+      "source_commit": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+      "source_sha256": "dbd1b8f8473791fdeeeba8fed10e22c1c81eb266fa374386c6c618bd4a1ae0b0",
+      "target_schema": 69
+    },
+    "source_evidence": {
+      "native_tree_sha256": "6d71c6a8805d4c4bf32e3bc3c6941ae10a03efd0a6f9c988a83b409b5c434980",
+      "source_expanded_bytes": 67830870,
+      "source_files": 639,
+      "tree_sha256": "31e87f990538ed26d027bcff5becfdb6732f32b499b72e021ee75db8d82e5294"
+    },
+    "source_tree_sha256": "31e87f990538ed26d027bcff5becfdb6732f32b499b72e021ee75db8d82e5294",
+    "status": "checkpoint_ready"
+  },
+  "production_execution": false,
+  "promotion": {
+    "generation": {
+      "coordinated_generation": "backend-4f5ec5e9a438-e914a76b18e2",
+      "database_sha256": "7dd9b6639c340fa9509dfe2ff0674f8f412d31f5c15586df5eb5d14b7262807e",
+      "frontend_sha256": "e914a76b18e277869b08fa9db876ab41fefe842b6a93e44204bd4ab8703670d7",
+      "handoff_sha256": "72c26c7c0915399aa263826f85697d34437ba9d4f80d4403f20512b8d144e5d3",
+      "policy_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+      "production_execution": false,
+      "runtime_convergence": "confirmed",
+      "schema": 69,
+      "schema_version": 1,
+      "source_commit": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60"
+    },
+    "health": {
+      "consecutive_observations": 3,
+      "healthy": true,
+      "runtime_identity": {
+        "authenticated_source_commit": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+        "converged": true,
+        "coordinated_generation": "backend-4f5ec5e9a438-e914a76b18e2",
+        "core_supervisor_identity_sha256": "bcf36a0fb870e93feedc0f107137799d43023c8b0005eca2caf5287e66730da8",
+        "execution_eligible": true,
+        "fastapi_process_identity_sha256": "7b9755e917cf23a5c5cfdbbd649b8e995f1349098041e3ecfee0a8d55ece6bfa",
+        "frontend_generation": "lite-2026.12.01.663",
+        "identity_sha256": "9d7a22ff6f4eecb0fe82bc4bcff1f779e0b6a2cc96f3c44eed1c8818a78b7965",
+        "installed_artifact_sha256": "5338ed4d4dcf7181ba8d2991d6bbb7c8aec1ac47b78c43b317329fd0a8ba8571",
+        "installed_source_inventory_sha256": "d2baf60148446a75d25304a8d15334226853f67958b62eaf8a697a93a7d2bb5a",
+        "loaded_policy_data_sha256": "9cdc73c0b20d4e8f0cb09567b406db43dca9b67947e9b411cdd3d0b16511f5de",
+        "loaded_policy_module_sha256": "034ca6ac2c812cb48eda31b30203ba0e4c9ab571c1721093d9f1d99652273707",
+        "loaded_policy_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+        "observed_at": "2026-12-01T19:57:48.190187Z",
+        "reason_code": "converged",
+        "runtime_reconciler_identity_sha256": "ce55a2055becfdfcdefd7547fc339d47690b3fb3136b55f3c5db98026cfed5f1",
+        "sanitized": true,
+        "schema_version": 1,
+        "sqlite_migration_ledger_sha256": "d889c87ea2a159ebd18aff36bf300477d30f0779b675b011b8c68a2cc5f3c65b",
+        "sqlite_schema_version": 69,
+        "stale_after": "2026-12-01T19:59:48.190187Z",
+        "status": "stable",
+        "worker_process_identity_sha256": "631cc93ea6df61704bc22011aec08dfcb67874454d337930f50f72f4ab6f5205"
+      },
+      "runtime_identity_stable": true,
+      "sanitized": true
+    },
+    "production_execution": false,
+    "qualification_execution": true,
+    "status": "committed"
+  },
+  "run_id": "6153ff7e2c2a46e7df2bad5a",
+  "sanitized": true,
+  "status": "PASS"
+}

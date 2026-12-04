@@ -1645,6 +1645,132 @@
           "src/lite/components/TrustedLifecyclePanel.jsx",
           "src/lib/liteApi.js"
         ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleRecordCandidateConsent",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/candidate/consent",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleReviewCandidateConsent",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/candidate/consent/review",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleRevokeCandidateConsent",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/candidate/consent/revoke",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleActivateCapability",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/capability/activation",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleReviewCapabilityActivation",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/capability/activation/review",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleRevokeCapability",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/capability/activation/revoke",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleAdmitPolicyExecution",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/policy/execution",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleReviewPolicyExecution",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/policy/execution/review",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleRevokePolicyExecution",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/policy/execution/revoke",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
         "method": "PUT",
         "mocked": false,
         "owner": "liteApi.lifecyclePreference",
@@ -1664,6 +1790,48 @@
         "owner": "liteApi.lifecycleReviewPreference",
         "resolved": true,
         "route": "/api/lite/lifecycle/preferences/review",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleAdmitReleasePreparation",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/release/preparation",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleReviewReleasePreparation",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/release/preparation/review",
+        "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
+        "usage": "mutation"
+      },
+      {
+        "dynamic": false,
+        "import_chain": [
+          "src/lite/components/TrustedLifecyclePanel.jsx",
+          "src/lib/liteApi.js"
+        ],
+        "method": "POST",
+        "mocked": false,
+        "owner": "liteApi.lifecycleRevokeReleasePreparation",
+        "resolved": true,
+        "route": "/api/lite/lifecycle/release/preparation/revoke",
         "source_module": "src/lite/components/TrustedLifecyclePanel.jsx",
         "usage": "mutation"
       },
@@ -4247,7 +4415,7 @@
     ]
   },
   "metadata": {
-    "aggregate_fingerprint": "5585721d87c7d67c9f6f34db7cf901ca2f07e7b5c25ea78cbefb0ecd360580ba",
+    "aggregate_fingerprint": "8e9ff1caed990a907687a59703f25407069868714005d489da7713c61da6c13e",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -4257,11 +4425,11 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/generated/lite-openapi.json": "836ffc0f09712aede0ff821c8f18e47c6da3a03acd3e1bf2f2d05061045266e2",
+      "contracts/generated/lite-openapi.json": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
       "contracts/metadata/documentation-platform.json": "b8d66469fc3ab5b0b2b2ed610617a35c091810bc2d564d81075cce898682ddda",
-      "contracts/metadata/identity-rules-reason-code-overrides.json": "3b34f0debcf38e177dca50b99dea00a9b2710c4889dcb2b706d688ce0a9fcd9e",
+      "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08",
-      "src/lib/liteApi.js": "5cc6b2f0d6afe3477256abab06e26ae7e71cc504340937ba1116defd2faf113e",
+      "src/lib/liteApi.js": "adbfe699ad452c023c840ab79cda66285c1a384439aa6f53f49cd38d81d1a7f2",
       "src/lite/LiteActionProgress.jsx": "880d1bf891c3f76ef42e4565c01b0d2a39a9660a6f2d0ac9f909f0fce458f5a5",
       "src/lite/LiteApp.jsx": "809ff822ef1b6aa8d570f985a824240f5052d67a964d2cf71f8878ba33010b62",
       "src/lite/LiteAzureHorizon.stories.jsx": "a2ee55a0c896d4e6047164e8d08979241fe08c2a382992c87247cfd823811bf4",
@@ -4277,7 +4445,7 @@
       "src/lite/LiteHomeAzure.test.jsx": "304fb3af4c3a39909f9710801c44c22d690cfb4d91271f3deb1d6ebcbf36d1b1",
       "src/lite/LiteHomePremiumRefinement.test.jsx": "f40427cce74bd4f5864bb6be3a30194f8849c545284e1237258447c0dc796bb2",
       "src/lite/LiteHomeScreen.test.jsx": "ba7d9d3f97aa8216bf47022cf711cbe6efd58e27fa5197baf2a4d94e6a906b0b",
-      "src/lite/LiteIdentity.jsx": "094878cf4ab986b71e33ebe7f786dd32de259c768c132fe5211c83f42d000274",
+      "src/lite/LiteIdentity.jsx": "eea5669092861e125a91ea475a8d46c685ed1ceea7ed2cf78f769b6ba0ed25be",
       "src/lite/LiteIdentity.stories.jsx": "6ba027647972019c0773ea7a8a5ed955890c7e3a8c05482b44f50fdb5d6a1d12",
       "src/lite/LiteIdentityEnterprise.jsx": "9fb3549c7c6c806ae7b8595157a4b155cc20597b1d1b343cdbdaa80371da0bb3",
       "src/lite/LiteMotion.jsx": "cc27a120e0e2ddcc986bb137776d1e2a586df7bee3569f4662e513b571d43b45",
@@ -4292,22 +4460,23 @@
       "src/lite/LiteRecoveryParity.stories.jsx": "1da2168aaf7ac032380442e6bdd4967506a3a573afb2de3411d3a9e2495f28e1",
       "src/lite/LiteReleaseUpdateCard.jsx": "c42cd0646545ddd7107a1321e9f565fb70ea8a1215bafb23cbf9dd4a413acf89",
       "src/lite/LiteRevisionSyncBridge.jsx": "f4eb52b13ea61c36fbe428836ec43f7c2df6e09eccd62e85230723dd2389309f",
-      "src/lite/LiteRules.jsx": "e3b831c66f6fdd93fc5aca49609706b98af6689204c45e6369f7d087f2dc0243",
+      "src/lite/LiteRules.jsx": "9e64d03e04916a7dde557366e53732d7c443970b9d181e605eb085e75dd4607e",
       "src/lite/LiteRules.stories.jsx": "4c671240afa9895c5b7474dde6bc4d22c9a68d3b9157297451f3027c4664050c",
       "src/lite/LiteRulesEnterprise.jsx": "ed437ba7996952a42a79f4f5cf1373f24ceae897c0e8068e1c57b4861f018e19",
       "src/lite/LiteScreenBoundary.jsx": "34c27301bd03cf3f5555738c61c6d5d3b313a772fd08a8115c8508888b53d5e1",
       "src/lite/LiteSecurity.jsx": "8c316074e2fdfa67405fbafb678c06aad9e97adaeb9c30181a95f95ed5ea4074",
       "src/lite/LiteSecurity.stories.jsx": "447e7d25c5669fa9b1af095afc6bc75bf70c1461bc37b3df9ccc23ac24fd29d0",
-      "src/lite/LiteServiceWorkerUpdateNotice.jsx": "450c8d4f9d858bcfd2781e55ae52101c8f37bc57deceb1dbe847c775ffc2288a",
-      "src/lite/LiteSystemHealth.jsx": "647b38601724d9176ec1d87da518bbbb1ced3dc140fe7490894a3a4f6cd87e56",
+      "src/lite/LiteServiceWorkerUpdateNotice.jsx": "c72e4d13453a179eb7f22b934eaa699a41d0a74ec37d3030db273e10a8737cee",
+      "src/lite/LiteServiceWorkerUpdateNotice.test.jsx": "45cc7b0ee8df81a3fbf7300fba33a50d4965e4faccfb9ee7c584c892aa84d88e",
+      "src/lite/LiteSystemHealth.jsx": "c11c2d2692a861211df00e1834e861c935214d04c64ed707400ce05c75590f91",
       "src/lite/LiteSystemHealth.stories.jsx": "87996d03b6b9cdc7f9473c6739a56b13b14057a3721f105fb8681e251469f097",
-      "src/lite/LiteSystemHealth.test.jsx": "2f2d0dbb049f9d188dc15b134c4e78cadd58be2845799fbd4e8d8e417d2ed45f",
+      "src/lite/LiteSystemHealth.test.jsx": "bbc27ab473014154cf34adcddfbc8b1c7ee749e0a54915462ad02657b615a4eb",
       "src/lite/LiteToastHost.jsx": "4f06f72d896b56b05e9e4e9bded54c077128cff3a52bb6a3ecf2a52a83214995",
       "src/lite/LiteUi.jsx": "ecbb1363a6f4e55ad6d44f6a878ebc0148ede72d94a6fb9b083dc7a92054df8b",
       "src/lite/LiteUi.test.jsx": "d09ad1e06cf21773a1d8ed93dc8071ef7516d872ebd3e3f44eafed0644ee8c50",
       "src/lite/LiteUx.jsx": "f093c59d1866f706dbeb2f54472d42e67fcfce624c99bd342c5c5297ce63f4ac",
       "src/lite/LiteUx.stories.jsx": "a45605c9460b371143058035f733beab232d1374d4fa4eb77a9c4b3704843e5f",
-      "src/mocks/handlers.js": "1247333bfa5a3f0c6f774a2e28acdb583790108d0cd5469ffd55a341a5580b3d"
+      "src/mocks/handlers.js": "e243f4293541a76e6d0fce281dc2e2c01c2ae9510884449cfeb16fd885653ae2"
     },
     "validation_state": "generated"
   }

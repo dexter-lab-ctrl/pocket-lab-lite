@@ -343,6 +343,36 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_coordinated_release_package.py",
+      "name": "tests/backend/test_lite_coordinated_release_package.py",
+      "source_refs": [
+        "tests/backend/test_lite_coordinated_release_package.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_coordinated_runtime_promotion.py",
+      "name": "tests/backend/test_lite_coordinated_runtime_promotion.py",
+      "source_refs": [
+        "tests/backend/test_lite_coordinated_runtime_promotion.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "name": "tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "source_refs": [
+        "tests/backend/test_lite_coordinated_runtime_qualification.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_core_supervisor.py",
       "name": "tests/backend/test_lite_core_supervisor.py",
       "source_refs": [
@@ -643,6 +673,36 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_lifecycle_candidate_review.py",
+      "name": "tests/backend/test_lite_lifecycle_candidate_review.py",
+      "source_refs": [
+        "tests/backend/test_lite_lifecycle_candidate_review.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_lifecycle_policy_execution.py",
+      "name": "tests/backend/test_lite_lifecycle_policy_execution.py",
+      "source_refs": [
+        "tests/backend/test_lite_lifecycle_policy_execution.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_lifecycle_release_execution.py",
+      "name": "tests/backend/test_lite_lifecycle_release_execution.py",
+      "source_refs": [
+        "tests/backend/test_lite_lifecycle_release_execution.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_long_gate_android_resume.py",
       "name": "tests/backend/test_lite_long_gate_android_resume.py",
       "source_refs": [
@@ -827,6 +887,16 @@
       "name": "tests/backend/test_lite_native_release.py",
       "source_refs": [
         "tests/backend/test_lite_native_release.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_nats_qualification_ports.py",
+      "name": "tests/backend/test_lite_nats_qualification_ports.py",
+      "source_refs": [
+        "tests/backend/test_lite_nats_qualification_ports.py"
       ],
       "type": "test"
     },
@@ -1113,10 +1183,40 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_controller.py",
+      "name": "tests/backend/test_lite_qualification_controller.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_controller.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_https_bridge.py",
+      "name": "tests/backend/test_lite_qualification_https_bridge.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_https_bridge.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_qualification_owner.py",
       "name": "tests/backend/test_lite_qualification_owner.py",
       "source_refs": [
         "tests/backend/test_lite_qualification_owner.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_qualification_pm2.py",
+      "name": "tests/backend/test_lite_qualification_pm2.py",
+      "source_refs": [
+        "tests/backend/test_lite_qualification_pm2.py"
       ],
       "type": "test"
     },
@@ -1163,10 +1263,50 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_provenance.py",
+      "name": "tests/backend/test_lite_release_provenance.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_provenance.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_trusted_time.py",
+      "name": "tests/backend/test_lite_release_trusted_time.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_trusted_time.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_release_trusted_time_integration.py",
+      "name": "tests/backend/test_lite_release_trusted_time_integration.py",
+      "source_refs": [
+        "tests/backend/test_lite_release_trusted_time_integration.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_revision_sync_n4_n5.py",
       "name": "tests/backend/test_lite_revision_sync_n4_n5.py",
       "source_refs": [
         "tests/backend/test_lite_revision_sync_n4_n5.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/backend/test_lite_runtime_identity.py",
+      "name": "tests/backend/test_lite_runtime_identity.py",
+      "source_refs": [
+        "tests/backend/test_lite_runtime_identity.py"
       ],
       "type": "test"
     },
@@ -3427,6 +3567,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "1f30b69222bc5131517d56b80bd58de986f7f8fec42139920f80daaf5e708fef"
+    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4"
   }
 }

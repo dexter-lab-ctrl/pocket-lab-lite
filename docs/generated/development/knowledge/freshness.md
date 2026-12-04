@@ -15,7 +15,7 @@ generator_version: 3
 | Signal | Value |
 | --- | --- |
 | adr_count | 6 |
-| ai_knowledge_export_freshness | 1f30b69222bc5131517d56b80bd58de986f7f8fec42139920f80daaf5e708fef |
+| ai_knowledge_export_freshness | 544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4 |
 | api_drift | owned-by-existing-openapi-gates |
 | architecture_source | architecture/metadata/pocket-lab-architecture.json |
 | current_repository_commit | uncommitted |
@@ -24,7 +24,7 @@ generator_version: 3
 | limitations_count | 18 |
 | openapi_source | contracts/generated/lite-openapi.json |
 | operational_degradation | home, recovery |
-| operational_health_source_fingerprint | bddc7044434ddd2e271d6bef342599b782a99356f411a3777f0870d624cda86a |
+| operational_health_source_fingerprint | cf486a8bbad0765bbe5dae1d5882b31a132d0ca232c853f25a15aded4c046d4d |
 | partial_parity_domains | identity, rules |
 | promoted_at | 2026-08-12T16:00:40Z |
 | promoted_release | lite-2026.08.12.2 |
@@ -34,6 +34,6 @@ generator_version: 3
 | runtime_evidence_sanitized | yes |
 | runtime_topology_freshness | 2026-08-12T16:00:40Z |
 | schema_drift | checked-by-knowledge-schema-validation |
-| source_fingerprint | 1f30b69222bc5131517d56b80bd58de986f7f8fec42139920f80daaf5e708fef |
+| source_fingerprint | 544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4 |
 | sqlite_source | contracts/generated/lite-sqlite-schema.json |
 | unresolved_incidents_count | 0 |

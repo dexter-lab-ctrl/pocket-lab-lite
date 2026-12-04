@@ -5402,6 +5402,7 @@
       "captures_runtime": false,
       "commands": [
         "task lite:lifecycle:backend",
+        "task lite:lifecycle:t3-t5-package",
         "task lite:lifecycle:ui",
         "task lite:lifecycle:mocked"
       ],
@@ -5424,6 +5425,7 @@
       "related_tasks": [
         "lite:lifecycle:backend",
         "lite:lifecycle:mocked",
+        "lite:lifecycle:t3-t5-package",
         "lite:lifecycle:ui"
       ],
       "repository_mutation": false,
@@ -5479,6 +5481,137 @@
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": true
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/qualification_controller.py {{.QUALIFICATION_CONTROLLER_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:lifecycle:runtime:controller",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "name": "lite:lifecycle:runtime:controller",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run the resumable exact-SHA coordinated-runtime qualification controller; mutable cutover remains owner-authorized",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Runtime-evidence loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/run-coordinated-runtime-qualification.py {{if .CANDIDATE_SHA}}--candidate-sha \"{{.CANDIDATE_SHA}}\"{{end}} {{if .EVIDENCE_DIR}}--evidence-dir \"{{.EVIDENCE_DIR}}\"{{end}} {{if .NATS_SERVER_BIN}}--nats-server-bin \"{{.NATS_SERVER_BIN}}\"{{end}} {{if .CADDY_BIN}}--caddy-bin \"{{.CADDY_BIN}}\"{{end}} {{if .OPA_BIN}}--opa-bin \"{{.OPA_BIN}}\"{{end}} {{if .NPM_BIN}}--npm-bin \"{{.NPM_BIN}}\"{{end}}"
+      ],
+      "dependencies": [],
+      "environment": [
+        "NATS_SERVER_BIN"
+      ],
+      "example_invocation": "task lite:lifecycle:runtime:preflight",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+      ],
+      "name": "lite:lifecycle:runtime:preflight",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run the exact-SHA isolated live-owner identity and convergence preflight; cutover stays blocked without human Owner authority",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Runtime-evidence loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:lifecycle:t3-t5-package",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/backend/test_lite_backend_runtime_promotion.py",
+        "tests/backend/test_lite_coordinated_release_package.py",
+        "tests/backend/test_lite_coordinated_runtime_promotion.py",
+        "tests/backend/test_lite_lifecycle_candidate_review.py",
+        "tests/backend/test_lite_lifecycle_policy_execution.py",
+        "tests/backend/test_lite_lifecycle_release_execution.py",
+        "tests/backend/test_lite_release_trusted_time.py",
+        "tests/backend/test_lite_release_trusted_time_integration.py",
+        "tests/backend/test_lite_runtime_identity.py",
+        "tests/backend/test_lite_runtime_reconciler.py"
+      ],
+      "name": "lite:lifecycle:t3-t5-package",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Authenticated coordinated source and migration inventory fixtures (qualification only)",
+      "related_tasks": [],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
       },
       "source": "tasks/Taskfile.lite.yml",
       "validation_outcome": "not-a-validation-task",

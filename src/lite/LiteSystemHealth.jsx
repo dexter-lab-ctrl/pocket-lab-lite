@@ -493,7 +493,7 @@ export default function LiteSystemHealth({ onNavigate }) {
           decisions={decisions.data} readOnly={readOnly} onOpenArea={onNavigate ? (destination) => { close(); onNavigate(destination); } : null} /> : null}
         {Object.hasOwn(INFRASTRUCTURE_SECTIONS, section) && <InfrastructureSection section={section} query={infrastructure} readOnly={readOnly}
           onOpenArea={onNavigate ? destination => { close(); onNavigate(destination); } : null} />}
-        {section === 'updates-protection' && <TrustedLifecyclePanel readOnly={readOnly} />}
+        {section === 'updates-protection' && <TrustedLifecyclePanel />}
         {section === 'repairs' ? <section className="lite-system-health-manage-section">
           <p className="lite-system-health-muted">Existing supervisors, the worker recovery watchdog and the projection scheduler remain the execution owners. Source qualification never bypasses runtime, Owner or Safety Rules gates.</p>
           {(policies.data?.repair_catalog || []).map((item) => <LiteActionRow key={item.operation_id}

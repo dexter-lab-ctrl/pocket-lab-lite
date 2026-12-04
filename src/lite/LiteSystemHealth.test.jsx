@@ -82,6 +82,42 @@ describe('System Health authoritative presentation', () => {
     expect(saved.state).toBe('saved');
   });
 
+  it('keeps Trusted Lifecycle independently actionable when health evidence is saved', () => {
+    const lifecycle = {
+      schema_version: 1,
+      owner_authority: true,
+      enterprise_managed: false,
+      preferences: { revision: 1, profile: 'recommended' },
+      boundary_revision: 1,
+      can_record_consent: true,
+      release_preparation_qualification_enabled: true,
+      release_preparation_review_available: true,
+      candidate_review: { metadata_sha256: 'a'.repeat(64), capability_review: { total: 0, changes: [] } },
+      release_trust: { current_review_eligible: true, history: [] },
+      candidate_consents: [], grants: [], capabilities: [], capability_activations: [],
+      release_preparations: [], policy_executions: [], runtime_identity: {},
+    };
+    useLiteQuery.mockImplementation(({ path }) => {
+      if (path === '/api/lite/system-health/summary') return {
+        data: { status: 'unknown', freshness: 'stale', summary: 'Health evidence is incomplete or stale.' },
+        savedStateOnly: true, backendReachable: false, refreshing: false, error: null,
+        refresh: vi.fn(), cacheStatus: null,
+      };
+      if (path === '/api/lite/lifecycle/summary') return {
+        data: lifecycle, savedStateOnly: false, backendReachable: true, refreshing: false,
+        error: null, refresh: vi.fn(), cacheStatus: null,
+      };
+      return { data: { items: [] }, loading: false, error: null, refreshing: false,
+        refresh: vi.fn(), savedStateOnly: false, backendReachable: true, cacheStatus: null };
+    });
+
+    const view = render(<LiteSystemHealth />);
+    fireEvent.click(view.getByRole('button', { name: 'Manage System Health' }));
+    fireEvent.click(view.getByRole('button', { name: 'Updates & protection', exact: true }));
+    expect(view.getByRole('button', { name: 'Review isolated update preparation' })).toBeTruthy();
+    expect(view.queryByText('Verification unavailable')).toBeNull();
+  });
+
   it('exposes governed recovery only for a backend-eligible current incident', () => {
     const onRecover = vi.fn();
     const { rerender } = render(<SystemHealthIncidentCard

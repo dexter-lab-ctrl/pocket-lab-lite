@@ -114,6 +114,8 @@ def test_owner_claim_is_hash_only_single_use_and_passkey_first(p1_runtime):
     from api_fastapi.services import lite_webauthn
 
     issued = lite_webauthn.issue_owner_claim(origin="http://localhost:8443", ttl_seconds=120)
+    assert issued["claim_url"].startswith("http://localhost:8443/?screen=identity&owner_claim=")
+    assert issued["claim"] in issued["claim_url"]
     with connection() as conn:
         stored = conn.execute("SELECT claim_hash,origin,rp_id FROM owner_claims WHERE claim_id=?", (issued["claim_id"],)).fetchone()
     assert issued["claim"] not in stored["claim_hash"]
@@ -246,6 +248,10 @@ def test_identity_rules_p1_source_contracts():
     assert "replaceState" in owner_claim
     assert "localStorage" not in owner_claim
     assert "sessionStorage" not in owner_claim
+    owner_claim_capture = "if (!rawPersonClaim) rawOwnerClaim = takePendingOwnerClaim();"
+    assert identity.count(owner_claim_capture) == 1
+    assert identity.index(owner_claim_capture) < identity.index("await liteEnterpriseApi.enrollmentStatus()")
+    assert "if (!rawOwnerClaim) rawOwnerClaim = takePendingOwnerClaim();" not in identity
     assert "navigator.credentials.create" in webauthn
     assert "navigator.credentials.get" in webauthn
     assert "Sign In with Passkey" in identity

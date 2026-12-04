@@ -1,0 +1,42 @@
+{
+  "production_execution": false,
+  "release_worker": {
+    "installed_source_commit": "9bc53ce047c800be71cd76f1a37e79659af1ca4d",
+    "last_failure_code": "",
+    "last_terminal_status": "succeeded",
+    "latest_tag": "lite-2026.12.01.663",
+    "phase": "source",
+    "status": "healthy"
+  },
+  "returncode": 0,
+  "review_database": {
+    "baseline_projection_digest": "099ae4db939670fdec8eb24eb414b5b07de1e766fa82bd150a0b85c2d3df0d38",
+    "baseline_projection_digest_after": "099ae4db939670fdec8eb24eb414b5b07de1e766fa82bd150a0b85c2d3df0d38",
+    "baseline_projection_preserved": true,
+    "relative_path": "trust-review/state/pocketlab-lite.sqlite3",
+    "sanitized": true,
+    "state_relative_path": "trust-review/state",
+    "status": "PASS"
+  },
+  "sanitized": true,
+  "status": "PASS",
+  "stderr_tail": [],
+  "trust_observation": {
+    "artifact_sha256": "e914a76b18e277869b08fa9db876ab41fefe842b6a93e44204bd4ab8703670d7",
+    "authenticity": "verified",
+    "checked_at": "2026-12-01T19:33:30.253864+00:00",
+    "clock_source": "signed_challenge",
+    "clock_source_revision": "788cde24b3a2d0d53bd7a9d5240c906de36d59fc615a1cb39df2c16354f782c1",
+    "integrity": "verified",
+    "metadata_sha256": "5ea2f9ca8b7148174563ac088e06858b38ad22c4cda34f28325f19711cc1297e",
+    "provenance": "verified",
+    "reason_code": "qualification_provenance_verified",
+    "release_tag": "lite-2026.12.01.663",
+    "source_commit": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+    "state": "historical_evidence"
+  },
+  "trusted_time": {
+    "receipt_present": true,
+    "trusted_at": "2026-12-01T19:33:27.043857+00:00"
+  }
+}

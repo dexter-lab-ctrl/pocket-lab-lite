@@ -58,6 +58,7 @@ def test_trusted_lifecycle_fixture_is_explicit_and_sanitized(monkeypatch):
     assert payload["sanitized"] is True
     assert review["confirmation_required"] is True
     assert review["execution_eligible"] is False
+    assert "purpose" not in review
     assert not any("token" in key or "secret" in key or "password" in key for key in payload)
 
 
@@ -245,6 +246,8 @@ def test_candidate_build_disables_only_candidate_service_worker_registration():
     assert "VITE_POCKETLAB_UI_PERF_CANDIDATE" in config
     assert "qualificationCandidateBuild ? '1' : '0'" in config
     assert "!qualificationCandidateBuild" in main
+    assert "if (typeof window !== 'undefined') {\n  captureOwnerClaimFromUrl();\n}" in main
+    assert main.index("captureOwnerClaimFromUrl()") < main.index("!qualificationCandidateBuild")
     assert "VITE_POCKETLAB_UI_PERF_CANDIDATE=1" in script
     assert "VITE_POCKETLAB_PERF_TEST=1" in script
 

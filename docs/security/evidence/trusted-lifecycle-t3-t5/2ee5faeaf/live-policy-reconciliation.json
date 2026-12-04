@@ -1,0 +1,22 @@
+{
+  "observation": {
+    "database_active_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+    "database_known_good_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+    "opa_health_status": 200,
+    "opa_observed_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+    "opa_revision_status": 200,
+    "operation_state": "active",
+    "sanitized": true
+  },
+  "owner": {
+    "acted": true,
+    "event": "policy_activation_active",
+    "operation_id": "plo-d454a59930b147a899ef6b78b2eb87f0",
+    "returncode": 0,
+    "revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+    "sanitized": true,
+    "stderr_tail": []
+  },
+  "sanitized": true,
+  "status": "PASS"
+}

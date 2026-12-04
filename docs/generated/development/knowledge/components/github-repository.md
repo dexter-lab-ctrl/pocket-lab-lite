@@ -67,6 +67,7 @@ Hosts source and release workflow definitions; it is not a Lite runtime apply ow
 - protected_by: `External release boundary`
 - protected_by: `External release boundary`
 - recovers_with: `Release tag missing locally`
+- verified_by: `tests/backend/test_lite_release_provenance.py`
 - verified_by: `tests/backend/test_lite_termux_runtime_documentation.py`
 - verified_by: `tests/backend/test_lite_trusted_lifecycle.py`
 - verified_by: `tests/docs/test_documentation_presentation_polish.py`

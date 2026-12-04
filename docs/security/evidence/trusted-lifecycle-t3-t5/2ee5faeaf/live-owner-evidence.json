@@ -1,0 +1,12 @@
+{
+  "authentication": "backend_confirmed_human_owner",
+  "authority_epoch": 2,
+  "backend_evidence": "release_execution_grant_and_human_policy_decision",
+  "candidate_sha": "4f5ec5e9a4384caea9ab8a18a3b90988200d4e60",
+  "expires_at": "2026-12-01T20:04:36.067841+00:00",
+  "grant_state": "prepared",
+  "handoff_ready": true,
+  "policy_revision": "plr-ef3d1d627de66c5e878176b52dfd9126",
+  "purpose": "lifecycle.release.prepare",
+  "sanitized": true
+}
