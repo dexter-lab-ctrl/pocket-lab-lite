@@ -802,6 +802,7 @@ def _title_from_text(path: str, text: str) -> str:
 def _owner(path: str) -> str:
     exact = {
         "index.md": "start-here",
+        "development/developer-storage-lifecycle.md": "build-test",
         "getting-started/android-termux.md": "start-here",
         "generated/production/knowledge/vocabulary.md": "start-here",
         "generated/production/knowledge/glossary.md": "start-here",
