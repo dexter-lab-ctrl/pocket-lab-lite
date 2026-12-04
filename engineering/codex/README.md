@@ -152,6 +152,7 @@ Pocket Lab MCP is a local developer capability. It does not modify runtime archi
 ## Deeper guidance
 
 - Universal contract: `AGENTS.md`
+- Developer storage lifecycle and P1A release/docs scratch contract: [`docs/development/developer-storage-lifecycle.md`](../../docs/development/developer-storage-lifecycle.md)
 - ChatGPT Chat + Work entrypoint: `engineering/chatgpt/README.md`
 - ChatGPT canonical context: `engineering/chatgpt/canonical-context.md`
 - Architecture contract: `engineering/chatgpt/architecture-contract.md`

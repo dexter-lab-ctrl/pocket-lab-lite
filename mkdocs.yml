@@ -189,6 +189,7 @@ nav:
   - Build & Test:
       - Overview: generated/enterprise/hubs/build-test.md
       - Developer onboarding: generated/development/index.md
+      - Developer storage lifecycle (P1A): development/developer-storage-lifecycle.md
       - Repository structure: generated/development/repository-setup.md
       - Codebase Map: generated/development/knowledge/codebase-map.md
       - Local services: generated/development/local-services.md
@@ -292,6 +293,7 @@ nav:
       - Overview: generated/enterprise/hubs/release-change.md
       - What changed: generated/production/intelligence/what-changed.md
       - Release assurance: generated/enterprise/engineering/release-evidence.md
+      - Developer storage lifecycle (P1A): development/developer-storage-lifecycle.md
       - Upgrade & migration: generated/enterprise/reference/upgrade-migration.md
       - API compatibility: generated/development/api-compatibility.md
       - Supply-chain changes: generated/enterprise/reference/supply-chain-change.md
