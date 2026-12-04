@@ -24,7 +24,13 @@ ACTIVE_SCOPE_EXCLUDES=(
   --exclude='*.gz'
 )
 
-version="${1:-dev-$(date '+%Y%m%d-%H%M%S')}"; out=".pocketlab-dev/releases/$version"; mkdir -p "$out"
+PYTHON="${POCKETLAB_DEV_PYTHON:-${PYTHON:-.venv/bin/python}}"
+if [[ ! -x "$PYTHON" ]]; then PYTHON=python3; fi
+
+version="${1:-dev-$(date '+%Y%m%d-%H%M%S')}"
+[[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "ERROR invalid release dry-run version: $version" >&2; exit 2; }
+out=".pocketlab-dev/releases/$version"
+mkdir -p -- "$out"
 iac_dir="pocket-lab-final-structure/pocket-lab-iac-api-compatible"
 
 bash scripts/dev/check-architecture-contract.sh
@@ -44,16 +50,36 @@ fi
 bash scripts/dev/check-supply-chain.sh
 [[ -f package.json ]] && npm run build
 
-tar --exclude=".git" --exclude="node_modules" --exclude=".venv" --exclude=".pocketlab-dev/releases" -czf "$out/pocketlab-source-$version.tar.gz" .
+source_archive="$out/pocketlab-source-$version.tar.gz"
+source_provenance="$out/pocketlab-source-provenance.json"
+"$PYTHON" scripts/dev/lite/release_source_package.py create \
+  --profile source \
+  --repo-root . \
+  --output "$source_archive" \
+  --provenance "$source_provenance"
 [[ -d dist ]] && tar -czf "$out/pocketlab-pwa-$version.tar.gz" dist
 [[ -d dist ]] && tar -czf "$out/pocketlab-pwa-dist-$version.tar.gz" dist
-tar -czf "$out/pocketlab-runtime-$version.tar.gz" pocket-lab-final-structure/runtime
+"$PYTHON" scripts/dev/lite/release_source_package.py create \
+  --profile runtime \
+  --repo-root . \
+  --output "$out/pocketlab-runtime-$version.tar.gz"
 if [[ -d "$iac_dir" ]]; then
-  tar -czf "$out/pocketlab-iac-$version.tar.gz" "$iac_dir"
+  "$PYTHON" scripts/dev/lite/release_source_package.py create \
+    --profile iac \
+    --repo-root . \
+    --output "$out/pocketlab-iac-$version.tar.gz"
 fi
-tar -czf "$out/pocketlab-bootstrap-$version.tar.gz" pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched
-if command -v syft >/dev/null 2>&1; then syft dir:. -o spdx-json > "$out/sbom.spdx.json" || true; fi
-(cd "$out" && sha256sum * > checksums.txt)
+"$PYTHON" scripts/dev/lite/release_source_package.py create \
+  --profile bootstrap \
+  --repo-root . \
+  --output "$out/pocketlab-bootstrap-$version.tar.gz"
+if command -v syft >/dev/null 2>&1; then
+  # Scope the optional SBOM to the exact validated source archive.  Scanning
+  # dir:. would reintroduce local scratch, caches and generated runtime state.
+  syft "file:$source_archive" -o spdx-json > "$out/sbom.spdx.json" || \
+    echo "WARN: syft could not produce a source-scoped SBOM; release signing can generate it later."
+fi
+(cd "$out" && sha256sum -- * > checksums.txt)
 if command -v cosign >/dev/null 2>&1; then (cd "$out" && cosign sign-blob --yes --output-signature checksums.txt.sig checksums.txt) || true; else echo "WARN: cosign not installed; GitHub release can sign/attest later."; fi
 
 # Mirror the canonical release-dist workflow artifact contract at the repository

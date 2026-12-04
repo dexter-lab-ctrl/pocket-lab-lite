@@ -286,6 +286,13 @@ jobs:
       - name: Validate release artifact contract
         run: python3 scripts/dev/lite/release_artifact_check.py --root .
 
+      - name: Validate coordinated source archive boundaries
+        if: steps.release_tag.outputs.tag != '' && vars.POCKETLAB_COORDINATED_RELEASE_PUBLISHING == '1'
+        run: |
+          python3 scripts/dev/lite/release_source_package.py validate-zip \
+            --profile coordinated \
+            --archive pocketlab-lite-source.zip
+
       - name: Attest the artifact in its build job
         if: steps.release_tag.outputs.tag != ''
         id: build_provenance
