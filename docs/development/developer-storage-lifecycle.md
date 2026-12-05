@@ -455,3 +455,35 @@ archive, compression, transfer, restore, apply, admission, NAS, production,
 or device authority. The final report retains exact commands, source identity,
 limitations, and resource observations; this document does not convert the
 historical P1A or P2.0 evidence into current production qualification.
+
+## P2-QF — Redaction evidence boundary qualification (2026-12-05)
+
+The final local P2 increment investigated two protected historical
+`docs-scratch` Playwright trace assets that the original broad redaction scan
+reported as `cookie`. Both files are regular files with the same SHA-256 as
+the locked `playwright-core` 1.60.0 trace-viewer asset
+`defaultSettingsView-D31xz8zv.js`; the match is a source expression shaped like
+`cookie=x.value`, not an HTTP header or captured cookie value. This classifies
+the specific match as verified third-party source code. It does **not** prove
+that the entire historical trace is free of sensitive material, so the trace
+roots remain protected and every other eligible text asset remains scanned.
+
+The selected correction is a narrow provenance-aware rule in
+`scripts/dev/lite/redaction_check.py`. It normalizes only that expression when
+the complete file name, size, and digest match the locked dependency bytes.
+There is no run-ID, directory-wide, filename-only, JavaScript-wide, or
+`.pocketlab-dev` exclusion. A modified copy, misleading filename, unknown
+provenance, adjacent credential, or any other secret-like match remains
+fail-closed. Structured JSON/HAR header objects and browser-storage cookie
+values are also scanned; only `[REDACTED]` is accepted as a redaction marker.
+The same helper is used by the security-assurance publication path.
+
+The current task continues to scan generated contracts, generated
+documentation, fixtures, HAR/trace text and the retained validation tree in
+one explicit gate. The verified classification is emitted as an informational
+disposition rather than silently ignored. No historical artifact, manifest,
+receipt, lease, process or producer lifecycle state is modified by this
+qualification. P2-QF focused tests and the established redaction and
+validation checks are the evidence for this correction; the final broad-gate
+and exact-head CI dispositions remain recorded in the protected qualification
+report.

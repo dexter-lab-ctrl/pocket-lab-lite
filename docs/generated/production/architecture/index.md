@@ -70,7 +70,7 @@ The [generated Threat Model](../../enterprise/threat-model/index.md) is a securi
 
 **Architecture source fingerprint:** `f82d3e269a91212087e920fb458fe3869473b363b8e0a4874489074018141ec5`
 
-**Repository source inventory fingerprint:** `476ea88d9e156541cfa0e227bc286cdac174b4e2a6ce64ec810502c488602cac`
+**Repository source inventory fingerprint:** `fab9c21ed3fd068ec5e4cbeb96aad22a30c953ce6527fac1e243e7effc82efc7`
 
 ## Operational guarantees
 

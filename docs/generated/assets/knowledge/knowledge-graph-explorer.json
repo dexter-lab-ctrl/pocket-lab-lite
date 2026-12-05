@@ -16533,6 +16533,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_redaction_check.py",
+      "name": "tests/dev/test_redaction_check.py",
+      "source_refs": [
+        "tests/dev/test_redaction_check.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_release_source_package.py",
       "name": "tests/dev/test_release_source_package.py",
       "source_refs": [

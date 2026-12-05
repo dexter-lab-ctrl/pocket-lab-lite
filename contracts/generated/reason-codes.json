@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "d8ff992a4913dc160ddcbdf15010cbfbfb1095ba79c63a6929c2842d4738910e",
+    "aggregate_fingerprint": "961e25ec3675cfd0f034ffe9dbea48577df604eb0350475b7f34ad9543d800c8",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -10,7 +10,7 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/metadata/documentation-platform.json": "b8d66469fc3ab5b0b2b2ed610617a35c091810bc2d564d81075cce898682ddda",
+      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "pocket-lab-final-structure/runtime/api_fastapi/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
       "pocket-lab-final-structure/runtime/api_fastapi/db/__init__.py": "526884a92d46e87f3a6c5ece60852976c4bf968476cf5e37767a345540fea946",

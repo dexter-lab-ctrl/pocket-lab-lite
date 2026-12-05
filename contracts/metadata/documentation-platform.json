@@ -2714,7 +2714,9 @@
       "credentialed NATS URL",
       "Tailscale auth key",
       "absolute Android private path"
-    ]
+    ],
+    "verified_third_party_source_handling": "The redaction checker may normalize one expression only when the file bytes match the locked Playwright 1.60.0 trace-viewer bundle; changed, unknown, or adjacent evidence remains scanned.",
+    "structured_evidence_patterns": "JSON and HAR header objects plus browser-storage cookie values remain redaction-scanned; [REDACTED] is the only accepted marker."
   },
   "roles": [
     {

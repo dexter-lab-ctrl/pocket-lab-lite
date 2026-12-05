@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "7b9b88cfca566b9127232a9b8c488fbb48077ee8e625566173bbdb42a3b321bb",
+    "aggregate_fingerprint": "c76554024b26a6e3af0b652e29dfea49128e241011d816fbfb02079328e39812",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -10,10 +10,10 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/metadata/documentation-platform.json": "b8d66469fc3ab5b0b2b2ed610617a35c091810bc2d564d81075cce898682ddda",
+      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/dev/lite/har_tool.py": "593c19a5821dd4b8dbec0ecb29e33c4a2d120c6a799a64e7f67e76c76a7ec091",
-      "scripts/dev/lite/redaction_check.py": "e063173dfbedaf3e57680ee70c7518c4f07a77c885cd41c504691d6fc954f980",
+      "scripts/dev/lite/redaction_check.py": "043aff8d266afc9a5aa99732dfe2b9fd5d59e2714f459c1ba3b79192b457f984",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08",
       "tests/backend/test_lite_api.py": "ab659ca891acd27192d4af36bcafb5f650fa27c3cd5af46cf5e7f48ad6ca3de3",
       "tests/backend/test_lite_security.py": "cf22b036efe880d8ac2b0b21faa5c75884ec99b64c87711358a97b67c442aeb3"
@@ -57,8 +57,10 @@
       "Tailscale auth key",
       "absolute Android private path"
     ],
+    "structured_evidence_patterns": "JSON and HAR header objects plus browser-storage cookie values remain redaction-scanned; [REDACTED] is the only accepted marker.",
     "unresolved_coverage_gaps": [
       "runtime-only third-party output remains subject to the existing redaction gate"
-    ]
+    ],
+    "verified_third_party_source_handling": "The redaction checker may normalize one expression only when the file bytes match the locked Playwright 1.60.0 trace-viewer bundle; changed, unknown, or adjacent evidence remains scanned."
   }
 }

@@ -16,7 +16,7 @@ generator_version: 3
 
 > Need physical repository structure, execution ownership, Uses/Used-by, symbols, and bounded impact? Open the separate [Codebase Map](codebase-map.md). This Repository Map retains reverse source→Knowledge semantics.
 
-<div class="pl-repo-summary"><div><span>architecture</span><strong>1</strong><small>mapped sources</small></div><div><span>contracts</span><strong>21</strong><small>mapped sources</small></div><div><span>docs</span><strong>3</strong><small>mapped sources</small></div><div><span>pocket-lab-final-structure</span><strong>137</strong><small>mapped sources</small></div><div><span>runbooks</span><strong>4</strong><small>mapped sources</small></div><div><span>scripts</span><strong>7</strong><small>mapped sources</small></div><div><span>src</span><strong>23</strong><small>mapped sources</small></div><div><span>tasks</span><strong>1</strong><small>mapped sources</small></div><div><span>tests</span><strong>359</strong><small>mapped sources</small></div></div>
+<div class="pl-repo-summary"><div><span>architecture</span><strong>1</strong><small>mapped sources</small></div><div><span>contracts</span><strong>21</strong><small>mapped sources</small></div><div><span>docs</span><strong>3</strong><small>mapped sources</small></div><div><span>pocket-lab-final-structure</span><strong>137</strong><small>mapped sources</small></div><div><span>runbooks</span><strong>4</strong><small>mapped sources</small></div><div><span>scripts</span><strong>7</strong><small>mapped sources</small></div><div><span>src</span><strong>23</strong><small>mapped sources</small></div><div><span>tasks</span><strong>1</strong><small>mapped sources</small></div><div><span>tests</span><strong>360</strong><small>mapped sources</small></div></div>
 
 ## architecture
 
@@ -476,6 +476,7 @@ generator_version: 3
 <article class="pl-repository-card"><code>tests/dev/test_frontend_resource_policy.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_frontend_resource_policy.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_p2_release_contracts.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_p2_release_contracts.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_pytest_temp_policy.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_pytest_temp_policy.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_redaction_check.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_redaction_check.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_release_source_package.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_release_source_package.py</span></div></article>
 <article class="pl-repository-card"><code>tests/docs/codebase-map.spec.ts</code><div class="pl-chip-list"><span class="pl-chip">test:tests/docs/codebase-map.spec.ts</span></div></article>
 <article class="pl-repository-card"><code>tests/docs/documentation-ia.spec.ts</code><div class="pl-chip-list"><span class="pl-chip">test:tests/docs/documentation-ia.spec.ts</span></div></article>
