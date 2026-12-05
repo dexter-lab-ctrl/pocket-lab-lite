@@ -81,3 +81,45 @@ tasks:
     desc: Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'
+
+  lite:dev:storage:policy:validate:
+    desc: Validate P2 declarative policy and registry (no artifact mutation)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate'
+
+  lite:dev:storage:policy:evaluate:
+    desc: Evaluate explicit sanitized facts with POCKETLAB_STORAGE_FACTS and POCKETLAB_STORAGE_AT
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"'
+
+  lite:dev:storage:policy:explain:
+    desc: Explain one decision using POCKETLAB_STORAGE_ARTIFACT_ID and explicit facts/time
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"'
+
+  lite:dev:storage:policy:regression:
+    desc: Bounded synthetic P2 policy regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_adapters.py'
+
+  lite:dev:storage:release:syft:
+    desc: Bounded synthetic SBOM corrective regression (stub tool, not production Syft)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k "sbom or syft or source_digest or dependency_coverage"'
+
+  lite:dev:storage:release:zip:
+    desc: Bounded synthetic coordinated ZIP corrective regression
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k zip'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py'
+
+  lite:dev:storage:p2:regression:
+    desc: Focused P2 qualification only (no live NAS or runtime)
+    cmds:
+      - task: lite:dev:storage:policy:validate
+      - task: lite:dev:storage:policy:regression
+      - task: lite:dev:storage:release:syft
+      - task: lite:dev:storage:release:zip
