@@ -16,6 +16,7 @@ import tarfile
 import time
 
 import dev_storage_policy as p
+import dev_storage_tree as tree
 from dev_storage_fs import (MAX_PAYLOAD, absolute_dir, component, hash_fd, identity, mount_id,
                             open_member, rename_noreplace, require_private, stat_key)
 from dev_storage_receipts import atomic_record, record, exists
@@ -177,6 +178,8 @@ def write_archive(fd, source_fd, member, fmt):
 
 def verify_tar(fd, manifest, *, restore_fd=None):
     """Strict single-member USTAR; no generic extraction or PAX extensions."""
+    if manifest.get("schema_version") == "pocketlab-lite.dev-storage-archive/v2":
+        return verify_general_tar(fd, manifest, restore_fd=restore_fd)
     members = manifest["members"]
     if len(members) != 1 or members[0]["name"] != MEMBER:
         raise p.PolicyError("P3_ARCHIVE_MEMBER_UNSUPPORTED")
@@ -244,7 +247,7 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
                 or manifest["producer_run_id"] != plan["producer_run_id"]
                 or manifest["logical_path"] != plan["logical_path"]
                 or manifest["source_fingerprint"] != plan["source"]["fingerprint"]
-                or manifest["members"] != [expected_member]
+                or manifest["members"] != (expected_member if isinstance(expected_member, list) else [expected_member])
                 or (expected_archive_digest is not None and manifest["archive_digest"] != expected_archive_digest)):
             raise p.PolicyError("P3_ARCHIVE_ASSOCIATION_MISMATCH")
         filename = archive_filename(manifest["format"])
@@ -273,22 +276,27 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate):
     os.mkdir(staging, 0o700, dir_fd=provider_fd)
     os.fsync(provider_fd)
     with open_member(provider_fd, staging, directory=True, private=True) as bundle:
-        fmt = "tar.gz"  # current producer admits only a generated text fixture
+        general = isinstance(member, list)
+        fmt = tree.format_for(member) if general else "tar.gz"
         filename = archive_filename(fmt)
         fd = os.open(filename, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=bundle)
         try:
-            write_archive(fd, source_fd, member, fmt)
-            archive_digest = hash_fd(fd, MAX_ARCHIVE)
+            if general:
+                write_general_archive(fd, source_fd, member, fmt)
+            else:
+                write_archive(fd, source_fd, member, fmt)
+            archive_digest = hash_fd(fd, tree.MAX_ARCHIVE if general else MAX_ARCHIVE)
         finally:
             os.close(fd)
-        manifest = {"schema_version": ARCHIVE_VERSION, "archive_id": oid,
+        manifest = {"schema_version": "pocketlab-lite.dev-storage-archive/v2" if general else ARCHIVE_VERSION, "archive_id": oid,
                     "artifact_id": plan["artifact_id"], "producer_id": plan["producer_id"],
                     "producer_run_id": plan["producer_run_id"], "logical_path": plan["logical_path"],
                     "source_fingerprint": plan["source"]["fingerprint"], "plan_id": oid,
                     "created_at": p.utc(at), "format": fmt, "archive_digest": archive_digest,
-                    "members": [member], "source_apparent_bytes": member["size"],
+                    "members": member if general else [member],
+                    "source_apparent_bytes": tree.validate_members(member) if general else member["size"],
                     "source_allocated_bytes": plan["estimate"]["current_allocation"],
-                    "sensitivity": "routine", "verification": "verified",
+                    "sensitivity": plan.get("details", {}).get("sensitivity", "routine"), "verification": "verified",
                     "restore_policy": "no-clobber-private-staging"}
         atomic_record(bundle, "manifest.json", manifest, schema="p3-archive")
         os.fsync(bundle)
@@ -300,3 +308,102 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate):
                               expected_archive_digest=archive_digest)
     revalidate()
     return published
+
+
+def write_general_archive(fd, source_fd, members, fmt):
+    """Strict streaming USTAR writer, with deterministic header metadata."""
+    tree.validate_members(members)
+    before = tree.observe(source_fd, members[0]["name"])
+    if before["members"] != members:
+        raise p.PolicyError("P3_SOURCE_CHANGED")
+    deadline = time.monotonic() + tree.WORK_SECONDS
+    with os.fdopen(os.dup(fd), "wb") as raw:
+        with (gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0)
+              if fmt == "tar.gz" else nullcontext(raw)) as out:
+            for row in members:
+                tree.tick(deadline)
+                header = tarfile.TarInfo(row["name"])
+                directory = row["type"] == "directory"
+                header.size, header.mode, header.mtime = row["size"], 0o700 if directory else 0o600, 0
+                header.uid = header.gid = 0
+                header.type = tarfile.DIRTYPE if directory else tarfile.REGTYPE
+                out.write(header.tobuf(format=tarfile.USTAR_FORMAT))
+                if directory:
+                    continue
+                with tree.member_fd(source_fd, members, row) as member_fd:
+                    initial = os.fstat(member_fd)
+                    if identity(member_fd) != before["identities"][row["name"]]["identity"]:
+                        raise p.PolicyError("P3_SOURCE_CHANGED")
+                    os.lseek(member_fd, 0, os.SEEK_SET)
+                    remaining, checksum = row["size"], hashlib.sha256()
+                    while remaining:
+                        tree.tick(deadline)
+                        chunk = os.read(member_fd, min(remaining, 1024*1024))
+                        if not chunk:
+                            raise p.PolicyError("P3_SOURCE_CHANGED")
+                        out.write(chunk)
+                        checksum.update(chunk)
+                        remaining -= len(chunk)
+                    if (os.read(member_fd, 1) or checksum.hexdigest() != row["sha256"]
+                            or stat_key(initial) != stat_key(os.fstat(member_fd))):
+                        raise p.PolicyError("P3_SOURCE_CHANGED")
+                    out.write(b"\0" * ((-row["size"]) % 512))
+            out.write(b"\0" * 1024)
+        raw.flush()
+        os.fsync(raw.fileno())
+    if tree.observe(source_fd, members[0]["name"]) != before:
+        raise p.PolicyError("P3_SOURCE_CHANGED")
+
+
+def verify_general_tar(fd, manifest, *, restore_fd=None):
+    members = manifest["members"]
+    tree.validate_members(members)
+    if manifest["format"] != tree.format_for(members):
+        raise p.PolicyError("P3_ARCHIVE_FORMAT_UNSUPPORTED")
+    initial = os.fstat(fd)
+    if hash_fd(fd, tree.MAX_ARCHIVE) != manifest["archive_digest"]:
+        raise p.PolicyError("P3_ARCHIVE_DIGEST_MISMATCH")
+    deadline = time.monotonic() + tree.WORK_SECONDS
+    with os.fdopen(os.dup(fd), "rb") as raw:
+        with (gzip.GzipFile(fileobj=raw, mode="rb") if manifest["format"] == "tar.gz"
+              else nullcontext(raw)) as stream:
+            def exact(size):
+                tree.tick(deadline)
+                chunk = stream.read(size)
+                if len(chunk) != size:
+                    raise p.PolicyError("P3_ARCHIVE_TRUNCATED")
+                return chunk
+            try:
+                for row in members:
+                    block = exact(512)
+                    if block[257:263] != b"ustar\0":
+                        raise p.PolicyError("P3_ARCHIVE_FORMAT_UNSUPPORTED")
+                    header = tarfile.TarInfo.frombuf(block, "ascii", "strict")
+                    directory = row["type"] == "directory"
+                    if (header.name != row["name"] or header.size != row["size"] or header.linkname
+                            or header.type != (tarfile.DIRTYPE if directory else tarfile.REGTYPE)
+                            or header.mode != (0o700 if directory else 0o600)
+                            or header.uid != 0 or header.gid != 0):
+                        raise p.PolicyError("P3_ARCHIVE_MEMBER_MISMATCH")
+                    with (tree.stage_member(restore_fd, members, row) if restore_fd is not None
+                          else nullcontext(None)) as out:
+                        remaining, checksum = row["size"], hashlib.sha256()
+                        while remaining:
+                            chunk = exact(min(remaining, 1024*1024))
+                            checksum.update(chunk)
+                            if out is not None:
+                                tree.write_all(out, chunk)
+                            remaining -= len(chunk)
+                        if not directory and checksum.hexdigest() != row["sha256"]:
+                            raise p.PolicyError("P3_ARCHIVE_MEMBER_MISMATCH")
+                        if any(exact((-row["size"]) % 512)):
+                            raise p.PolicyError("P3_ARCHIVE_PADDING_INVALID")
+                if any(exact(1024)) or stream.read(1):
+                    raise p.PolicyError("P3_ARCHIVE_INVENTORY_MISMATCH")
+            except (tarfile.TarError, EOFError, gzip.BadGzipFile, UnicodeError) as exc:
+                raise p.PolicyError("P3_ARCHIVE_CORRUPT") from exc
+    if stat_key(initial) != stat_key(os.fstat(fd)) or hash_fd(fd, tree.MAX_ARCHIVE) != manifest["archive_digest"]:
+        raise p.PolicyError("P3_ARCHIVE_CHANGED")
+    if restore_fd is not None and tree.observe(restore_fd, members[0]["name"])["members"] != members:
+        raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
+    return manifest
