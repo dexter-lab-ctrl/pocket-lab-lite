@@ -281,6 +281,10 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
         reasons.add("PROTECTED_ARTIFACT_TYPE")
     if row["storage_tier"] in {"optional_nas", "restricted_archive"}:
         reasons.add("DESTINATION_UNQUALIFIED")
+    if row["artifact_type"] == "abandoned_scratch" and lifecycle != "abandoned_with_proof":
+        reasons.add("ABANDONMENT_PROOF_REQUIRED")
+    if row["storage_tier"] in {"protected_local", "independent_backup"}:
+        reasons.add("PROTECTED_STORAGE_TIER")
     retention = retention_for(row, policy, now)
     if retention["disposition"] == "incomplete":
         reasons.add("RETENTION_ANCHOR_UNRESOLVED")
@@ -431,6 +435,9 @@ def evaluate(policy, registry, facts, evaluation_at):
         if not safe_path(row["logical_path"]):
             raise PolicyError("ARTIFACT_PATH_INVALID")
         m = row["measurement"]
+        for field in ("artifact_count", "run_count", "apparent_bytes", "allocated_bytes"):
+            if m[field] is not None and type(m[field]) is not int:
+                raise PolicyError("MEASUREMENT_INTEGER_REQUIRED")
         if row["record_type"] == "exact" and m["artifact_count"] != 1:
             raise PolicyError("EXACT_ARTIFACT_COUNT_INVALID")
         if m["measurement_status"] in {"unmeasured", "not_applicable"} and (m["allocated_bytes"] is not None or m["apparent_bytes"] is not None):

@@ -639,6 +639,8 @@ def validate_zip_archive(
                     raise SourcePackageError("runtime dependency manifest invalid")
             if archive.testzip() is not None:
                 raise SourcePackageError("source archive member CRC invalid")
+    except SourcePackageError:
+        raise
     except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, ValueError, KeyError) as exc:
         raise SourcePackageError("unable to validate source ZIP archive") from exc
     result.update({"archive": archive_path.name, "format": "zip", "profile": coordinated_profile})

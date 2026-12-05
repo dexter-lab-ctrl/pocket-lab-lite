@@ -85,6 +85,7 @@ fi
   --output "$out/pocketlab-bootstrap-$version.tar.gz"
 # Missing optional Syft is recorded as skipped. Invalid output fails closed.
 "$PYTHON" scripts/dev/lite/release_source_sbom.py --archive "$source_archive" --provenance "$source_provenance"
+"$PYTHON" scripts/dev/lite/release_source_sbom.py --verify --archive "$source_archive" --provenance "$source_provenance"
 # Only invocation-owned artifacts are included, not locks, partials or prior checksums.
 assets=("pocketlab-source-$version.tar.gz" "pocketlab-source-provenance.json"
         "pocketlab-runtime-$version.tar.gz" "pocketlab-bootstrap-$version.tar.gz"
@@ -95,7 +96,7 @@ for asset in "pocketlab-pwa-$version.tar.gz" "pocketlab-pwa-dist-$version.tar.gz
   assets+=("$asset")
 done
 if [[ -f "$out/sbom.spdx.json" ]]; then assets+=("sbom.spdx.json"); fi
-(cd "$out" && sha256sum -- "${assets[@]}" > checksums.txt)
+(cd "$out" && sha256sum -- "${assets[@]}" > .checksums.partial && mv -- .checksums.partial checksums.txt)
 if command -v cosign >/dev/null 2>&1; then (cd "$out" && cosign sign-blob --yes --output-signature checksums.txt.sig checksums.txt) || true; else echo "WARN: cosign not installed; GitHub release can sign/attest later."; fi
 
 # Mirror the canonical release-dist workflow artifact contract at the repository

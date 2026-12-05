@@ -288,13 +288,15 @@ jobs:
 
       - name: Validate coordinated source archive boundaries
         if: steps.release_tag.outputs.tag != '' && vars.POCKETLAB_COORDINATED_RELEASE_PUBLISHING == '1'
+        env:
+          RELEASE_TAG: ${{ steps.release_tag.outputs.tag }}
         run: |
           python3 scripts/dev/lite/release_source_package.py validate-zip \
             --profile coordinated \
             --archive pocketlab-lite-source.zip \
             --manifest pocketlab-lite-release.json \
             --source-commit "$GITHUB_SHA" \
-            --release-tag "${{ steps.release_tag.outputs.tag }}"
+            --release-tag "$RELEASE_TAG"
 
       - name: Attest the artifact in its build job
         if: steps.release_tag.outputs.tag != ''

@@ -393,5 +393,8 @@ def test_release_contract_keeps_pwa_assets_and_separates_source_artifact():
     ):
         assert archive_name in dry_run
     assert "release_source_package.py create" in dry_run
-    assert 'syft "file:$source_archive"' in dry_run
+    assert 'release_source_sbom.py --archive "$source_archive"' in dry_run
+    assert 'release_source_sbom.py --verify --archive "$source_archive"' in dry_run
+    helper = (ROOT / "scripts/dev/lite/release_source_sbom.py").read_text(encoding="utf-8")
+    assert '"file:" + str(archive)' in helper
     assert "release_source_package.py validate-zip" in workflow

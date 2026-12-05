@@ -30,7 +30,19 @@ def bounded_json(path, limit):
         raw = handle.read(limit + 1)
     if not raw or len(raw) > limit:
         raise ValueError("metadata size invalid")
-    return json.loads(raw)
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate metadata key")
+            result[key] = value
+        return result
+    def invalid_constant(_):
+        raise ValueError("invalid JSON constant")
+    value = json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant)
+    if not isinstance(value, dict):
+        raise ValueError("metadata must be an object")
+    return value
 
 
 def source_coverage(archive):
@@ -207,14 +219,60 @@ def generate(archive, provenance, *, expected=(), required=False):
             temp.unlink(missing_ok=True)
 
 
+def verify_association(archive, provenance):
+    """Re-admit the exact publication pair before checksum selection."""
+    archive = _reject_symlink_components(archive)
+    provenance = _reject_symlink_components(provenance)
+    output = archive.parent / "sbom.spdx.json"
+    record = bounded_json(archive.parent / "sbom-association.json", MAX_METADATA)
+    source = bounded_json(provenance, MAX_METADATA)
+    digest = _sha256(archive)
+    if (record.get("schema_version") != EVIDENCE_SCHEMA
+            or source.get("schema_version") != ARCHIVE_SCHEMA
+            or source.get("provenance_schema") != SOURCE_PROVENANCE_SCHEMA
+            or source.get("repository") != REPOSITORY
+            or source.get("artifact") != archive.name
+            or source.get("archive_sha256") != digest
+            or record.get("source_archive") != archive.name
+            or record.get("source_sha256") != digest
+            or record.get("source_commit") != source.get("source_commit")
+            or record.get("source_tree") != source.get("source_tree")
+            or record.get("worktree_state") != source.get("worktree_state")
+            or record.get("source_profile") != "source"
+            or record.get("source_mode") != "file"
+            or record.get("signed_attestation") is not False
+            or record.get("production_coverage") != "UNQUALIFIED_P7"):
+        raise SourcePackageError("SBOM source association mismatch")
+    if record.get("status") == "skipped":
+        if record.get("reason") != "SYFT_UNAVAILABLE" or output.exists() or output.is_symlink():
+            raise SourcePackageError("invalid skipped SBOM publication")
+        return "skipped"
+    if (record.get("status") != "validated_structural_and_bounded_coverage"
+            or record.get("sbom_artifact") != output.name):
+        raise SourcePackageError("SBOM association not validated")
+    document = bounded_json(output, MAX_SBOM)
+    version, coverage = validate_spdx(document, source_coverage(archive))
+    if (record.get("sbom_sha256") != _sha256(output)
+            or record.get("syft_version") != version
+            or record.get("spdx_version") != document["spdxVersion"]
+            or record.get("coverage") != coverage):
+        raise SourcePackageError("SBOM publication association mismatch")
+    return "validated"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--provenance", required=True, type=Path)
     parser.add_argument("--required", action="store_true")
+    parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
     try:
-        print("Source SBOM: " + generate(args.archive, args.provenance, required=args.required))
+        status = (verify_association(args.archive, args.provenance) if args.verify
+                  else generate(args.archive, args.provenance, required=args.required))
+        if args.required and status != "validated":
+            raise SourcePackageError("required SBOM not validated")
+        print("Source SBOM: " + status)
     except (SourcePackageError, OSError, ValueError, TypeError, AttributeError) as exc:
         parser.exit(2, "ERROR source SBOM: " + type(exc).__name__ + "\n")
 
