@@ -54,7 +54,14 @@ def admit_plan(plan, *, at=None, expected=None):
     if "details" in plan:
         import dev_storage_tree as tree
         tree.validate_members(plan["details"]["members"])
-        if plan["details"]["member_digest"] != policy.digest(plan["details"]["members"]):
+        details = plan["details"]
+        if (plan["action"] == "recover") != (details["recovery"] is not None):
+            raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
+        if details["recovery"] is not None and (plan["destination"] is None or plan["destination"]["reference"] != details["recovery"]["original_id"]):
+            raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
+        if (plan["action"] == "archive" and details["format"] != tree.format_for(details["members"])) or (plan["action"] != "archive" and details["format"] is not None):
+            raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
+        if details["member_digest"] != policy.digest(details["members"]):
             raise policy.PolicyError("P3_MEMBER_DIGEST_MISMATCH")
     actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
     if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):

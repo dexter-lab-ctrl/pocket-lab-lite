@@ -45,6 +45,15 @@ def requirements(config, action, peak, synthetic):
             "inode_min_free_percent": b["inode_min_free_percent"]}
 
 
+def read_only(fd):
+    if fd is None:
+        return None
+    try:
+        return bool(os.fstatvfs(fd).f_flag & getattr(os, "ST_RDONLY", 1))
+    except (OSError, AttributeError):
+        return None
+
+
 def observe(source, destination, at, req, *, provider):
     same = destination is not None and identity(source)["device"] == identity(destination)["device"]
     source_obs = observation(source, at, "source-filesystem")
@@ -53,6 +62,7 @@ def observe(source, destination, at, req, *, provider):
             "destination": dest_obs, "guest": source_obs if req["platform"] == "wsl2" else None,
             "physical_host": None, "nas": dest_obs if provider == "nas" else None,
             "same_filesystem": same, "destination_applicable": destination is not None,
+            "source_read_only": read_only(source), "destination_read_only": read_only(destination),
             "physical_host_status": (
                 "not_applicable" if not req["physical_host_applicable"] else
                 "synthetic_only_not_asserted" if req["synthetic_scope"] else "unknown_required"),
@@ -69,6 +79,13 @@ def admit(report):
         # No authoritative Windows volume adapter is registered yet. Never
         # substitute WSL statvfs for physical host free capacity.
         raise p.PolicyError("P3_PHYSICAL_HOST_CAPACITY_UNPROVEN")
+    for field in ("source_read_only", "destination_read_only"):
+        if field == "destination_read_only" and not report["destination_applicable"]:
+            continue
+        if report[field] is None:
+            raise p.PolicyError("P3_CAPACITY_UNKNOWN")
+        if report[field]:
+            raise p.PolicyError("P3_FILESYSTEM_READ_ONLY")
     def check(row, minimum):
         if row is None or row["inode_total"] is None or row["inode_free"] is None:
             raise p.PolicyError("P3_CAPACITY_UNKNOWN")

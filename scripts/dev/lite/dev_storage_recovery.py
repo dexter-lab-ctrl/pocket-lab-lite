@@ -444,8 +444,12 @@ def apply(manager, store, plan, approval):
             owner = manager._owner(store, original["producer_run_id"])
             # Provider lock from prepare is still held.
             _, archived = store.load_approval(original["destination"]["reference"])
-            archive.verify_bundle(dest, archive.bundle_name(archived["plan_id"]), plan=archived,
+            bundle_name = archive.bundle_name(archived["plan_id"])
+            fmt = archived["details"]["format"]
+            proof = archive.bundle_snapshot(dest, bundle_name, fmt)
+            archive.verify_bundle(dest, bundle_name, plan=archived,
                                   expected_member=manager._known_member(owner), expected_archive_digest=archive_digest)
+            archive.assert_bundle_snapshot(dest, bundle_name, fmt, proof)
             archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
             def removed(member_id):
                 name = "recovery-removed-" + oid + "-" + member_id + ".json"
@@ -458,6 +462,7 @@ def apply(manager, store, plan, approval):
                     if identity(current) != identity(source["parent"]):
                         raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
                 archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
+                archive.assert_bundle_snapshot(dest, bundle_name, fmt, proof)
             tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"], record_effect=removed, before_member=before_member)
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")

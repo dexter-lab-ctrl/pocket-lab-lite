@@ -353,11 +353,15 @@ class Manager:
                     raise p.PolicyError("P3_QUARANTINE_CHANGED")
                 return after["fingerprint"], None
         if action == "retire":
-            # Archive integrity is checked again after locking and immediately
-            # before the sole irreversible unlink. No directory recursion.
+            # Full content verification followed by exact-object continuity
+            # checks before each admitted member removal.
+            bundle_name = archive.bundle_name(plan["destination"]["reference"])
+            fmt = reference["plan"]["details"]["format"]
+            proof = archive.bundle_snapshot(reference["fd"], bundle_name, fmt)
             archive.verify_bundle(reference["fd"], archive.bundle_name(plan["destination"]["reference"]),
                 plan=reference["plan"], expected_member=member,
                 expected_archive_digest=reference["receipt"]["archive_digest"])
+            archive.assert_bundle_snapshot(reference["fd"], bundle_name, fmt, proof)
             reject_tracked(self.root / source["path"])
             stable()
             def before_member():
@@ -368,6 +372,7 @@ class Manager:
                     if identity(current) != identity(source["parent"]):
                         raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
                 archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
+                archive.assert_bundle_snapshot(reference["fd"], bundle_name, fmt, proof)
             tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"],
                         record_effect=context.get("record_retired", lambda _: None), before_member=before_member)
             if exists(source["parent"], source["name"]):

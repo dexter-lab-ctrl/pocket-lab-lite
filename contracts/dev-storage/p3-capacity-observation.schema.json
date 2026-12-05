@@ -13,7 +13,9 @@
     "same_filesystem",
     "physical_host_status",
     "complete",
-    "destination_applicable"
+    "destination_applicable",
+    "source_read_only",
+    "destination_read_only"
   ],
   "properties": {
     "requirements": {
@@ -396,6 +398,18 @@
     },
     "destination_applicable": {
       "type": "boolean"
+    },
+    "source_read_only": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "destination_read_only": {
+      "type": [
+        "boolean",
+        "null"
+      ]
     }
   }
 }

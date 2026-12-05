@@ -428,3 +428,17 @@ def verify_general_tar(fd, manifest, *, restore_fd=None):
     if restore_fd is not None and tree.observe(restore_fd, members[0]["name"])["members"] != members:
         raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
     return manifest
+
+def bundle_snapshot(provider_fd, name, fmt):
+    """Cheap exact-object continuity check after full content verification."""
+    with open_member(provider_fd, name, directory=True, private=True) as bundle:
+        rows = {"bundle": [identity(bundle), stat_key(os.fstat(bundle))]}
+        for member in ("manifest.json", archive_filename(fmt)):
+            with open_member(bundle, member, private=True) as fd:
+                rows[member] = [identity(fd), stat_key(os.fstat(fd))]
+        return rows
+
+
+def assert_bundle_snapshot(provider_fd, name, fmt, expected):
+    if bundle_snapshot(provider_fd, name, fmt) != expected:
+        raise p.PolicyError("P3_ARCHIVE_CHANGED")
