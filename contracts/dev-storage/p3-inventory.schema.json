@@ -1,134 +1,381 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "observation_id",
-    "observed_at",
-    "selected_metadata",
-    "scope_notes",
-    "inventory_complete",
-    "registry_digest",
-    "policy_digest",
-    "decision_digest",
-    "decision",
-    "measurements",
-    "execution_authorization"
-  ],
-  "properties": {
-    "schema_version": {
-      "const": "pocketlab-lite.dev-storage-inventory/v1"
-    },
-    "observation_id": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "observed_at": {
-      "type": "string",
-      "format": "date-time",
-      "maxLength": 40
-    },
-    "selected_metadata": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "maxLength": 512
-      },
-      "maxItems": 32,
-      "uniqueItems": true
-    },
-    "scope_notes": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "maxLength": 160
-      },
-      "maxItems": 32
-    },
-    "inventory_complete": {
-      "const": false
-    },
-    "registry_digest": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "policy_digest": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "decision_digest": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "decision": {
-      "type": "object"
-    },
-    "measurements": {
+  "oneOf": [
+    {
       "type": "object",
-      "maxProperties": 128,
-      "patternProperties": {
-        "^[a-f0-9]{64}$": {
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "observation_id",
+        "observed_at",
+        "selected_metadata",
+        "scope_notes",
+        "inventory_complete",
+        "registry_digest",
+        "policy_digest",
+        "decision_digest",
+        "decision",
+        "measurements",
+        "execution_authorization"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-inventory/v1"
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "selected_metadata": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "scope_notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "maxItems": 32
+        },
+        "inventory_complete": {
+          "const": false
+        },
+        "registry_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "decision_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "decision": {
+          "type": "object"
+        },
+        "measurements": {
+          "type": "object",
+          "maxProperties": 128,
+          "patternProperties": {
+            "^[a-f0-9]{64}$": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "complete",
+                "apparent_bytes",
+                "allocated_bytes",
+                "fingerprint",
+                "entries",
+                "reason"
+              ],
+              "properties": {
+                "complete": {
+                  "type": "boolean"
+                },
+                "apparent_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "allocated_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "fingerprint": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "entries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 160
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "execution_authorization": {
+          "const": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "observation_id",
+        "observed_at",
+        "selected_metadata",
+        "scope_notes",
+        "inventory_complete",
+        "registry_digest",
+        "policy_digest",
+        "decision_digest",
+        "decision",
+        "measurements",
+        "execution_authorization",
+        "member_inventory",
+        "member_digest",
+        "source_root",
+        "authority"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-inventory/v2"
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "selected_metadata": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "scope_notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "maxItems": 32
+        },
+        "inventory_complete": {
+          "const": false
+        },
+        "registry_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "decision_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "decision": {
+          "type": "object"
+        },
+        "measurements": {
+          "type": "object",
+          "maxProperties": 128,
+          "patternProperties": {
+            "^[a-f0-9]{64}$": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "complete",
+                "apparent_bytes",
+                "allocated_bytes",
+                "fingerprint",
+                "entries",
+                "reason"
+              ],
+              "properties": {
+                "complete": {
+                  "type": "boolean"
+                },
+                "apparent_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "allocated_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "fingerprint": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "entries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 160
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "member_inventory": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 512,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "size",
+                  "sha256",
+                  "type"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 268435456
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "enum": [
+                      "file",
+                      "directory"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "member_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_root": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authority": {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "complete",
-            "apparent_bytes",
-            "allocated_bytes",
-            "fingerprint",
-            "entries",
-            "reason"
+            "producer_id",
+            "capabilities",
+            "coordination"
           ],
           "properties": {
-            "complete": {
-              "type": "boolean"
-            },
-            "apparent_bytes": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "allocated_bytes": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "fingerprint": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "entries": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1024
-            },
-            "reason": {
-              "type": [
-                "string",
-                "null"
-              ],
+            "producer_id": {
+              "type": "string",
               "maxLength": 160
+            },
+            "capabilities": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 5,
+              "items": {
+                "enum": [
+                  "archive",
+                  "quarantine",
+                  "retire",
+                  "restore",
+                  "recover"
+                ]
+              }
+            },
+            "coordination": {
+              "const": "producer-lock-required-at-apply"
             }
           }
         }
-      },
-      "additionalProperties": false
-    },
-    "execution_authorization": {
-      "const": false
+      }
     }
-  }
+  ]
 }

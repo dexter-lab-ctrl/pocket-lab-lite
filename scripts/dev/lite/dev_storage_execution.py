@@ -241,13 +241,20 @@ class Manager:
                 raise p.PolicyError("P3_LOCATION_INVALID")
             source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
             _, registry, report, decision, material = self._policy(owner, source, at)
-            result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
+            member = self._known_member(owner)
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
+            result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v2",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
                     "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
                     "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
-                    "execution_authorization": False}
+                    "execution_authorization": False,
+                    "member_inventory": members if source["fd"] is not None else None,
+                    "member_digest": p.digest(members) if source["fd"] is not None else None,
+                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
+                    "authority": {"producer_id": self.authority.producer_id, "capabilities": sorted(self.authority.capabilities),
+                                  "coordination": "producer-lock-required-at-apply"}}
             p.validate_schema("p3-inventory", result)
             return result
 
@@ -285,6 +292,15 @@ class Manager:
         with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
             return store.issue_approval(plan, at, intent)
+
+    def revalidate_policy_identity(self, store, plan, approval_id):
+        admit_plan(plan, at=self.clock(), expected=plan["plan_id"])
+        store.load_approval(plan["plan_id"], at=self.clock(), approval_id=approval_id)
+        config = p.load_json(p.CONTRACT / "policy.json")
+        registry = p.load_json(p.CONTRACT / "producer-registry.json")
+        if p.digest(config) != plan["policy_digest"] or p.digest(registry) != plan["registry_digest"]:
+            raise p.PolicyError("P3_REVALIDATION_CHANGED")
+        self.authority.admit(store)
 
     def _effect(self, store, plan, context, *, at):
         action, oid, run = plan["action"], plan["plan_id"], plan["producer_run_id"]
@@ -344,8 +360,16 @@ class Manager:
                 expected_archive_digest=reference["receipt"]["archive_digest"])
             reject_tracked(self.root / source["path"])
             stable()
+            def before_member():
+                self.revalidate_policy_identity(store, plan, context["approval_id"])
+                if self._owner(store, run) != owner:
+                    raise p.PolicyError("P3_FIXTURE_PROVENANCE_CHANGED")
+                with store.directory("quarantine") as current:
+                    if identity(current) != identity(source["parent"]):
+                        raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
+                archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
             tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"],
-                        record_effect=context.get("record_retired", lambda _: None))
+                        record_effect=context.get("record_retired", lambda _: None), before_member=before_member)
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
             return None, reference["receipt"]["archive_digest"]
@@ -475,22 +499,30 @@ class Manager:
                                 "effects": effects, "recovery_required": True}
 
     def history(self, **kwargs):
-        try:
-            with open_store(self.root) as store:
-                return store.history(**kwargs)
-        except FileNotFoundError:
-            return {"records": [], "next_cursor": None, "ordering": "operation_id_ascending",
-                    "execution_authorization": False}
+        with ExitStack() as stack:
+            try:
+                store = stack.enter_context(open_store(self.root))
+            except FileNotFoundError:
+                return {"records": [], "next_cursor": None, "ordering": "operation_id_ascending",
+                        "execution_authorization": False}
+            return store.history(**kwargs)
 
     def reconcile(self, operation_id):
         oid = check_id(operation_id)
         with open_store(self.root) as store:
             approval, plan = store.load_approval(oid)
+            if plan["action"] == "recover":
+                original_id = plan["details"]["recovery"]["original_id"]
+                linked = recovery.linked_record(store, original_id) if store.operation_exists(original_id) else None
+                return {"operation_id": oid, "original_operation_id": original_id, "plan": plan,
+                        "approval": approval, "linked_recovery": linked if linked and linked["recovery_id"] == oid else None,
+                        "execution_authorization": False}
             evidence_uncertain = False
-            effective = None
+            effective, linked = None, None
             try:
                 receipt = store.read_receipt(oid)
                 effective = store.read_effective_receipt(oid)
+                linked = recovery.linked_record(store, oid)
                 states = store.journal(oid)
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                 receipt, states, evidence_uncertain = None, [], True
@@ -550,14 +582,17 @@ class Manager:
                         if not candidate["reasons"]:
                             actions = [candidate["details"]["recovery"]["disposition"]]
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
-                pass
+                try:
+                    store.active()
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                    evidence_uncertain = True
             # Presence is not completion. Do not claim rollback, remove partials,
             # write evidence, or repeat an irreversible action during reconciliation.
             return {"operation_id": oid, "plan": plan, "approval": approval,
                     "journal": states, "receipt": receipt, "observed": observed,
-                    "effective_receipt": effective,
-                    "outcome": effective["outcome"] if effective else "recovery_required",
-                    "recovery_required": effective is None or effective["recovery_required"] or active_pending,
+                    "effective_receipt": effective, "linked_recovery": linked,
+                    "outcome": effective["outcome"] if effective and not active_pending and not evidence_uncertain else "recovery_required",
+                    "recovery_required": effective is None or effective["recovery_required"] or active_pending or evidence_uncertain,
                     "evidence_uncertain": evidence_uncertain,
                     "recovery_actions": actions,
                     "execution_authorization": False}

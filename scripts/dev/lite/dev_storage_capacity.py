@@ -83,3 +83,16 @@ def admit(report):
             check(report["destination"], req["destination_required_bytes"])
     if (report["destination_applicable"] or req["operation"] in {"archive", "restore"}) and report["destination"] is None:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")
+
+
+def workspace_observation(root, at):
+    """Actual read-only local observation; no claim about an unproven host volume."""
+    from dev_storage_fs import absolute_dir
+    with absolute_dir(root) as fd:
+        platform_name = platform_kind()
+        source = observation(fd, at, "developer-workspace-filesystem")
+        return {"platform": platform_name, "observed_at": p.utc(at),
+                "source": source, "guest": source if platform_name == "wsl2" else None,
+                "physical_host": None,
+                "physical_host_status": "unknown_required" if platform_name == "wsl2" else "not_applicable",
+                "execution_authorization": False}

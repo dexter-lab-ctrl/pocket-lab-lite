@@ -131,6 +131,10 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                 or admitted["destination"] != original["destination"]):
             raise p.PolicyError("P3_RECOVERY_ADMISSION_MISSING")
         original_snapshot = admitted["source"]
+        if action != "retire" and p.digest(identity(source["parent"])) != admitted["source_parent"]:
+            raise p.PolicyError("P3_RECOVERY_SOURCE_PARENT_CHANGED")
+        if action == "restore" and source["snapshot"] != original_snapshot:
+            raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
         if action == "archive":
             manager._source_stable(store, owner, source)
             if source["fingerprint"] != original["source"]["fingerprint"]:
@@ -230,6 +234,8 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
             parent = stack.enter_context(store.directory("quarantine"))
+            if p.digest(identity(parent)) != admitted["source_parent"]:
+                raise p.PolicyError("P3_RECOVERY_SOURCE_PARENT_CHANGED")
             name = run + ".payload"
             if exists(parent, name):
                 fd = stack.enter_context(open_member(parent, name, directory=members[0]["type"] == "directory", private=True))
@@ -308,7 +314,9 @@ def linked_record(store, original_id):
                 or detail["observation_digest"] != linked["observation_digest"]
                 or original["producer_id"] != plan["producer_id"]
                 or original["producer_run_id"] != plan["producer_run_id"]
-                or linked["artifact_id"] != original["artifact_id"]):
+                or linked["artifact_id"] != original["artifact_id"]
+                or (linked["outcome"] == "completed") != (linked["disposition"] not in {"preserve_partial_archive", "preserve_partial_restore", "cancel_unstarted"})):
+
             raise p.PolicyError("P3_RECOVERY_LINK_CONFLICT")
         if not exists(fd, "recovery-intent-" + plan["plan_id"] + ".json"):
             raise p.PolicyError("P3_RECOVERY_INTENT_MISSING")
@@ -379,6 +387,7 @@ def apply(manager, store, plan, approval):
             atomic_record(journal, name, store.seal(intent))
         store.load_approval(oid, at=manager.clock(), approval_id=approval["approval_id"])
         capacity.admit(context["capacity"])
+        manager.revalidate_policy_identity(store, plan, approval["approval_id"])
         disposition = detail["disposition"]
         source, dest = context["source"], context["destination_fd"]
         source_after, archive_digest = context["source_after"], context["archive_digest"]
@@ -392,6 +401,10 @@ def apply(manager, store, plan, approval):
                         raise p.PolicyError("P3_RECOVERY_STAGE_CHANGED")
                     if disposition == "preserve_partial_archive":
                         archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
+                    else:
+                        with store.directory("restores") as current:
+                            if identity(current) != identity(dest):
+                                raise p.PolicyError("P3_DESTINATION_CHANGED")
                     rename_noreplace(dest, old, dest, retained)
                     os.fsync(dest)
                     with open_member(dest, retained, directory=directory, private=True) as moved:
@@ -410,7 +423,15 @@ def apply(manager, store, plan, approval):
             def removed(member_id):
                 name = "recovery-removed-" + oid + "-" + member_id + ".json"
                 atomic_record(journal, name, store.seal({"operation_id": original_id, "recovery_id": oid, "member_id": member_id}))
-            tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"], record_effect=removed)
+            def before_member():
+                manager.revalidate_policy_identity(store, plan, approval["approval_id"])
+                if manager._owner(store, original["producer_run_id"]) != owner:
+                    raise p.PolicyError("P3_FIXTURE_PROVENANCE_CHANGED")
+                with store.directory("quarantine") as current:
+                    if identity(current) != identity(source["parent"]):
+                        raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
+                archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
+            tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"], record_effect=removed, before_member=before_member)
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
         elif disposition not in DISPOSITIONS:

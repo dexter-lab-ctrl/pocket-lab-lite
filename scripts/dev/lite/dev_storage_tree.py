@@ -224,7 +224,7 @@ def copy_tree(source, dest, members):
         raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
 
 
-def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None):
+def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None, before_member=lambda: None):
     """Remove only enumerated objects, deepest first; never remove unexpected data.
 
     The producer lock is required for the entire operation. Same-UID adversaries
@@ -237,6 +237,7 @@ def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None):
     deadline = time.monotonic() + WORK_SECONDS
     for row in reversed(members):
         tick(deadline)
+        before_member()
         logical = row["name"]
         is_root = logical == root_name
         @contextmanager

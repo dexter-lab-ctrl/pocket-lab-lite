@@ -496,6 +496,14 @@ class Store:
                         or any(exists(fd, state + ".json") for state in ("recovery_required", "interrupted", "failed", "blocked"))):
                     raise p.PolicyError("P3_RECEIPT_STATE_CONFLICT")
                 stage = record(fd, expected + ".json", "p3-operation")
+                if "details" in admitted_plan:
+                    if self.unseal(record(fd, expected + ".auth.json")) != {"operation_id": operation_id, "digest": p.digest(stage)}:
+                        raise p.PolicyError("P3_JOURNAL_PROVENANCE_INVALID")
+                    from dev_storage_recovery import read_checkpoint
+                    admitted_approval, _ = self.load_approval(operation_id)
+                    effect = read_checkpoint(self, fd, admitted_plan, admitted_approval, "effect", required=True)
+                    if effect != {"source_after": value["source_after"], "archive_digest": value["archive_digest"]}:
+                        raise p.PolicyError("P3_RECEIPT_EFFECT_CONFLICT")
                 if (stage["operation_id"] != operation_id or stage["state"] != expected
                         or stage["effects"] != value["effects"] or stage["approval_id"] != value["approval_id"]):
                     raise p.PolicyError("P3_RECEIPT_STATE_CONFLICT")
@@ -544,14 +552,22 @@ class Store:
         try:
             active_id = self.active()["operation_id"]
         except FileNotFoundError:
+            if exists(self.domain, "by-artifact") or exists(self.domain, "lineage"):
+                raise p.PolicyError("P3_INDEX_UNCERTAIN")
             active_id = None  # legacy read-only history
-        ids_to_read = self.artifact_operations(run, cursor=cursor) if run else self.operation_ids(cursor=cursor)
+        # The primary journal is authoritative. A derived run index cannot
+        # hide an operation from an artifact-filtered page.
+        if run is not None:
+            component(run)
+        ids_to_read = self.operation_ids(cursor=cursor)
         for inspected, oid in enumerate(ids_to_read):
             if inspected >= MAX_QUERY_INSPECT or len(rows) >= limit:
                 more = True
                 break
             last = oid
             try:
+                if run is not None and self.load_approval(oid)[1]["producer_run_id"] != run:
+                    continue
                 receipt = self.read_effective_receipt(oid)
                 item = receipt if receipt is not None else {
                     "operation_id": oid, "outcome": "recovery_required",

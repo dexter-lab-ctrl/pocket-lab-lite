@@ -14,6 +14,8 @@ from pathlib import Path
 import dev_storage_policy as p
 from dev_storage_archive import nas_observation
 import dev_storage_provider as providers
+import dev_storage_capacity as capacity
+from dev_storage_execution import eligible
 from dev_storage_authority import initialize_repository_evidence
 from dev_storage_receipts import open_store, lock
 from dev_storage_execution import Manager
@@ -113,9 +115,12 @@ def main(argv=None):
                 result = providers.authorize_nas(store, args.archive_root, root, args.expected_nas_mount,
                     args.qualification_digest, args.intent, at)
         elif command == "capacity":
-            if not args.qualification_root or not args.fixture_id or args.action not in MUTATIONS:
-                raise p.PolicyError("P3_FIXTURE_SELECTION_REQUIRED")
-            result = manager.capacity_explanation(args.fixture_id, args.action, reference=args.reference, at=at)
+            if not args.qualification_root:
+                result = capacity.workspace_observation(root, at)
+            else:
+                if not args.fixture_id or args.action not in MUTATIONS:
+                    raise p.PolicyError("P3_FIXTURE_SELECTION_REQUIRED")
+                result = manager.capacity_explanation(args.fixture_id, args.action, reference=args.reference, at=at)
         elif command == "plan" and args.action == "recover":
             if not args.qualification_root or not args.fixture_id or not args.reference:
                 raise p.PolicyError("P3_RECOVERY_SELECTION_REQUIRED")
@@ -133,7 +138,9 @@ def main(argv=None):
                 result = explain(result, check_id(args.artifact_id))
                 if args.qualification_root:
                     result["operation_supported"] = True
-                    result["admission_reasons"] = ["P3_SYNTHETIC_QUALIFICATION_ONLY"]
+                    result["admission_reasons"] = ["P3_SYNTHETIC_QUALIFICATION_ONLY", "P3_EXACT_PLAN_AND_APPROVAL_REQUIRED"]
+                    result["supported_actions"] = sorted(manager.authority.capabilities)
+                    result["advisory_eligible_actions"] = [action for action in ("archive", "quarantine", "retire", "restore") if eligible(result["artifact"], action)]
             elif command == "plan":
                 check_id(args.artifact_id)
                 if not args.action:
