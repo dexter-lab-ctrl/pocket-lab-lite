@@ -212,7 +212,7 @@ def test_capacity_readonly_rejected(workspace, monkeypatch):
     w = workspace
     monkeypatch.setattr(capacity.os, "fstatvfs", lambda fd: fake_capacity(flags=getattr(os, "ST_RDONLY", 1)))
     req = capacity.requirements(p.load_json(p.CONTRACT / "policy.json"), "archive", 1024, True)
-    with absolute_dir(w.root) as fd:
+    with fs.absolute_dir(w.root) as fd:
         report = capacity.observe(fd, fd, w.clock[0], req, provider="local")
         with pytest.raises(p.PolicyError, match="P3_FILESYSTEM_READ_ONLY"):
             capacity.admit(report)

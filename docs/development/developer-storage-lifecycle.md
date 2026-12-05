@@ -489,7 +489,9 @@ and exact-head CI dispositions remain recorded in the protected qualification
 report.
 
 
-## P3 — Developer Storage Lifecycle Manager
+## P3 — Original implementation snapshot (historical)
+
+This section records the original six-commit implementation at `e47a1741e93c5d040ef82b6514d58669807dda4b`. It is preserved as historical implementation evidence, not the current P3-C capability reference. The continuation below supersedes its single-member, NAS-observation-only and recovery limitations.
 
 **PARTIAL IMPLEMENTATION DELIVERED — independent execution, qualification and remaining implementation pending.** Source authored on the P3 feature branch; no tests, compilation, schema checks, lifecycle operations or documentation generators were executed during implementation. The mutation lane is confined to freshly generated private synthetic qualification fixtures. Existing producer observations remain non-executable. This is not production qualification or historical artifact authorization.
 
@@ -630,3 +632,191 @@ Source rollback is a reviewed revert of P3 commits on the feature branch; do not
 | P7 | Deferred production qualification |
 
 No immediate production release appears necessary from the developer-only source scope; this is an unvalidated source-based assessment. Codex must independently confirm release impact. No merge, release, NAS activation, actual historical operation or production readiness claim is authorized.
+
+
+## P3-C — General-purpose lifecycle execution
+
+**General functional paths authored; independent qualification pending.** The continuation on PR #666 replaces the original single-payload restriction with a bounded exact-artifact engine. The authorized mutation producer remains the isolated synthetic qualification authority only. No tests, compilation, schema checks, lifecycle operations, NAS activation, documentation generation or runtime effects were executed during this implementation session.
+
+The outstanding engineering boundary is an authoritative Windows physical-volume/VHDX mapping and measurement adapter. WSL guest capacity is not physical host capacity; a real operation requiring that unavailable observation fails closed. Other unproven producer, filesystem, infrastructure and conflicting evidence states remain blocked. This is not an authorization to process historical data.
+
+### Authority, policy and scope
+
+P1A retains producer-owned cleanup. P2 remains the sole declarative policy; `execution_authorization=false` is unchanged. P3 has an independent exact-plan approval and execution admission layer. `ExecutionAuthority` separates producer facts, source ownership, capabilities, coordination and revalidation from the general lifecycle mechanics. Only the fixed code-registered `QualificationAuthority` is admitted for mutation; arbitrary caller facts, classes, paths and historical producer manifests cannot establish execution authority. Its independently owned workspace and deterministic generated file, directory or compressed payload are not transferable to an ordinary Git workspace by copying metadata. Real producer integration, process/lease/reference authority and producer-specific destination mapping remain P4.
+
+```mermaid
+flowchart TD
+    P1[P1A producer authority] --> A[ExecutionAuthority contract]
+    S[Synthetic qualification authority] --> A
+    R[Future real producer authorities P4] -.-> A
+    P2[P2 advisory policy] --> I[Inventory and explanation]
+    I --> P[Immutable single artifact plan]
+    P --> O[Explicit approval]
+    A --> L[Locked revalidation]
+    O --> L
+    L --> E[General lifecycle engine]
+    E --> F[Local or separately gated NAS provider]
+    E --> J[Durable journal and receipt]
+    J --> C[Read-only reconciliation]
+    C --> P
+```
+
+One plan binds one independently owned artifact, which may contain many members. Multi-artifact batch transactions, global retirement, automated scheduling and cross-artifact rollback are excluded. The normal UI, FastAPI, Caddy, NATS, worker/agent/supervisor and runtime release architecture is unchanged.
+
+The P2 mapping uses existing advisory enums: a verified disposable candidate with `potential_disposal_review` may be considered for archive, quarantine or retirement; verified retain/review may be considered for archive, not retirement. Restore requires verified archive/quarantine lineage plus current mandatory protection admission; recovery requires exact unresolved lineage and an independently approved recovery plan. Unknown, protected, incomplete, conflicting, and unsupported producer states never authorize mutation.
+
+### Exact artifact inventory, plans and formats
+
+The real producer inventory remains bounded to registered namespaces and exact metadata selection (32 metadata paths, 256 direct entries per namespace; optional stat-only measurement up to 1024 entries, depth 16 and cooperative two-second budget). For an admitted execution artifact the engine observes every member by descriptor, with content digest, type, size and identity snapshot. The v2 plan binds deterministic member inventory and digest, source root identity, policy/registry/decision digests, destination, sensitivity, format, resource assumptions and recovery detail as applicable. The existing 30-minute expiry, canonical SHA-256 plan identity and private HMAC approval provenance remain.
+
+| Bound | Default |
+|---|---:|
+| Members including directories | 512 |
+| Relative depth | 16 |
+| Member path | 200 portable ASCII characters, USTAR representable |
+| Single file | 256 MiB |
+| Expanded content | 512 MiB |
+| Canonical member inventory | 96 KiB |
+| Archive | 520 MiB |
+| Cooperative tree work | 120 seconds |
+| Individual hash work | 30 seconds |
+| Evidence record | 256 KiB |
+
+Limits are bounded implementation constants, not unlimited modes. Work deadlines do not interrupt blocked filesystem syscalls. Symlinks, ambiguous hardlinks, special objects, mount changes, case collisions, unsafe names, Git metadata, unexpected members and incomplete evidence block. Directory entries include empty directories. Source identity and member observations are rechecked at publication and irreversible boundaries. The trust model requires cooperating producer/destination locks and a private local operator account; hostile same-UID processes are not isolated by HMAC or advisory locks.
+
+Ordinary files and mixed trees use streamed `tar.gz`. A single compressed-source filename with suffix ZIP, TAR.GZ/TGZ, GZ, XZ, ZST, BZ2 or 7Z uses an uncompressed USTAR container. This deterministic choice treats source bytes as opaque, not as proof of internal archive safety. No unpacking of historical archives, compression optimization, CAS or deduplication is introduced.
+
+```mermaid
+flowchart LR
+    A[Admitted artifact root] --> B[File and directory members]
+    B --> C[Exact plan and approval]
+    C --> D[Invocation-owned partial bundle]
+    D --> E[Stream and synchronize]
+    E --> F[Manifest and full verification]
+    F --> G[No-clobber publication]
+    G --> H[Published readback and receipt]
+    H --> I[Source retained]
+```
+
+The general archive v2 format preserves actual sensitivity, exact plan and producer lineage, inventory, digests, source measurements and restore contract. Normalized USTAR headers use regular files and directories, modes 0600 and 0700, no privileged ownership restoration or unsafe metadata extensions. Streamed verification checks every expected member, exact file size and digest, complete structure, archive checksum and absence of extra data. No unrestricted extraction. Publication uses invocation-owned partials, durable checkpoints, descriptor-relative no-follow identity checks, fsync and atomic no-clobber rename where supported; no check-then-overwrite fallback. Source remains intact on successful archive.
+
+### Providers and capacity
+
+Local archive configuration is explicit, private, non-overlapping and bound to actual filesystem/mount/directory identity. The common filesystem provider also implements NAS execution with default-disabled activation. NAS must be explicitly configured, expected mount identity must match a supported CIFS/SMB filesystem, and qualification and activation must separately precede ordinary exact operation approval. A missing/remounted NAS never falls back to the directory beneath the mount.
+
+Qualification requires an exact operator-reviewed infrastructure evidence digest and a bounded invocation-owned capability probe: separate lock, file and directory no-clobber publication, synchronization and readback. Its authenticated receipt is not independent server ACL/confidentiality, cross-client locking or crash durability proof. Separate activation binds the fresh qualification identity, mount and private evidence domain. Unsupported semantics fail closed. Actual NAS infrastructure qualification and activation remain separately authorized future work. Earlier NAS security deferrals and the historical incident disposition are unchanged.
+
+Capacity admission observes source and applicable destination via live descriptor-relative `fstatvfs`, including read-only state and reliable inode counts; NAS observation is separate when applicable. P2 reserves and policy thresholds are reused without changing defaults. Peak assumptions are conservative and bound to the plan, not dependent on compression savings or future retirement. Re-observation occurs before effects, with before/after observations in durable evidence. Same-filesystem reserves are not summed as independent free pools. Native Linux does not require a Windows observation. On WSL, physical-host capacity is explicitly unknown pending a trusted volume adapter. The synthetic-only controlled qualification lane may exercise guest/destination capacity independently; real applicable unknown host capacity blocks. Actual Windows SSD reclamation is never inferred from guest unlink, and actual reclaimed bytes remain unknown without measurement proof.
+
+### Quarantine, retirement and restoration
+
+Quarantine is exact-root same-filesystem no-clobber rename of a file or directory. It retains complete members and verifies source absence and destination identity. Quarantine lineage binds the plan, approval, original and resulting fingerprints, and exact member inventory. It is not physical reclamation.
+
+Retirement is separate from archive/quarantine. A fresh approved retirement plan requires current producer authority, current P2 disposal eligibility, exact quarantine lineage and verified archive preservation. The tree engine removes only originally enumerated members in deepest-first order using descriptor-relative operations, rechecking ancestor/member identities and preservation proof before removals. Unexpected members are not adopted. There is no generic recursive deletion utility. An interruption records uncertainty and any observed member effects; the archive remains preserved, and unauthorized repeated removal is fenced. A single archive is not automatically independent backup.
+
+Restore is a separate plan referencing verified archive or quarantine lineage. It expands one exact member inventory into private staging, validates the complete tree and all digests including empty directories, and publishes no-clobber to the controlled restore namespace. Compressed files recover the original opaque bytes. Existing destination data is not replaced, and no producer/runtime is started. Unsupported filesystem semantics block.
+
+### Explicit recovery and effective evidence
+
+```mermaid
+flowchart TD
+    A[Incomplete operation] --> B[Read-only reconcile]
+    B --> C{Exact effect and lineage established}
+    C -->|No| D[Preserve and block]
+    C -->|Yes| E[Immutable recovery plan]
+    E --> F[Separate approval]
+    F --> G[Locked revalidation]
+    G --> H[Supported recovery disposition]
+    H --> I[Linked immutable recovery record]
+    I --> J[Effective receipt and fence resolution]
+```
+
+The original receipt and journal remain immutable. `plan --action recover` binds original plan, approval, receipt digest, observed state, member inventory, policy, destination and a specific disposition. The general approval/apply boundary is reused. Supported disposition names are `confirm_archive`, `confirm_quarantine`, `confirm_restore`, `confirm_retirement`, `preserve_partial_archive`, `preserve_partial_restore`, `resume_retirement`, `cancel_unstarted`, `cancel_no_effect` and `finalize_index`. Confirmation requires actual verified effects; owned partials may be retained under an exact no-clobber name; remaining retirement requires a fresh plan for only surviving original members and a verified archive. Unknown partial ownership or conflicting evidence is preserved and blocked. No automatic rollback, background mutation or automatic approval.
+
+The durable single-flight active pointer is sealed before journal creation and retained until verified final or linked recovery evidence is durable. Receipts, authenticated checkpoints, per-member effects and recovery links associate operation/plan/approval/source/destination/manifest identities. Effective state is derived rather than rewriting original receipts. Repeated completed recovery returns the linked disposition; conflicting recovery identities fail closed. Bounded repair of an interrupted empty index creation is supported; arbitrary corrupt established index/evidence is not guessed or overwritten.
+
+### Protected evidence and history
+
+The general evidence domain can be explicitly initialized in the real repository; read-only queries never initialize it. The isolated qualification domain is separate and private. Control records, keys, approvals, receipts, journals and recovery evidence are protected and are not lifecycle artifact targets. Only reserved authority-owned artifact/quarantine/restore locations in the qualification workspace are eligible.
+
+Operation records are stored by operation ID prefix under `operations/p-xx/<id>` with exact lookup, per-run index association, authenticated lineage and active fencing. A bounded history query is limited to 1–100 results and 1024 inspected records per query, with 4096 inspected entries per shard. There is no arbitrary total population limit on operation creation. The primary journal, not derived index omissions, governs history. Missing or conflicting evidence blocks admission or reports uncertainty. The old flat store can be read but is not implicitly migrated or made executable. No automatic metadata expiry or evidence deletion.
+
+### Contracts and operator interface
+
+The v1 plan/inventory/archive/approval shapes remain explicitly distinguished from v2. New admitted plans and archives use v2, and linked recovery approval uses the recovery-aware v2 shape. Existing v1 operation and receipt shapes are retained with authenticated sidecars. Additional strict schemas: `p3-capacity-observation`, `p3-nas-qualification`, `p3-nas-activation`, `p3-recovery`. Old pre-continuation approvals are not authority to run changed semantics. No P2 contract is silently reinterpreted.
+
+Existing commands remain: inventory, explain, plan, approve, apply (including preview), history, reconcile, provider. New commands: capacity, init-evidence, provider-qualify, provider-activate. All are through `scripts/dev/lite/dev_storage_manager.py`. Read-only commands remain non-mutating. Future example read-only actual observation:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs --format json
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py capacity
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py provider --provider nas
+```
+
+Synthetic qualification setup is the private harness API `initialize_qualification(root, at=..., kind="file"|"tree"|"compressed")`; no import-any-path command. For subsequent independently authorized synthetic qualification only, use the existing plan/approve/apply workflow above; select `--action archive`, `quarantine`, `retire` or `restore`, appropriate `--reference` and exact `--artifact-id` (retirement selects `--location quarantine` when observing). To plan recovery:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py plan --action recover \
+  --qualification-root "$FIXTURE_ROOT" --fixture-id "$FIXTURE_ID" \
+  --reference "$ORIGINAL_OPERATION_ID" --archive-root "$ARCHIVE_ROOT" > "$RECOVERY_PLAN"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py approve \
+  --qualification-root "$FIXTURE_ROOT" --plan "$RECOVERY_PLAN" --digest "$RECOVERY_DIGEST" \
+  --intent "authorize:recover:$RECOVERY_DIGEST" --archive-root "$ARCHIVE_ROOT"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py apply \
+  --qualification-root "$FIXTURE_ROOT" --plan "$RECOVERY_PLAN" --digest "$RECOVERY_DIGEST" \
+  --approval "$APPROVAL_ID" --archive-root "$ARCHIVE_ROOT"
+```
+
+Use actual returned identities. `history --qualification-root "$FIXTURE_ROOT" --fixture-id "$FIXTURE_ID" --limit 20` filters bounded history, and `reconcile --operation-id "$OPERATION_ID"` with the same qualification root and archive configuration exposes linked evidence. `capacity` with qualification root, fixture ID, action and reference explains operation assumptions.
+
+Explicit real evidence setup is `init-evidence --intent initialize:repository-p3-evidence`; it is not part of read-only inventory or default qualification. Optional future actual NAS setup requires separately authorized infrastructure qualification, then `provider-qualify --provider nas --archive-root "$ARCHIVE_ROOT" --expected-nas-mount "$MOUNT_ID" --qualification-digest "$INFRASTRUCTURE_EVIDENCE_DIGEST" --intent "qualify:nas:$MOUNT_ID:$INFRASTRUCTURE_EVIDENCE_DIGEST"`, followed only after review by `provider-activate --provider nas --archive-root "$ARCHIVE_ROOT" --expected-nas-mount "$MOUNT_ID" --qualification-id "$QUALIFICATION_ID" --intent "authorize:nas:$MOUNT_ID:$QUALIFICATION_ID"`. These are documentation of the implemented interface, not authorization or instructions to activate the actual NAS during Q0–Q10. Provider root/mount may also be configured using `POCKETLAB_DEV_ARCHIVE_ROOT` and `POCKETLAB_DEV_NAS_MOUNT_IDENTITY`. Per-operation approval remains separate and required. The current immutable activation record does not implement a general operator revocation/rotation workflow.
+
+### P3-C implementation and review ledger
+
+All implemented rows below are **IMPLEMENTED — UNVALIDATED** unless otherwise stated. Source filenames are relative to scripts/dev/lite; regression files are under tests/dev. Every row requires independent qualification, not a claimed pass.
+
+| Increment | Source and functional path | Regression / gate |
+|---|---|---|
+| C1 | dev_storage_authority.py, execution: trusted protocol, fixed synthetic authority, file/tree/compressed fixture generation | general, admission; Q2/Q3; P4 real authority deferred |
+| C2 | dev_storage_tree.py, archive, planning, v2 schemas: bounded member identity, streaming, verification | general/archive; Q4 |
+| C3 | tree.format_for, common archive/restore: opaque compressed byte preservation | general; Q4/Q6 |
+| C4 | dev_storage_provider.py, qualification/activation schemas: common gated local/NAS path | provider_evidence; Q4; actual NAS intentionally disabled |
+| C5 | tree.retire, execution: exact directory rename, verified archive, separate retirement | general/admission/recovery; Q5 |
+| C6 | tree staging/copy, archive verification, execution: complete private restore | general/archive; Q6 |
+| C7 | dev_storage_recovery.py, recovery schema, receipts: approved confirmation, preservation, continuation, linked state | recovery; Q6 |
+| C8 | capacity, receipts, execution, planning, authority: review findings below | general/provider_evidence/recovery; Q3/Q7 |
+| C9 | CLI, strict schemas, Taskfile, existing CI lane, canonical guide and generation inputs | all focused tasks; Q1–Q10; generated projections pending |
+
+| Finding | Source correction | Residual boundary |
+|---|---|---|
+| RV01 | receipts: sharded primary records, bounded cursor, run association, durable active pointer and exact lineage; compact >1024-record fixture authored | Established corrupt evidence blocked; bounded empty-index repair only; Q7 |
+| RV02 | capacity: P2 reserve reuse, live source/destination/guest/NAS observations, applicable unknown blocking, pre/post records | PARTIAL: trusted Windows physical-volume adapter absent; WSL real applicable unknown blocked; Q3/Q8 |
+| RV03 | recovery/receipts: authenticated checkpoints, original receipt preservation, linked recovery and effective state | Unknown or conflicting effects blocked; durability qualification pending; Q6/Q7 |
+| RV04 | execution: actual P2 advisory enums mapped by operation, current decision identity revalidation | Future real producer capability integration P4; Q2/Q3 |
+| RV05 | authority/receipts: explicit protected repository evidence domain, isolated fixture scope and protected control records | No evidence cleanup/automatic migration; Q7 |
+
+### Regression and independent qualification handover
+
+Original P3 inventory, execution and archive regression files remain; fixtures and expected contracts were extended. New `test_dev_storage_p3_general.py`, `test_dev_storage_p3_recovery.py` and `test_dev_storage_p3_provider_evidence.py` cover directory/format/authority behavior, recovery effects/approval/lineage, provider and capacity admission, and bounded scalable evidence respectively. `p3_storage_fixture.py` generates small invocation-owned data, not historical payloads. Existing P1A/P2, release and redaction lanes remain. No test has been executed or collected in this session. Platform, cross-client SMB/crash behavior and real producer lease/process semantics require separate evidence; expand any missing adversarial/fault coverage during Q0 before claiming full qualification.
+
+| Gate | Future command or activity | Acceptance |
+|---|---|---|
+| Q0 | Resolve main and exact feature head, inspect continuation diff and ledger, toolchain and resource baseline | Reconcile residual engineering gaps and scope |
+| Q1 | task lite:dev:storage:p3:validate; git diff --check | Compile and strict schema/config/Taskfile admission, no weakened gates |
+| Q2 | task lite:dev:storage:p3:inventory; task lite:dev:storage:policy:regression; task lite:dev:storage:p2:regression | P2 false authorization, bounded read-only facts, protection precedence |
+| Q3 | task lite:dev:storage:p3:admission; task lite:dev:storage:p3:capacity | Exact approval/revalidation, resource assumptions and fail-closed unknown capacity |
+| Q4 | task lite:dev:storage:p3:archive; task lite:dev:storage:p3:general-archive; task lite:dev:storage:p3:provider | Complete streamed archive verification, opaque compression, local and mocked NAS only |
+| Q5 | task lite:dev:storage:p3:admission; task lite:dev:storage:p3:general-archive | Directory quarantine, separate exact retirement and partial failure |
+| Q6 | task lite:dev:storage:p3:directory-restore; task lite:dev:storage:p3:recovery; task lite:dev:storage:p3:regression | Restore tree, explicit recovery, immutable original evidence |
+| Q7 | task lite:dev:storage:p3:history; task lite:dev:storage:regression; task lite:test:redaction; task lite:validation:check | >1024 metadata records, index/fence integrity, P1A/P2/release/redaction unchanged |
+| Q8 | Selected actual inventory/explain/capacity observation, read-only | No historical processing or NAS activation; separate physical and guest facts |
+| Q9 | task lite:docs:generate; task lite:docs:check; task lite:check | Only after focused corrections and qualification; regenerate canonical projections, preserve size budgets |
+| Q10 | Commit corrections and generated outputs, push, inspect exact-head CI | Record actual results, update existing draft PR, recommend readiness; no merge/release |
+
+Run focused reproduction by selecting the relevant pytest file and `-k` case in the existing writable scratch conventions, not repeated broad suites. Never create large payloads just to exercise limits; use controlled observations and compact metadata. Qualify only synthetic mutation and mocked NAS, never actual historical artifacts or Server Phone. Do not treat this handover as validation.
+
+### Generated ownership, rollback and roadmap
+
+Canonical inputs are this guide, MkDocs navigation, enterprise documentation generator ownership and validation inputs, producer registry, schemas, source and Taskfile/CI. The existing generation pipeline must regenerate affected Codebase Map/delta, repository inventory, developer task reference, generated contract projections, documentation IA/ownership/coverage and knowledge artifacts. No generated files are hand-authored or regenerated in this continuation.
+
+Reviewed source-level reverts on the existing feature branch are the rollback mechanism; preserve existing evidence, archive and partial data. Irreversible authorized retirement cannot be automatically rolled back. Real producer integration remains P4, automation P5, conditional optimization P6, production qualification P7. No immediate production release is expected from the developer-only changed-file scope, subject to independent confirmation. Actual NAS remains disabled and no historical mutation, merge, release or deployment is authorized.
