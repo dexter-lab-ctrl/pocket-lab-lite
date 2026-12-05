@@ -15,12 +15,12 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 156 |
+| Development loop | 160 |
 | Documentation loop | 57 |
 | API-validation loop | 12 |
 | Runtime-evidence loop | 43 |
 | Security-analysis loop | 34 |
-| Release loop | 22 |
+| Release loop | 27 |
 | Recovery-diagnostics loop | 28 |
 
 ## `default`
@@ -158,6 +158,317 @@ Tasks remain source-derived; commands are documented but never executed by this 
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:scratch:prepare`
+
+## `lite:dev:storage:p2:regression`
+
+**Purpose:** Focused P2 qualification only (no live NAS or runtime)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `task lite:dev:storage:policy:validate`
+- `task lite:dev:storage:policy:regression`
+- `task lite:dev:storage:release:syft`
+- `task lite:dev:storage:release:zip`
+
+**Environment:** None source-discovered
+
+**Inputs:** No explicit file inputs discovered
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
+
+**Related tasks:** lite:dev:storage:policy:regression, lite:dev:storage:policy:validate, lite:dev:storage:release:syft, lite:dev:storage:release:zip
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p2:regression`
+
+## `lite:dev:storage:policy:evaluate`
+
+**Purpose:** Evaluate explicit sanitized facts with POCKETLAB_STORAGE_FACTS and POCKETLAB_STORAGE_AT
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"`
+
+**Environment:** POCKETLAB_STORAGE_AT, POCKETLAB_STORAGE_FACTS
+
+**Inputs:** scripts/dev/lite/dev_storage_policy.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:policy:evaluate`
+
+## `lite:dev:storage:policy:explain`
+
+**Purpose:** Explain one decision using POCKETLAB_STORAGE_ARTIFACT_ID and explicit facts/time
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"`
+
+**Environment:** POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_AT, POCKETLAB_STORAGE_FACTS
+
+**Inputs:** scripts/dev/lite/dev_storage_policy.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:policy:explain`
+
+## `lite:dev:storage:policy:regression`
+
+**Purpose:** Bounded synthetic P2 policy regressions
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_adapters.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_adapters.py, tests/dev/test_dev_storage_policy.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:policy:regression`
+
+## `lite:dev:storage:policy:validate`
+
+**Purpose:** Validate P2 declarative policy and registry (no artifact mutation)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_policy.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:dev:storage:policy:validate`
+
+## `lite:dev:storage:regression`
+
+**Purpose:** Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_docs_scratch_lifecycle.py, tests/dev/test_release_source_package.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:regression`
+
+## `lite:dev:storage:release:syft`
+
+**Purpose:** Bounded synthetic SBOM corrective regression (stub tool, not production Syft)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k "not zip and not real_syft"`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_p2_release_contracts.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:release:syft`
+
+## `lite:dev:storage:release:syft:actual`
+
+**Purpose:** Explicit opt-in small fixture with independently verified Syft 1.50.0
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `test -n "$POCKETLAB_P2_REAL_SYFT"`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft`
+
+**Environment:** POCKETLAB_P2_REAL_SYFT
+
+**Inputs:** tests/dev/test_p2_release_contracts.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:release:syft:actual`
+
+## `lite:dev:storage:release:zip`
+
+**Purpose:** Bounded synthetic coordinated ZIP corrective regression
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k zip`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/backend/test_lite_coordinated_release_package.py, tests/dev/test_p2_release_contracts.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:release:zip`
 
 ## `lite:contracts:check`
 
@@ -3337,7 +3648,7 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 ## `lite:test:docs`
 
-**Purpose:** Validate the MkDocs portal in external Chrome on desktop and mobile
+**Purpose:** Validate the MkDocs portal with producer-owned per-run scratch on desktop and mobile
 
 **Audience:** developer
 

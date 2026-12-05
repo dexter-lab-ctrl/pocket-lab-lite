@@ -5654,6 +5654,17 @@
       "evidence": [
         "contracts/generated/knowledge/cross-references.json"
       ],
+      "id": "link:journey:release:3bf9346ab25aa69c",
+      "relation_type": "verified_by",
+      "source": "page:generated/enterprise/journeys/release",
+      "target": "test:tests/dev/test_p2_release_contracts.py",
+      "target_type": "test"
+    },
+    {
+      "depth": 2,
+      "evidence": [
+        "contracts/generated/knowledge/cross-references.json"
+      ],
       "id": "link:journey:release:3cd45b0de07cbe7c",
       "relation_type": "protected_by",
       "source": "page:generated/enterprise/journeys/release",
@@ -6428,17 +6439,6 @@
       "source": "page:generated/enterprise/journeys/release",
       "target": "subject:pocketlab.events.release.available",
       "target_type": "subject"
-    },
-    {
-      "depth": 2,
-      "evidence": [
-        "contracts/generated/knowledge/cross-references.json"
-      ],
-      "id": "link:journey:release:eebd4cf7340fda91",
-      "relation_type": "depends_on",
-      "source": "page:generated/enterprise/journeys/release",
-      "target": "table:lite_installed_release_identity",
-      "target_type": "table"
     },
     {
       "depth": 2,

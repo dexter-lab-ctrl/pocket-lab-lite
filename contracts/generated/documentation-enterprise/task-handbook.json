@@ -165,6 +165,402 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "task lite:dev:storage:policy:validate",
+        "task lite:dev:storage:policy:regression",
+        "task lite:dev:storage:release:syft",
+        "task lite:dev:storage:release:zip"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p2:regression",
+      "expected_runtime_class": "heavy-dev",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [],
+      "name": "lite:dev:storage:p2:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Focused P2 qualification only (no live NAS or runtime)",
+      "related_tasks": [
+        "lite:dev:storage:policy:regression",
+        "lite:dev:storage:policy:validate",
+        "lite:dev:storage:release:syft",
+        "lite:dev:storage:release:zip"
+      ],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": true,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": true,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_STORAGE_AT",
+        "POCKETLAB_STORAGE_FACTS"
+      ],
+      "example_invocation": "task lite:dev:storage:policy:evaluate",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_policy.py"
+      ],
+      "name": "lite:dev:storage:policy:evaluate",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Evaluate explicit sanitized facts with POCKETLAB_STORAGE_FACTS and POCKETLAB_STORAGE_AT",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_STORAGE_ARTIFACT_ID",
+        "POCKETLAB_STORAGE_AT",
+        "POCKETLAB_STORAGE_FACTS"
+      ],
+      "example_invocation": "task lite:dev:storage:policy:explain",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_policy.py"
+      ],
+      "name": "lite:dev:storage:policy:explain",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Explain one decision using POCKETLAB_STORAGE_ARTIFACT_ID and explicit facts/time",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_adapters.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:policy:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_adapters.py",
+        "tests/dev/test_dev_storage_policy.py"
+      ],
+      "name": "lite:dev:storage:policy:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Bounded synthetic P2 policy regressions",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:policy:validate",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_policy.py"
+      ],
+      "name": "lite:dev:storage:policy:validate",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Validate P2 declarative policy and registry (no artifact mutation)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_docs_scratch_lifecycle.py",
+        "tests/dev/test_release_source_package.py"
+      ],
+      "name": "lite:dev:storage:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions",
+      "related_tasks": [],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k \"not zip and not real_syft\""
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:release:syft",
+      "expected_runtime_class": "heavy-dev",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "name": "lite:dev:storage:release:syft",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Bounded synthetic SBOM corrective regression (stub tool, not production Syft)",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": true,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": true,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "test -n \"$POCKETLAB_P2_REAL_SYFT\"",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [
+        "POCKETLAB_P2_REAL_SYFT"
+      ],
+      "example_invocation": "task lite:dev:storage:release:syft:actual",
+      "expected_runtime_class": "heavy-dev",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "name": "lite:dev:storage:release:syft:actual",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Explicit opt-in small fixture with independently verified Syft 1.50.0",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": true,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": true,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k zip",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:release:zip",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/backend/test_lite_coordinated_release_package.py",
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "name": "lite:dev:storage:release:zip",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Bounded synthetic coordinated ZIP corrective regression",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "{{.PYTHON}} scripts/docs/lite/generate_contracts.py check",
         "npx redocly lint contracts/generated/lite-openapi.json"
       ],
@@ -4001,7 +4397,7 @@
       "name": "lite:test:docs",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Validate the MkDocs portal in external Chrome on desktop and mobile",
+      "purpose": "Validate the MkDocs portal with producer-owned per-run scratch on desktop and mobile",
       "related_tasks": [
         "lite:dev:scratch:prepare",
         "lite:playwright:preflight"

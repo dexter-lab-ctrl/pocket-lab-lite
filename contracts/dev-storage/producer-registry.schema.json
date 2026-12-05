@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ownership_precedence",
+    "producers"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-producers/v1"
+    },
+    "ownership_precedence": {
+      "const": "longest-canonical-namespace"
+    },
+    "producers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "producer_id",
+          "display_name",
+          "owner",
+          "source_contract",
+          "namespaces",
+          "schema_versions",
+          "artifact_types",
+          "sensitivity",
+          "capability",
+          "manifest_types",
+          "receipt_types",
+          "lifecycle_authority",
+          "state_normalization",
+          "consumer_reference_sources",
+          "promotion_reference_sources",
+          "lease_process_sources",
+          "checkpoint_recovery_sources",
+          "regeneration_cost",
+          "dependencies",
+          "storage_tiers",
+          "containment",
+          "limitations",
+          "policy_version"
+        ],
+        "properties": {
+          "producer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "source_contract": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "maxItems": 16
+          },
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "maxItems": 32
+          },
+          "schema_versions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 8
+          },
+          "artifact_types": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "successful_managed_scratch",
+                "abandoned_scratch",
+                "regenerable_scratch",
+                "routine_report",
+                "failed_diagnostics",
+                "interrupted",
+                "unmanaged",
+                "reusable_cache",
+                "qualification_environment",
+                "lifecycle_metadata",
+                "promoted_evidence",
+                "security_evidence",
+                "historical_archive",
+                "recovery_state",
+                "unknown"
+              ]
+            },
+            "maxItems": 20
+          },
+          "sensitivity": {
+            "enum": [
+              "routine",
+              "sensitive",
+              "restricted",
+              "potentially_sensitive",
+              "unknown"
+            ]
+          },
+          "capability": {
+            "enum": [
+              "supported",
+              "partial",
+              "recognized_unvalidated",
+              "metadata_incomplete",
+              "unknown"
+            ]
+          },
+          "manifest_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 8
+          },
+          "receipt_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 8
+          },
+          "lifecycle_authority": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "state_normalization": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "consumer_reference_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 16
+          },
+          "promotion_reference_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 16
+          },
+          "lease_process_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 16
+          },
+          "checkpoint_recovery_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 16
+          },
+          "regeneration_cost": {
+            "enum": [
+              "unknown",
+              "mixed",
+              "high",
+              "low",
+              "irreplaceable"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 16
+          },
+          "storage_tiers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "local_working",
+                "protected_local",
+                "optional_nas",
+                "restricted_archive",
+                "independent_backup"
+              ]
+            },
+            "maxItems": 5
+          },
+          "containment": {
+            "const": "canonical relative namespace; no symlink or mount traversal"
+          },
+          "limitations": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "policy_version": {
+            "const": "pocketlab-lite.dev-storage-policy/v1"
+          }
+        }
+      },
+      "maxItems": 64
+    }
+  }
+}

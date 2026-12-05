@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 11b80b7654232f02116aa11045991035194c2f6bac7718601e44c837e6106376
+source_fingerprint: 1a90cab6fb7a0b5192499d8efe661243bfb19225f35ee8238edce8d1e2cace66
 schema_revision: 1
 validation_status: generated
 ---
@@ -50,6 +50,15 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:scratch:check`
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
+- `lite:dev:storage:p2:regression`
+- `lite:dev:storage:policy:evaluate`
+- `lite:dev:storage:policy:explain`
+- `lite:dev:storage:policy:regression`
+- `lite:dev:storage:policy:validate`
+- `lite:dev:storage:regression`
+- `lite:dev:storage:release:syft`
+- `lite:dev:storage:release:syft:actual`
+- `lite:dev:storage:release:zip`
 - `lite:dev:up`
 - `lite:dev:worker`
 - `lite:docs:architecture:check`
@@ -379,6 +388,14 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:check` → `lite:dev:scratch:prepare`
 - `lite:check:quick` → `lite:dev:scratch:prepare`
 - `lite:check:release` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p2:regression` → `lite:dev:storage:policy:regression`
+- `lite:dev:storage:p2:regression` → `lite:dev:storage:policy:validate`
+- `lite:dev:storage:p2:regression` → `lite:dev:storage:release:syft`
+- `lite:dev:storage:p2:regression` → `lite:dev:storage:release:zip`
+- `lite:dev:storage:policy:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:release:syft` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:release:syft:actual` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:release:zip` → `lite:dev:scratch:prepare`
 - `lite:docs:architecture:check` → `lite:docs:architecture:validate`
 - `lite:docs:architecture:generate` → `lite:docs:architecture:icons:check`
 - `lite:docs:architecture:validate` → `lite:docs:architecture:icons:check`

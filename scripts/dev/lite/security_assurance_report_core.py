@@ -579,9 +579,8 @@ def _redaction_failures(paths: Iterable[Path]) -> list[str]:
     for root in paths:
         for file in redaction_check.files_for(root):
             text = file.read_text(encoding="utf-8", errors="ignore")
-            for label, pattern in redaction_check.PATTERNS.items():
-                if pattern.search(text):
-                    failures.append(f"{file.name}:{label}")
+            for label in redaction_check.redaction_findings(file, text):
+                failures.append(f"{file.name}:{label}")
     return failures
 
 

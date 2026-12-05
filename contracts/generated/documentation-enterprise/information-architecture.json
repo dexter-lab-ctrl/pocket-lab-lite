@@ -2512,12 +2512,6 @@
         {
           "depth": 2,
           "relation_type": "depends_on",
-          "source": "component:last-known-good",
-          "target": "table:lite_installed_release_identity"
-        },
-        {
-          "depth": 2,
-          "relation_type": "depends_on",
           "source": "component:post-switch-health",
           "target": "component:last-known-good"
         },
@@ -2574,6 +2568,12 @@
           "relation_type": "verified_by",
           "source": "component:post-switch-health",
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py"
+        },
+        {
+          "depth": 2,
+          "relation_type": "verified_by",
+          "source": "component:post-switch-health",
+          "target": "test:tests/dev/test_p2_release_contracts.py"
         },
         {
           "depth": 2,
@@ -2931,6 +2931,7 @@
         "test:tests/backend/test_lite_development_documentation_platform.py",
         "test:tests/backend/test_lite_native_release.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_p2_release_contracts.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py",
@@ -4699,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 554,
+  "page_count": 555,
   "page_types": [
     "overview",
     "guide",
@@ -4851,6 +4852,30 @@
       "source_or_generator": "development/azure-horizon-recovery-center-revamp.md",
       "title": "Azure Horizon Recovery Center — source implementation and qualification handoff",
       "url": "/development/azure-horizon-recovery-center-revamp/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-lifecycle.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-lifecycle",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-lifecycle.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-lifecycle.md",
+      "title": "Developer storage lifecycle: P1A and P2",
+      "url": "/development/developer-storage-lifecycle/"
     },
     {
       "additional_audiences": [],
@@ -19118,7 +19143,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "5d9a29218af9d16d4c0f4dedb5e4d864b83bc08acb42149098c928a6d4d62fb7",
+  "source_fingerprint": "2aa642efbb6fd9a592abe06734fbf3892dd7835bbc00f09644b41f20a611e0c8",
   "top_level": [
     "start-here",
     "use",

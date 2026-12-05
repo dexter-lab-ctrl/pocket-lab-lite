@@ -18792,7 +18792,7 @@
     "row_count_enforced": 0
   },
   "metadata": {
-    "aggregate_fingerprint": "89288c75c7f7d364cadb6eaa902b9693d303c13c169b5f4ea552ba715af8f863",
+    "aggregate_fingerprint": "2d2a8d93e6740cef01d6566d8ff611619ded80da4db66fcbc0a5422d53a585be",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -18802,7 +18802,7 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/metadata/documentation-platform.json": "b8d66469fc3ab5b0b2b2ed610617a35c091810bc2d564d81075cce898682ddda",
+      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0001_security_store.sql": "515a92f95d514ca001502d916eef117704933efbdf2e252a442c409dce06fc3f",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0002_security_delivery_lifecycle.sql": "4bd90ce24827810900642f810df31e8024a2e22c9b414554869c59ba6964f004",

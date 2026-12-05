@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: a4f1e4faf76fd563e6079d51b17dd8dbab2c0a9650e9879150d45798fd206576
+source_fingerprint: 73d6ee8893c81c1a9d935fab6dae1c9b17c2e1ea23c48021bd480148c599abea
 schema_revision: 1
 validation_status: generated
 ---

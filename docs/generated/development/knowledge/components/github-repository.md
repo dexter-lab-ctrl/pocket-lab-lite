@@ -70,6 +70,7 @@ Hosts source and release workflow definitions; it is not a Lite runtime apply ow
 - verified_by: `tests/backend/test_lite_release_provenance.py`
 - verified_by: `tests/backend/test_lite_termux_runtime_documentation.py`
 - verified_by: `tests/backend/test_lite_trusted_lifecycle.py`
+- verified_by: `tests/dev/test_release_source_package.py`
 - verified_by: `tests/docs/test_documentation_presentation_polish.py`
 - verified_by: `tests/docs/test_enterprise_completion.py`
 - verified_by: `tests/docs/test_living_knowledgebase.py`

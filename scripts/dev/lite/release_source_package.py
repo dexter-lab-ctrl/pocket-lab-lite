@@ -487,7 +487,8 @@ def _sha256(path: Path) -> str:
 
 
 def _normalize_member(name: str) -> str:
-    if not name or "\\" in name or name.startswith("/"):
+    if (not name or len(name) > 512 or "\\" in name or ":" in name or name.startswith("/")
+            or any(ord(c) < 32 or ord(c) == 127 for c in name) or name.endswith("//")):
         raise SourcePackageError(f"archive member has an unsafe path: {name!r}")
     stripped = name.rstrip("/")
     if not stripped:
@@ -508,6 +509,7 @@ def _validate_member_names(
     allowed_prefixes: Sequence[str] = (),
 ) -> dict[str, object]:
     normalized: dict[str, str] = {}
+    folded: dict[str, str] = {}
     approved = {prefix.rstrip("/") for prefix in allowed_prefixes}
     approved_ancestor_directories: set[str] = set()
     for prefix in approved:
@@ -517,7 +519,7 @@ def _validate_member_names(
         )
     for raw_name, member_type in members:
         name = _normalize_member(raw_name)
-        if name in normalized:
+        if name.casefold() in folded:
             raise SourcePackageError(f"archive contains duplicate normalized member: {name}")
         reason = forbidden_path_reason(name)
         if reason:
@@ -537,13 +539,13 @@ def _validate_member_names(
         if member_type not in {"file", "directory"}:
             raise SourcePackageError(f"archive contains unsupported special member: {name}")
         normalized[name] = member_type
+        folded[name.casefold()] = member_type
 
-    ordered_names = sorted(normalized)
-    for parent, child in zip(ordered_names, ordered_names[1:]):
-        if normalized[parent] == "file" and child.startswith(parent + "/"):
-            raise SourcePackageError(
-                f"archive contains conflicting file or directory paths: {parent}, {child}"
-            )
+    for child in folded:
+        parts = child.split("/")
+        for index in range(1, len(parts)):
+            if folded.get("/".join(parts[:index])) == "file":
+                raise SourcePackageError("archive contains conflicting file or directory paths")
 
     required = set(required_paths)
     missing = sorted(path for path in required if path not in normalized or normalized[path] != "file")
@@ -589,31 +591,74 @@ def validate_tar_archive(
     return result
 
 
+def _coordinated_contract():
+    path = (Path(__file__).resolve().parents[3] /
+            "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package_profile.py")
+    return runpy.run_path(str(path))
+
+
 def validate_zip_archive(
     archive_path: Path,
     *,
     required_paths: Sequence[str] = (),
     allowed_prefixes: Sequence[str] = (),
+    coordinated_profile: str | None = None,
 ) -> dict[str, object]:
+    contract = _coordinated_contract()
     if not archive_path.is_file() or archive_path.is_symlink():
-        raise SourcePackageError(f"archive is missing or is a symlink: {archive_path}")
+        raise SourcePackageError("archive is missing or is a symlink")
+    if archive_path.stat().st_size > contract["MAX_SOURCE_BYTES"]:
+        raise SourcePackageError("source archive size limit")
+    if coordinated_profile is not None:
+        required_paths = tuple(set(required_paths) | contract["required_members"](coordinated_profile))
+        allowed_prefixes = contract["RUNTIME_PROFILE_ROOTS"]
     members: list[tuple[str, str]] = []
     try:
         with zipfile.ZipFile(archive_path) as archive:
-            for member in archive.infolist():
+            entries = archive.infolist()
+            if not entries or len(entries) > contract["MAX_ENTRIES"]:
+                raise SourcePackageError("source archive entry limit")
+            expanded = 0
+            for member in entries:
                 mode = (member.external_attr >> 16) & 0o170000
-                if mode in {stat.S_IFLNK, stat.S_IFCHR, stat.S_IFBLK, stat.S_IFIFO}:
-                    raise SourcePackageError(f"ZIP contains an unsupported link or special member: {member.filename}")
+                if (mode not in {0, stat.S_IFREG, stat.S_IFDIR}
+                        or member.flag_bits & 1
+                        or member.orig_filename != member.filename
+                        or (member.is_dir() and (mode == stat.S_IFREG or member.file_size))
+                        or (not member.is_dir() and mode == stat.S_IFDIR)):
+                    raise SourcePackageError("ZIP contains an invalid or special member")
+                expanded += member.file_size
+                if member.file_size > contract["MAX_MEMBER_BYTES"] or expanded > contract["MAX_EXPANDED_BYTES"]:
+                    raise SourcePackageError("source archive expansion limit")
                 members.append((member.filename, "directory" if member.is_dir() else "file"))
-    except (zipfile.BadZipFile, OSError) as exc:
-        raise SourcePackageError(f"unable to read source ZIP archive: {archive_path}") from exc
-    result = _validate_member_names(
-        members,
-        required_paths=required_paths,
-        allowed_prefixes=allowed_prefixes,
-    )
-    result.update({"archive": archive_path.name, "format": "zip"})
+            result = _validate_member_names(members, required_paths=required_paths, allowed_prefixes=allowed_prefixes)
+            if coordinated_profile == contract["INSTALLABLE_RUNTIME_PROFILE"]:
+                with archive.open(contract["DEPENDENCY_MANIFEST"]) as handle:
+                    raw = handle.read(256 * 1024 + 1)
+                if len(raw) > 256 * 1024 or not contract["valid_install_dependencies"](json.loads(raw)):
+                    raise SourcePackageError("runtime dependency manifest invalid")
+            if archive.testzip() is not None:
+                raise SourcePackageError("source archive member CRC invalid")
+    except SourcePackageError:
+        raise
+    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, ValueError, KeyError) as exc:
+        raise SourcePackageError("unable to validate source ZIP archive") from exc
+    result.update({"archive": archive_path.name, "format": "zip", "profile": coordinated_profile})
     return result
+
+
+def validate_coordinated_declaration(archive: Path, manifest: Path, profile: str, commit: str, tag: str):
+    if manifest.is_symlink() or manifest.stat().st_size > 256 * 1024:
+        raise SourcePackageError("invalid release manifest")
+    payload = json.loads(manifest.read_bytes())
+    declaration = payload.get("coordinated_source")
+    expected = {"schema_version": 2, "artifact": "pocketlab-lite-source.zip",
+                "sha256": _sha256(archive), "source_commit": commit, "profile": profile}
+    if (not re.fullmatch(r"[0-9a-f]{40}", commit)
+            or not tag or payload.get("source_commit") != commit
+            or payload.get("release_tag") != tag or archive.name != expected["artifact"]
+            or declaration != expected):
+        raise SourcePackageError("coordinated source declaration mismatch")
 
 
 def _profile(profile_name: str) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
@@ -630,26 +675,10 @@ def _profile(profile_name: str) -> tuple[tuple[str, ...], tuple[str, ...], tuple
     if profile_name == "iac":
         root = "pocket-lab-final-structure/pocket-lab-iac-api-compatible"
         return (root,), (), (root,)
-    if profile_name == "coordinated":
-        profile_path = Path(
-            "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package_profile.py"
-        )
-        if not profile_path.is_file():
-            raise SourcePackageError("coordinated source profile is missing")
-        data = runpy.run_path(str(profile_path))
-        roots = tuple(str(item).rstrip("/") for item in data.get("RUNTIME_PROFILE_ROOTS", ()))
-        if not roots:
-            raise SourcePackageError("coordinated source profile has no roots")
-        required = tuple(
-            item
-            for item in (
-                "package.json",
-                "package-lock.json",
-                str(data.get("DEPENDENCY_MANIFEST", "")),
-            )
-            if item
-        )
-        return (), required, roots
+    if profile_name in {"coordinated", "runtime-review-v1", "runtime-install-v1"}:
+        data = _coordinated_contract()
+        profile = data["RUNTIME_PROFILE"] if profile_name == "coordinated" else profile_name
+        return (), tuple(sorted(data["required_members"](profile))), data["RUNTIME_PROFILE_ROOTS"]
     raise SourcePackageError(f"unknown source archive profile: {profile_name}")
 
 
@@ -801,12 +830,18 @@ def _create_from_cli(args: argparse.Namespace) -> dict[str, object]:
         destination = validate_release_output_directory(Path(args.repo_root), args.version)
         return {"output_directory": str(destination)}
     prefixes, required, allowed = _profile(args.profile)
-    if args.profile == "coordinated":
+    if args.command == "validate-zip":
+        profile = _coordinated_contract()["RUNTIME_PROFILE"] if args.profile == "coordinated" else args.profile
         result = validate_zip_archive(
-            Path(args.archive),
-            required_paths=tuple(args.required or required),
-            allowed_prefixes=allowed,
+            Path(args.archive), required_paths=tuple(set(args.required) | set(required)),
+            allowed_prefixes=allowed, coordinated_profile=profile,
         )
+        association = (args.manifest, args.source_commit, args.release_tag)
+        if any(association):
+            if not all(association):
+                raise SourcePackageError("incomplete coordinated declaration inputs")
+            validate_coordinated_declaration(Path(args.archive), Path(args.manifest), profile,
+                                             args.source_commit, args.release_tag)
         return result
     if args.command == "validate":
         return validate_tar_archive(
@@ -843,9 +878,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     validate.add_argument("--allowed-prefix", action="append")
 
     validate_zip = subparsers.add_parser("validate-zip", help="validate a coordinated source ZIP")
-    validate_zip.add_argument("--profile", choices=("coordinated",), required=True)
+    validate_zip.add_argument("--profile", choices=("coordinated", "runtime-review-v1", "runtime-install-v1"), required=True)
     validate_zip.add_argument("--archive", required=True)
     validate_zip.add_argument("--required", action="append", default=[])
+    validate_zip.add_argument("--manifest")
+    validate_zip.add_argument("--source-commit")
+    validate_zip.add_argument("--release-tag")
 
     validate_output = subparsers.add_parser(
         "validate-output",

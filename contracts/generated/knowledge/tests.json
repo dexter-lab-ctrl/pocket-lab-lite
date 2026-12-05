@@ -2143,6 +2143,36 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_adapters.py",
+      "name": "tests/dev/test_dev_storage_adapters.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_policy.py",
+      "name": "tests/dev/test_dev_storage_policy.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
+      "name": "tests/dev/test_docs_scratch_lifecycle.py",
+      "source_refs": [
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_frontend_resource_policy.py",
       "name": "tests/dev/test_frontend_resource_policy.py",
       "source_refs": [
@@ -2153,10 +2183,40 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_p2_release_contracts.py",
+      "name": "tests/dev/test_p2_release_contracts.py",
+      "source_refs": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_pytest_temp_policy.py",
       "name": "tests/dev/test_pytest_temp_policy.py",
       "source_refs": [
         "tests/dev/test_pytest_temp_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_redaction_check.py",
+      "name": "tests/dev/test_redaction_check.py",
+      "source_refs": [
+        "tests/dev/test_redaction_check.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_release_source_package.py",
+      "name": "tests/dev/test_release_source_package.py",
+      "source_refs": [
+        "tests/dev/test_release_source_package.py"
       ],
       "type": "test"
     },
@@ -3567,6 +3627,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4"
+    "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219"
   }
 }

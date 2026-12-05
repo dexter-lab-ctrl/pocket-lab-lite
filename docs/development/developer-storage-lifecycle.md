@@ -1,8 +1,8 @@
-# Developer storage lifecycle: P1A
+# Developer storage lifecycle: P1A and P2
 
-Status: **IMPLEMENTED** for the release packaging and documentation scratch
-boundaries described below. Qualification remains **UNVALIDATED** until the
-bounded commands in the handover section are run on the target host or CI.
+**Historical P1A:** implemented and subsequently independently qualified within the recorded local and CI scope. [PR #664](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/664) was merged at `5da1bd2a63834cc72a81b881b06a9de5de7f04f1`; the qualified feature head was `1898fbef7aa143e221f8c79bf441103c5dae4b73` and [CI run 47435621108](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/47435621108) succeeded. This reconciles P1B-DOC-001 without retroactively changing the original implementation-only record or claiming physical/NAS/production qualification.
+
+**P2:** report-only implementation with an independent continuation qualification executed on the Dev-PC. Focused Q0-Q6 evidence is recorded below; the final documentation, repository, and exact-head CI gates remain distinct from the historical implementation handover and from P7 production qualification. No merge, release, deployment, NAS operation, or lifecycle execution is authorized by this document.
 
 ## Why this exists
 
@@ -206,10 +206,9 @@ Existing P1A manifests and retained failure roots are evidence; remove one
 only after its exact producer ownership is re-established under a separately
 authorized lifecycle policy.
 
-## Qualification handover
+## Historical P1A qualification handover
 
-The implementation session intentionally did not execute these commands. Each
-entry is **IMPLEMENTED — NOT EXECUTED** here.
+The following table preserves the original implementation-session dispositions. Later independent local and exact-head CI qualification superseded the original pending status within its actual scope (see the header); it does not establish every optional physical, runtime, NAS or release lane. The P2 qualification plan is below.
 
 | Stage | Purpose and command | Expected result and storage/evidence boundary |
 |---|---|---|
@@ -234,3 +233,257 @@ archival. Those belong to the separately scoped P2/P3 lifecycle work.
 P0.5 NAS ACL verification, byte-exact Windows post-compaction accounting,
 platform matrix qualification, and measured P1A storage savings remain
 **UNVALIDATED** or **DEFERRED**. No P1A storage improvement is claimed.
+
+
+## P2 — Declarative lifecycle policy
+
+### Evidence and intent
+
+P0/P0.5 established storage accumulation and migration boundaries. P1A added exact producer-owned cleanup and release source containment. P1B reconciled ownership, accounting, and infrastructure findings. The operator accepted the historical incident's evidence gap; that is not closure of the deferred NAS authorization or historical archive exposure findings. No historical archive content or private infrastructure observations are reproduced here.
+
+P2.0 investigation `pocket-lab-lite-p2.0-20261205T102655Z-p2-0` at the merged P1A SHA independently established bounded positive Syft 1.50.0 and review ZIP results, but found two defects: **P2.0-SYFT-001 (medium)** and **P2.0-ZIP-001 (high)**. Both subphases failed their full contract despite their positive fixture results. P2.0C implements targeted corrections; only a later independent session can establish their qualification. P7 production readiness is not established.
+
+### Corrected release contracts
+
+```mermaid
+flowchart TD
+    A[Validated tracked-source archive and provenance] --> B[Exact archive SHA-256]
+    B --> C[Syft file source into owned partial]
+    C --> D{Execution, structure, coverage, identity}
+    D -->|Accepted| E[No-clobber SBOM and association]
+    D -->|Rejected| F[Explicit failed status; no qualified SBOM]
+    B -->|Syft unavailable| G[Explicit skipped association]
+    E --> H[Re-admit association and current checksums]
+    G --> H
+    I[Shared coordinated release profile] --> J[Publisher and CLI]
+    I --> K[Signed runtime consumer]
+    J --> L[Required member, boundary and declaration admission]
+    K --> M[Existing trust and inventory decisions]
+```
+
+The helper `scripts/dev/lite/release_source_sbom.py` uses only `file:<archive>`, never broad directory scanning or extraction. It binds the source archive digest, commit/tree/dirty provenance, source profile, SPDX version, Syft creator version, SBOM digest and bounded coverage to a versioned association. Missing optional Syft produces a skipped record and no SBOM. An optional execution, parsing, SPDX, or coverage failure produces an explicit failed association, no qualified SBOM bytes, and permits the ordinary dry-run to continue; an explicitly required SBOM fails closed. Source/archive/provenance mutation, publication conflict, association-integrity, and checksum-admission failures remain fail-closed integrity errors. Output and association are individually atomically published, no-clobber, under an invocation lock. A pair without a valid association is not complete; the checksum step re-admits the association before selecting explicit current artifacts. No historical outputs are overwritten. A crashed run's claimed output directory requires owner review, not automatic deletion. The association is not a signature. Coverage is a bounded discovery policy, not full SPDX conformance or production completeness; P7 remains responsible for production evidence.
+
+The dependency-free `lite_release_package_profile.py` supplies the authoritative required sets for legacy, review and install profiles and their size bounds. The coordinated CLI alias resolves to review. The install profile adds explicit dependency closure. CLI required-member additions cannot weaken the profile. ZIP validation checks containment, names, type, duplicates, CRC, admission bounds and install manifest before publication; the workflow additionally binds source filename, digest, source commit, tag and profile before attestation. Existing consumer signature/trust, migration and policy inventory and execution eligibility remain authoritative. Review is not install authorization. P7 still owns signed production end-to-end qualification.
+
+### Producer authority and normalized facts (P2.1–P2.2)
+
+```mermaid
+flowchart LR
+    A[Existing producer manifests and receipts] --> B[Bounded read-only adapters]
+    C[Explicit sanitized facts] --> D[Strict facts contract]
+    B --> D
+    E[Versioned policy and producer registry] --> F[Pure advisory evaluator]
+    D --> F
+    G[Explicit reference and capacity observations] --> D
+    F --> H[Protection, retention, tier, budget and reasons]
+    H --> I[JSON or concise operator explanation]
+    I -. no execution authority .-> J[P3 separate future authorization]
+```
+
+The source of truth is `contracts/dev-storage/producer-registry.json`. It records namespace ownership, supported producer schema versions, artifact classes, sensitivity and capability. Longest exact namespace wins; duplicate and ambiguous case rules fail closed. It recognizes managed docs, qualification controller, coordinated runtime, unmanaged browser tests, source packaging, production release, release evidence, security assurance, reusable tool caches, historical archives, and unknown producers. Recognition does not mean full metadata support.
+
+| Producer | P2 observation scope |
+|---|---|
+| Managed documentation | v2 manifest and matching receipt; scratch, persistent run evidence, manifest and receipt separately |
+| Qualification controller | v2 run manifest, phase, lease, cleanup, recovery and existence facts; PASS is not absence |
+| Coordinated preflight | v1 report; aggregate where exact root cannot be established |
+| Source packaging | Selected source provenance; historical/sensitive hold remains |
+| Other registered producers | Explicit normalized facts or unknown/protected; further adapters and producer proof in P4 |
+
+The evaluator never takes over producer cleanup. Observation selects at most 32 explicit repo-relative known metadata paths, checks local mount containment and no-follow file identity, limits metadata sizes, and reads only bounded JSON. It does not follow arbitrary manifest paths, recurse into directories, inspect databases, signal processes, enumerate NAS or discover the entire filesystem. Alternate scratch roots or unsupported schemas are protected/unknown. Actual reference completeness, process liveness, regeneration and allocation must be proven through appropriate observations; conservative adapters intentionally leave them unknown.
+
+The facts schema separates producer identity, producer outcome, normalized and original lifecycle, existence, ownership, sensitivity, containment, measurement and references. An artifact ID is SHA-256 over canonical producer/run/path/type/source/schema/record-kind identity; path reuse is not identity reuse. Exact and aggregate records differ. Counts, apparent bytes and allocated bytes are independent typed fields. Unmeasured values are null with reason, never inferred from directory metadata. A confirmed absent root has zero additional reclaimable bytes; evidence still present is evaluated separately. Overlapping parent/child or shared allocation identities are not summed. Historical, partial and estimated measurements cannot masquerade as current complete allocation. No positive reclaimable-byte promise is emitted.
+
+### Protection and references (P2.3)
+
+Protection is deny-overrides, independent of age and pressure. All relevant reason codes are accumulated and sorted. Unknown producer/ownership, active or uncertain lease/process/group, unresolved shutdown or recovery, checkpoint, promoted evidence, release or consumer reference, pin, audit/investigation/exposure hold, incomplete references, sensitivity, unsupported/stale metadata, unqualified destination, unsafe filesystem, and aggregate records all prevent disposal candidacy. Unknown is not false. A pin review date never removes the pin. References include target identity, source identity, origin, observation time, confidence and review date; duplicate or dangling reference identities reject the input. No setting may disable mandatory protection or set execution authorization true.
+
+Examples of reason families: `PRODUCER_UNKNOWN`, `OWNERSHIP_UNRESOLVED`, `ACTIVE_LEASE`, `PROCESS_IDENTITY_UNCERTAIN`, `RECOVERY_DEPENDENCY`, `CHECKPOINT_PRESENT`, `CONSUMER_REFERENCE_PRESENT`, `OPERATOR_PIN`, `HISTORICAL_EXPOSURE_HOLD`, `PATH_CONTAINMENT_UNCERTAIN`, `EVIDENCE_STALE`, `AGGREGATE_NOT_ACTIONABLE`, `ARTIFACT_ALREADY_ABSENT`, `RETENTION_REVIEW_DUE`. The evaluator source owns the complete current reason set. Decisions include missing evidence, evidence/reference IDs, operator approval requirement and explicit false execution authorization. A review candidate is not an apply plan.
+
+### Retention and storage tiers (P2.4)
+
+Review days are proposed defaults, not automatic expiration:
+
+| Artifact class | Review rule |
+|---|---|
+| Successful managed scratch | Existing producer-owned cleanup, no new P2 retirement |
+| Proven abandoned scratch | 3 days |
+| Regenerable scratch | 7 days |
+| Routine reports | 14 days |
+| Failed diagnostics / reusable cache | 30 days each |
+| Qualification environments | 90 days |
+| Lifecycle metadata | 180 days |
+| Interrupted, unmanaged, promoted, security, historical, recovery, unknown | Indefinite protection/owner review |
+
+Use explicit authoritative retention anchors and an explicit evaluation timestamp. Missing or future anchors and stale observations cannot imply eligibility. Local working storage is for regenerable artifacts, protected local for evidence/recovery, optional NAS for future reviewed archive, restricted archive for sensitive material, and independent backup for irreplaceable evidence. Restricted and NAS destinations remain disabled; observed capability is separate from authorization. NAS may be unconfigured, unavailable, unvalidated, authorization-blocked, available but disabled, or future qualified capability, but P2's effective authorization is always blocked. No fallback to ordinary local SSD is authorized.
+
+### Budgets and pressure (P2.5)
+
+All sizes are integer bytes; display below uses GiB (2^30 bytes).
+
+| Dimension | Default or behavior |
+|---|---|
+| Managed working budget | 32 GiB, high 90%, low 70% |
+| Protected working set / persistent evidence | Separate accounting, excluded from managed eviction |
+| Routine / large operation reserve | 8 / 16 GiB minimum, max(reserve, estimated peak) |
+| Linux guest reserve | 128 GiB |
+| Physical host thresholds | Preferred 100, watch 75, warning 50, emergency 32 GiB |
+| NAS budget/reserve | Unconfigured; no capacity or fallback assumption |
+| Inodes | Independently assess reliable free percentage; default floor 5% |
+
+Host free space >=100 GiB healthy; 75–<100 watch; 50–<75 warning; 32–<50 high; <32 critical. Guest capacity never substitutes for physical host capacity. Unknown/stale measurements yield incomplete headroom. Accounting reports measured subtotal and completeness separately. Pressure is an advisory signal only, not admission enforcement or retirement permission.
+
+### Deterministic policy and CLI (P2.6)
+
+`contracts/dev-storage/` contains versioned registry, policy, facts and decision contracts. `scripts/dev/lite/dev_storage_policy.py` uses strict JSON Schema admission and semantic validation. Pure evaluation consumes explicit UTC/timezone-aware time and sorted facts and references; stable canonical digests bind policy and evaluation identities. Unsupported versions/fields, invalid enum/type/threshold, duplicate identities and unsafe paths fail closed. Policy override via `--policy` is bounded to supported fields; it cannot enable execution or NAS activation. The report includes pressure context and structured decision dimensions. The same substantive inputs yield the same decision; no network, implicit current time, filesystem mutations or live services are required. No P3 apply, archive, restore or inventory command exists.
+
+The following fixed-time evaluation was executed during the independent continuation qualification and remains a reproducible example:
+
+```bash
+task lite:dev:storage:policy:validate
+POCKETLAB_STORAGE_FACTS=tests/dev/fixtures/p2-storage-facts.json \
+POCKETLAB_STORAGE_AT=2026-12-05T10:00:00Z \
+task lite:dev:storage:policy:evaluate
+```
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_policy.py evaluate \
+  --facts tests/dev/fixtures/p2-storage-facts.json \
+  --at 2026-12-05T10:00:00Z --format text
+# Explain one actual emitted artifact ID using the same facts and time:
+# POCKETLAB_STORAGE_ARTIFACT_ID=<ID> plus the above environment
+# task lite:dev:storage:policy:explain
+```
+
+For later selected real metadata, use `observe --manifest <exact-repo-relative-manifest> --at <explicit-time>` with one or more approved paths, never an unbounded inventory. The report is stdout only; if saving it, the operator must use a protected, invocation-owned evidence directory. Unknown means investigate rather than clean. A configuration or schema error exits nonzero without permissive defaults.
+
+### P2-Q — Historical handover and independent continuation
+
+The implementation handover below is retained as historical context. It correctly recorded that its tests and checks were not executed in that earlier session. The continuation qualification was performed later by one primary agent with bounded resource use, existing writable local scratch, no NAS/phone/production build, and no historical cleanup. Do not treat the historical P1A run as P2 evidence.
+
+| Gate | Later command / evidence |
+|---|---|
+| Q0 identity | `git status --short --branch`; `git rev-parse HEAD`; inspect draft PR, main base and exact committed diff |
+| Q1 static | `python3 -m py_compile scripts/dev/lite/dev_storage_policy.py scripts/dev/lite/dev_storage_adapters.py scripts/dev/lite/release_source_package.py scripts/dev/lite/release_source_sbom.py pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package_profile.py pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package.py`; `bash -n scripts/dev/release-dry-run.sh`; `git diff --check origin/main...HEAD`; `task lite:dev:storage:policy:validate`; parse changed YAML/JSON with approved local toolchain |
+| Q2 policy | `task lite:dev:storage:policy:regression`; expect exact reason codes and authorization false, not a candidate-derived action |
+| Q3 existing | `task lite:dev:storage:regression`; focused `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q tests/dev/test_dev_scratch_policy.py tests/docs/test_enterprise_completion.py tests/docs/test_release_inventory_experience.py tests/backend/test_lite_development_documentation_platform.py`; include qualification-controller and existing coordinated consumer tests as appropriate |
+| Q4A Syft | `task lite:dev:storage:release:syft`; then `POCKETLAB_P2_REAL_SYFT=<approved-existing-Syft-1.50.0-binary> task lite:dev:storage:release:syft:actual` after verifying tool provenance; no download in the task, no repository-wide scan |
+| Q4B ZIP | `task lite:dev:storage:release:zip`; reproduce P2.0 exact-commit positive and twelve boundary-negative fixtures using small synthetic Git commits; confirm all required omissions and review/install admission, declaration/digest binding and consumer eligibility |
+| Q5 observation | Run explicit selected `observe` examples against existing bounded manifests/receipts, capture sanitized results and compare producer evidence; no recursive inventory |
+| Q6 deterministic accounting | Run fixture evaluation twice at identical time, compare canonical JSON, exercise physical/guest separation, stale and unmeasured values, overlap and holds |
+| Q7 docs and CI | Inspect IA and generated codebase/documentation contracts; regenerate affected projections only in independently authorized qualification. Inspect actual focused CI runs; remediate confirmed failures without weakening gates |
+| Q8 exact head | Commit justified corrections on the same branch, update existing draft PR, attach exact-head qualification evidence, recommend readiness separately. Do not merge under this handover |
+
+The combined task is `task lite:dev:storage:p2:regression`. It is wired into existing Lite quality CI, distinct from real-tool and production release qualification. The new tests cover synthetic SBOM failures, association, exact member omission, ZIP unsafe members, policy decisions, references, measurements and read-only observation safety. The preexisting source contract assertion now points to the helper and its unchanged archive-scoped invocation rather than the unsafe inline redirect. No generated documentation or codebase-map projections have been fabricated; assess regeneration at Q7.
+
+### Traceability, remaining limitations and rollback
+
+| Requirement | Implementation or boundary |
+|---|---|
+| P2.0-SYFT-001 | Helper, dry-run publication and association; focused regressions; P7 deferred |
+| P2.0-ZIP-001 | Shared profile and required sets, CLI, publisher workflow, consumer; bounded tests |
+| P2.1–P2.2 | Registry, typed facts, stable identity and bounded adapters; unsupported coverage remains protected |
+| P2.3–P2.4 | Reference observations and protection, retention and tiers |
+| P2.5–P2.6 | Typed separate accounting, pressure, deterministic report-only evaluation |
+| P2-Q | New fixture tests, Taskfile, existing CI integration and this handover |
+| P1B-DOC-001 | Historical P1A status reconciliation above |
+| P2-R01–P2-R10 | Prior reconciliation recommendation range retained for independent exact-ID reconciliation; substantive requirements addressed across the preceding sections, original numbered recommendation text not independently located |
+
+P3 controlled archive/cleanup, P4 broader producer adapters/proof, P5 maintenance/enforcement, P6 conditional optimization and P7 production qualification remain outside P2. The NAS ACL and least-privilege findings and historical exposure questions remain operator-deferred; do not inspect archives or attempt remediation in P2. The runtime-tree changes are limited to the release profile/consumer contract; no UI, API storage endpoints, worker/supervisor, device, network or runtime service changes are required. No historical data migration, restart or NAS operation is needed. Revert the P2 commits on the feature branch or close its draft PR to roll back; keep historical artifacts, producer receipts and diagnostics intact. A failed or claimed dry-run directory is retained for owner review, not automatically cleared. Do not reset or clean a user's worktree.
+
+**Disposition:** focused independent qualification is complete within the bounded Q0-Q6 scope; final Q7/Q8 evidence remains governed by the established generation, documentation-check, broad-gate, exact-head CI, and operator merge-decision records. No production release or merge is authorized.
+
+## Independent P2 continuation qualification (2026-12-05)
+
+This section records the bounded continuation execution separately from the
+historical implementation handover above. The repository was synchronized on
+`feat/dev-storage-p2-lifecycle-policy` at the initial implementation head
+`d4164ad6e128b8541c1d53c35825887d13812eac`; `origin/main` was
+`5da1bd2a63834cc72a81b881b06a9de5de7f04f1`. The local branch matched its
+remote, the worktree had no unrelated changes, and PR #665 remained open,
+draft, and unmerged.
+
+The bounded resource baseline was 75,223,994,368 bytes free on the mounted
+physical H: volume (70.06 GiB), 860,689,518,592 bytes free in the Linux WSL
+filesystem, 64,847,352 free Linux inodes, and 6,814,093,312 bytes available
+memory. Existing documentation and validation scratch was inspected only at
+its known bounded paths; no complete `.pocketlab-dev` inventory was run.
+
+### Focused gate results
+
+| Gate | Result and evidence |
+|---|---|
+| Q0 | **PASS** — repository, PR, branch, eight-commit implementation baseline, current CI state, scope, and review gaps reconciled. |
+| Q1 | **PASS** — required Python compilation, shell syntax, whitespace, policy validation, JSON Schema instances, and YAML parsing succeeded. |
+| Q2 | **PASS** — `task lite:dev:storage:policy:regression`: 130 passed in 0.98s; execution authorization remained false. |
+| Q3 | **PASS** — `task lite:dev:storage:regression`: 43 passed in 1.66s; additional P1A/docs/consumer compatibility set: 84 passed in 167.90s with one existing Starlette/httpx deprecation warning. |
+| Q4A | **PASS within bounded scope** — synthetic Syft lane: 15 passed; approved Syft 1.50.0 actual lane: 2 passed, 38 deselected. The exact-commit fixture produced equal directory/archive coverage and 5 packages. Production SBOM generation and attestation remain P7. |
+| Q4B | **PASS within bounded scope** — coordinated ZIP lane: 23 passed, 17 deselected; consumer suite: 17 passed with one existing deprecation warning. Exact-commit Git archive and the 13-case negative matrix were exercised; no live installation or production ZIP was performed. |
+| Q5 | **PASS within stated scope** — 13 individually selected Dev-PC metadata rows were observed read-only. All decisions retained `execution_authorization=false`; protected and unknown evidence remained conservative. No cleanup, database access, signaling, NAS access, or Server Phone access occurred. |
+| Q6 | **PASS** — fixed-time JSON, text, explanation, and repeated-equivalent evaluations preserved policy/artifact identities, reason ordering, result ordering, integer byte accounting, pressure separation, and protection precedence. |
+| Q7 | **FINALIZATION GATE** — documentation/contracts and exact-head CI are qualified only by the final commands and evidence recorded in the continuation report. |
+| Q8 | **FINAL RECONCILIATION** — merge recommendation remains separate from production qualification; no merge, release, or deployment is authorized. |
+
+### Review finding and historical recommendation dispositions
+
+| Finding | Disposition |
+|---|---|
+| P2-RV01 | **RESOLVED — VALIDATED** — optional Syft absence is skipped; optional execution, parsing, structure, and coverage failures are explicit failed associations that continue an ordinary dry-run without SBOM bytes; required SBOM failures remain closed. |
+| P2-RV02 | **RESOLVED — VALIDATED** — publisher, CLI validator, and consumer use the registered profile; exact-commit ZIP fixtures cover required-member omissions, profile boundaries, metadata safety, CRC, case collisions, declarations, digests, and admission limits. |
+| P2-RV03 | **RESOLVED — VALIDATED WITH P7 LIMITATION** — bounded publication, association, no-clobber, checksum re-admission, cleanup, stale-output, conflict, and concurrent-invocation behavior passed synthetic qualification; cryptographic production attestation remains outside scope. |
+| P2-RV04 | **RESOLVED — SPECIFIC VERIFICATION LIMITATION** — selected actual documentation, qualification, and coordinated-runtime metadata was read conservatively; unsupported producers and full historical inventory remain protected for P4. |
+| P2-RV05 | **RESOLVED — VALIDATED** — schemas, registry, adversarial facts/configuration, protection reasons, and side-effect absence preserve report-only behavior. |
+| P2-RV06 | **RESOLVED — VALIDATED** — separate managed/protected/evidence accounting, integer reserve mathematics, pressure boundaries, guest/host separation, and unknown-measurement semantics passed. |
+| P2-RV07 | **RESOLVED — VALIDATED** — the supplied P2-R01 through P2-R10 reconciliation is preserved below; operator deferrals and accepted historical evidence gaps are not represented as independent verification. |
+| P2-RV08 | **RESOLVED — FINALIZATION EVIDENCE REQUIRED** — the source documentation was corrected before established generation; generated projections and strict repository gates are recorded separately after execution. |
+
+| Historical item | Reconciled disposition |
+|---|---|
+| P2-R01 NAS Everyone ACL | **OPERATOR DEFERRED**; no remediation reopened. |
+| P2-R02 NAS archive identity | **OPERATOR DEFERRED**; no remediation reopened. |
+| P2-R03 possible historical archive exposure | **OPERATOR DEFERRED**; no archive inspection reopened. |
+| P2-R04 Dev-PC incident attribution | **OPERATOR ACCEPTED — HISTORICAL EVIDENCE GAP**; not claimed conclusively ruled out. |
+| P2-R05 removed scratch modeling | **P2 corrective modeling — VALIDATED** through typed absent/protected decisions. |
+| P2-R06 count/byte semantics | **P2 typed measurement correction — VALIDATED**. |
+| P2-R07 protected/unknown populations | **P2 protection — VALIDATED**; remaining producer instrumentation is P4. |
+| P2-R08 budget/reserve refinement | **P2.5 — VALIDATED**. |
+| P2-R09 stale P1A wording | **Documentation correction — VALIDATED** by this source update and final docs gates. |
+| P2-R10 Syft and ZIP verification | **P2.0 executed; P2.0C — VALIDATED** within the bounded non-production scope above. |
+
+The continuation evidence is report-only. It does not grant deletion,
+archive, compression, transfer, restore, apply, admission, NAS, production,
+or device authority. The final report retains exact commands, source identity,
+limitations, and resource observations; this document does not convert the
+historical P1A or P2.0 evidence into current production qualification.
+
+## P2-QF — Redaction evidence boundary qualification (2026-12-05)
+
+The final local P2 increment investigated two protected historical
+`docs-scratch` Playwright trace assets that the original broad redaction scan
+reported as `cookie`. Both files are regular files with the same SHA-256 as
+the locked `playwright-core` 1.60.0 trace-viewer asset
+`defaultSettingsView-D31xz8zv.js`; the match is a source expression shaped like
+`cookie=x.value`, not an HTTP header or captured cookie value. This classifies
+the specific match as verified third-party source code. It does **not** prove
+that the entire historical trace is free of sensitive material, so the trace
+roots remain protected and every other eligible text asset remains scanned.
+
+The selected correction is a narrow provenance-aware rule in
+`scripts/dev/lite/redaction_check.py`. It normalizes only that expression when
+the complete file name, size, and digest match the locked dependency bytes.
+There is no run-ID, directory-wide, filename-only, JavaScript-wide, or
+`.pocketlab-dev` exclusion. A modified copy, misleading filename, unknown
+provenance, adjacent credential, or any other secret-like match remains
+fail-closed. Structured JSON/HAR header objects and browser-storage cookie
+values are also scanned; only `[REDACTED]` is accepted as a redaction marker.
+The same helper is used by the security-assurance publication path.
+
+The current task continues to scan generated contracts, generated
+documentation, fixtures, HAR/trace text and the retained validation tree in
+one explicit gate. The verified classification is emitted as an informational
+disposition rather than silently ignored. No historical artifact, manifest,
+receipt, lease, process or producer lifecycle state is modified by this
+qualification. P2-QF focused tests and the established redaction and
+validation checks are the evidence for this correction; the final broad-gate
+and exact-head CI dispositions remain recorded in the protected qualification
+report.

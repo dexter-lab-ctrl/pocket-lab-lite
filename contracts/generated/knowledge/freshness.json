@@ -1,7 +1,7 @@
 {
   "items": {
     "adr_count": 6,
-    "ai_knowledge_export_freshness": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4",
+    "ai_knowledge_export_freshness": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219",
     "api_drift": "owned-by-existing-openapi-gates",
     "architecture_source": "architecture/metadata/pocket-lab-architecture.json",
     "current_repository_commit": "uncommitted",
@@ -13,7 +13,7 @@
       "home",
       "recovery"
     ],
-    "operational_health_source_fingerprint": "cf486a8bbad0765bbe5dae1d5882b31a132d0ca232c853f25a15aded4c046d4d",
+    "operational_health_source_fingerprint": "8e2448a1c72a0cf0efd06f2de6bcc4641a303632a446d4e9bfa82a234cb17cbc",
     "partial_parity_domains": [
       "identity",
       "rules"
@@ -26,7 +26,7 @@
     "runtime_evidence_sanitized": true,
     "runtime_topology_freshness": "2026-08-12T16:00:40Z",
     "schema_drift": "checked-by-knowledge-schema-validation",
-    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4",
+    "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219",
     "sqlite_source": "contracts/generated/lite-sqlite-schema.json",
     "unresolved_incidents_count": 0
   },
@@ -36,6 +36,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4"
+    "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219"
   }
 }

@@ -3448,6 +3448,7 @@
       "tests": [
         "test:tests/backend/test_lite_native_release.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_p2_release_contracts.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py"
@@ -3631,6 +3632,7 @@
         "test:tests/backend/test_lite_release_provenance.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
         "test:tests/backend/test_lite_trusted_lifecycle.py",
+        "test:tests/dev/test_release_source_package.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py",
@@ -3685,6 +3687,7 @@
       "tests": [
         "test:tests/backend/test_lite_native_release.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_p2_release_contracts.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py"
@@ -3884,6 +3887,7 @@
       "tests": [
         "test:tests/backend/test_lite_native_release.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_p2_release_contracts.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py"
@@ -4907,6 +4911,7 @@
         "test:tests/backend/test_lite_development_documentation_platform.py",
         "test:tests/backend/test_lite_production_architecture_platform.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/docs/test_codebase_map.py",
         "test:tests/docs/test_documentation_intelligence.py",
         "test:tests/docs/test_enterprise_completion.py",
@@ -5288,6 +5293,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4"
+    "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219"
   }
 }
