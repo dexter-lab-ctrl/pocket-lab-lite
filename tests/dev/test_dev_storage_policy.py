@@ -204,3 +204,12 @@ def test_no_side_effects_or_implicit_clock(inputs, monkeypatch):
     assert result["evaluation_at"] == AT
     assert result["mode"] == "report-only"
     assert "apply" not in result
+
+@pytest.mark.parametrize("state", ["unconfigured","unavailable","unvalidated","authorization_blocked",
+                                  "available_not_enabled","qualified_future_capability"])
+def test_nas_observation_never_enables_destination(inputs,state):
+    inputs[2]["nas_observation_state"] = state
+    b = report(inputs)["budget"]["nas"]
+    assert b["observed_capability"] == state
+    assert b["capability"] == "authorization_blocked"
+    assert b["fallback_allowed"] is False

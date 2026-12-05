@@ -411,7 +411,8 @@ def assess_budget(policy, facts, decisions, now):
                         "headroom_after_operation_bytes": value - floor - required if None not in (value, floor, required) else None,
                         "inode_free_percent_floor": inode,
                         "inode_pressure": "unknown" if inode is None else "high" if inode < b["inode_min_free_percent"] else "healthy"}
-    result["nas"].update({"capability": policy["nas_capability"], "budget_bytes": b["nas_budget_bytes"], "fallback_allowed": False})
+    result["nas"].update({"capability": policy["nas_capability"], "observed_capability": facts.get("nas_observation_state", "unvalidated"),
+                          "budget_bytes": b["nas_budget_bytes"], "fallback_allowed": False})
     result["operation"] = {"estimated_peak_bytes": peak, "minimum_reserve_bytes": reserve,
                            "required_bytes": required, "reserve_accounting": "max(reserve, peak), not sum",
                            "assessment": "incomplete" if required is None or any(result[n]["headroom_after_operation_bytes"] is None for n in ("physical_host","guest"))

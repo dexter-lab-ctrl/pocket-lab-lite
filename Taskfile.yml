@@ -107,7 +107,7 @@ tasks:
     desc: Bounded synthetic SBOM corrective regression (stub tool, not production Syft)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k "sbom or syft or source_digest or dependency_coverage"'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k "not zip and not real_syft"'
 
   lite:dev:storage:release:zip:
     desc: Bounded synthetic coordinated ZIP corrective regression
@@ -123,3 +123,10 @@ tasks:
       - task: lite:dev:storage:policy:regression
       - task: lite:dev:storage:release:syft
       - task: lite:dev:storage:release:zip
+
+  lite:dev:storage:release:syft:actual:
+    desc: Explicit opt-in small fixture with independently verified Syft 1.50.0
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'test -n "$POCKETLAB_P2_REAL_SYFT"'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft'

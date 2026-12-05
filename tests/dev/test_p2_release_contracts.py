@@ -191,3 +191,70 @@ def test_zip_declaration_bound_to_exact_bytes(tmp_path):
         manifest.write_text(json.dumps(changed))
         with pytest.raises(pkg.SourcePackageError):
             pkg.validate_coordinated_declaration(archive, manifest, profile, commit, tag)
+
+def test_source_changes_during_catalog(tmp_path, monkeypatch):
+    archive, provenance = source_fixture(tmp_path)
+    monkeypatch.setattr(sbom.shutil, "which", lambda _: "/synthetic/syft")
+    def run(args, **kwargs):
+        kwargs["stdout"].write(json.dumps(spdx()).encode())
+        with archive.open("ab") as handle:
+            handle.write(b"changed")
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(sbom.subprocess,"run",run)
+    with pytest.raises(pkg.SourcePackageError):
+        sbom.generate(archive,provenance)
+    assert not (tmp_path/"sbom.spdx.json").exists()
+
+
+def test_interrupted_pair_publication_does_not_leave_final_sbom(tmp_path, monkeypatch):
+    archive, provenance = source_fixture(tmp_path)
+    stub(monkeypatch,archive,json.dumps(spdx()).encode())
+    original = sbom.atomic_record
+    def fail_success(path,payload):
+        if payload["status"].startswith("validated"):
+            raise OSError("synthetic publication failure")
+        return original(path,payload)
+    monkeypatch.setattr(sbom,"atomic_record",fail_success)
+    with pytest.raises(pkg.SourcePackageError):
+        sbom.generate(archive,provenance)
+    assert not (tmp_path/"sbom.spdx.json").exists()
+    assert json.loads((tmp_path/"sbom-association.json").read_text())["status"] == "failed"
+
+
+def test_real_syft_explicit_pinned_fixture(tmp_path, monkeypatch):
+    """Opt-in only. Operator supplies existing independently verified tool binary."""
+    import os
+    import subprocess
+    executable = os.environ.get("POCKETLAB_P2_REAL_SYFT")
+    if not executable:
+        pytest.skip("explicit approved Syft binary required; stub lane is separate")
+    executable = str(Path(executable).resolve(strict=True))
+    version = subprocess.run([executable,"version","-o","json"],capture_output=True,
+                             text=True,timeout=15,check=True)
+    assert json.loads(version.stdout)["version"] == "1.50.0"
+    archive, provenance = source_fixture(tmp_path)
+    package = {"name":"synthetic-pocketlab-source","version":"1.0.0",
+               "dependencies":{"lodash":"4.17.21"}}
+    lock = {"name":package["name"],"version":"1.0.0","lockfileVersion":3,
+            "requires":True,"packages":{"":{"name":package["name"],"version":"1.0.0",
+            "dependencies":package["dependencies"]},"node_modules/lodash":{"version":"4.17.21"}}}
+    files = {name:b"fixture" for name in pkg.REQUIRED_SOURCE_MEMBERS}
+    files["package.json"] = json.dumps(package).encode()
+    files["package-lock.json"] = json.dumps(lock).encode()
+    requirements = b"requests==2.32.3\npyyaml==6.0.2\n"
+    files["requirements.txt"] = requirements
+    files["pocket-lab-final-structure/runtime/requirements.txt"] = requirements
+    with tarfile.open(archive,"w:gz") as bundle:
+        for name,data in sorted(files.items()):
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            bundle.addfile(member,io.BytesIO(data))
+    value = json.loads(provenance.read_text())
+    value["archive_sha256"] = pkg._sha256(archive)
+    provenance.write_text(json.dumps(value))
+    monkeypatch.setattr(sbom.shutil,"which",lambda _:executable)
+    monkeypatch.setenv("SYFT_CHECK_FOR_APP_UPDATE","false")
+    assert sbom.generate(archive,provenance,required=True,expected=[
+        ("synthetic-pocketlab-source","1.0.0"),("lodash","4.17.21"),
+        ("requests","2.32.3"),("pyyaml","6.0.2")]) == "validated"
+    assert sbom.verify_association(archive,provenance) == "validated"

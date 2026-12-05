@@ -998,6 +998,16 @@
           ]
         }
       }
+    },
+    "nas_observation_state": {
+      "enum": [
+        "unconfigured",
+        "unavailable",
+        "unvalidated",
+        "authorization_blocked",
+        "available_not_enabled",
+        "qualified_future_capability"
+      ]
     }
   }
 }
