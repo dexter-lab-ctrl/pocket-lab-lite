@@ -1,108 +1,214 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "approval_id",
-    "plan_id",
-    "artifact_id",
-    "action",
-    "destination",
-    "operator_uid",
-    "approved_at",
-    "expires_at",
-    "intent"
-  ],
-  "properties": {
-    "schema_version": {
-      "const": "pocketlab-lite.dev-storage-approval/v1"
-    },
-    "approval_id": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "plan_id": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "artifact_id": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
-    },
-    "action": {
-      "enum": [
-        "archive",
-        "quarantine",
-        "retire",
-        "restore"
-      ]
-    },
-    "destination": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "provider",
-            "identity",
-            "reference"
-          ],
-          "properties": {
-            "provider": {
-              "enum": [
-                "local",
-                "nas",
-                "quarantine",
-                "restore",
-                "none"
-              ]
-            },
-            "identity": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "reference": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          }
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "approval_id",
+        "plan_id",
+        "artifact_id",
+        "action",
+        "destination",
+        "operator_uid",
+        "approved_at",
+        "expires_at",
+        "intent"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-approval/v1"
         },
-        {
-          "type": "null"
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "artifact_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "action": {
+          "enum": [
+            "archive",
+            "quarantine",
+            "retire",
+            "restore"
+          ]
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "identity",
+                "reference"
+              ],
+              "properties": {
+                "provider": {
+                  "enum": [
+                    "local",
+                    "nas",
+                    "quarantine",
+                    "restore",
+                    "none"
+                  ]
+                },
+                "identity": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operator_uid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "intent": {
+          "const": "explicit-exact-plan"
         }
-      ]
+      }
     },
-    "operator_uid": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "approved_at": {
-      "type": "string",
-      "format": "date-time",
-      "maxLength": 40
-    },
-    "expires_at": {
-      "type": "string",
-      "format": "date-time",
-      "maxLength": 40
-    },
-    "intent": {
-      "const": "explicit-exact-plan"
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "approval_id",
+        "plan_id",
+        "artifact_id",
+        "action",
+        "destination",
+        "operator_uid",
+        "approved_at",
+        "expires_at",
+        "intent"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-approval/v2"
+        },
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "artifact_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "action": {
+          "const": "recover"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "identity",
+                "reference"
+              ],
+              "properties": {
+                "provider": {
+                  "enum": [
+                    "local",
+                    "nas",
+                    "quarantine",
+                    "restore",
+                    "none"
+                  ]
+                },
+                "identity": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operator_uid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "intent": {
+          "const": "explicit-exact-plan"
+        }
+      }
     }
-  }
+  ]
 }

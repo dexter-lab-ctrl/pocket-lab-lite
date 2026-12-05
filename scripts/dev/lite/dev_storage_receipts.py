@@ -150,7 +150,7 @@ class Store:
                 if old != plan:
                     raise p.PolicyError("P3_APPROVAL_CONFLICT")
                 return approval
-            approval = {"schema_version": APPROVAL_VERSION, "plan_id": plan_id,
+            approval = {"schema_version": APPROVAL_VERSION.replace("/v1", "/v2") if plan["action"] == "recover" else APPROVAL_VERSION, "plan_id": plan_id,
                         "artifact_id": plan["artifact_id"], "action": plan["action"],
                         "destination": plan["destination"], "operator_uid": os.geteuid(),
                         "approved_at": p.utc(at), "expires_at": plan["expires_at"],
@@ -369,9 +369,8 @@ class Store:
                         yield oid
 
     def read_effective_receipt(self, oid):
-        # Recovery evidence is added by the recovery module without changing
-        # the immutable original receipt.
-        return self.read_receipt(oid)
+        from dev_storage_recovery import effective_receipt
+        return effective_receipt(self, oid)
 
     def state(self, fd, plan, approval, state, at, *, effects=(), reasons=()):
         payload = {"schema_version": OPERATION_VERSION, "operation_id": plan["plan_id"],
@@ -419,7 +418,8 @@ class Store:
                 or value["artifact_id"] != plan["artifact_id"] or value["action"] != plan["action"]
                 or value["destination"] != plan["destination"]
                 or value["policy_digest"] != plan["policy_digest"]
-                or value["registry_digest"] != plan["registry_digest"]):
+                or value["registry_digest"] != plan["registry_digest"]
+                or value["source_before"] != plan["source"]["fingerprint"]):
             raise p.PolicyError("P3_RECEIPT_BINDING_INVALID")
         return value
 

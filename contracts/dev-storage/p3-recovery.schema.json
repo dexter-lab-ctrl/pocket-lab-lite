@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "original_id",
+    "original_approval",
+    "original_receipt_digest",
+    "recovery_id",
+    "recovery_approval",
+    "artifact_id",
+    "disposition",
+    "observation_digest",
+    "source_after",
+    "archive_digest",
+    "outcome",
+    "recorded_at",
+    "recovery_required"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-recovery/v1"
+    },
+    "original_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "original_approval": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "original_receipt_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recovery_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "recovery_approval": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "disposition": {
+      "enum": [
+        "confirm_archive",
+        "confirm_quarantine",
+        "confirm_restore",
+        "confirm_retirement",
+        "preserve_partial_archive",
+        "preserve_partial_restore",
+        "resume_retirement",
+        "cancel_unstarted",
+        "finalize_index"
+      ]
+    },
+    "observation_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_after": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "archive_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "preserved"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "recovery_required": {
+      "const": false
+    }
+  }
+}

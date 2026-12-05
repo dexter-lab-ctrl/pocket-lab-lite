@@ -248,6 +248,8 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
                 or manifest["logical_path"] != plan["logical_path"]
                 or manifest["source_fingerprint"] != plan["source"]["fingerprint"]
                 or manifest["members"] != (expected_member if isinstance(expected_member, list) else [expected_member])
+                or ("details" in plan and (manifest["format"] != plan["details"]["format"]
+                                           or manifest["sensitivity"] != plan["details"]["sensitivity"]))
                 or (expected_archive_digest is not None and manifest["archive_digest"] != expected_archive_digest)):
             raise p.PolicyError("P3_ARCHIVE_ASSOCIATION_MISMATCH")
         filename = archive_filename(manifest["format"])
@@ -266,7 +268,7 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
         return manifest
 
 
-def publish(provider_fd, source_fd, *, plan, member, at, revalidate):
+def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=lambda phase, data: None):
     """Durable no-clobber bundle publication; never removes source or partials."""
     oid = plan["plan_id"]
     final, staging = bundle_name(oid), ".partial-" + oid
@@ -276,6 +278,7 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate):
     os.mkdir(staging, 0o700, dir_fd=provider_fd)
     os.fsync(provider_fd)
     with open_member(provider_fd, staging, directory=True, private=True) as bundle:
+        checkpoint("stage", {"identity": p.digest(identity(bundle))})
         general = isinstance(member, list)
         fmt = tree.format_for(member) if general else "tar.gz"
         filename = archive_filename(fmt)
@@ -300,10 +303,14 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate):
                     "restore_policy": "no-clobber-private-staging"}
         atomic_record(bundle, "manifest.json", manifest, schema="p3-archive")
         os.fsync(bundle)
-    verify_bundle(provider_fd, staging, plan=plan, expected_member=member, expected_archive_digest=archive_digest)
+    verified = verify_bundle(provider_fd, staging, plan=plan, expected_member=member, expected_archive_digest=archive_digest)
+    with open_member(provider_fd, staging, directory=True, private=True) as staged:
+        checkpoint("ready", {"identity": p.digest(identity(staged)), "manifest_digest": p.digest(verified), "archive_digest": archive_digest})
     revalidate()
     rename_noreplace(provider_fd, staging, provider_fd, final)
     os.fsync(provider_fd)
+    with open_member(provider_fd, final, directory=True, private=True) as final_fd:
+        checkpoint("published", {"identity": p.digest(identity(final_fd))})
     published = verify_bundle(provider_fd, final, plan=plan, expected_member=member,
                               expected_archive_digest=archive_digest)
     revalidate()

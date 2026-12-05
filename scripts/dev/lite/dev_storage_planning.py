@@ -8,8 +8,8 @@ import dev_storage_policy as policy
 from dev_storage_inventory import explain
 
 PLAN_VERSION = "pocketlab-lite.dev-storage-plan/v1"
-ACTIONS = {"retain", "review", "archive", "quarantine", "retire", "restore", "reconcile"}
-MUTATIONS = {"archive", "quarantine", "retire", "restore"}
+ACTIONS = {"retain", "review", "archive", "quarantine", "retire", "restore", "reconcile", "recover"}
+MUTATIONS = {"archive", "quarantine", "retire", "restore", "recover"}
 TTL_SECONDS = 1800
 HEX = re.compile(r"[a-f0-9]{64}")
 

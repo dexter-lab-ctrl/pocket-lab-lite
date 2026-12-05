@@ -373,7 +373,8 @@
             "quarantine",
             "retire",
             "restore",
-            "reconcile"
+            "reconcile",
+            "recover"
           ]
         },
         "destination": {
@@ -674,7 +675,60 @@
               }
             },
             "recovery": {
-              "const": null
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "original_id",
+                    "original_approval",
+                    "original_receipt_digest",
+                    "observation_digest",
+                    "disposition"
+                  ],
+                  "properties": {
+                    "original_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "original_approval": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "original_receipt_digest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "observation_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "disposition": {
+                      "enum": [
+                        "confirm_archive",
+                        "confirm_quarantine",
+                        "confirm_restore",
+                        "confirm_retirement",
+                        "preserve_partial_archive",
+                        "preserve_partial_restore",
+                        "resume_retirement",
+                        "cancel_unstarted",
+                        "finalize_index"
+                      ]
+                    }
+                  }
+                }
+              ]
             }
           }
         }
