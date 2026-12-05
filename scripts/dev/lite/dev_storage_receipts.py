@@ -303,6 +303,7 @@ class Store:
                     os.fsync(shard)
                     with relative_dir(shard, operation_id, private=True) as fd:
                         atomic_record(fd, "index.json", self.seal(active))
+                        self.publish_artifact_index(active)
                         yield fd
                 return
             # Explicit read-only compatibility for legacy flat records.
@@ -324,6 +325,7 @@ class Store:
                                 "operation_id": operation_id, "run": plan["producer_run_id"],
                                 "approval_id": approval["approval_id"]}):
                         raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                    self.verify_artifact_index(body)
                 yield fd
 
     def operation_exists(self, operation_id):
@@ -368,6 +370,86 @@ class Store:
                     if cursor is None or oid > cursor:
                         yield oid
 
+    def publish_artifact_index(self, active):
+        run, oid = component(active["run"]), check_id(active["operation_id"])
+        with self.directory("by-artifact") as root:
+            with relative_dir(root, run + "/p-" + oid[:2], create=True, private=True) as fd:
+                name = oid + ".json"
+                if exists(fd, name):
+                    if self.unseal(record(fd, name)) != active:
+                        raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                else:
+                    atomic_record(fd, name, self.seal(active))
+
+    def verify_artifact_index(self, body):
+        oid, run = check_id(body["operation_id"]), component(body["run"])
+        with self.directory("by-artifact/" + run + "/p-" + oid[:2]) as fd:
+            if self.unseal(record(fd, oid + ".json")) != body:
+                raise p.PolicyError("P3_INDEX_UNCERTAIN")
+
+    def artifact_operations(self, run, *, cursor=None):
+        component(run)
+        try:
+            with self.directory("by-artifact/" + run) as root:
+                prefixes = []
+                with os.scandir(root) as entries:
+                    for entry in entries:
+                        if len(prefixes) >= 256 or not re.fullmatch(r"p-[a-f0-9]{2}", entry.name) or not entry.is_dir(follow_symlinks=False):
+                            raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                        prefixes.append(entry.name)
+                for prefix in sorted(prefixes):
+                    if cursor and prefix[2:] < cursor[:2]:
+                        continue
+                    with relative_dir(root, prefix, private=True) as shard:
+                        names = []
+                        with os.scandir(shard) as entries:
+                            for entry in entries:
+                                if len(names) >= MAX_SHARD_INSPECT or not re.fullmatch(r"[a-f0-9]{64}\.json", entry.name) or not entry.is_file(follow_symlinks=False):
+                                    raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                                names.append(entry.name[:-5])
+                        for oid in sorted(names):
+                            if not oid.startswith(prefix[2:]):
+                                raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                            if cursor is None or oid > cursor:
+                                yield oid
+        except FileNotFoundError:
+            # An active operation cannot disappear through a missing derived
+            # index. Exact lookup also requires the primary/index association.
+            active = self.active()
+            if active["run"] == run:
+                raise p.PolicyError("P3_INDEX_UNCERTAIN")
+            return
+
+    def unstarted_index(self, oid):
+        """Read-only, bounded proof that an interrupted creation had no effects."""
+        active = self.active()
+        if active["operation_id"] != oid:
+            raise p.PolicyError("P3_INDEX_UNCERTAIN")
+        with self.directory("operations") as parent:
+            with relative_dir(parent, "p-" + oid[:2] + "/" + oid, private=True) as fd:
+                with os.scandir(fd) as entries:
+                    names = []
+                    for entry in entries:
+                        if len(names) >= 4:
+                            raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                        names.append(entry.name)
+                if set(names) - {"index.json"}:
+                    raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                if "index.json" in names and self.unseal(record(fd, "index.json")) != active:
+                    raise p.PolicyError("P3_INDEX_UNCERTAIN")
+                return {"index_present": "index.json" in names, "identity": p.digest(identity(fd))}
+
+    @contextmanager
+    def repair_unstarted_index(self, oid, expected):
+        if self.unstarted_index(oid) != expected:
+            raise p.PolicyError("P3_INDEX_UNCERTAIN")
+        active = self.active()
+        with self.directory("operations/p-" + oid[:2] + "/" + oid) as fd:
+            if not expected["index_present"]:
+                atomic_record(fd, "index.json", self.seal(active))
+            self.publish_artifact_index(active)
+            yield fd
+
     def read_effective_receipt(self, oid):
         from dev_storage_recovery import effective_receipt
         return effective_receipt(self, oid)
@@ -378,6 +460,7 @@ class Store:
                    "artifact_id": plan["artifact_id"], "action": plan["action"], "state": state,
                    "recorded_at": p.utc(at), "reason_codes": sorted(set(reasons)),
                    "effects": list(effects)}
+        atomic_record(fd, state + ".auth.json", self.seal({"operation_id": plan["plan_id"], "digest": p.digest(payload)}))
         atomic_record(fd, state + ".json", payload, schema="p3-operation")
         return payload
 
@@ -394,6 +477,7 @@ class Store:
                    "recorded_at": p.utc(at), "actual_reclaimed_bytes": None,
                    "measurement_complete": False,
                    "recovery_required": outcome in {"interrupted", "recovery_required"}}
+        atomic_record(fd, "receipt.auth.json", self.seal({"operation_id": plan["plan_id"], "digest": p.digest(payload)}))
         atomic_record(fd, "receipt.json", payload, schema="p3-receipt")
         return payload
 
@@ -402,6 +486,9 @@ class Store:
             if not exists(fd, "receipt.json"):
                 return None
             value = record(fd, "receipt.json", "p3-receipt")
+            _, admitted_plan = self.load_approval(operation_id)
+            if "details" in admitted_plan and self.unseal(record(fd, "receipt.auth.json")) != {"operation_id": operation_id, "digest": p.digest(value)}:
+                raise p.PolicyError("P3_RECEIPT_PROVENANCE_INVALID")
             if value["outcome"] == "completed":
                 expected = {"archive": "archive_verified", "quarantine": "quarantined",
                             "retire": "completed", "restore": "completed"}[value["action"]]
@@ -431,14 +518,19 @@ class Store:
                          "quarantined", "completed", "blocked", "failed", "interrupted", "recovery_required"):
                 if exists(fd, name + ".json"):
                     row = record(fd, name + ".json", "p3-operation")
+                    if "details" in plan and self.unseal(record(fd, name + ".auth.json")) != {"operation_id": operation_id, "digest": p.digest(row)}:
+                        raise p.PolicyError("P3_JOURNAL_PROVENANCE_INVALID")
                     if (row["operation_id"] != operation_id or row["plan_id"] != operation_id or row["state"] != name
                             or row["artifact_id"] != plan["artifact_id"] or row["approval_id"] != approval["approval_id"]
                             or row["action"] != plan["action"]):
                         raise p.PolicyError("P3_JOURNAL_BINDING_INVALID")
                     states.append(row)
+        names = {row["state"] for row in states}
+        if ("executing" in names and not {"approved", "revalidating"} <= names) or ("blocked" in names and "executing" in names):
+            raise p.PolicyError("P3_JOURNAL_STATE_CONFLICT")
         return states
 
-    def history(self, *, limit=20, cursor=None, outcome=None):
+    def history(self, *, limit=20, cursor=None, outcome=None, run=None):
         if not 1 <= limit <= MAX_HISTORY:
             raise p.PolicyError("P3_HISTORY_LIMIT")
         if cursor is not None:
@@ -449,7 +541,12 @@ class Store:
         rows = []
         last = cursor
         more = False
-        for inspected, oid in enumerate(self.operation_ids(cursor=cursor)):
+        try:
+            active_id = self.active()["operation_id"]
+        except FileNotFoundError:
+            active_id = None  # legacy read-only history
+        ids_to_read = self.artifact_operations(run, cursor=cursor) if run else self.operation_ids(cursor=cursor)
+        for inspected, oid in enumerate(ids_to_read):
             if inspected >= MAX_QUERY_INSPECT or len(rows) >= limit:
                 more = True
                 break
@@ -462,6 +559,9 @@ class Store:
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                 item = {"operation_id": oid, "outcome": "recovery_required",
                         "reason_codes": ["P3_EVIDENCE_UNCERTAIN"], "recovery_required": True}
+            if oid == active_id and not item["recovery_required"]:
+                item = {**item, "outcome": "recovery_required", "recovery_required": True,
+                        "reason_codes": ["P3_INDEX_FINALIZATION_PENDING"]}
             if outcome is None or item["outcome"] == outcome:
                 rows.append(item)
         return {"records": rows,
@@ -479,7 +579,7 @@ def initialize_domain(domain, *, qualification=False):
     """Initialize only a newly created private domain; no adoption or repair."""
     require_private(domain)
     atomic_bytes(domain, "approval-key", secrets.token_bytes(32), limit=32)
-    for name in ("approvals", "operations", "lineage"):
+    for name in ("approvals", "operations", "lineage", "by-artifact"):
         os.mkdir(name, 0o700, dir_fd=domain)
     if qualification:
         for name in ("fixtures", "quarantine", "restores"):

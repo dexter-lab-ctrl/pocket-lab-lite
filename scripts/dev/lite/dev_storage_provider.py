@@ -91,6 +91,20 @@ def probe(fd):
         if read_bounded(probe_fd, "second") != b"Preserve existing destination":
             raise p.PolicyError("P3_NAS_NOREPLACE_UNPROVEN")
         rename_noreplace(probe_fd, "first", probe_fd, "published")
+        os.mkdir("directory-first", 0o700, dir_fd=probe_fd)
+        os.mkdir("directory-second", 0o700, dir_fd=probe_fd)
+        try:
+            rename_noreplace(probe_fd, "directory-first", probe_fd, "directory-second")
+        except p.PolicyError as exc:
+            if str(exc) != "P3_DESTINATION_CONFLICT":
+                raise
+        else:
+            raise p.PolicyError("P3_NAS_NOREPLACE_UNPROVEN")
+        with open_member(probe_fd, "directory-first", directory=True, private=True) as first:
+            rename_noreplace(probe_fd, "directory-first", probe_fd, "directory-published")
+            with open_member(probe_fd, "directory-published", directory=True, private=True) as published:
+                if identity(first) != identity(published):
+                    raise p.PolicyError("P3_NAS_NOREPLACE_UNPROVEN")
         os.fsync(probe_fd)
         os.fsync(fd)
         if read_bounded(probe_fd, "published") != b"Pocket Lab Lite provider probe":
@@ -149,3 +163,21 @@ def provider(store, root, workspace, kind, expected_mount, *, mutate=False):
                 activated(store, expected_mount, destination)
             os.fsync(fd)  # required semantics; no fallback
         yield fd, destination
+
+
+def status(store, root, workspace, expected_mount):
+    result = archive.nas_observation(root, expected_mount)
+    result.update(implementation_available=True, configured=bool(root and expected_mount),
+                  infrastructure_qualification="not_established", activation_status="disabled",
+                  per_operation_authorization=False)
+    if store is not None and root and expected_mount:
+        try:
+            with provider(store, root, workspace, "nas", expected_mount) as (_, destination):
+                activation = activated(store, expected_mount, destination)
+                result.update(enabled=True, activation_status="authorized",
+                              infrastructure_qualification="operator_attested_and_probe_recorded",
+                              reason="P3_EXPLICIT_PLAN_REQUIRED",
+                              activation_digest=p.digest(activation))
+        except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+            pass
+    return result

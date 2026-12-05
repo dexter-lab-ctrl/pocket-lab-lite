@@ -3,7 +3,7 @@
 Member names are portable ASCII USTAR paths, rooted at one logical member.
 No symlinks, shared file allocation, special objects or mount transitions.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import hashlib
 import os
 import stat
@@ -241,11 +241,24 @@ def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None):
         is_root = logical == root_name
         @contextmanager
         def location():
-            if is_root:
-                yield parent, name
-            else:
-                with parent_dir(root_fd, logical.removeprefix(root_name + "/")) as target:
-                    yield target
+            with ExitStack() as stack:
+                # Reopen the actual selected root from its admitted parent;
+                # never delete through a detached/replaced ancestor.
+                actual = stack.enter_context(open_member(parent, name,
+                    directory=members[0]["type"] == "directory", private=True))
+                if identity(actual) != snapshot["identities"][root_name]["identity"]:
+                    raise p.PolicyError("P3_RETIRE_ROOT_CHANGED")
+                if is_root:
+                    yield parent, name
+                    return
+                parts = logical.removeprefix(root_name + "/").split("/")
+                current, prefix = actual, root_name
+                for component_name in parts[:-1]:
+                    prefix += "/" + component_name
+                    current = stack.enter_context(open_member(current, component_name, directory=True, private=True))
+                    if identity(current) != snapshot["identities"][prefix]["identity"]:
+                        raise p.PolicyError("P3_RETIRE_PARENT_CHANGED")
+                yield current, parts[-1]
         with location() as (directory, leaf):
             is_dir = row["type"] == "directory"
             with open_member(directory, leaf, directory=is_dir, private=True) as fd:

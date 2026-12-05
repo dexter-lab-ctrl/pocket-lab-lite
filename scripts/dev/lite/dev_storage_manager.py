@@ -13,6 +13,9 @@ from pathlib import Path
 
 import dev_storage_policy as p
 from dev_storage_archive import nas_observation
+import dev_storage_provider as providers
+from dev_storage_authority import initialize_repository_evidence
+from dev_storage_receipts import open_store, lock
 from dev_storage_execution import Manager
 from dev_storage_fs import absolute_dir, read_bounded
 from dev_storage_inventory import NAMESPACES, explain, inventory
@@ -29,7 +32,7 @@ def read_plan(path):
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
-                                         "history", "reconcile", "provider"))
+                                         "history", "reconcile", "provider", "capacity", "init-evidence", "provider-activate"))
     cli.add_argument("--manifest", action="append", default=[], help="Exact repo-relative P2 metadata path; repeat at most 32 times")
     cli.add_argument("--namespace", action="append", choices=sorted(NAMESPACES), default=[])
     cli.add_argument("--measure", action="store_true", help="Bounded stat-only documentation artifact measurement")
@@ -48,6 +51,7 @@ def parser():
     cli.add_argument("--fixture-id", help="Exact generated qualification run identity; no existing artifact import")
     cli.add_argument("--location", choices=("original", "quarantine"), default="original")
     cli.add_argument("--reference", help="Exact completed archive/quarantine operation ID for retirement or restore")
+    cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure qualification evidence")
     cli.add_argument("--operation-id")
     cli.add_argument("--limit", type=int, default=20)
     cli.add_argument("--cursor")
@@ -86,7 +90,7 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
-        if args.at and command in {"approve", "apply", "history", "reconcile", "provider"}:
+        if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence", "provider-activate"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
         if args.preview and command != "apply":
             raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
@@ -95,9 +99,29 @@ def main(argv=None):
         if args.fixture_id and not args.qualification_root:
             raise p.PolicyError("P3_QUALIFICATION_ROOT_REQUIRED")
         root = args.qualification_root.absolute() if args.qualification_root else p.ROOT
-        manager = Manager(root, archive_root=args.archive_root, provider=args.provider)
+        manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount)
         at = args.at or now_utc()
-        if command in {"inventory", "explain", "plan"}:
+        if command == "init-evidence":
+            if args.qualification_root:
+                raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")
+            result = initialize_repository_evidence(root, intent=args.intent)
+        elif command == "provider-activate":
+            if args.provider != "nas":
+                raise p.PolicyError("P3_PROVIDER_UNSUPPORTED")
+            with open_store(root) as store, lock(store.domain):
+                store.require_clear()
+                result = providers.authorize_nas(store, args.archive_root, root, args.expected_nas_mount,
+                    args.qualification_digest, args.intent, at)
+        elif command == "capacity":
+            if not args.qualification_root or not args.fixture_id or args.action not in MUTATIONS:
+                raise p.PolicyError("P3_FIXTURE_SELECTION_REQUIRED")
+            result = manager.capacity_explanation(args.fixture_id, args.action, reference=args.reference, at=at)
+        elif command == "plan" and args.action == "recover":
+            if not args.qualification_root or not args.fixture_id or not args.reference:
+                raise p.PolicyError("P3_RECOVERY_SELECTION_REQUIRED")
+            result = manager.plan(args.fixture_id, "recover", reference=args.reference,
+                                  at=at, artifact_id=args.artifact_id)
+        elif command in {"inventory", "explain", "plan"}:
             if args.qualification_root:
                 if not args.fixture_id:
                     raise p.PolicyError("P3_FIXTURE_ID_REQUIRED")
@@ -136,7 +160,7 @@ def main(argv=None):
                 result = manager.apply(plan, digest=args.digest, approval_id=args.approval)
         elif command == "history":
             result = manager.reconcile(args.operation_id) if args.operation_id else manager.history(
-                limit=args.limit, cursor=args.cursor, outcome=args.outcome)
+                limit=args.limit, cursor=args.cursor, outcome=args.outcome, run=args.fixture_id)
         elif command == "reconcile":
             result = manager.reconcile(check_id(args.operation_id))
         else:
@@ -144,7 +168,11 @@ def main(argv=None):
                 result = {"provider": "local", "configured": bool(args.archive_root),
                           "execution_authorization": False, "reason": "P3_EXPLICIT_PLAN_REQUIRED"}
             else:
-                result = nas_observation(args.archive_root, args.expected_nas_mount)
+                try:
+                    with open_store(root) as store:
+                        result = providers.status(store, args.archive_root, root, args.expected_nas_mount)
+                except FileNotFoundError:
+                    result = providers.status(None, args.archive_root, root, args.expected_nas_mount)
         output(result, args.format)
         if result.get("reasons") or result.get("status") == "blocked" or result.get("outcome") in {
                 "blocked", "failed", "interrupted", "recovery_required"}:

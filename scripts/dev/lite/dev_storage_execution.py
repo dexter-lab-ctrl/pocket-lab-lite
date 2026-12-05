@@ -226,6 +226,13 @@ class Manager:
         return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
                       "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource}
 
+    def capacity_explanation(self, run, action, *, reference=None, at=None):
+        at = at or self.clock()
+        with open_store(self.root) as store, ExitStack() as stack:
+            plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
+            return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
+                    "execution_authorization": False}
+
     def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
@@ -366,7 +373,10 @@ class Manager:
                 context["checkpoint"]("ready", {"identity": p.digest(identity(out)), "member_digest": p.digest(members)})
                 stable()
                 capacity_stable()
-                rename_noreplace(dest, staging, dest, target)
+                with open_member(dest, staging, directory=members[0]["type"] == "directory", private=True) as current:
+                    if identity(current) != identity(out) or tree.observe(current, members[0]["name"])["members"] != members:
+                        raise p.PolicyError("P3_STAGE_CHANGED")
+                    rename_noreplace(dest, staging, dest, target)
                 os.fsync(dest)
                 with open_member(dest, target, directory=members[0]["type"] == "directory", private=True) as published:
                     context["checkpoint"]("published", {"identity": p.digest(identity(published))})
@@ -450,6 +460,8 @@ class Manager:
                         return receipt
                 except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
                     code = reason(exc)
+                    if exists(journal, "receipt.json"):
+                        return {"operation_id": oid, "outcome": "recovery_required", "reason_codes": ["P3_RECEIPT_PUBLICATION_UNCERTAIN", code], "recovery_required": True}
                     outcome = ("interrupted" if isinstance(exc, KeyboardInterrupt) else "recovery_required") if executing else "blocked"
                     try:
                         store.state(journal, plan, approval, outcome, self.clock(), effects=effects, reasons=[code])
@@ -528,8 +540,10 @@ class Manager:
                     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                         observed["archive_verification"] = "unknown"
             actions = ["owner_review", "preserve_partial_evidence", "fresh_authorization_required"]
+            active_pending = False
             try:
-                if store.active()["operation_id"] == oid:
+                active_pending = store.active()["operation_id"] == oid
+                if active_pending:
                     with ExitStack() as stack:
                         candidate, _ = recovery.prepare(self, stack, store, run, oid,
                                                        at=self.clock(), created_at=self.clock())
@@ -543,7 +557,7 @@ class Manager:
                     "journal": states, "receipt": receipt, "observed": observed,
                     "effective_receipt": effective,
                     "outcome": effective["outcome"] if effective else "recovery_required",
-                    "recovery_required": effective is None or effective["recovery_required"] or store.active()["operation_id"] == oid,
+                    "recovery_required": effective is None or effective["recovery_required"] or active_pending,
                     "evidence_uncertain": evidence_uncertain,
                     "recovery_actions": actions,
                     "execution_authorization": False}

@@ -265,6 +265,9 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
             verify_tar(fd, manifest, restore_fd=restore_fd)
         if record(bundle, "manifest.json", "p3-archive") != manifest:
             raise p.PolicyError("P3_ARCHIVE_MANIFEST_CHANGED")
+        with open_member(provider_fd, name, directory=True, private=True) as current:
+            if identity(current) != identity(bundle):
+                raise p.PolicyError("P3_DESTINATION_CHANGED")
         return manifest
 
 
@@ -278,7 +281,8 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=
     os.mkdir(staging, 0o700, dir_fd=provider_fd)
     os.fsync(provider_fd)
     with open_member(provider_fd, staging, directory=True, private=True) as bundle:
-        checkpoint("stage", {"identity": p.digest(identity(bundle))})
+        stage_identity = identity(bundle)
+        checkpoint("stage", {"identity": p.digest(stage_identity)})
         general = isinstance(member, list)
         fmt = tree.format_for(member) if general else "tar.gz"
         filename = archive_filename(fmt)
@@ -305,15 +309,25 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=
         os.fsync(bundle)
     verified = verify_bundle(provider_fd, staging, plan=plan, expected_member=member, expected_archive_digest=archive_digest)
     with open_member(provider_fd, staging, directory=True, private=True) as staged:
-        checkpoint("ready", {"identity": p.digest(identity(staged)), "manifest_digest": p.digest(verified), "archive_digest": archive_digest})
-    revalidate()
-    rename_noreplace(provider_fd, staging, provider_fd, final)
-    os.fsync(provider_fd)
-    with open_member(provider_fd, final, directory=True, private=True) as final_fd:
-        checkpoint("published", {"identity": p.digest(identity(final_fd))})
+        if identity(staged) != stage_identity:
+            raise p.PolicyError("P3_STAGE_CHANGED")
+        checkpoint("ready", {"identity": p.digest(stage_identity), "manifest_digest": p.digest(verified), "archive_digest": archive_digest})
+        revalidate()
+        with open_member(provider_fd, staging, directory=True, private=True) as current:
+            if identity(current) != stage_identity:
+                raise p.PolicyError("P3_STAGE_CHANGED")
+            rename_noreplace(provider_fd, staging, provider_fd, final)
+        os.fsync(provider_fd)
+        with open_member(provider_fd, final, directory=True, private=True) as final_fd:
+            if identity(final_fd) != stage_identity:
+                raise p.PolicyError("P3_STAGE_CHANGED")
+            checkpoint("published", {"identity": p.digest(identity(final_fd))})
     published = verify_bundle(provider_fd, final, plan=plan, expected_member=member,
                               expected_archive_digest=archive_digest)
     revalidate()
+    with open_member(provider_fd, final, directory=True, private=True) as current:
+        if identity(current) != stage_identity:
+            raise p.PolicyError("P3_DESTINATION_CHANGED")
     return published
 
 

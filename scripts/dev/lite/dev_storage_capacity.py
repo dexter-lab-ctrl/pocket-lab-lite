@@ -52,7 +52,8 @@ def observe(source, destination, at, req, *, provider):
     return {"requirements": req, "observed_at": p.utc(at), "source": source_obs,
             "destination": dest_obs, "guest": source_obs if req["platform"] == "wsl2" else None,
             "physical_host": None, "nas": dest_obs if provider == "nas" else None,
-            "same_filesystem": same, "physical_host_status": (
+            "same_filesystem": same, "destination_applicable": destination is not None,
+            "physical_host_status": (
                 "not_applicable" if not req["physical_host_applicable"] else
                 "synthetic_only_not_asserted" if req["synthetic_scope"] else "unknown_required"),
             "complete": source_obs is not None and (destination is None or dest_obs is not None)
@@ -80,5 +81,5 @@ def admit(report):
         check(report["source"], source_required)
         if report["destination"] is not None:
             check(report["destination"], req["destination_required_bytes"])
-    if req["operation"] in {"archive", "restore"} and report["destination"] is None:
+    if (report["destination_applicable"] or req["operation"] in {"archive", "restore"}) and report["destination"] is None:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")

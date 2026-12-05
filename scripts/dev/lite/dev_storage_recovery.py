@@ -92,8 +92,16 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         raise p.PolicyError("P3_RECOVERY_MEMBER_CHANGED")
     # An absent primary record can only mean the durable fence was written
     # before creation. No executor can mutate before its journal exists.
+    repair = None
     if store.operation_exists(original_id):
-        journal = stack.enter_context(store.operation(original_id))
+        try:
+            journal = stack.enter_context(store.operation(original_id))
+        except (OSError, p.PolicyError):
+            repair = store.unstarted_index(original_id)
+            journal = None
+    else:
+        journal = None
+    if journal is not None:
         if exists(journal, "recovery.json"):
             raise p.PolicyError("P3_RECOVERY_ALREADY_LINKED")
         states = store.journal(original_id)
@@ -110,9 +118,9 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     dest, destination_identity, source_after, archive_digest, partial_name = None, None, None, None, None
     observed = {"source": source["fingerprint"], "stage": None, "published": None,
                 "remaining_member_digest": None, "remaining_count": None,
-                "removed_count": None, "preserved_partial": False}
+                "removed_count": None, "preserved_partial": False, "index_repair": repair}
     if not executing:
-        if admitted or stage or ready or effect:
+        if stage or ready or effect:
             raise p.PolicyError("P3_RECOVERY_JOURNAL_CONFLICT")
         if receipt and receipt["outcome"] != "blocked":
             raise p.PolicyError("P3_RECOVERY_JOURNAL_CONFLICT")
@@ -276,7 +284,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     return plan, {"original": original, "original_approval": original_approval, "original_receipt": receipt,
                   "source": source, "destination_fd": dest, "partial_name": partial_name,
                   "source_after": source_after, "archive_digest": archive_digest,
-                  "observed": observed, "capacity": resource, "journal": journal}
+                  "observed": observed, "capacity": resource, "journal": journal, "index_repair": repair}
 
 
 def linked_record(store, original_id):
@@ -338,7 +346,11 @@ def apply(manager, store, plan, approval):
     oid, detail = plan["plan_id"], plan["details"]["recovery"]
     original_id = detail["original_id"]
     if store.operation_exists(original_id):
-        linked = linked_record(store, original_id)
+        try:
+            linked = linked_record(store, original_id)
+        except (OSError, p.PolicyError):
+            store.unstarted_index(original_id)
+            linked = None
         if linked:
             if linked["recovery_id"] != oid:
                 raise p.PolicyError("P3_RECOVERY_LINK_CONFLICT")
@@ -355,7 +367,7 @@ def apply(manager, store, plan, approval):
         if current != plan or plan["reasons"]:
             raise p.PolicyError("P3_REVALIDATION_CHANGED")
         if context["journal"] is None:
-            context["journal"] = stack.enter_context(store.operation(original_id, create=True))
+            context["journal"] = stack.enter_context(store.repair_unstarted_index(original_id, context["index_repair"]) if context["index_repair"] else store.operation(original_id, create=True))
         journal = context["journal"]
         intent = {"plan_id": oid, "approval_id": approval["approval_id"],
                   "original_id": original_id, "observation_digest": detail["observation_digest"]}

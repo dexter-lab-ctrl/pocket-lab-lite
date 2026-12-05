@@ -12,7 +12,8 @@
     "nas",
     "same_filesystem",
     "physical_host_status",
-    "complete"
+    "complete",
+    "destination_applicable"
   ],
   "properties": {
     "requirements": {
@@ -391,6 +392,9 @@
       ]
     },
     "complete": {
+      "type": "boolean"
+    },
+    "destination_applicable": {
       "type": "boolean"
     }
   }
