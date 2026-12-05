@@ -555,7 +555,9 @@
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
         "scripts/dev/lite/dev_storage_execution.py",
-        "scripts/dev/lite/dev_storage_receipts.py"
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_authority.py",
+        "scripts/dev/lite/dev_storage_tree.py"
       ],
       "schema_versions": [
         "1"
@@ -591,8 +593,8 @@
       ],
       "sensitivity": "routine",
       "capability": "supported",
-      "lifecycle_authority": "P3 isolated qualification producer, private domain lock and deterministic payload proof",
-      "state_normalization": "exact generated payload and durable operation lineage",
+      "lifecycle_authority": "P3 isolated qualification authority, producer namespace lock and deterministic member inventory",
+      "state_normalization": "exact generated regular file, compressed file or directory tree and durable operation lineage",
       "regeneration_cost": "low",
       "storage_tiers": [
         "local_working",

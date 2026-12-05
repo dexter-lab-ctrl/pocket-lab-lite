@@ -1,125 +1,23 @@
-"""P3 execution admission for the invocation-owned synthetic producer only.
+"""General P3 operation admission and execution.
 
-Existing P2 adapters deliberately lack complete ownership/reference/coordination
-authority. Never translate their facts into executable paths. The qualification
-producer emits only deterministic non-sensitive bytes inside a newly owned
-isolated workspace. It is not an import interface for historical artifacts.
+Producer-specific observations are supplied by a trusted execution authority.
+Only the isolated qualification producer is registered; historical producers
+remain read-only until P4 supplies complete authority.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
-import hashlib
+from contextlib import ExitStack
 import os
 from pathlib import Path
-import re
-import secrets
-import stat
-import subprocess
-import uuid
 
-import dev_storage_adapters as a
 import dev_storage_archive as archive
+import dev_storage_tree as tree
 import dev_storage_policy as p
-from dev_storage_fs import (absolute_dir, hash_fd, identity, open_member, relative_dir,
-                            rename_noreplace, require_private, same_mount, stat_key)
+from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
+                                   run_id, PRODUCER, EFFECTS)
+from dev_storage_fs import (identity, open_member, rename_noreplace, same_mount)
 from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now_utc
-from dev_storage_receipts import (DOMAIN, Store, atomic_bytes, atomic_record, exists,
-                                  lock, open_store, reason, record)
-
-PRODUCER = "p3-qualification-fixture"
-MARKER = "qualification.json"
-RUN_RE = re.compile(r"[a-f0-9]{32}")
-FIXTURE_VERSION = "pocketlab-lite.dev-storage-qualification-fixture/v1"
-EFFECTS = {"archive": "archive_published", "quarantine": "quarantine_published",
-           "retire": "source_retired", "restore": "restore_published"}
-
-
-def run_id(value):
-    if not isinstance(value, str) or not RUN_RE.fullmatch(value):
-        raise p.PolicyError("P3_FIXTURE_ID_INVALID")
-    return value
-
-
-def payload_for(run):
-    return ("Pocket Lab Lite P3 synthetic lifecycle qualification\n" + run_id(run) + "\n").encode("ascii")
-
-
-def workspace_identity(root, fd):
-    return p.digest([str(root), identity(fd)])
-
-
-def reject_tracked(path):
-    """Check exact Git ownership, including an enclosing checkout, without globbing."""
-    path = Path(path)
-    probe = path if path.is_dir() else path.parent
-    # A missing leaf is checked against its nearest existing ancestor.
-    while not probe.exists():
-        probe = probe.parent
-    # Do not trust Git environment overrides in an admission decision.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env["GIT_OPTIONAL_LOCKS"] = "0"
-    # If no ancestor has a .git marker this is an isolated non-Git workspace.
-    if not any(os.path.lexists(parent / ".git") for parent in (probe, *probe.parents)):
-        return
-    try:
-        result = subprocess.run(["git", "-C", str(probe), "rev-parse", "--show-toplevel"],
-                                env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                timeout=5, check=False)
-        if result.returncode or len(result.stdout) > 4096:
-            raise p.PolicyError("P3_GIT_AUTHORITY_UNAVAILABLE")
-        top = Path(os.fsdecode(result.stdout.rstrip(b"\n")))
-        if not path.is_relative_to(top) or path == top or ".git" in path.relative_to(top).parts:
-            raise p.PolicyError("P3_TRACKED_OR_GIT_ROOT")
-        query = subprocess.run(["git", "--literal-pathspecs", "-C", str(top), "ls-files",
-                                "--cached", "--error-unmatch", "--", str(path.relative_to(top))],
-                               env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               timeout=5, check=False)
-        if query.returncode == 0:
-            raise p.PolicyError("P3_TRACKED_SOURCE")
-        if query.returncode != 1:
-            raise p.PolicyError("P3_GIT_AUTHORITY_UNAVAILABLE")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise p.PolicyError("P3_GIT_AUTHORITY_UNAVAILABLE") from exc
-
-
-def initialize_qualification(root, *, at):
-    """Test harness API: allocate a fresh private workspace and known payload.
-
-    No public import/registration command, no real repository marker creation,
-    no existing-directory adoption, and no arbitrary input bytes.
-    """
-    root = Path(root)
-    p.instant(at)
-    if not root.is_absolute() or root.name in {"", ".", "..", ".git", ".pocketlab-dev"}:
-        raise p.PolicyError("P3_FIXTURE_ROOT_INVALID")
-    with absolute_dir(root.parent) as parent:
-        require_private(parent)
-        reject_tracked(root)
-        os.mkdir(root.name, 0o700, dir_fd=parent)
-        os.fsync(parent)
-        with open_member(parent, root.name, directory=True, private=True) as repo:
-            if archive.mount_details(repo)["filesystem"] not in archive.LOCAL_DURABLE_FS:
-                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
-            with relative_dir(repo, DOMAIN, create=True, private=True) as domain:
-                marker = {"schema_version": FIXTURE_VERSION, "workspace": workspace_identity(root, repo),
-                          "nonce": uuid.uuid4().hex}
-                atomic_record(domain, MARKER, marker)
-                atomic_bytes(domain, "approval-key", secrets.token_bytes(32), limit=32)
-                for name in ("fixtures", "quarantine", "restores", "approvals", "operations"):
-                    os.mkdir(name, 0o700, dir_fd=domain)
-                os.fsync(domain)
-                run = uuid.uuid4().hex
-                with relative_dir(domain, "fixtures", private=True) as fixtures:
-                    os.mkdir(run, 0o700, dir_fd=fixtures)
-                    os.fsync(fixtures)
-                    with relative_dir(fixtures, run, private=True) as owned:
-                        data = payload_for(run)
-                        owner = {"schema_version": FIXTURE_VERSION, "run_id": run,
-                                 "created_at": p.utc(at), "workspace": marker["workspace"],
-                                 "nonce": marker["nonce"], "payload_digest": hashlib.sha256(data).hexdigest()}
-                        atomic_bytes(owned, archive.MEMBER, data)
-                        atomic_record(owned, "owner.json", owner)
-    return run
+from dev_storage_receipts import (DOMAIN, atomic_record, exists, lock, open_store, reason)
 
 
 class Manager:
@@ -129,81 +27,22 @@ class Manager:
         self.provider = provider
         self.clock = clock
 
+        self.authority = registered_authority(self.root)
+
     def _authority(self, store):
-        require_private(store.root)
-        store.stable()
-        if exists(store.root, ".git"):
-            raise p.PolicyError("P3_REAL_PRODUCER_AUTHORITY_REQUIRED")
-        with absolute_dir(self.root) as current:
-            if identity(current) != identity(store.root):
-                raise p.PolicyError("P3_WORKSPACE_CHANGED")
-        marker = record(store.domain, MARKER)
-        if (set(marker) != {"schema_version", "workspace", "nonce"}
-                or marker["schema_version"] != FIXTURE_VERSION
-                or marker["workspace"] != workspace_identity(self.root, store.root)
-                or not isinstance(marker["nonce"], str) or not RUN_RE.fullmatch(marker["nonce"])):
-            raise p.PolicyError("P3_QUALIFICATION_PROVENANCE_INVALID")
-        reject_tracked(self.root / DOMAIN)
-        return marker
+        return self.authority.admit(store)
 
     def _owner(self, store, run):
-        run_id(run)
-        marker = self._authority(store)
-        with store.directory("fixtures/" + run) as fd:
-            owner = record(fd, "owner.json")
-        expected = hashlib.sha256(payload_for(run)).hexdigest()
-        if (set(owner) != {"schema_version", "run_id", "created_at", "workspace", "nonce", "payload_digest"}
-                or owner["schema_version"] != FIXTURE_VERSION or owner["run_id"] != run
-                or owner["workspace"] != marker["workspace"] or owner["nonce"] != marker["nonce"]
-                or owner["payload_digest"] != expected):
-            raise p.PolicyError("P3_FIXTURE_PROVENANCE_INVALID")
-        p.instant(owner["created_at"])
-        return owner
+        return self.authority.owner(store, run)
 
     def _known_member(self, owner):
-        return {"name": archive.MEMBER, "size": len(payload_for(owner["run_id"])),
-                "sha256": owner["payload_digest"]}
+        return self.authority.members(owner)
 
-    def _source(self, stack, store, owner, *, quarantine=False, allow_absent=False):
-        run = owner["run_id"]
-        relative = ("quarantine/" + run + ".payload" if quarantine
-                    else "fixtures/" + run + "/" + archive.MEMBER)
-        parent, name = relative.rsplit("/", 1)
-        fd = stack.enter_context(store.directory(parent))
-        path = DOMAIN + "/" + relative
-        if not exists(fd, name):
-            if allow_absent:
-                return {"parent": fd, "name": name, "path": path, "fd": None,
-                        "fingerprint": None, "allocated": None}
-            raise p.PolicyError("P3_SOURCE_ABSENT")
-        member = stack.enter_context(open_member(fd, name, private=True))
-        info = os.fstat(member)
-        expected = self._known_member(owner)
-        if info.st_size != expected["size"] or hash_fd(member) != expected["sha256"]:
-            raise p.PolicyError("P3_FIXTURE_PAYLOAD_CHANGED")
-        return {"parent": fd, "name": name, "path": path, "fd": member,
-                "fingerprint": p.digest([p.digest(owner), path, identity(member), stat_key(info), expected]),
-                "allocated": info.st_blocks * 512}
+    def _source(self, *args, **kwargs):
+        return self.authority.source(*args, **kwargs)
 
-    def _source_stable(self, store, owner, source):
-        self._authority(store)
-        if self._owner(store, owner["run_id"]) != owner:
-            raise p.PolicyError("P3_FIXTURE_PROVENANCE_CHANGED")
-        relative_parent = source["path"].removeprefix(DOMAIN + "/").rsplit("/", 1)[0]
-        with store.directory(relative_parent) as current_parent:
-            if identity(current_parent) != identity(source["parent"]):
-                raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
-        if source["fd"] is None:
-            if exists(source["parent"], source["name"]):
-                raise p.PolicyError("P3_SOURCE_CHANGED")
-            return
-        fd = source["fd"]
-        expected = self._known_member(owner)
-        with open_member(source["parent"], source["name"], private=True) as current:
-            if (identity(current) != identity(fd) or hash_fd(current) != expected["sha256"]
-                    or p.digest([p.digest(owner), source["path"], identity(current),
-                                 stat_key(os.fstat(current)), expected]) != source["fingerprint"]):
-                raise p.PolicyError("P3_SOURCE_CHANGED")
+    def _source_stable(self, *args, **kwargs):
+        return self.authority.stable(*args, **kwargs)
 
     def _unresolved(self, store, run, *, exclude=None):
         for oid in store.operation_ids():
@@ -224,7 +63,7 @@ class Manager:
         if (receipt is None or receipt["outcome"] != "completed" or receipt["verification"] != "verified"
                 or receipt["recovery_required"] or receipt["action"] not in allowed
                 or receipt["effects"] != [EFFECTS[receipt["action"]]]
-                or plan["producer_id"] != PRODUCER or plan["producer_run_id"] != run):
+                or plan["producer_id"] != self.authority.producer_id or plan["producer_run_id"] != run):
             raise p.PolicyError("P3_REFERENCE_NOT_VERIFIED")
         return receipt, plan
 
@@ -252,22 +91,9 @@ class Manager:
     def _policy(self, owner, source, at):
         config = p.load_json(p.CONTRACT / "policy.json")
         registry = p.load_json(p.CONTRACT / "producer-registry.json")
-        # Only code-generated, isolated qualification payloads enter this lane.
-        # No provided facts, arbitrary manifest paths or P2 flags are trusted.
-        row = a.facts_row(PRODUCER, owner["run_id"], source["path"], "regenerable_scratch",
-                          at, schema="1", source=p.digest(owner), state="completed",
-                          outcome="success", original="completed",
-                          existence="present" if source["fd"] is not None else "absent",
-                          ownership="verified", containment="verified", sensitivity="routine",
-                          anchor=owner["created_at"], evidence=[p.digest(owner)],
-                          signals=dict.fromkeys(p.SIGNAL_REASONS, False))
-        row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
-        if source["fd"] is not None:
-            row["measurement"].update(apparent_bytes=self._known_member(owner)["size"],
-                allocated_bytes=source["allocated"], measured_scope="exact", measurement_status="current",
-                allocation_identity=p.digest(identity(source["fd"])), disjoint=True, reason=None)
+        row, references = self.authority.facts(owner, source, at)
         facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1", "artifacts": [row],
-                 "references": [], "capacity": {"physical_host": None, "guest": None, "nas": None},
+                 "references": references, "capacity": {"physical_host": None, "guest": None, "nas": None},
                  "inventory_complete": False, "operation": {"kind": "routine", "estimated_peak_bytes": None}}
         report = p.evaluate(config, registry, facts, at)
         decision = report["decisions"][0]
@@ -280,7 +106,7 @@ class Manager:
         return config, registry, report, decision, p.digest(material)
 
     def _prepare(self, stack, store, run, action, reference, *, at, created_at, mutate=False, exclude=None):
-        if action not in MUTATIONS:
+        if action not in MUTATIONS or action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         owner = self._owner(store, run)
         self._unresolved(store, run, exclude=exclude)
@@ -306,7 +132,8 @@ class Manager:
         source_fingerprint = source["fingerprint"]
         dest, dest_fd, archive_ref = None, None, None
         member = self._known_member(owner)
-        peak = member["size"] + 1024 * 1024
+        members = member if isinstance(member, list) else [{**member, "type": "file"}]
+        peak = tree.validate_members(members) + len(members) * 4096 + 1024 * 1024
         if action == "archive":
             if reference is not None:
                 raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
@@ -378,7 +205,7 @@ class Manager:
         # Source fingerprints and destination identity bind the exact plan;
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
-            metadata=[DOMAIN + "/fixtures/" + run + "/owner.json"],
+            metadata=self.authority.metadata(owner),
             observation_id=p.digest([source_identity, source_fingerprint, decision_digest, dest]),
             policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
             decision_digest=decision_digest, action=action, destination=dest, created_at=created_at,
@@ -399,7 +226,7 @@ class Manager:
             _, registry, report, decision, material = self._policy(owner, source, at)
             result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
-                    "observed_at": p.utc(at), "selected_metadata": [DOMAIN + "/fixtures/" + run + "/owner.json"],
+                    "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
                     "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
@@ -418,9 +245,11 @@ class Manager:
     def _readmit(self, stack, store, plan, *, at, mutate=False):
         self._authority(store)
         admit_plan(plan, at=at, expected=plan["plan_id"])
-        if plan["producer_id"] != PRODUCER or plan["action"] not in MUTATIONS or plan["reasons"]:
+        if plan["producer_id"] != self.authority.producer_id or plan["action"] not in MUTATIONS or plan["reasons"]:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         reference = plan["destination"]["reference"] if plan["destination"] else None
+        if mutate:
+            self.authority.coordinate(stack, store)
         current, context = self._prepare(stack, store, plan["producer_run_id"], plan["action"], reference,
                        at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
         if current != plan:
@@ -434,7 +263,7 @@ class Manager:
     def approve(self, plan, *, digest, intent):
         at = self.clock()
         admit_plan(plan, at=at, expected=digest)
-        if plan["producer_id"] != PRODUCER or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
@@ -485,8 +314,8 @@ class Manager:
                 expected_archive_digest=reference["receipt"]["archive_digest"])
             reject_tracked(self.root / source["path"])
             stable()
-            os.unlink(source["name"], dir_fd=source["parent"])
-            os.fsync(source["parent"])
+            tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"],
+                        record_effect=context.get("record_retired", lambda _: None))
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
             return None, reference["receipt"]["archive_digest"]
@@ -496,8 +325,8 @@ class Manager:
                 raise p.PolicyError("P3_DESTINATION_CONFLICT")
             reject_tracked(self.root / DOMAIN / "restores" / target)
             stable()
-            out = os.open(staging, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dest)
-            try:
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
+            with tree.staging(dest, staging, members) as out:
                 if "fd" in reference:
                     archive.verify_bundle(reference["fd"], archive.bundle_name(plan["destination"]["reference"]),
                         plan=reference["plan"], expected_member=member,
@@ -505,23 +334,20 @@ class Manager:
                 else:
                     quarantined = reference["quarantined"]
                     self._source_stable(store, owner, quarantined)
-                    data = os.read(quarantined["fd"], member["size"] + 1)
-                    if len(data) != member["size"] or os.write(out, data) != len(data):
-                        raise p.PolicyError("P3_RESTORE_WRITE_FAILED")
+                    tree.copy_tree(quarantined["fd"], out, members)
                     self._source_stable(store, owner, quarantined)
                 os.fsync(out)
-                if hash_fd(out) != member["sha256"]:
+                if tree.observe(out, members[0]["name"])["members"] != members:
                     raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
                 stable()
                 rename_noreplace(dest, staging, dest, target)
                 os.fsync(dest)
-                with open_member(dest, target, private=True) as published:
-                    if identity(out) != identity(published) or hash_fd(published) != member["sha256"]:
+                with open_member(dest, target, directory=members[0]["type"] == "directory", private=True) as published:
+                    snapshot = tree.observe(published, members[0]["name"])
+                    if identity(out) != identity(published) or snapshot["members"] != members:
                         raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
-                    return p.digest([identity(published), stat_key(os.fstat(published)), member]), (
+                    return snapshot["fingerprint"], (
                         reference["receipt"]["archive_digest"] if "fd" in reference else None)
-            finally:
-                os.close(out)
         raise p.PolicyError("P3_ACTION_UNSUPPORTED")
 
     def preview(self, plan, *, digest):
@@ -538,7 +364,7 @@ class Manager:
     def apply(self, plan, *, digest, approval_id):
         check_id(approval_id)
         admit_plan(plan, expected=digest)
-        if plan["producer_id"] != PRODUCER or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
         with open_store(self.root) as store, lock(store.domain):
@@ -566,6 +392,7 @@ class Manager:
                         store.load_approval(oid, at=self.clock(), approval_id=approval_id)
                         store.state(journal, plan, approval, "executing", self.clock())
                         executing = True
+                        context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", {"member_id": member_id, "operation_id": oid})
                         after, archive_digest = self._effect(store, plan, context, at=self.clock())
                         effects = [EFFECTS[plan["action"]]]
                         stage = {"archive": "archive_verified", "quarantine": "quarantined"}.get(plan["action"], "completed")
@@ -606,18 +433,19 @@ class Manager:
             observed = {}
             owner = self._owner(store, run)
             member = self._known_member(owner)
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
             def presence(fd, name, *, payload=False):
                 try:
                     if not exists(fd, name):
                         return "absent"
                     if payload:
-                        with open_member(fd, name, private=True) as member_fd:
-                            return "verified-present" if hash_fd(member_fd) == member["sha256"] else "unknown"
+                        with open_member(fd, name, directory=members[0]["type"] == "directory", private=True) as member_fd:
+                            return "verified-present" if tree.observe(member_fd, members[0]["name"])["members"] == members else "unknown"
                     return "present"
                 except (OSError, p.PolicyError):
                     return "unknown"
             for key, directory, name in (
-                ("original", "fixtures/" + run, archive.MEMBER),
+                ("original", "fixtures/" + run, self.authority.original_name(owner)),
                 ("quarantine", "quarantine", run + ".payload"),
                 ("restore", "restores", run + ".payload"),
                 ("restore_partial", "restores", ".partial-" + oid)):
