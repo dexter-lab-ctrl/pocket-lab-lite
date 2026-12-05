@@ -397,13 +397,15 @@ class Manager:
                 raise p.PolicyError("P3_LOCATION_INVALID")
             source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
             _, registry, report, decision, material = self._policy(owner, source, at)
-            return {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
+            result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
                     "observed_at": p.utc(at), "selected_metadata": [DOMAIN + "/fixtures/" + run + "/owner.json"],
                     "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
                     "execution_authorization": False}
+            p.validate_schema("p3-inventory", result)
+            return result
 
     def plan(self, run, action, *, reference=None, at=None, artifact_id=None):
         at = at or self.clock()
@@ -449,6 +451,8 @@ class Manager:
                 archive.provider_stable(dest, self.archive_root, plan["destination"]["identity"])
             elif reference and "fd" in reference:
                 archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
+            elif reference and "quarantined" in reference:
+                self._source_stable(store, owner, reference["quarantined"])
             if dest is not None and action in {"quarantine", "restore"}:
                 with store.directory("quarantine" if action == "quarantine" else "restores") as check:
                     if identity(check) != identity(dest) or p.digest(identity(dest)) != plan["destination"]["identity"]:
@@ -592,8 +596,12 @@ class Manager:
         oid = check_id(operation_id)
         with open_store(self.root) as store:
             approval, plan = store.load_approval(oid)
-            receipt = store.read_receipt(oid)
-            states = store.journal(oid)
+            evidence_uncertain = False
+            try:
+                receipt = store.read_receipt(oid)
+                states = store.journal(oid)
+            except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                receipt, states, evidence_uncertain = None, [], True
             run = run_id(plan["producer_run_id"])
             observed = {}
             owner = self._owner(store, run)
@@ -644,5 +652,6 @@ class Manager:
                     "journal": states, "receipt": receipt, "observed": observed,
                     "outcome": receipt["outcome"] if receipt else "recovery_required",
                     "recovery_required": receipt is None or receipt["recovery_required"],
+                    "evidence_uncertain": evidence_uncertain,
                     "recovery_actions": ["owner_review", "preserve_partial_evidence", "fresh_authorization_required"],
                     "execution_authorization": False}
