@@ -78,20 +78,12 @@ class Manager:
         return self.authority.stable(*args, **kwargs)
 
     def _unresolved(self, store, run, *, exclude=None):
-        for oid in store.operation_ids():
-            if oid == exclude:
-                continue
-            # Unknown/corrupt evidence is not safe to ignore.
-            _, previous = store.load_approval(oid)
-            if previous["producer_run_id"] != run:
-                continue
-            receipt = store.read_receipt(oid)
-            if receipt is None or receipt["recovery_required"]:
-                raise p.PolicyError("P3_UNRESOLVED_OPERATION")
+        # Single-flight durable fence; no lifetime history enumeration.
+        store.require_clear(exclude=exclude)
 
     def _reference(self, store, ref, run, allowed):
         check_id(ref)
-        receipt = store.read_receipt(ref)
+        receipt = store.read_effective_receipt(ref)
         _, plan = store.load_approval(ref)
         if (receipt is None or receipt["outcome"] != "completed" or receipt["verification"] != "verified"
                 or receipt["recovery_required"] or receipt["action"] not in allowed
@@ -174,15 +166,9 @@ class Manager:
             archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate)
             # Require exactly one completed quarantine matching the live inode
             # and bytes. A mere file in quarantine is not provenance.
-            lineage = []
-            for oid in store.operation_ids():
-                receipt = store.read_receipt(oid)
-                if receipt and receipt["action"] == "quarantine" and receipt["outcome"] == "completed":
-                    _, previous = store.load_approval(oid)
-                    if (previous["producer_run_id"] == run and receipt["source_after"] == source_fingerprint
-                            and receipt["source_before"] == archive_ref["plan"]["source"]["fingerprint"]):
-                        lineage.append(oid)
-            if len(lineage) != 1:
+            lineage = store.lineage(run, "quarantine")
+            if (lineage is None or lineage[1]["source_after"] != source_fingerprint
+                    or lineage[1]["source_before"] != archive_ref["plan"]["source"]["fingerprint"]):
                 raise p.PolicyError("P3_QUARANTINE_REFERENCE_REQUIRED")
             source_identity = p.digest([source_identity, lineage[0], p.digest(archive_ref["receipt"])])
             dest = {"provider": self.provider, "identity": archive_ref["identity"], "reference": reference}
@@ -202,19 +188,10 @@ class Manager:
             if source["fd"] is None:
                 # Absence must be explained by an immutable completed move or
                 # retirement, not merely by a missing path.
-                lineage = []
-                for oid in store.operation_ids():
-                    if oid == exclude:
-                        continue
-                    prior_receipt = store.read_receipt(oid)
-                    if not prior_receipt or prior_receipt["outcome"] != "completed":
-                        continue
-                    _, prior_plan = store.load_approval(oid)
-                    if prior_plan["producer_run_id"] == run and prior_receipt["action"] in {"quarantine", "retire"}:
-                        lineage.append(oid)
-                if not lineage:
+                lineage = store.lineage(run, "quarantine")
+                if lineage is None:
                     raise p.PolicyError("P3_ABSENCE_LINEAGE_REQUIRED")
-                source_identity = p.digest([source_identity, sorted(lineage)])
+                source_identity = p.digest([source_identity, lineage[0]])
             source_identity = p.digest([source_identity, p.digest(receipt), source_fingerprint])
             source_fingerprint = restore_fingerprint
             dest_fd = stack.enter_context(store.directory("restores"))
@@ -407,13 +384,17 @@ class Manager:
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")
             if store.operation_exists(oid):
-                receipt = store.read_receipt(oid)
+                receipt = store.read_effective_receipt(oid)
                 if receipt is not None:
+                    if store.active()["operation_id"] == oid and not receipt["recovery_required"]:
+                        return {"operation_id": oid, "outcome": "recovery_required",
+                                "reason_codes": ["P3_INDEX_FINALIZATION_PENDING"], "recovery_required": True}
                     return receipt  # immutable outcome; no repeat mutation
                 return {"operation_id": oid, "outcome": "recovery_required",
                         "reason_codes": ["P3_FINAL_RECEIPT_MISSING"], "recovery_required": True}
             at = self.clock()
             store.load_approval(oid, at=at, approval_id=approval_id)
+            store.begin(plan, approval)
             with store.operation(oid, create=True) as journal:
                 store.state(journal, plan, approval, "approved", at)
                 store.state(journal, plan, approval, "revalidating", at)
@@ -432,15 +413,19 @@ class Manager:
                         effects = [EFFECTS[plan["action"]]]
                         stage = {"archive": "archive_verified", "quarantine": "quarantined"}.get(plan["action"], "completed")
                         store.state(journal, plan, approval, stage, self.clock(), effects=effects)
-                        return store.receipt(journal, plan, approval, "completed", self.clock(),
+                        receipt = store.receipt(journal, plan, approval, "completed", self.clock(),
                             effects=effects, before=before, after=after, archive_digest=archive_digest, verified=True)
+                        store.finish(plan, approval, receipt)
+                        return receipt
                 except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
                     code = reason(exc)
                     outcome = ("interrupted" if isinstance(exc, KeyboardInterrupt) else "recovery_required") if executing else "blocked"
                     try:
                         store.state(journal, plan, approval, outcome, self.clock(), effects=effects, reasons=[code])
-                        return store.receipt(journal, plan, approval, outcome, self.clock(), effects=effects,
+                        receipt = store.receipt(journal, plan, approval, outcome, self.clock(), effects=effects,
                             reasons=[code], before=before, after=after, archive_digest=archive_digest)
+                        store.finish(plan, approval, receipt)
+                        return receipt
                     except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt):
                         return {"operation_id": oid, "outcome": "recovery_required",
                                 "reason_codes": ["P3_RECEIPT_PUBLICATION_UNCERTAIN", code],

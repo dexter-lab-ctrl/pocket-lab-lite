@@ -21,7 +21,7 @@ from dev_storage_fs import (absolute_dir, hash_fd, identity, open_member, relati
                             rename_noreplace, require_private, same_mount, stat_key)
 from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now_utc
 from dev_storage_receipts import (DOMAIN, Store, atomic_bytes, atomic_record, exists,
-                                  lock, open_store, reason, record)
+                                  lock, open_store, reason, record, initialize_domain)
 
 PRODUCER = "p3-qualification-fixture"
 MARKER = "qualification.json"
@@ -103,10 +103,7 @@ def initialize_qualification(root, *, at, kind="file"):
                 marker = {"schema_version": FIXTURE_VERSION, "workspace": workspace_identity(root, repo),
                           "nonce": uuid.uuid4().hex}
                 atomic_record(domain, MARKER, marker)
-                atomic_bytes(domain, "approval-key", secrets.token_bytes(32), limit=32)
-                for name in ("fixtures", "quarantine", "restores", "approvals", "operations"):
-                    os.mkdir(name, 0o700, dir_fd=domain)
-                os.fsync(domain)
+                initialize_domain(domain, qualification=True)
                 run = uuid.uuid4().hex
                 with relative_dir(domain, "fixtures", private=True) as fixtures:
                     os.mkdir(run, 0o700, dir_fd=fixtures)
@@ -311,3 +308,35 @@ def registered_authority(root, producer_id=PRODUCER):
     if producer_id != PRODUCER:
         raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
     return QualificationAuthority(root)
+
+
+def initialize_repository_evidence(root, *, intent):
+    """Explicit operator setup of a distinct protected real repository domain.
+
+    No synthetic marker, producer registration, archive root or mutation authority.
+    """
+    root = Path(root)
+    if root != p.ROOT or intent != "initialize:repository-p3-evidence":
+        raise p.PolicyError("P3_EXPLICIT_EVIDENCE_SETUP_REQUIRED")
+    with absolute_dir(root) as repo:
+        if not exists(repo, ".git"):
+            raise p.PolicyError("P3_REPOSITORY_IDENTITY_UNPROVEN")
+        reject_tracked(root / DOMAIN)
+        # Existing .pocketlab-dev may have producer-owned data; never adopt
+        # an existing storage-p3 directory or replace its keys.
+        try:
+            os.mkdir(".pocketlab-dev", 0o700, dir_fd=repo)
+            os.fsync(repo)
+        except FileExistsError:
+            pass
+        with relative_dir(repo, ".pocketlab-dev") as parent:
+            os.mkdir("storage-p3", 0o700, dir_fd=parent)
+            os.fsync(parent)
+            with relative_dir(parent, "storage-p3", private=True) as domain:
+                initialize_domain(domain)
+                atomic_record(domain, "repository.json", {
+                    "schema_version": "pocketlab-lite.dev-storage-domain/v1",
+                    "repository": "dexter-lab-ctrl/pocket-lab-lite",
+                    "workspace": workspace_identity(root, repo),
+                    "domain": p.digest(identity(domain))})
+    return {"initialized": True, "execution_authorization": False}
