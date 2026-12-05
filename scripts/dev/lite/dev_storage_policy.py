@@ -179,7 +179,7 @@ def validate_policy(policy, registry):
 
 def owner_for(path, namespaces):
     matches = [(len(ns), owner) for ns, (_, owner) in namespaces.items()
-               if within(path.casefold(), ns)]
+               if within(path, namespaces[ns][0])]
     return max(matches)[1] if matches else None
 
 
@@ -271,7 +271,10 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
         reasons.add("SENSITIVITY_UNRESOLVED" if row["sensitivity"] == "unknown" else "SENSITIVE_ARTIFACT")
     # Registry sensitivity cannot be lowered by caller-supplied facts except
     # a producer-supported, explicitly routine scratch classification.
-    if producer["sensitivity"] in {"restricted", "unknown"}:
+    if (producer["sensitivity"] in {"restricted", "unknown"}
+            or (producer["sensitivity"] == "potentially_sensitive"
+                and row["artifact_type"] not in {"successful_managed_scratch", "abandoned_scratch",
+                                                  "regenerable_scratch", "reusable_cache"})):
         reasons.add("PRODUCER_RESTRICTED")
     if row["artifact_type"] in {"promoted_evidence", "security_evidence", "historical_archive",
                                 "recovery_state", "unmanaged", "unknown", "interrupted"}:
@@ -360,6 +363,7 @@ def accounting(decisions, now, freshness, complete):
             out["measured_records"] += 1
         else:
             out["unmeasured_records"] += 1
+    complete = complete and not any(d["record_type"] == "aggregate" for d in decisions)
     for bucket in buckets.values():
         bucket["complete"] = complete and bucket["unmeasured_records"] == 0
         bucket["allocated_bytes"] = bucket["measured_bytes"] if bucket["complete"] else None
@@ -459,9 +463,10 @@ def evaluate(policy, registry, facts, evaluation_at):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "evaluate", "explain"))
+    parser.add_argument("command", choices=("validate", "evaluate", "explain", "observe"))
     parser.add_argument("--policy", type=Path, default=CONTRACT / "policy.json")
     parser.add_argument("--facts", type=Path)
+    parser.add_argument("--manifest", action="append", default=[], help="Explicit repo-relative producer metadata path (observe only)")
     parser.add_argument("--at", help="Explicit timezone-aware evaluation timestamp")
     parser.add_argument("--artifact-id")
     parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -473,8 +478,13 @@ def main(argv=None):
         if args.command == "validate":
             report = {"status": "configuration_valid", "policy_digest": digest({"policy": policy, "registry": registry}),
                       "execution_authorization": False}
+        elif args.command == "observe":
+            from dev_storage_adapters import observe_selected
+            if not args.manifest or args.facts or not args.at:
+                raise PolicyError("MANIFESTS_AND_EVALUATION_TIME_REQUIRED")
+            report = evaluate(policy, registry, observe_selected(ROOT, args.manifest, args.at), args.at)
         else:
-            if not args.facts or not args.at:
+            if args.manifest or not args.facts or not args.at:
                 raise PolicyError("FACTS_AND_EVALUATION_TIME_REQUIRED")
             report = evaluate(policy, registry, load_json(args.facts), args.at)
             if args.command == "explain":
