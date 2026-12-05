@@ -181,6 +181,8 @@ jobs:
         run: task lite:dev:storage:regression
       - name: Run focused P2 developer storage policy and release-contract regressions
         run: task lite:dev:storage:p2:regression
+      - name: Run bounded synthetic P3 developer storage lifecycle regressions
+        run: task lite:dev:storage:p3:regression
       - name: Generate and check contracts and docs
         run: |
           task lite:docs:generate

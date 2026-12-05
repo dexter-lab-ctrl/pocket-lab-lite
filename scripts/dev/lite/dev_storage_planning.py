@@ -46,6 +46,8 @@ def make_plan(*, artifact, source, metadata, observation_id, policy_digest, regi
 
 def admit_plan(plan, *, at=None, expected=None):
     policy.validate_schema("p3-plan", plan)
+    if not policy.safe_path(plan["logical_path"]) or any(not policy.safe_path(path) for path in plan["selected_metadata"]):
+        raise policy.PolicyError("P3_PATH_INVALID")
     actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
     if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):
         raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
@@ -63,6 +65,8 @@ def inventory_plan(record, artifact_id, action, *, destination=None):
     reasons = [] if action in {"retain", "review", "reconcile"} else details["admission_reasons"]
     if action in MUTATIONS:
         reasons = reasons + row["reason_codes"]
+        if destination and destination["provider"] == "nas":
+            reasons.append("P3_NAS_AUTHORIZATION_BLOCKED")
     measurement = details["measurement"] or {}
     return make_plan(artifact=row,
         source={"identity": row["source_identity"], "fingerprint": measurement.get("fingerprint")},

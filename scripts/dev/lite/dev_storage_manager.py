@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Pocket Lab Lite P3 developer storage: explicit review before any mutation.
+
+Real producer observations remain read-only pending P4 authority. The
+qualification-only executor accepts only private, code-generated fixtures.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+import dev_storage_policy as p
+from dev_storage_archive import nas_observation
+from dev_storage_execution import Manager
+from dev_storage_fs import absolute_dir, read_bounded
+from dev_storage_inventory import NAMESPACES, explain, inventory
+from dev_storage_planning import ACTIONS, MUTATIONS, check_id, inventory_plan, now_utc
+from dev_storage_receipts import reason
+
+
+def read_plan(path):
+    path = Path(path).absolute()
+    with absolute_dir(path.parent) as parent:
+        return p.decode(read_bounded(parent, path.name, private=False))
+
+
+def parser():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
+                                         "history", "reconcile", "provider"))
+    cli.add_argument("--manifest", action="append", default=[], help="Exact repo-relative P2 metadata path; repeat at most 32 times")
+    cli.add_argument("--namespace", action="append", choices=sorted(NAMESPACES), default=[])
+    cli.add_argument("--measure", action="store_true", help="Bounded stat-only documentation artifact measurement")
+    cli.add_argument("--artifact-id")
+    cli.add_argument("--at", help="Explicit timezone-aware observation time; never overrides approval/apply clock")
+    cli.add_argument("--action", choices=sorted(ACTIONS))
+    cli.add_argument("--plan", type=Path, help="Read the exact reviewed JSON plan")
+    cli.add_argument("--digest", help="Exact 64-character plan identity")
+    cli.add_argument("--approval", help="Manager-issued approval ID, not caller-supplied approval JSON")
+    cli.add_argument("--intent", help="Exact authorize:ACTION:PLAN_ID phrase")
+    cli.add_argument("--preview", action="store_true", help="Read-only apply revalidation, never authorizes execution")
+    cli.add_argument("--archive-root", type=Path, default=os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"))
+    cli.add_argument("--provider", choices=("local", "nas"), default="local")
+    cli.add_argument("--expected-nas-mount", default=os.environ.get("POCKETLAB_DEV_NAS_MOUNT_IDENTITY"))
+    cli.add_argument("--qualification-root", type=Path, help="Explicit private synthetic fixture workspace; never the repository root")
+    cli.add_argument("--fixture-id", help="Exact generated qualification run identity; no existing artifact import")
+    cli.add_argument("--location", choices=("original", "quarantine"), default="original")
+    cli.add_argument("--reference", help="Exact completed archive/quarantine operation ID for retirement or restore")
+    cli.add_argument("--operation-id")
+    cli.add_argument("--limit", type=int, default=20)
+    cli.add_argument("--cursor")
+    cli.add_argument("--outcome", choices=("completed", "blocked", "failed", "interrupted", "recovery_required"))
+    cli.add_argument("--format", choices=("json", "text"), default="json")
+    return cli
+
+
+def output(value, fmt):
+    if fmt == "json":
+        print(json.dumps(value, indent=2, sort_keys=True))
+    elif "decision" in value:
+        print("P3 read-only inventory; P2 execution_authorization=false")
+        for row in value["decision"]["decisions"]:
+            print(row["artifact_id"], row["producer_id"], row["protection"], row["advisory_action"],
+                  ", ".join(row["reason_codes"]))
+        for note in value["scope_notes"]:
+            print("Scope:", note)
+    elif "artifact" in value:
+        row = value["artifact"]
+        print(row["artifact_id"], row["producer_id"], row["protection"], row["advisory_action"])
+        print("Missing evidence:", ", ".join(row["missing_evidence"]))
+        print("Reasons:", ", ".join(row["reason_codes"] + value["admission_reasons"]))
+        print("Execution authorization: false")
+    elif "records" in value:
+        for row in value["records"]:
+            print(row["operation_id"], row["outcome"], ", ".join(row.get("reason_codes", [])))
+        print("Next cursor:", value["next_cursor"])
+    else:
+        # Exact plans, approvals and receipts remain copyable structured JSON.
+        print(json.dumps(value, indent=2, sort_keys=True))
+
+
+def main(argv=None):
+    cli = parser()
+    args = cli.parse_args(argv)
+    command = args.command
+    try:
+        if args.at and command in {"approve", "apply", "history", "reconcile", "provider"}:
+            raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
+        if args.preview and command != "apply":
+            raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
+        if args.qualification_root and (args.manifest or args.namespace or args.measure):
+            raise p.PolicyError("P3_FIXTURE_SCOPE_INVALID")
+        if args.fixture_id and not args.qualification_root:
+            raise p.PolicyError("P3_QUALIFICATION_ROOT_REQUIRED")
+        root = args.qualification_root.absolute() if args.qualification_root else p.ROOT
+        manager = Manager(root, archive_root=args.archive_root, provider=args.provider)
+        at = args.at or now_utc()
+        if command in {"inventory", "explain", "plan"}:
+            if args.qualification_root:
+                if not args.fixture_id:
+                    raise p.PolicyError("P3_FIXTURE_ID_REQUIRED")
+                result = manager.fixture_inventory(args.fixture_id, at=at, location=args.location)
+            else:
+                result = inventory(root, at=at, manifests=args.manifest, namespaces=args.namespace,
+                                   measure_selected=args.measure)
+            if command == "explain":
+                result = explain(result, check_id(args.artifact_id))
+                if args.qualification_root:
+                    result["operation_supported"] = True
+                    result["admission_reasons"] = ["P3_SYNTHETIC_QUALIFICATION_ONLY"]
+            elif command == "plan":
+                check_id(args.artifact_id)
+                if not args.action:
+                    raise p.PolicyError("P3_ACTION_REQUIRED")
+                if args.qualification_root and args.action in MUTATIONS:
+                    result = manager.plan(args.fixture_id, args.action, reference=args.reference,
+                                          at=at, artifact_id=args.artifact_id)
+                else:
+                    destination = {"provider": args.provider, "identity": None, "reference": args.reference} if args.action == "archive" else None
+                    result = inventory_plan(result, args.artifact_id, args.action, destination=destination)
+        elif command in {"approve", "apply"}:
+            if not args.plan or not args.digest:
+                raise p.PolicyError("P3_PLAN_AND_DIGEST_REQUIRED")
+            plan = read_plan(args.plan)
+            if command == "approve":
+                if not args.qualification_root or not args.intent:
+                    raise p.PolicyError("P3_EXPLICIT_QUALIFICATION_AUTHORIZATION_REQUIRED")
+                result = manager.approve(plan, digest=args.digest, intent=args.intent)
+            elif args.preview:
+                result = manager.preview(plan, digest=args.digest)
+            else:
+                if not args.qualification_root or not args.approval:
+                    raise p.PolicyError("P3_EXPLICIT_QUALIFICATION_AUTHORIZATION_REQUIRED")
+                result = manager.apply(plan, digest=args.digest, approval_id=args.approval)
+        elif command == "history":
+            result = manager.reconcile(args.operation_id) if args.operation_id else manager.history(
+                limit=args.limit, cursor=args.cursor, outcome=args.outcome)
+        elif command == "reconcile":
+            result = manager.reconcile(check_id(args.operation_id))
+        else:
+            if args.provider != "nas":
+                result = {"provider": "local", "configured": bool(args.archive_root),
+                          "execution_authorization": False, "reason": "P3_EXPLICIT_PLAN_REQUIRED"}
+            else:
+                result = nas_observation(args.archive_root, args.expected_nas_mount)
+        output(result, args.format)
+        if result.get("reasons") or result.get("status") == "blocked" or result.get("outcome") in {
+                "blocked", "failed", "interrupted", "recovery_required"}:
+            return 2
+        return 0
+    except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
+        cli.exit(2, "ERROR developer storage: " + reason(exc) + "\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

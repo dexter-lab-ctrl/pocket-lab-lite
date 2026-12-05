@@ -237,6 +237,16 @@ class Store:
             if not exists(fd, "receipt.json"):
                 return None
             value = record(fd, "receipt.json", "p3-receipt")
+            if value["outcome"] == "completed":
+                expected = {"archive": "archive_verified", "quarantine": "quarantined",
+                            "retire": "completed", "restore": "completed"}[value["action"]]
+                if (not exists(fd, expected + ".json")
+                        or any(exists(fd, state + ".json") for state in ("recovery_required", "interrupted", "failed", "blocked"))):
+                    raise p.PolicyError("P3_RECEIPT_STATE_CONFLICT")
+                stage = record(fd, expected + ".json", "p3-operation")
+                if (stage["operation_id"] != operation_id or stage["state"] != expected
+                        or stage["effects"] != value["effects"] or stage["approval_id"] != value["approval_id"]):
+                    raise p.PolicyError("P3_RECEIPT_STATE_CONFLICT")
         approval, plan = self.load_approval(operation_id)
         if (value["operation_id"] != operation_id or value["plan_id"] != operation_id
                 or value["approval_id"] != approval["approval_id"]

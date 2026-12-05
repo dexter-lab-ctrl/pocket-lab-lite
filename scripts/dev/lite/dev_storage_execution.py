@@ -189,6 +189,10 @@ class Manager:
         self._authority(store)
         if self._owner(store, owner["run_id"]) != owner:
             raise p.PolicyError("P3_FIXTURE_PROVENANCE_CHANGED")
+        relative_parent = source["path"].removeprefix(DOMAIN + "/").rsplit("/", 1)[0]
+        with store.directory(relative_parent) as current_parent:
+            if identity(current_parent) != identity(source["parent"]):
+                raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
         if source["fd"] is None:
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_SOURCE_CHANGED")
@@ -327,7 +331,8 @@ class Manager:
                 receipt = store.read_receipt(oid)
                 if receipt and receipt["action"] == "quarantine" and receipt["outcome"] == "completed":
                     _, previous = store.load_approval(oid)
-                    if previous["producer_run_id"] == run and receipt["source_after"] == source_fingerprint:
+                    if (previous["producer_run_id"] == run and receipt["source_after"] == source_fingerprint
+                            and receipt["source_before"] == archive_ref["plan"]["source"]["fingerprint"]):
                         lineage.append(oid)
             if len(lineage) != 1:
                 raise p.PolicyError("P3_QUARANTINE_REFERENCE_REQUIRED")
@@ -346,6 +351,22 @@ class Manager:
                     raise p.PolicyError("P3_QUARANTINE_CHANGED")
                 restore_fingerprint = quarantined["fingerprint"]
                 archive_ref = {"quarantined": quarantined, "receipt": receipt, "plan": prior}
+            if source["fd"] is None:
+                # Absence must be explained by an immutable completed move or
+                # retirement, not merely by a missing path.
+                lineage = []
+                for oid in store.operation_ids():
+                    if oid == exclude:
+                        continue
+                    prior_receipt = store.read_receipt(oid)
+                    if not prior_receipt or prior_receipt["outcome"] != "completed":
+                        continue
+                    _, prior_plan = store.load_approval(oid)
+                    if prior_plan["producer_run_id"] == run and prior_receipt["action"] in {"quarantine", "retire"}:
+                        lineage.append(oid)
+                if not lineage:
+                    raise p.PolicyError("P3_ABSENCE_LINEAGE_REQUIRED")
+                source_identity = p.digest([source_identity, sorted(lineage)])
             source_identity = p.digest([source_identity, p.digest(receipt), source_fingerprint])
             source_fingerprint = restore_fingerprint
             dest_fd = stack.enter_context(store.directory("restores"))
@@ -368,11 +389,13 @@ class Manager:
         return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
                       "archive_reference": archive_ref, "member": member, "config": config}
 
-    def fixture_inventory(self, run, *, at=None):
+    def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
             owner = self._owner(store, run)
-            source = self._source(stack, store, owner, allow_absent=True)
+            if location not in {"original", "quarantine"}:
+                raise p.PolicyError("P3_LOCATION_INVALID")
+            source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
             _, registry, report, decision, material = self._policy(owner, source, at)
             return {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
@@ -400,6 +423,10 @@ class Manager:
                        at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
         if current != plan:
             raise p.PolicyError("P3_REVALIDATION_CHANGED")
+        if plan["action"] == "archive":
+            fd = context["destination_fd"]
+            if exists(fd, archive.bundle_name(plan["plan_id"])) or exists(fd, ".partial-" + plan["plan_id"]):
+                raise p.PolicyError("P3_DESTINATION_CONFLICT")
         return context
 
     def approve(self, plan, *, digest, intent):
@@ -493,7 +520,19 @@ class Manager:
                 os.close(out)
         raise p.PolicyError("P3_ACTION_UNSUPPORTED")
 
+    def preview(self, plan, *, digest):
+        at = self.clock()
+        admit_plan(plan, at=at, expected=digest)
+        if plan["reasons"]:
+            return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
+                    "execution_authorization": False}
+        with open_store(self.root) as store, ExitStack() as stack:
+            self._readmit(stack, store, plan, at=at)
+        return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
+                "approval_required": True}
+
     def apply(self, plan, *, digest, approval_id):
+        check_id(approval_id)
         admit_plan(plan, expected=digest)
         if plan["producer_id"] != PRODUCER or plan["reasons"] or plan["action"] not in MUTATIONS:
             raise p.PolicyError("P3_PLAN_BLOCKED")
@@ -557,9 +596,16 @@ class Manager:
             states = store.journal(oid)
             run = run_id(plan["producer_run_id"])
             observed = {}
-            def presence(fd, name):
+            owner = self._owner(store, run)
+            member = self._known_member(owner)
+            def presence(fd, name, *, payload=False):
                 try:
-                    return "present" if exists(fd, name) else "absent"
+                    if not exists(fd, name):
+                        return "absent"
+                    if payload:
+                        with open_member(fd, name, private=True) as member_fd:
+                            return "verified-present" if hash_fd(member_fd) == member["sha256"] else "unknown"
+                    return "present"
                 except (OSError, p.PolicyError):
                     return "unknown"
             for key, directory, name in (
@@ -569,7 +615,7 @@ class Manager:
                 ("restore_partial", "restores", ".partial-" + oid)):
                 try:
                     with store.directory(directory) as fd:
-                        observed[key] = presence(fd, name)
+                        observed[key] = presence(fd, name, payload=key != "restore_partial")
                 except (OSError, p.PolicyError):
                     observed[key] = "unknown"
             if plan["action"] in {"archive", "retire", "restore"} and self.archive_root:
@@ -585,13 +631,11 @@ class Manager:
                                 if expected_plan["destination"]["identity"] != dest_id:
                                     raise p.PolicyError("P3_DESTINATION_CHANGED")
                                 prior = receipt if plan["action"] == "archive" else store.read_receipt(reference)
-                                if prior is None or not prior["archive_digest"]:
-                                    observed["archive_verification"] = "unproven"
-                                else:
-                                    archive.verify_bundle(fd, archive.bundle_name(reference), plan=expected_plan,
-                                        expected_member=self._known_member(owner),
-                                        expected_archive_digest=prior["archive_digest"])
-                                    observed["archive_verification"] = "verified"
+                                archive.verify_bundle(fd, archive.bundle_name(reference), plan=expected_plan,
+                                    expected_member=self._known_member(owner),
+                                    expected_archive_digest=prior["archive_digest"] if prior else None)
+                                observed["archive_verification"] = ("verified" if prior and prior["archive_digest"]
+                                                                    else "verified_without_final_receipt")
                     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                         observed["archive_verification"] = "unknown"
             # Presence is not completion. Do not claim rollback, remove partials,

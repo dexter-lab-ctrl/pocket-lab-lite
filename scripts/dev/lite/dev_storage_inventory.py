@@ -95,13 +95,19 @@ def inventory(root, *, at, manifests=(), namespaces=(), measure_selected=False):
     config = policy.load_json(policy.CONTRACT / "policy.json")
     registry = policy.load_json(policy.CONTRACT / "producer-registry.json")
     report = policy.evaluate(config, registry, facts, at)
-    return {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
+    # Unsupported selection paths are not reproduced in evidence.
+    selected = [path if any(re.fullmatch(re.escape(parent) + "/" + pattern + re.escape(suffix), path)
+                            for parent, pattern, suffix in NAMESPACES.values()) else "unknown/" + policy.digest(path)
+                for path in selected]
+    result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v1",
             "observation_id": policy.digest([selected, facts, measurements]),
             "observed_at": policy.utc(at), "selected_metadata": selected,
             "scope_notes": notes, "inventory_complete": False,
             "registry_digest": policy.digest(registry), "policy_digest": report["policy_digest"],
             "decision_digest": policy.digest(report), "decision": report,
             "measurements": measurements, "execution_authorization": False}
+    policy.validate_schema("p3-inventory", result)
+    return result
 
 
 def explain(inventory_record, artifact_id):

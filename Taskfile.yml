@@ -82,6 +82,57 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'
 
+  lite:dev:storage:inventory:
+    desc: Read-only bounded P3 producer metadata inventory
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text'
+
+  lite:dev:storage:explain:
+    desc: Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --format text'
+
+  lite:dev:storage:plan:
+    desc: Read-only P3 plan (POCKETLAB_STORAGE_MANIFEST, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_ACTION)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"'
+
+  lite:dev:storage:history:
+    desc: Bounded read-only P3 operation history
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text'
+
+  lite:dev:storage:p3:validate:
+    desc: P3 static compilation and schema contract regressions (qualification only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py -k schema'
+
+  lite:dev:storage:p3:inventory:
+    desc: P3 bounded inventory, measurement and plan regression fixtures
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py'
+
+  lite:dev:storage:p3:admission:
+    desc: P3 synthetic approval, admission, locking, quarantine and retirement regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_execution.py'
+
+  lite:dev:storage:p3:archive:
+    desc: P3 synthetic archive, restore and interruption regressions; no live NAS
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_archive.py'
+
+  lite:dev:storage:p3:regression:
+    desc: All bounded P3 synthetic lifecycle regressions (no historical operations)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py'
+
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
     cmds:
