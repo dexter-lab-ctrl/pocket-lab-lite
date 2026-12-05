@@ -1,0 +1,97 @@
+{
+  "schema_version": "pocketlab-lite.dev-storage-facts/v1",
+  "artifacts": [
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "producer_run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "logical_path": ".pocketlab-dev/tmp/playwright/docs-abcdef",
+      "artifact_type": "abandoned_scratch",
+      "source_identity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "manifest_schema": "2",
+      "record_type": "exact",
+      "producer_state": "known",
+      "producer_outcome": "success",
+      "lifecycle_state": "abandoned_with_proof",
+      "original_state": "abandoned_with_proof",
+      "existence": "present",
+      "ownership": "verified",
+      "sensitivity": "routine",
+      "containment": "verified",
+      "observed_at": "2026-12-05T10:00:00Z",
+      "retention_anchor": "2026-12-02T10:00:00Z",
+      "signals": {
+        "active_lease": false,
+        "active_process": false,
+        "process_identity_uncertain": false,
+        "active_process_group": false,
+        "shutdown_unresolved": false,
+        "checkpoint_present": false,
+        "recovery_dependency": false,
+        "cleanup_unresolved": false,
+        "promoted": false,
+        "release_reference": false,
+        "operator_pin": false,
+        "audit_hold": false,
+        "investigation_hold": false,
+        "historical_exposure_hold": false,
+        "reference_incomplete": false,
+        "destination_unqualified": false,
+        "manifest_missing": false,
+        "receipt_missing": false,
+        "conflicting_evidence": false,
+        "metadata_incomplete": false,
+        "filesystem_uncertain": false,
+        "symlink_uncertain": false,
+        "mount_uncertain": false,
+        "special_file_uncertain": false
+      },
+      "evidence_refs": [
+        "synthetic-proof"
+      ],
+      "measurement": {
+        "artifact_count": 1,
+        "run_count": 1,
+        "apparent_bytes": 1024,
+        "allocated_bytes": 4096,
+        "measured_scope": "exact",
+        "measurement_status": "current",
+        "observed_at": "2026-12-05T10:00:00Z",
+        "allocation_identity": "fixture:1",
+        "disjoint": true,
+        "reason": null
+      },
+      "storage_tier": "local_working",
+      "reference_complete": true,
+      "regeneration_verified": true
+    }
+  ],
+  "references": [],
+  "capacity": {
+    "physical_host": {
+      "free_bytes": 80530636800,
+      "observed_at": "2026-12-05T10:00:00Z",
+      "measurement_status": "current",
+      "origin": "synthetic",
+      "scope": "physical-host",
+      "confidence": "verified",
+      "inode_total": 1000,
+      "inode_free": 900
+    },
+    "guest": {
+      "free_bytes": 274877906944,
+      "observed_at": "2026-12-05T10:00:00Z",
+      "measurement_status": "current",
+      "origin": "synthetic",
+      "scope": "guest",
+      "confidence": "verified",
+      "inode_total": 1000,
+      "inode_free": 900
+    },
+    "nas": null
+  },
+  "inventory_complete": true,
+  "operation": {
+    "kind": "routine",
+    "estimated_peak_bytes": 2147483648
+  }
+}

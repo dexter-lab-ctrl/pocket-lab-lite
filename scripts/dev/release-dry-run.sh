@@ -34,6 +34,15 @@ out="$($PYTHON scripts/dev/lite/release_source_package.py validate-output \
   | "$PYTHON" -c 'import json, sys; print(json.load(sys.stdin)["output_directory"])')"
 iac_dir="pocket-lab-final-structure/pocket-lab-iac-api-compatible"
 
+# A dry-run directory belongs to a single invocation. Never adopt stale output.
+# An atomic directory claim prevents concurrent invocations sharing this version.
+mkdir "$out/.dry-run-claim" || { echo "ERROR release output already claimed" >&2; exit 2; }
+shopt -s nullglob dotglob
+for existing in "$out"/*; do
+  [[ "$existing" == "$out/.dry-run-claim" ]] || { echo "ERROR release output already contains artifacts" >&2; exit 2; }
+done
+shopt -u nullglob dotglob
+
 bash scripts/dev/check-architecture-contract.sh
 # Release qualification follows the current Lite backend contract rather than
 # the historical blanket backend suite. The canonical task is bounded, timeout-
@@ -74,13 +83,20 @@ fi
   --profile bootstrap \
   --repo-root . \
   --output "$out/pocketlab-bootstrap-$version.tar.gz"
-if command -v syft >/dev/null 2>&1; then
-  # Scope the optional SBOM to the exact validated source archive.  Scanning
-  # dir:. would reintroduce local scratch, caches and generated runtime state.
-  syft "file:$source_archive" -o spdx-json > "$out/sbom.spdx.json" || \
-    echo "WARN: syft could not produce a source-scoped SBOM; release signing can generate it later."
-fi
-(cd "$out" && sha256sum -- * > checksums.txt)
+# Missing optional Syft is recorded as skipped. Invalid output fails closed.
+"$PYTHON" scripts/dev/lite/release_source_sbom.py --archive "$source_archive" --provenance "$source_provenance"
+"$PYTHON" scripts/dev/lite/release_source_sbom.py --verify --archive "$source_archive" --provenance "$source_provenance"
+# Only invocation-owned artifacts are included, not locks, partials or prior checksums.
+assets=("pocketlab-source-$version.tar.gz" "pocketlab-source-provenance.json"
+        "pocketlab-runtime-$version.tar.gz" "pocketlab-bootstrap-$version.tar.gz"
+        "sbom-association.json")
+if [[ -d "$iac_dir" ]]; then assets+=("pocketlab-iac-$version.tar.gz"); fi
+for asset in "pocketlab-pwa-$version.tar.gz" "pocketlab-pwa-dist-$version.tar.gz"; do
+  tar -tzf "$out/$asset" >/dev/null
+  assets+=("$asset")
+done
+if [[ -f "$out/sbom.spdx.json" ]]; then assets+=("sbom.spdx.json"); fi
+(cd "$out" && sha256sum -- "${assets[@]}" > .checksums.partial && mv -- .checksums.partial checksums.txt)
 if command -v cosign >/dev/null 2>&1; then (cd "$out" && cosign sign-blob --yes --output-signature checksums.txt.sig checksums.txt) || true; else echo "WARN: cosign not installed; GitHub release can sign/attest later."; fi
 
 # Mirror the canonical release-dist workflow artifact contract at the repository

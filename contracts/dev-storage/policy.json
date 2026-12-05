@@ -1,0 +1,63 @@
+{
+  "schema_version": "pocketlab-lite.dev-storage-policy/v1",
+  "registry_version": "pocketlab-lite.dev-storage-producers/v1",
+  "mode": "report-only",
+  "execution_authorization": false,
+  "mandatory_protection": true,
+  "evidence_max_age_seconds": 86400,
+  "retention_days": {
+    "successful_managed_scratch": 0,
+    "abandoned_scratch": 3,
+    "regenerable_scratch": 7,
+    "routine_report": 14,
+    "failed_diagnostics": 30,
+    "interrupted": null,
+    "unmanaged": null,
+    "reusable_cache": 30,
+    "qualification_environment": 90,
+    "lifecycle_metadata": 180,
+    "promoted_evidence": null,
+    "security_evidence": null,
+    "historical_archive": null,
+    "recovery_state": null,
+    "unknown": null
+  },
+  "tiers": {
+    "local_working": {
+      "purpose": "Regenerable developer scratch and tools",
+      "enabled": true
+    },
+    "protected_local": {
+      "purpose": "Active, recovery and persistent evidence",
+      "enabled": true
+    },
+    "optional_nas": {
+      "purpose": "Future reviewed archive; no local fallback",
+      "enabled": false
+    },
+    "restricted_archive": {
+      "purpose": "Future restricted sensitive archive",
+      "enabled": false
+    },
+    "independent_backup": {
+      "purpose": "Separate recovery and irreplaceable evidence protection",
+      "enabled": false
+    }
+  },
+  "nas_capability": "authorization_blocked",
+  "budgets": {
+    "managed_bytes": 34359738368,
+    "high_percent": 90,
+    "low_percent": 70,
+    "routine_reserve_bytes": 8589934592,
+    "large_reserve_bytes": 17179869184,
+    "guest_reserve_bytes": 137438953472,
+    "host_preferred_bytes": 107374182400,
+    "host_emergency_bytes": 34359738368,
+    "nas_budget_bytes": null,
+    "nas_reserve_bytes": null,
+    "host_watch_bytes": 80530636800,
+    "host_warning_bytes": 53687091200,
+    "inode_min_free_percent": 5
+  }
+}
