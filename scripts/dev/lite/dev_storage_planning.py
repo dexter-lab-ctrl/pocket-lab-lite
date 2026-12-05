@@ -25,7 +25,7 @@ def check_id(value):
 
 
 def make_plan(*, artifact, source, metadata, observation_id, policy_digest, registry_digest,
-              decision_digest, action, destination, created_at, reasons, estimate):
+              decision_digest, action, destination, created_at, reasons, estimate, details=None):
     if action not in ACTIONS:
         raise policy.PolicyError("P3_ACTION_UNSUPPORTED")
     created = policy.instant(created_at)
@@ -39,6 +39,9 @@ def make_plan(*, artifact, source, metadata, observation_id, policy_digest, regi
             "expires_at": policy.utc((created + timedelta(seconds=TTL_SECONDS)).isoformat()),
             "reasons": sorted(set(reasons)), "estimate": estimate,
             "execution_authorization": False}
+    if details is not None:
+        body["schema_version"] = PLAN_VERSION.replace("/v1", "/v2")
+        body["details"] = details
     body["plan_id"] = policy.digest(body)
     admit_plan(body)
     return body
@@ -48,6 +51,11 @@ def admit_plan(plan, *, at=None, expected=None):
     policy.validate_schema("p3-plan", plan)
     if not policy.safe_path(plan["logical_path"]) or any(not policy.safe_path(path) for path in plan["selected_metadata"]):
         raise policy.PolicyError("P3_PATH_INVALID")
+    if "details" in plan:
+        import dev_storage_tree as tree
+        tree.validate_members(plan["details"]["members"])
+        if plan["details"]["member_digest"] != policy.digest(plan["details"]["members"]):
+            raise policy.PolicyError("P3_MEMBER_DIGEST_MISMATCH")
     actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
     if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):
         raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import dev_storage_archive as archive
 import dev_storage_tree as tree
+import dev_storage_capacity as capacity
+import dev_storage_provider as providers
 import dev_storage_policy as p
 from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
                                    run_id, PRODUCER, EFFECTS)
@@ -20,11 +22,42 @@ from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now
 from dev_storage_receipts import (DOMAIN, atomic_record, exists, lock, open_store, reason)
 
 
+
+def eligible(decision, action):
+    """P2 has no archive-review enum. Retain/review is eligible for archive
+    consideration only with complete protection evidence and producer capability.
+    Never convert an archive candidate into retirement authorization.
+    """
+    reasons = set(decision["reason_codes"])
+    if (decision["execution_authorization"] is not False or decision["ownership"] != "verified"
+            or decision["record_type"] != "exact" or decision["sensitivity"] != "routine"
+            or decision["missing_evidence"] or decision["reference_ids"]):
+        return False
+    disposable = (decision["protection"] == "disposable_candidate"
+                  and decision["advisory_action"] == "potential_disposal_review"
+                  and reasons <= {"RETENTION_REVIEW_DUE"} and decision["existence"] == "present")
+    reviewed = (decision["protection"] == "retain" and decision["advisory_action"] == "review"
+                and decision["retention"]["review_due"] and reasons <= {"RETENTION_REVIEW_DUE"}
+                and decision["existence"] == "present")
+    if action in {"quarantine", "retire"}:
+        return disposable
+    if action == "archive":
+        return disposable or reviewed
+    if action == "restore":
+        # Caller separately establishes verified archive/quarantine lineage.
+        return disposable or reviewed or (
+            decision["existence"] == "absent" and decision["protection"] == "retain"
+            and reasons <= {"ARTIFACT_ALREADY_ABSENT", "RETENTION_REVIEW_DUE"}
+            and decision["retention"]["review_due"])
+    return False
+
+
 class Manager:
-    def __init__(self, root, *, archive_root=None, provider="local", clock=now_utc):
+    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc):
         self.root = Path(root)
         self.archive_root = Path(archive_root) if archive_root else None
         self.provider = provider
+        self.expected_mount = expected_mount
         self.clock = clock
 
         self.authority = registered_authority(self.root)
@@ -71,21 +104,17 @@ class Manager:
         receipt, previous = self._reference(store, ref, owner["run_id"], {"archive"})
         if not receipt["archive_digest"]:
             raise p.PolicyError("P3_ARCHIVE_REFERENCE_MISSING")
-        fd, dest_id = self._provider(stack, mutate=mutate)
-        if previous["destination"] != {"provider": "local", "identity": dest_id, "reference": None}:
+        fd, dest_id = self._provider(stack, store, mutate=mutate)
+        if previous["destination"] != {"provider": self.provider, "identity": dest_id, "reference": None}:
             raise p.PolicyError("P3_DESTINATION_CHANGED")
         manifest = archive.verify_bundle(fd, archive.bundle_name(ref), plan=previous,
                     expected_member=self._known_member(owner), expected_archive_digest=receipt["archive_digest"])
         return {"fd": fd, "identity": dest_id, "plan": previous, "receipt": receipt, "manifest": manifest}
 
-    def _provider(self, stack, *, mutate):
-        if self.provider != "local":
-            raise p.PolicyError("P3_NAS_AUTHORIZATION_BLOCKED")
-        fd, dest_id = stack.enter_context(archive.local_provider(self.archive_root, self.root))
+    def _provider(self, stack, store, *, mutate):
+        fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
+                    self.provider, self.expected_mount, mutate=mutate))
         reject_tracked(self.archive_root)
-        if mutate:
-            stack.enter_context(lock(fd))
-            archive.provider_stable(fd, self.archive_root, dest_id)
         return fd, dest_id
 
     def _policy(self, owner, source, at):
@@ -93,7 +122,7 @@ class Manager:
         registry = p.load_json(p.CONTRACT / "producer-registry.json")
         row, references = self.authority.facts(owner, source, at)
         facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1", "artifacts": [row],
-                 "references": references, "capacity": {"physical_host": None, "guest": None, "nas": None},
+                 "references": references, "capacity": {"physical_host": None, "guest": capacity.observation(source["parent"], at, "linux-filesystem"), "nas": None},
                  "inventory_complete": False, "operation": {"kind": "routine", "estimated_peak_bytes": None}}
         report = p.evaluate(config, registry, facts, at)
         decision = report["decisions"][0]
@@ -116,15 +145,7 @@ class Manager:
         source = self._source(stack, store, owner, quarantine=(action == "retire"),
                               allow_absent=(action == "restore"))
         config, registry, report, decision, decision_digest = self._policy(owner, source, at)
-        candidate = (decision["protection"] == "disposable_candidate"
-                     and decision["advisory_action"] == "potential_disposal_review")
-        if action == "restore" and source["fd"] is None:
-            # Absence is not disposal permission. For restoration only, an
-            # independently verified P3 lineage can explain absent original
-            # bytes. All other P2 protection remains mandatory.
-            candidate = (decision["protection"] == "retain"
-                         and decision["retention"]["review_due"] is True
-                         and set(decision["reason_codes"]) <= {"ARTIFACT_ALREADY_ABSENT", "RETENTION_REVIEW_DUE"})
+        candidate = eligible(decision, action)
         if not candidate:
             reasons.extend(decision["reason_codes"])
             reasons.append("P3_P2_REVIEW_NOT_ELIGIBLE")
@@ -137,8 +158,8 @@ class Manager:
         if action == "archive":
             if reference is not None:
                 raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
-            dest_fd, dest_id = self._provider(stack, mutate=mutate)
-            dest = {"provider": "local", "identity": dest_id, "reference": None}
+            dest_fd, dest_id = self._provider(stack, store, mutate=mutate)
+            dest = {"provider": self.provider, "identity": dest_id, "reference": None}
         elif action == "quarantine":
             if reference is not None:
                 raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
@@ -164,7 +185,7 @@ class Manager:
             if len(lineage) != 1:
                 raise p.PolicyError("P3_QUARANTINE_REFERENCE_REQUIRED")
             source_identity = p.digest([source_identity, lineage[0], p.digest(archive_ref["receipt"])])
-            dest = {"provider": "local", "identity": archive_ref["identity"], "reference": reference}
+            dest = {"provider": self.provider, "identity": archive_ref["identity"], "reference": reference}
         elif action == "restore":
             if not reference:
                 raise p.PolicyError("P3_RESTORE_REFERENCE_REQUIRED")
@@ -200,8 +221,17 @@ class Manager:
             dest = {"provider": "restore", "identity": p.digest(identity(dest_fd)), "reference": reference}
             if exists(dest_fd, run + ".payload"):
                 reasons.append("P3_DESTINATION_CONFLICT")
-        if mutate and action in {"archive", "restore"}:
-            archive.require_capacity(dest_fd, peak, config)
+        req = capacity.requirements(config, action, peak if action in {"archive", "restore"} else 0,
+                                    self.authority.producer_id == PRODUCER)
+        resource = capacity.observe(source["parent"], dest_fd, at, req, provider=self.provider if action == "archive" else "local")
+        if mutate:
+            capacity.admit(resource)
+            if action in {"archive", "restore"}:
+                archive.require_capacity(dest_fd, peak, config)
+        details = {"members": members, "member_digest": p.digest(members),
+                   "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
+                   "format": tree.format_for(members) if action == "archive" else None,
+                   "sensitivity": decision["sensitivity"], "capacity": req, "recovery": None}
         # Source fingerprints and destination identity bind the exact plan;
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
@@ -209,12 +239,12 @@ class Manager:
             observation_id=p.digest([source_identity, source_fingerprint, decision_digest, dest]),
             policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
             decision_digest=decision_digest, action=action, destination=dest, created_at=created_at,
-            reasons=reasons, estimate={"current_allocation": source["allocated"],
+            reasons=reasons, details=details, estimate={"current_allocation": source["allocated"],
                 "candidate_allocation": source["allocated"] if candidate else None,
-                "archive_bytes": None, "temporary_bytes": peak if action in {"archive", "restore"} else None,
+                "archive_bytes": peak if action == "archive" else None, "temporary_bytes": peak if action in {"archive", "restore"} else None,
                 "retirement_effect": None, "guaranteed_savings": None})
         return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
-                      "archive_reference": archive_ref, "member": member, "config": config}
+                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource}
 
     def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
@@ -287,7 +317,11 @@ class Manager:
                     if identity(check) != identity(dest) or p.digest(identity(dest)) != plan["destination"]["identity"]:
                         raise p.PolicyError("P3_DESTINATION_CHANGED")
 
+        def capacity_stable():
+            capacity.admit(capacity.observe(source["parent"], dest, self.clock(), plan["details"]["capacity"],
+                           provider=self.provider if action == "archive" else "local"))
         stable()
+        capacity_stable()
         if action == "archive":
             manifest = archive.publish(dest, source["fd"], plan=plan, member=member, at=at, revalidate=stable)
             return source["fingerprint"], manifest["archive_digest"]
@@ -390,6 +424,7 @@ class Manager:
                         context = self._readmit(stack, store, plan, at=self.clock(), mutate=True)
                         # Re-admit again after all resource/destination locks.
                         store.load_approval(oid, at=self.clock(), approval_id=approval_id)
+                        atomic_record(journal, "capacity.json", context["capacity"], schema="p3-capacity-observation")
                         store.state(journal, plan, approval, "executing", self.clock())
                         executing = True
                         context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", {"member_id": member_id, "operation_id": oid})
@@ -458,7 +493,7 @@ class Manager:
                 reference = oid if plan["action"] == "archive" else plan["destination"]["reference"]
                 if reference:
                     try:
-                        with archive.local_provider(self.archive_root, self.root) as (fd, dest_id):
+                        with providers.provider(store, self.archive_root, self.root, self.provider, self.expected_mount) as (fd, dest_id):
                             observed["archive"] = presence(fd, archive.bundle_name(reference))
                             observed["archive_partial"] = presence(fd, ".partial-" + reference)
                             expected_plan = plan if plan["action"] == "archive" else store.load_approval(reference)[1]

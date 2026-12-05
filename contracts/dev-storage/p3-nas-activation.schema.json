@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mount_identity",
+    "destination_identity",
+    "qualification_digest",
+    "probe_digest",
+    "domain_identity",
+    "operator_uid",
+    "activated_at",
+    "intent"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-nas-activation/v1"
+    },
+    "mount_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "destination_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "qualification_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "probe_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "domain_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operator_uid": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "activated_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "intent": {
+      "const": "operator-confirmed-infrastructure-and-probe"
+    }
+  }
+}
