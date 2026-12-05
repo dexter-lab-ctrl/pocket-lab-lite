@@ -21,7 +21,7 @@ def test_archive_bundle_manifest_source_retention_and_idempotency(workspace):
     p.validate_schema("p3-receipt", receipt)
     raw = (bundle / archive.archive_filename(manifest["format"])).read_bytes()
     assert manifest["archive_digest"] == hashlib.sha256(raw).hexdigest() == receipt["archive_digest"]
-    assert manifest["members"] == [{"name":"payload.txt","size":len(original),"sha256":hashlib.sha256(original).hexdigest()}]
+    assert manifest["members"] == [{"name":"payload.txt","type":"file","size":len(original),"sha256":hashlib.sha256(original).hexdigest()}]
     assert workspace.source.read_bytes() == original
     assert receipt["effects"] == ["archive_published"]
     assert receipt["actual_reclaimed_bytes"] is None
@@ -50,13 +50,13 @@ def test_archive_failure_never_retires_source(workspace, monkeypatch, failure):
         def broken(fd, *args, **kwargs):
             os.write(fd, b"partial")
             raise OSError("injected")
-        monkeypatch.setattr(archive, "write_archive", broken)
+        monkeypatch.setattr(archive, "write_general_archive", broken)
     elif failure == "source_changed":
-        original = archive.write_archive
+        original = archive.write_general_archive
         def changed(*args, **kwargs):
             original(*args, **kwargs)
             workspace.source.write_bytes(b"modified by fixture")
-        monkeypatch.setattr(archive, "write_archive", changed)
+        monkeypatch.setattr(archive, "write_general_archive", changed)
     elif failure == "publication_interrupted":
         original = archive.rename_noreplace
         def interrupted(*args, **kwargs):

@@ -106,7 +106,7 @@ tasks:
     desc: P3 static compilation and schema contract regressions (qualification only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py'
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py scripts/dev/lite/dev_storage_tree.py scripts/dev/lite/dev_storage_authority.py scripts/dev/lite/dev_storage_capacity.py scripts/dev/lite/dev_storage_provider.py scripts/dev/lite/dev_storage_recovery.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py -k schema'
 
   lite:dev:storage:p3:inventory:
@@ -127,11 +127,47 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_archive.py'
 
+  lite:dev:storage:p3:general-archive:
+    desc: P3-C general tree and archive format regressions (synthetic only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py'
+
+  lite:dev:storage:p3:directory-restore:
+    desc: P3-C directory restoration and compressed byte preservation
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py -k "restore or lifecycle or compressed"'
+
+  lite:dev:storage:p3:recovery:
+    desc: P3-C separately approved recovery and linked evidence
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_recovery.py'
+
+  lite:dev:storage:p3:provider:
+    desc: P3-C local and mocked NAS provider admission; no live NAS
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k "nas or local_provider"'
+
+  lite:dev:storage:p3:capacity:
+    desc: P3-C operation capacity and platform applicability regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k capacity'
+
+  lite:dev:storage:p3:history:
+    desc: P3-C sharded history and evidence integrity regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k "history or index"'
+
   lite:dev:storage:p3:regression:
     desc: All bounded P3 synthetic lifecycle regressions (no historical operations)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py'
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)

@@ -224,7 +224,7 @@ def test_unknown_operation_evidence_fences_later_mutation(workspace, monkeypatch
     approval = approve(workspace, plan)
     def fail(*args, **kwargs):
         raise OSError("private diagnostic marker should never be reported")
-    monkeypatch.setattr(archive, "write_archive", fail)
+    monkeypatch.setattr(archive, "write_general_archive", fail)
     result = apply(workspace, plan, approval)
     assert result["recovery_required"]
     assert "private diagnostic marker" not in json.dumps(result)
