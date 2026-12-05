@@ -525,9 +525,9 @@ def test_docs_playwright_uses_shared_dev_scratch_namespace():
     assert "POCKETLAB_DEV_TMPDIR" in config
     assert "pocketLabDevScratchRoot" in config
     assert "'playwright'" in config
-    assert "TMPDIR: pocketLabDocsTempDir" in config
-    assert "TMP: pocketLabDocsTempDir" in config
-    assert "TEMP: pocketLabDocsTempDir" in config
+    assert "pocketLabDocsProcessTempDir" in config
+    assert "POCKETLAB_DOCS_RUN_MANIFEST" in config
+    assert "POCKETLAB_DOCS_RUN_SCRATCH" in config
 
 def test_docs_portal_long_scenario_has_scoped_timeout():
     """The comprehensive mobile docs portal test needs a scoped budget."""

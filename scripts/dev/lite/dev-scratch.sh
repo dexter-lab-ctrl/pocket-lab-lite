@@ -16,7 +16,7 @@ pocketlab_dev_scratch_validate_namespace() {
 }
 
 pocketlab_dev_scratch_root() {
-  local configured="${POCKETLAB_DEV_TMPDIR:-$REPO_ROOT/.pocketlab-dev/tmp}"
+  local configured="${POCKETLAB_DEV_TMPDIR:-${TMPDIR:-${TMP:-${TEMP:-$REPO_ROOT/.pocketlab-dev/tmp}}}}"
   local root
 
   if [[ "$configured" = /* ]]; then
@@ -89,6 +89,7 @@ Contract:
       Optional development/CI scratch-root override.
       Relative values resolve from the repository root.
       Default: <repo>/.pocketlab-dev/tmp
+      When it is unset, TMPDIR, TMP, and TEMP are considered in that order.
 
 Namespaces:
   pytest, playwright, schemaspy, security-tools, docs, gate-<tier>, etc.

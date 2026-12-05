@@ -132,7 +132,7 @@ def test_browser_search_projection_is_bounded_and_retains_path_navigation():
     browser = load(BROWSER_PATH)
     nodes = {node["id"]: node for node in browser["nodes"]}
     search = browser["indexes"]["search"]
-    assert generate_codebase_map.MAX_BROWSER_SEARCH_CHARS == 88
+    assert generate_codebase_map.MAX_BROWSER_SEARCH_CHARS == 80
     for node_id, value in search.items():
         assert len(value) <= generate_codebase_map.MAX_BROWSER_SEARCH_CHARS
         path = str(nodes[node_id]["p"]).lower()

@@ -20,6 +20,11 @@ _IMPL = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_IMPL)
 
 on_page_markdown = _IMPL.on_page_markdown
+# Preserve the historical module-level rendering helpers for repository-owned
+# contract tests and integrations while the hook remains a thin dispatcher.
+# The delegated renderer is backed by contracts/generated/releases/promoted-release-evidence.json.
+_render_inventory = _IMPL._render_inventory
+_release_hub_addendum = _IMPL._release_hub_addendum
 
 
 def _section(nav: list[Any], label: str) -> list[Any] | None:

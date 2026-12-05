@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 import { resolveLiteBrowser } from './scripts/dev/lite/resolve-browser.mjs';
 import { mkdirSync } from 'node:fs';
@@ -10,21 +11,42 @@ const baseURL = process.env.LITE_DOCS_URL || 'http://127.0.0.1:8001/pocket-lab-l
 const python = process.env.POCKETLAB_DEV_PYTHON || process.env.PYTHON || '.venv/bin/python';
 
 const repoRoot = dirname(fileURLToPath(import.meta.url));
-const pocketLabDevScratchRoot = resolve(
-  repoRoot,
-  process.env.POCKETLAB_DEV_TMPDIR || '.pocketlab-dev/tmp',
-);
+const configuredScratch = process.env.POCKETLAB_DEV_TMPDIR
+  || process.env.TMPDIR
+  || process.env.TMP
+  || process.env.TEMP
+  || '.pocketlab-dev/tmp';
+const pocketLabDevScratchRoot = resolve(repoRoot, configuredScratch);
+const pocketLabDocsNamespace = resolve(pocketLabDevScratchRoot, 'playwright');
+const docsRunId = process.env.POCKETLAB_DOCS_RUN_ID
+  || `direct-${process.pid}-${Date.now()}-${randomUUID().slice(0, 12)}`;
 const pocketLabDocsTempDir = resolve(
-  pocketLabDevScratchRoot,
-  'playwright',
+  process.env.POCKETLAB_DOCS_RUN_SCRATCH || `${pocketLabDocsNamespace}/${docsRunId}`,
+);
+const pocketLabDocsProcessTempDir = resolve(
+  process.env.POCKETLAB_DOCS_RUN_TMPDIR || pocketLabDocsTempDir,
+);
+const pocketLabDocsEvidenceRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_EVIDENCE
+    || `${repoRoot}/.pocketlab-dev/validation/docs-scratch/unmanaged/${docsRunId}`,
+);
+const pocketLabDocsReportRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_REPORTS || `${pocketLabDocsEvidenceRoot}/reports`,
+);
+const pocketLabDocsDiagnosticsRoot = resolve(
+  process.env.POCKETLAB_DOCS_RUN_DIAGNOSTICS || `${pocketLabDocsEvidenceRoot}/diagnostics`,
 );
 
 mkdirSync(pocketLabDocsTempDir, { recursive: true });
+mkdirSync(pocketLabDocsProcessTempDir, { recursive: true });
+mkdirSync(pocketLabDocsEvidenceRoot, { recursive: true });
+mkdirSync(pocketLabDocsReportRoot, { recursive: true });
+mkdirSync(pocketLabDocsDiagnosticsRoot, { recursive: true });
 
 process.env.POCKETLAB_DEV_TMPDIR = pocketLabDevScratchRoot;
-process.env.TMPDIR = pocketLabDocsTempDir;
-process.env.TMP = pocketLabDocsTempDir;
-process.env.TEMP = pocketLabDocsTempDir;
+process.env.TMPDIR = pocketLabDocsProcessTempDir;
+process.env.TMP = pocketLabDocsProcessTempDir;
+process.env.TEMP = pocketLabDocsProcessTempDir;
 
 export default defineConfig({
   testDir: './tests/docs',
@@ -34,11 +56,11 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  outputDir: '.pocketlab-dev/docs-test-results',
+  outputDir: resolve(pocketLabDocsReportRoot, 'test-results'),
   reporter: [
     ['list'],
-    ['html', { outputFolder: '.pocketlab-dev/docs-playwright-report', open: 'never' }],
-    ['junit', { outputFile: '.pocketlab-dev/validation/docs-playwright-junit.xml' }],
+    ['html', { outputFolder: resolve(pocketLabDocsReportRoot, 'html'), open: 'never' }],
+    ['junit', { outputFile: resolve(pocketLabDocsReportRoot, 'junit.xml') }],
   ],
   use: {
     baseURL,
@@ -52,15 +74,22 @@ export default defineConfig({
     { name: 'docs-mobile', use: { ...devices['Pixel 7'], launchOptions } },
   ],
   webServer: process.env.POCKETLAB_SKIP_DOCS_WEB_SERVER ? undefined : {
-    command: `${python} -m mkdocs serve --strict --dev-addr 127.0.0.1:8001`,
+    command: `${python} scripts/dev/lite/docs_mkdocs_server.py`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
       ...process.env,
-      TMPDIR: pocketLabDocsTempDir,
-      TMP: pocketLabDocsTempDir,
-      TEMP: pocketLabDocsTempDir,
+      POCKETLAB_DOCS_RUN_MANIFEST: process.env.POCKETLAB_DOCS_RUN_MANIFEST || '',
+      POCKETLAB_DOCS_RUN_SCRATCH: pocketLabDocsTempDir,
+      POCKETLAB_DOCS_RUN_TMPDIR: pocketLabDocsProcessTempDir,
+      POCKETLAB_DOCS_RUN_EVIDENCE: pocketLabDocsEvidenceRoot,
+      POCKETLAB_DOCS_RUN_REPORTS: pocketLabDocsReportRoot,
+      POCKETLAB_DOCS_RUN_DIAGNOSTICS: pocketLabDocsDiagnosticsRoot,
+      POCKETLAB_DOCS_PYTHON: python,
+      TMPDIR: pocketLabDocsProcessTempDir,
+      TMP: pocketLabDocsProcessTempDir,
+      TEMP: pocketLabDocsProcessTempDir,
     },
   },
 });

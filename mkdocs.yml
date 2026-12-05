@@ -189,6 +189,7 @@ nav:
   - Build & Test:
       - Overview: generated/enterprise/hubs/build-test.md
       - Developer onboarding: generated/development/index.md
+      - Developer storage lifecycle (P1A): development/developer-storage-lifecycle.md
       - Repository structure: generated/development/repository-setup.md
       - Codebase Map: generated/development/knowledge/codebase-map.md
       - Local services: generated/development/local-services.md

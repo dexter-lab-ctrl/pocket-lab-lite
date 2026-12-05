@@ -96,6 +96,8 @@ def test_shared_dev_scratch_contract_is_wired_to_heavy_consumers():
     assert "POCKETLAB_DEV_TMPDIR" in conftest
 
     assert "'playwright'" in playwright
+    assert "POCKETLAB_DOCS_RUN_SCRATCH" in playwright
+    assert "POCKETLAB_DOCS_RUN_TMPDIR" in playwright
     assert '"schemaspy"' in schemaspy
     assert '"security-tools"' in security
     assert 'root / "pytest"' in conftest
