@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "registry_version",
+    "mode",
+    "execution_authorization",
+    "mandatory_protection",
+    "evidence_max_age_seconds",
+    "retention_days",
+    "tiers",
+    "nas_capability",
+    "budgets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    "registry_version": {
+      "const": "pocketlab-lite.dev-storage-producers/v1"
+    },
+    "mode": {
+      "const": "report-only"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "mandatory_protection": {
+      "const": true
+    },
+    "evidence_max_age_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 604800
+    },
+    "retention_days": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "successful_managed_scratch",
+        "abandoned_scratch",
+        "regenerable_scratch",
+        "routine_report",
+        "failed_diagnostics",
+        "interrupted",
+        "unmanaged",
+        "reusable_cache",
+        "qualification_environment",
+        "lifecycle_metadata",
+        "promoted_evidence",
+        "security_evidence",
+        "historical_archive",
+        "recovery_state",
+        "unknown"
+      ],
+      "properties": {
+        "successful_managed_scratch": {
+          "const": 0
+        },
+        "abandoned_scratch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "regenerable_scratch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "routine_report": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "failed_diagnostics": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "interrupted": {
+          "const": null
+        },
+        "unmanaged": {
+          "const": null
+        },
+        "reusable_cache": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "qualification_environment": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "lifecycle_metadata": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "promoted_evidence": {
+          "const": null
+        },
+        "security_evidence": {
+          "const": null
+        },
+        "historical_archive": {
+          "const": null
+        },
+        "recovery_state": {
+          "const": null
+        },
+        "unknown": {
+          "const": null
+        }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_working",
+        "protected_local",
+        "optional_nas",
+        "restricted_archive",
+        "independent_backup"
+      ],
+      "properties": {
+        "local_working": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "enabled"
+          ],
+          "properties": {
+            "purpose": {
+              "const": "Regenerable developer scratch and tools"
+            },
+            "enabled": {
+              "const": true
+            }
+          }
+        },
+        "protected_local": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "enabled"
+          ],
+          "properties": {
+            "purpose": {
+              "const": "Active, recovery and persistent evidence"
+            },
+            "enabled": {
+              "const": true
+            }
+          }
+        },
+        "optional_nas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "enabled"
+          ],
+          "properties": {
+            "purpose": {
+              "const": "Future reviewed archive; no local fallback"
+            },
+            "enabled": {
+              "const": false
+            }
+          }
+        },
+        "restricted_archive": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "enabled"
+          ],
+          "properties": {
+            "purpose": {
+              "const": "Future restricted sensitive archive"
+            },
+            "enabled": {
+              "const": false
+            }
+          }
+        },
+        "independent_backup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "enabled"
+          ],
+          "properties": {
+            "purpose": {
+              "const": "Separate recovery and irreplaceable evidence protection"
+            },
+            "enabled": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "nas_capability": {
+      "const": "authorization_blocked"
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "managed_bytes",
+        "high_percent",
+        "low_percent",
+        "routine_reserve_bytes",
+        "large_reserve_bytes",
+        "guest_reserve_bytes",
+        "host_preferred_bytes",
+        "host_emergency_bytes",
+        "nas_budget_bytes",
+        "nas_reserve_bytes",
+        "host_watch_bytes",
+        "host_warning_bytes",
+        "inode_min_free_percent"
+      ],
+      "properties": {
+        "managed_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "high_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "low_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "routine_reserve_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "large_reserve_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "guest_reserve_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "host_preferred_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "host_emergency_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "nas_budget_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nas_reserve_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "host_watch_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "host_warning_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "inode_min_free_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

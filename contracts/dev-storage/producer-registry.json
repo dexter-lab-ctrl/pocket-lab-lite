@@ -1,0 +1,547 @@
+{
+  "schema_version": "pocketlab-lite.dev-storage-producers/v1",
+  "ownership_precedence": "longest-canonical-namespace",
+  "producers": [
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "display_name": "Managed documentation",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/docs_scratch_lifecycle.py",
+        "scripts/dev/lite/run-docs-tests.py",
+        "scripts/dev/lite/docs_mkdocs_server.py"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/validation/docs-scratch",
+        ".pocketlab-dev/tmp/playwright"
+      ],
+      "schema_versions": [
+        "2"
+      ],
+      "artifact_types": [
+        "successful_managed_scratch",
+        "abandoned_scratch",
+        "failed_diagnostics",
+        "routine_report",
+        "lifecycle_metadata",
+        "interrupted"
+      ],
+      "sensitivity": "potentially_sensitive",
+      "capability": "supported",
+      "manifest_types": [
+        "docs manifest v2"
+      ],
+      "receipt_types": [
+        "docs receipt v2"
+      ],
+      "lifecycle_authority": "P1A producer finalization",
+      "state_normalization": "running/failed/interrupted/completed; scratch removal separate from reports",
+      "consumer_reference_sources": [
+        "preserved_artifacts",
+        "persistent evidence"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "active_leases",
+        "owner_process",
+        "owned_subprocesses"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "mixed",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "local_working",
+        "protected_local",
+        "independent_backup"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "qualification-controller",
+      "display_name": "Qualification controller",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/qualification_controller.py"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/qualification-runs"
+      ],
+      "schema_versions": [
+        "pocketlab.coordinated-runtime-qualification/v2"
+      ],
+      "artifact_types": [
+        "qualification_environment",
+        "recovery_state",
+        "lifecycle_metadata"
+      ],
+      "sensitivity": "restricted",
+      "capability": "partial",
+      "manifest_types": [
+        "qualification-run.json"
+      ],
+      "receipt_types": [],
+      "lifecycle_authority": "controller manifest and lease",
+      "state_normalization": "phase, outcome, cleanup, root existence separate",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "expires_at",
+        "services",
+        "trust_services"
+      ],
+      "checkpoint_recovery_sources": [
+        "next_action",
+        "recovery",
+        "package"
+      ],
+      "regeneration_cost": "high",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "coordinated-runtime",
+      "display_name": "Coordinated preflight",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/validation/coordinated-runtime",
+        "scratch/coordinated-runtime"
+      ],
+      "schema_versions": [
+        "1"
+      ],
+      "artifact_types": [
+        "qualification_environment",
+        "recovery_state",
+        "routine_report"
+      ],
+      "sensitivity": "restricted",
+      "capability": "partial",
+      "manifest_types": [],
+      "receipt_types": [
+        "coordinated-runtime-preflight.json"
+      ],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "high",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "browser-tests",
+      "display_name": "Unmanaged browser outputs",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "playwright.config.ts",
+        "playwright.docs.config.ts"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/test-results",
+        ".pocketlab-dev/playwright-report",
+        ".pocketlab-dev/raw-har",
+        ".pocketlab-dev/validation/docs-scratch/unmanaged"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "unmanaged",
+        "routine_report",
+        "failed_diagnostics"
+      ],
+      "sensitivity": "potentially_sensitive",
+      "capability": "recognized_unvalidated",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "mixed",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "source-packaging",
+      "display_name": "Source packaging",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/release_source_package.py",
+        "scripts/dev/release-dry-run.sh",
+        "scripts/dev/lite/release_source_sbom.py"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/releases"
+      ],
+      "schema_versions": [
+        "pocketlab-lite.source-archive/v1"
+      ],
+      "artifact_types": [
+        "historical_archive",
+        "routine_report",
+        "lifecycle_metadata"
+      ],
+      "sensitivity": "potentially_sensitive",
+      "capability": "partial",
+      "manifest_types": [
+        "source archive provenance"
+      ],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "mixed",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "production-release",
+      "display_name": "Production release",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        ".github/workflows/release-dist.yml",
+        "scripts/dev/lite/publish_trusted_release.py"
+      ],
+      "namespaces": [
+        "dist.zip",
+        "checksums.txt",
+        "pocketlab-lite-release.json",
+        "pocketlab-lite-source.zip"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "promoted_evidence"
+      ],
+      "sensitivity": "restricted",
+      "capability": "recognized_unvalidated",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "high",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "release-evidence",
+      "display_name": "Promoted release evidence",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/publish_trusted_release.py",
+        "scripts/dev/lite/backend_runtime_promotion.py",
+        "scripts/dev/lite/coordinated_runtime_promotion.py"
+      ],
+      "namespaces": [
+        "contracts/generated/releases",
+        ".pocketlab-dev/release-evidence"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "promoted_evidence",
+        "recovery_state"
+      ],
+      "sensitivity": "restricted",
+      "capability": "recognized_unvalidated",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "irreplaceable",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local",
+        "independent_backup"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "security-assurance",
+      "display_name": "Security assurance and diagnostics",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/security_assurance.py",
+        "scripts/dev/lite/security_assurance_report.py",
+        "scripts/dev/lite/validation_evidence.py"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/validation"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "security_evidence",
+        "failed_diagnostics"
+      ],
+      "sensitivity": "restricted",
+      "capability": "metadata_incomplete",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "high",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "display_name": "Reusable toolchain and caches",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/documentation_security_tools.py",
+        "scripts/dev/lite/dev-scratch.sh"
+      ],
+      "namespaces": [
+        ".pocketlab-dev/tools",
+        ".pocketlab-dev/tmp",
+        ".venv",
+        "node_modules"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "reusable_cache",
+        "regenerable_scratch",
+        "abandoned_scratch"
+      ],
+      "sensitivity": "potentially_sensitive",
+      "capability": "metadata_incomplete",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "high",
+      "dependencies": [
+        "pinned tools",
+        "network may be required"
+      ],
+      "storage_tiers": [
+        "local_working",
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "historical-archive",
+      "display_name": "Historical and externally migrated archives",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/release-dry-run.sh"
+      ],
+      "namespaces": [
+        "historical/archive"
+      ],
+      "schema_versions": [],
+      "artifact_types": [
+        "historical_archive"
+      ],
+      "sensitivity": "restricted",
+      "capability": "recognized_unvalidated",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "irreplaceable",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local",
+        "restricted_archive",
+        "independent_backup"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    },
+    {
+      "producer_id": "unknown",
+      "display_name": "Unknown artifact",
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [],
+      "namespaces": [],
+      "schema_versions": [],
+      "artifact_types": [
+        "unknown"
+      ],
+      "sensitivity": "unknown",
+      "capability": "unknown",
+      "manifest_types": [],
+      "receipt_types": [],
+      "lifecycle_authority": "producer-owned evidence only",
+      "state_normalization": "incomplete evidence protected",
+      "consumer_reference_sources": [
+        "explicit owner and consumer records"
+      ],
+      "promotion_reference_sources": [
+        "explicit promoted manifest"
+      ],
+      "lease_process_sources": [
+        "producer run evidence; absence not inferred"
+      ],
+      "checkpoint_recovery_sources": [
+        "producer checkpoints and recovery records"
+      ],
+      "regeneration_cost": "unknown",
+      "dependencies": [
+        "producer toolchain"
+      ],
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+    }
+  ]
+}

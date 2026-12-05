@@ -1,0 +1,1003 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifacts",
+    "references",
+    "capacity",
+    "inventory_complete",
+    "operation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-facts/v1"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "producer_id",
+          "producer_run_id",
+          "logical_path",
+          "artifact_type",
+          "source_identity",
+          "manifest_schema",
+          "record_type",
+          "producer_state",
+          "producer_outcome",
+          "lifecycle_state",
+          "original_state",
+          "existence",
+          "ownership",
+          "sensitivity",
+          "containment",
+          "observed_at",
+          "retention_anchor",
+          "signals",
+          "evidence_refs",
+          "measurement",
+          "storage_tier",
+          "reference_complete",
+          "regeneration_verified"
+        ],
+        "properties": {
+          "producer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "producer_run_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "logical_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "artifact_type": {
+            "enum": [
+              "successful_managed_scratch",
+              "abandoned_scratch",
+              "regenerable_scratch",
+              "routine_report",
+              "failed_diagnostics",
+              "interrupted",
+              "unmanaged",
+              "reusable_cache",
+              "qualification_environment",
+              "lifecycle_metadata",
+              "promoted_evidence",
+              "security_evidence",
+              "historical_archive",
+              "recovery_state",
+              "unknown"
+            ]
+          },
+          "source_identity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "manifest_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record_type": {
+            "enum": [
+              "exact",
+              "aggregate"
+            ]
+          },
+          "producer_state": {
+            "enum": [
+              "known",
+              "unknown",
+              "ambiguous"
+            ]
+          },
+          "producer_outcome": {
+            "enum": [
+              "success",
+              "failure",
+              "blocked",
+              "cancelled",
+              "interrupted",
+              "unknown"
+            ]
+          },
+          "lifecycle_state": {
+            "enum": [
+              "running",
+              "prepared",
+              "completed",
+              "failed",
+              "interrupted",
+              "abandoned_with_proof",
+              "resumable",
+              "recovery_required",
+              "owner_review_required",
+              "unknown"
+            ]
+          },
+          "original_state": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "existence": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown"
+            ]
+          },
+          "ownership": {
+            "enum": [
+              "verified",
+              "partial",
+              "unresolved",
+              "unknown"
+            ]
+          },
+          "sensitivity": {
+            "enum": [
+              "routine",
+              "sensitive",
+              "restricted",
+              "potentially_sensitive",
+              "unknown"
+            ]
+          },
+          "containment": {
+            "enum": [
+              "verified",
+              "uncertain",
+              "invalid"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          },
+          "retention_anchor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "active_lease",
+              "active_process",
+              "process_identity_uncertain",
+              "active_process_group",
+              "shutdown_unresolved",
+              "checkpoint_present",
+              "recovery_dependency",
+              "cleanup_unresolved",
+              "promoted",
+              "release_reference",
+              "operator_pin",
+              "audit_hold",
+              "investigation_hold",
+              "historical_exposure_hold",
+              "reference_incomplete",
+              "destination_unqualified",
+              "manifest_missing",
+              "receipt_missing",
+              "conflicting_evidence",
+              "metadata_incomplete",
+              "filesystem_uncertain",
+              "symlink_uncertain",
+              "mount_uncertain",
+              "special_file_uncertain"
+            ],
+            "properties": {
+              "active_lease": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "active_process": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "process_identity_uncertain": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "active_process_group": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shutdown_unresolved": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "checkpoint_present": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recovery_dependency": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cleanup_unresolved": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "promoted": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "release_reference": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "operator_pin": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "audit_hold": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "investigation_hold": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "historical_exposure_hold": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reference_incomplete": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "destination_unqualified": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "manifest_missing": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "receipt_missing": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "conflicting_evidence": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "metadata_incomplete": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "filesystem_uncertain": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "symlink_uncertain": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "mount_uncertain": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "special_file_uncertain": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+            },
+            "maxItems": 32
+          },
+          "measurement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "artifact_count",
+              "run_count",
+              "apparent_bytes",
+              "allocated_bytes",
+              "measured_scope",
+              "measurement_status",
+              "observed_at",
+              "allocation_identity",
+              "disjoint",
+              "reason"
+            ],
+            "properties": {
+              "artifact_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "run_count": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "apparent_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allocated_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "measured_scope": {
+                "enum": [
+                  "exact",
+                  "subtree",
+                  "aggregate",
+                  "unknown"
+                ]
+              },
+              "measurement_status": {
+                "enum": [
+                  "current",
+                  "partial",
+                  "historical",
+                  "estimate",
+                  "unmeasured",
+                  "not_applicable"
+                ]
+              },
+              "observed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "maxLength": 40
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allocation_identity": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "disjoint": {
+                "type": "boolean"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "storage_tier": {
+            "enum": [
+              "local_working",
+              "protected_local",
+              "optional_nas",
+              "restricted_archive",
+              "independent_backup"
+            ]
+          },
+          "reference_complete": {
+            "type": "boolean"
+          },
+          "regeneration_verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "maxItems": 512
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference_id",
+          "source_id",
+          "target_id",
+          "reference_type",
+          "origin",
+          "observed_at",
+          "confidence",
+          "review_at"
+        ],
+        "properties": {
+          "reference_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "target_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reference_type": {
+            "enum": [
+              "consumer",
+              "ownership",
+              "release",
+              "recovery",
+              "promotion",
+              "pin",
+              "investigation",
+              "audit",
+              "dependency"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          },
+          "confidence": {
+            "enum": [
+              "verified",
+              "partial",
+              "unknown"
+            ]
+          },
+          "review_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 2048
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "physical_host",
+        "guest",
+        "nas"
+      ],
+      "properties": {
+        "physical_host": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "free_bytes",
+                "observed_at",
+                "measurement_status",
+                "origin",
+                "scope",
+                "confidence",
+                "inode_total",
+                "inode_free"
+              ],
+              "properties": {
+                "free_bytes": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "observed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "measurement_status": {
+                  "enum": [
+                    "current",
+                    "historical",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "scope": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "confidence": {
+                  "enum": [
+                    "verified",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "inode_total": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inode_free": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guest": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "free_bytes",
+                "observed_at",
+                "measurement_status",
+                "origin",
+                "scope",
+                "confidence",
+                "inode_total",
+                "inode_free"
+              ],
+              "properties": {
+                "free_bytes": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "observed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "measurement_status": {
+                  "enum": [
+                    "current",
+                    "historical",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "scope": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "confidence": {
+                  "enum": [
+                    "verified",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "inode_total": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inode_free": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nas": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "free_bytes",
+                "observed_at",
+                "measurement_status",
+                "origin",
+                "scope",
+                "confidence",
+                "inode_total",
+                "inode_free"
+              ],
+              "properties": {
+                "free_bytes": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "observed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "measurement_status": {
+                  "enum": [
+                    "current",
+                    "historical",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "scope": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+                },
+                "confidence": {
+                  "enum": [
+                    "verified",
+                    "partial",
+                    "unknown"
+                  ]
+                },
+                "inode_total": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inode_free": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "inventory_complete": {
+      "type": "boolean"
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "estimated_peak_bytes"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "routine",
+            "large"
+          ]
+        },
+        "estimated_peak_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
