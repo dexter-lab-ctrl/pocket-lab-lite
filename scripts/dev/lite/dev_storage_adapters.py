@@ -122,7 +122,9 @@ class LocalObservation:
 
     def existence(self, relative):
         try:
-            self._open(relative, metadata=False)
+            descriptor = self._open(relative, metadata=False)
+            if isinstance(descriptor, int):
+                os.close(descriptor)
             return "present", "uncertain"  # descendants/mounts not recursively inspected
         except FileNotFoundError:
             return "absent", "verified"

@@ -23,6 +23,14 @@ MAX_METADATA = 4 * 1024 * 1024
 EVIDENCE_SCHEMA = "pocketlab-lite.source-sbom-association/v1"
 
 
+class OptionalCatalogError(ValueError):
+    """A catalog failure that may be recorded for an optional SBOM lane."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
 def bounded_json(path, limit):
     if path.is_symlink() or not path.is_file():
         raise ValueError("metadata file missing or unsafe")
@@ -187,32 +195,55 @@ def generate(archive, provenance, *, expected=(), required=False):
         temp = Path(raw)
         published = False
         try:
-            groups = source_coverage(archive)
+            try:
+                groups = source_coverage(archive)
+            except (OSError, ValueError, TypeError, KeyError, tarfile.TarError) as exc:
+                raise OptionalCatalogError("SOURCE_COVERAGE_INVALID") from exc
             with os.fdopen(fd, "wb") as handle:
                 fd = None
-                result = subprocess.run([executable, "file:" + str(archive), "-o", "spdx-json"],
-                                        stdout=handle, stderr=subprocess.DEVNULL, timeout=300, check=False)
+                try:
+                    result = subprocess.run([executable, "file:" + str(archive), "-o", "spdx-json"],
+                                            stdout=handle, stderr=subprocess.DEVNULL, timeout=300, check=False)
+                except (OSError, subprocess.SubprocessError) as exc:
+                    raise OptionalCatalogError("SYFT_EXECUTION_FAILED") from exc
                 handle.flush()
                 os.fsync(handle.fileno())
             if result.returncode:
-                raise ValueError("Syft execution failed")
-            document = bounded_json(temp, MAX_SBOM)
-            version, coverage = validate_spdx(document, groups, expected)
+                raise OptionalCatalogError("SYFT_NONZERO_EXIT")
+            try:
+                document = bounded_json(temp, MAX_SBOM)
+                version, coverage = validate_spdx(document, groups, expected)
+            except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+                reason = {
+                    "declared dependency coverage missing": "DEPENDENCY_COVERAGE_MISSING",
+                    "expected dependency identity missing": "EXPECTED_DEPENDENCY_MISSING",
+                }.get(str(exc), "SPDX_INVALID")
+                raise OptionalCatalogError(reason) from exc
             if _sha256(archive) != digest or bounded_json(provenance, MAX_METADATA) != source:
-                raise ValueError("source association changed")
+                raise SourcePackageError("source association changed")
             sbom_digest = _sha256(temp)
-            os.link(temp, output)
-            published = True
-            atomic_record(evidence, {**record, "status": "validated_structural_and_bounded_coverage",
-                                     "sbom_artifact": output.name, "sbom_sha256": sbom_digest,
-                                     "syft_version": version, "spdx_version": document["spdxVersion"],
-                                     "coverage": coverage})
+            try:
+                os.link(temp, output)
+                published = True
+                atomic_record(evidence, {**record, "status": "validated_structural_and_bounded_coverage",
+                                         "sbom_artifact": output.name, "sbom_sha256": sbom_digest,
+                                         "syft_version": version, "spdx_version": document["spdxVersion"],
+                                         "coverage": coverage})
+            except OSError as exc:
+                raise SourcePackageError("SBOM publication failed") from exc
             return "validated"
-        except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as exc:
+        except OptionalCatalogError as exc:
             if published:
                 output.unlink()
-            atomic_record(evidence, {**record, "status": "failed", "reason": type(exc).__name__})
-            raise SourcePackageError("optional SBOM generation failed; no qualified SBOM published") from exc
+            atomic_record(evidence, {**record, "status": "failed", "reason": exc.reason})
+            if required:
+                raise SourcePackageError("required SBOM catalog failed: " + exc.reason) from exc
+            return "failed"
+        except SourcePackageError:
+            if published:
+                output.unlink(missing_ok=True)
+                atomic_record(evidence, {**record, "status": "failed", "reason": "PUBLICATION_FAILED"})
+            raise
         finally:
             if fd is not None:
                 os.close(fd)
@@ -247,6 +278,12 @@ def verify_association(archive, provenance):
         if record.get("reason") != "SYFT_UNAVAILABLE" or output.exists() or output.is_symlink():
             raise SourcePackageError("invalid skipped SBOM publication")
         return "skipped"
+    if record.get("status") == "failed":
+        reason = record.get("reason")
+        if (output.exists() or output.is_symlink()
+                or not isinstance(reason, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", reason)):
+            raise SourcePackageError("invalid failed SBOM publication")
+        return "failed"
     if (record.get("status") != "validated_structural_and_bounded_coverage"
             or record.get("sbom_artifact") != output.name):
         raise SourcePackageError("SBOM association not validated")

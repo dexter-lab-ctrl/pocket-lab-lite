@@ -83,7 +83,10 @@ fi
   --profile bootstrap \
   --repo-root . \
   --output "$out/pocketlab-bootstrap-$version.tar.gz"
-# Missing optional Syft is recorded as skipped. Invalid output fails closed.
+# Missing optional Syft is recorded as skipped. Optional catalog failures are
+# recorded as failed and allow this ordinary dry-run to continue without a
+# qualified SBOM; source/archive/provenance/publication integrity failures
+# still fail closed.
 "$PYTHON" scripts/dev/lite/release_source_sbom.py --archive "$source_archive" --provenance "$source_provenance"
 "$PYTHON" scripts/dev/lite/release_source_sbom.py --verify --archive "$source_archive" --provenance "$source_provenance"
 # Only invocation-owned artifacts are included, not locks, partials or prior checksums.

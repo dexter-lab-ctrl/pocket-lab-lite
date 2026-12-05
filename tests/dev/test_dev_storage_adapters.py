@@ -134,6 +134,16 @@ def test_untrusted_manifest_cannot_select_external_or_execute(local):
     assert "never executed" not in json.dumps(rows)
 
 
+def test_existence_closes_regular_file_descriptor(local):
+    docs_fixture(local)
+    obs = a.LocalObservation(local)
+    before = len(list(Path("/proc/self/fd").iterdir()))
+    for _ in range(32):
+        assert obs.existence(MANIFEST)[0] == "present"
+    after = len(list(Path("/proc/self/fd").iterdir()))
+    assert after <= before + 1
+
+
 @pytest.mark.parametrize("relative", ["../escape","/external","a/../b"])
 def test_explicit_selection_rejects_unsafe_path(local,relative):
     with pytest.raises(p.PolicyError):

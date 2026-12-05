@@ -169,6 +169,31 @@ def test_reserve(inputs, kind, minimum):
     assert b["required_bytes"] == minimum * GIB
 
 
+def test_peak_is_max_of_reserve_and_estimate_with_integer_headroom(inputs):
+    inputs[2]["operation"].update(kind="routine", estimated_peak_bytes=12 * GIB)
+    result = report(inputs)
+    assert result["budget"]["operation"]["required_bytes"] == 12 * GIB
+    assert result["budget"]["physical_host"]["headroom_after_operation_bytes"] == 75 * GIB - 32 * GIB - 12 * GIB
+    inputs[2]["operation"].update(kind="large", estimated_peak_bytes=24 * GIB)
+    assert report(inputs)["budget"]["operation"]["required_bytes"] == 24 * GIB
+
+
+def test_protected_evidence_is_accounted_separately_from_managed_budget(inputs):
+    row = copy.deepcopy(inputs[2]["artifacts"][0])
+    row.update(artifact_type="routine_report",
+               logical_path=".pocketlab-dev/validation/docs-scratch/report.json",
+               source_identity="report-source", lifecycle_state="completed",
+               original_state="completed", sensitivity="potentially_sensitive")
+    row["measurement"].update(allocated_bytes=10 * GIB, apparent_bytes=10 * GIB,
+                               allocation_identity="fixture:evidence", measured_scope="exact",
+                               measurement_status="current", disjoint=True)
+    inputs[2]["artifacts"].append(row)
+    result = report(inputs)
+    assert result["budget"]["managed"]["allocated_bytes"] == 4096
+    assert result["budget"]["persistent_evidence"]["allocated_bytes"] == 10 * GIB
+    assert result["budget"]["managed"]["allocated_bytes"] != result["budget"]["persistent_evidence"]["allocated_bytes"]
+
+
 def test_absent_aggregate_and_unmeasured(inputs):
     row = inputs[2]["artifacts"][0]
     row["existence"] = "absent"
@@ -191,6 +216,56 @@ def test_policy_cannot_authorize_or_reverse_thresholds(inputs):
     policy["budgets"]["low_percent"] = 99
     with pytest.raises(p.PolicyError, match="WATERMARK_ORDER"):
         report(inputs)
+
+
+def test_supplied_facts_cannot_inject_execution_authorization(inputs):
+    for target in (inputs[2], inputs[2]["artifacts"][0]):
+        target["execution_authorization"] = True
+        with pytest.raises(p.PolicyError, match="SCHEMA_INVALID_FACTS"):
+            report(inputs)
+        target.pop("execution_authorization")
+    inputs[2]["budget"] = {"execution_authorization": True}
+    with pytest.raises(p.PolicyError, match="SCHEMA_INVALID_FACTS"):
+        report(inputs)
+
+
+def test_unknown_producer_and_registry_conflicts_fail_closed(inputs):
+    row = inputs[2]["artifacts"][0]
+    row.update(producer_id="unregistered-producer", producer_state="known")
+    d = decision(inputs)
+    assert d["protection"] == "unknown"
+    assert d["advisory_action"] == "investigate_ownership"
+    registry = copy.deepcopy(inputs[1])
+    duplicate = copy.deepcopy(registry["producers"][0])
+    registry["producers"].append(duplicate)
+    with pytest.raises(p.PolicyError):
+        p.validate_policy(inputs[0], registry)
+    registry = copy.deepcopy(inputs[1])
+    registry["producers"][1]["namespaces"].append(registry["producers"][0]["namespaces"][0])
+    with pytest.raises(p.PolicyError):
+        p.validate_policy(inputs[0], registry)
+
+
+def test_malformed_duplicate_and_oversized_json_fail_closed(tmp_path):
+    with pytest.raises(p.PolicyError, match="DUPLICATE_JSON_KEY"):
+        p.decode(b'{"x":1,"x":2}')
+    with pytest.raises(p.PolicyError, match="INVALID_JSON_NUMBER"):
+        p.decode(b'{"x":NaN}')
+    oversized = tmp_path / "oversized.json"
+    oversized.write_bytes(b"{" + b'"x":"y",' * 700000 + b'"z":0}')
+    with pytest.raises(p.PolicyError, match="INPUT_SIZE_LIMIT"):
+        p.load_json(oversized)
+
+
+def test_critical_pressure_never_overrides_protection(inputs):
+    row = inputs[2]["artifacts"][0]
+    row["signals"]["active_process"] = True
+    inputs[2]["capacity"]["physical_host"]["free_bytes"] = 1
+    d = decision(inputs)
+    assert d["protection"] == "protected"
+    assert d["advisory_action"] != "potential_disposal_review"
+    assert report(inputs)["budget"]["physical_host"]["pressure"] == "critical"
+    assert report(inputs)["execution_authorization"] is False
 
 
 def test_no_side_effects_or_implicit_clock(inputs, monkeypatch):
