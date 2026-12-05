@@ -1,0 +1,256 @@
+"""P3 Linux/WSL filesystem primitives. No arbitrary-path removal interface."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+import ctypes
+import errno
+import hashlib
+import os
+from pathlib import Path
+import stat
+import time
+
+from dev_storage_policy import PolicyError, digest, safe_path
+
+MAX_ENTRIES = 1024
+MAX_DEPTH = 16
+MAX_SECONDS = 2.0
+MAX_METADATA = 256 * 1024
+MAX_PAYLOAD = 64 * 1024 * 1024
+DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+FILE_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+
+
+def require_platform():
+    if not all(hasattr(os, name) for name in ("O_DIRECTORY", "O_NOFOLLOW", "O_PATH")):
+        raise PolicyError("P3_PLATFORM_UNSUPPORTED")
+    if not Path("/proc/self/fdinfo").is_dir():
+        raise PolicyError("P3_MOUNT_ID_UNAVAILABLE")
+
+
+def mount_id(fd):
+    try:
+        with open(f"/proc/self/fdinfo/{fd}", "r", encoding="ascii") as stream:
+            for line in stream:
+                if line.startswith("mnt_id:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError, UnicodeError):
+        pass
+    raise PolicyError("P3_MOUNT_ID_UNAVAILABLE")
+
+
+def identity(fd):
+    info = os.fstat(fd)
+    return {"device": info.st_dev, "inode": info.st_ino, "mount": mount_id(fd)}
+
+
+def stat_key(info):
+    return [info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+            info.st_uid, info.st_gid, info.st_size, info.st_mtime_ns,
+            info.st_ctime_ns, info.st_blocks]
+
+
+def component(name):
+    if not safe_path(name) or "/" in name:
+        raise PolicyError("P3_PATH_INVALID")
+    return name
+
+
+def same_mount(fd, root):
+    if identity(fd)["mount"] != identity(root)["mount"] or os.fstat(fd).st_dev != os.fstat(root).st_dev:
+        raise PolicyError("P3_MOUNT_BOUNDARY")
+
+
+@contextmanager
+def absolute_dir(path):
+    """Open all components without following links; no implicit creation."""
+    require_platform()
+    path = Path(path)
+    if not path.is_absolute() or ".." in path.parts or str(path) == "/":
+        raise PolicyError("P3_ROOT_INVALID")
+    fd = os.open("/", DIR_FLAGS)
+    try:
+        for part in path.parts[1:]:
+            if part in ("", ".", ".."):
+                raise PolicyError("P3_ROOT_INVALID")
+            new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            os.close(fd)
+            fd = new
+        yield fd
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def relative_dir(root, relative, *, create=False, private=False):
+    if not safe_path(relative):
+        raise PolicyError("P3_PATH_INVALID")
+    fd = os.dup(root)
+    try:
+        for part in relative.split("/"):
+            if create:
+                try:
+                    os.mkdir(part, 0o700, dir_fd=fd)
+                    os.fsync(fd)
+                except FileExistsError:
+                    pass
+            new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            try:
+                same_mount(new, root)
+                if private:
+                    require_private(new)
+            except BaseException:
+                os.close(new)
+                raise
+            os.close(fd)
+            fd = new
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def require_private(fd):
+    info = os.fstat(fd)
+    if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        raise PolicyError("P3_PRIVATE_OWNERSHIP_REQUIRED")
+
+
+@contextmanager
+def parent_dir(root, relative):
+    if not safe_path(relative):
+        raise PolicyError("P3_PATH_INVALID")
+    parent, _, name = relative.rpartition("/")
+    if not parent:
+        yield root, name
+    else:
+        with relative_dir(root, parent) as fd:
+            yield fd, name
+
+
+@contextmanager
+def open_member(parent, name, *, directory=False, metadata_only=False, private=False):
+    component(name)
+    before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    if directory:
+        if not stat.S_ISDIR(before.st_mode):
+            raise PolicyError("P3_NOT_DIRECTORY")
+    elif not stat.S_ISREG(before.st_mode):
+        raise PolicyError("P3_UNSAFE_MEMBER")
+    flags = DIR_FLAGS if directory else (os.O_PATH | os.O_NOFOLLOW if metadata_only else FILE_FLAGS)
+    fd = os.open(name, flags, dir_fd=parent)
+    try:
+        after = os.fstat(fd)
+        if stat_key(before) != stat_key(after):
+            raise PolicyError("P3_SOURCE_CHANGED")
+        same_mount(fd, parent)
+        if private:
+            require_private(fd)
+            if not directory and after.st_nlink != 1:
+                raise PolicyError("P3_HARDLINK_AMBIGUITY")
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def read_bounded(parent, name, limit=MAX_METADATA, *, private=True):
+    with open_member(parent, name, private=private) as fd:
+        before = os.fstat(fd)
+        if before.st_size > limit or before.st_nlink != 1:
+            raise PolicyError("P3_RECORD_LIMIT")
+        with os.fdopen(os.dup(fd), "rb") as stream:
+            raw = stream.read(limit + 1)
+        if not raw or len(raw) > limit or stat_key(before) != stat_key(os.fstat(fd)):
+            raise PolicyError("P3_RECORD_CHANGED_OR_LIMIT")
+        return raw
+
+
+def hash_fd(fd, limit=MAX_PAYLOAD):
+    before = os.fstat(fd)
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > limit:
+        raise PolicyError("P3_PAYLOAD_LIMIT_OR_LINK")
+    os.lseek(fd, 0, os.SEEK_SET)
+    total = 0
+    h = hashlib.sha256()
+    deadline = time.monotonic() + 30
+    while True:
+        data = os.read(fd, 1024 * 1024)
+        if not data:
+            break
+        total += len(data)
+        if total > limit or time.monotonic() > deadline:
+            raise PolicyError("P3_PAYLOAD_LIMIT")
+        h.update(data)
+    if total != before.st_size or stat_key(before) != stat_key(os.fstat(fd)):
+        raise PolicyError("P3_SOURCE_CHANGED")
+    os.lseek(fd, 0, os.SEEK_SET)
+    return h.hexdigest()
+
+
+def rename_noreplace(source_fd, source, dest_fd, dest):
+    """Linux atomic no-clobber rename, including directories. No fallback."""
+    component(source)
+    component(dest)
+    try:
+        rename = ctypes.CDLL(None, use_errno=True).renameat2
+    except AttributeError as exc:
+        raise PolicyError("P3_NOREPLACE_UNSUPPORTED") from exc
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    if rename(source_fd, os.fsencode(source), dest_fd, os.fsencode(dest), 1):
+        error = ctypes.get_errno()
+        if error in (errno.ENOSYS, errno.EINVAL, errno.EOPNOTSUPP):
+            raise PolicyError("P3_NOREPLACE_UNSUPPORTED")
+        if error == errno.EEXIST:
+            raise PolicyError("P3_DESTINATION_CONFLICT")
+        raise OSError(error, "P3_RENAME_FAILED")
+
+
+def measure(root, relative):
+    """Stat-only bounded observation. Never reports guaranteed reclaimable bytes."""
+    deadline = time.monotonic() + MAX_SECONDS
+    entries, apparent, allocated = 0, 0, 0
+    seen = set()
+    records = []
+    hardlinks = False
+
+    def visit(parent, name, logical, depth):
+        nonlocal entries, apparent, allocated, hardlinks
+        entries += 1
+        if entries > MAX_ENTRIES or depth > MAX_DEPTH or time.monotonic() > deadline:
+            raise PolicyError("P3_MEASUREMENT_LIMIT")
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        directory = stat.S_ISDIR(info.st_mode)
+        with open_member(parent, name, directory=directory, metadata_only=True) as fd:
+            same_mount(fd, root)
+            initial = os.fstat(fd)
+            key = (initial.st_dev, initial.st_ino)
+            if not directory and initial.st_nlink != 1:
+                hardlinks = True
+            if key not in seen:
+                seen.add(key)
+                apparent += initial.st_size
+                allocated += initial.st_blocks * 512
+            records.append([logical, mount_id(fd), stat_key(initial)])
+            if directory:
+                # Enumerate at most the remaining budget before sorting.
+                names = []
+                with os.scandir(fd) as children:
+                    for entry in children:
+                        if len(names) + entries >= MAX_ENTRIES or time.monotonic() > deadline:
+                            raise PolicyError("P3_MEASUREMENT_LIMIT")
+                        names.append(component(entry.name))
+                for child in sorted(names):
+                    visit(fd, child, logical + "/" + child, depth + 1)
+            if stat_key(initial) != stat_key(os.fstat(fd)):
+                raise PolicyError("P3_SOURCE_CHANGED")
+
+    try:
+        with parent_dir(root, relative) as (parent, name):
+            visit(parent, name, ".", 0)
+        return {"complete": not hardlinks, "apparent_bytes": apparent, "allocated_bytes": allocated,
+                "fingerprint": digest(records), "entries": entries,
+                "reason": "P3_HARDLINK_AMBIGUITY" if hardlinks else None}
+    except (OSError, PolicyError) as exc:
+        return {"complete": False, "apparent_bytes": None, "allocated_bytes": None,
+                "fingerprint": None, "entries": min(entries, MAX_ENTRIES),
+                "reason": str(exc) if isinstance(exc, PolicyError) else "P3_MEASUREMENT_UNAVAILABLE"}

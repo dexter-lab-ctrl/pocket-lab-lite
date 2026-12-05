@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "plan_id",
+    "approval_id",
+    "artifact_id",
+    "action",
+    "policy_digest",
+    "registry_digest",
+    "destination",
+    "source_before",
+    "source_after",
+    "archive_digest",
+    "outcome",
+    "reason_codes",
+    "effects",
+    "verification",
+    "recorded_at",
+    "actual_reclaimed_bytes",
+    "measurement_complete",
+    "recovery_required"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-receipt/v1"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "approval_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "action": {
+      "enum": [
+        "archive",
+        "quarantine",
+        "retire",
+        "restore"
+      ]
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "registry_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "destination": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "identity",
+            "reference"
+          ],
+          "properties": {
+            "provider": {
+              "enum": [
+                "local",
+                "nas",
+                "quarantine",
+                "restore",
+                "none"
+              ]
+            },
+            "identity": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reference": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_before": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_after": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "archive_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "blocked",
+        "failed",
+        "interrupted",
+        "recovery_required"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{0,159}$"
+      },
+      "maxItems": 32
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "archive_published",
+          "quarantine_published",
+          "source_retired",
+          "restore_published"
+        ]
+      },
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "verification": {
+      "enum": [
+        "verified",
+        "unverified",
+        "not_applicable"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "actual_reclaimed_bytes": {
+      "const": null
+    },
+    "measurement_complete": {
+      "const": false
+    },
+    "recovery_required": {
+      "type": "boolean"
+    }
+  }
+}

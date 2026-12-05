@@ -1,0 +1,75 @@
+"""Canonical P3 plan identity. Planning never grants execution authorization."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import re
+
+import dev_storage_policy as policy
+from dev_storage_inventory import explain
+
+PLAN_VERSION = "pocketlab-lite.dev-storage-plan/v1"
+ACTIONS = {"retain", "review", "archive", "quarantine", "retire", "restore", "reconcile"}
+MUTATIONS = {"archive", "quarantine", "retire", "restore"}
+TTL_SECONDS = 1800
+HEX = re.compile(r"[a-f0-9]{64}")
+
+
+def now_utc():
+    return policy.utc(datetime.now(timezone.utc).isoformat())
+
+
+def check_id(value):
+    if not isinstance(value, str) or not HEX.fullmatch(value):
+        raise policy.PolicyError("P3_ID_INVALID")
+    return value
+
+
+def make_plan(*, artifact, source, metadata, observation_id, policy_digest, registry_digest,
+              decision_digest, action, destination, created_at, reasons, estimate):
+    if action not in ACTIONS:
+        raise policy.PolicyError("P3_ACTION_UNSUPPORTED")
+    created = policy.instant(created_at)
+    body = {"schema_version": PLAN_VERSION, "repository": "dexter-lab-ctrl/pocket-lab-lite",
+            "artifact_id": check_id(artifact["artifact_id"]), "producer_id": artifact["producer_id"],
+            "producer_run_id": artifact["producer_run_id"], "logical_path": artifact["logical_path"],
+            "source": source, "selected_metadata": metadata, "observation_id": observation_id,
+            "policy_digest": policy_digest, "registry_digest": registry_digest,
+            "decision_digest": decision_digest, "action": action, "destination": destination,
+            "created_at": policy.utc(created_at),
+            "expires_at": policy.utc((created + timedelta(seconds=TTL_SECONDS)).isoformat()),
+            "reasons": sorted(set(reasons)), "estimate": estimate,
+            "execution_authorization": False}
+    body["plan_id"] = policy.digest(body)
+    admit_plan(body)
+    return body
+
+
+def admit_plan(plan, *, at=None, expected=None):
+    policy.validate_schema("p3-plan", plan)
+    actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
+    if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):
+        raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
+    created, expires = policy.instant(plan["created_at"]), policy.instant(plan["expires_at"])
+    if expires - created != timedelta(seconds=TTL_SECONDS):
+        raise policy.PolicyError("P3_PLAN_EXPIRY_INVALID")
+    if at is not None and not created <= policy.instant(at) < expires:
+        raise policy.PolicyError("P3_PLAN_EXPIRED_OR_FUTURE")
+    return plan
+
+
+def inventory_plan(record, artifact_id, action, *, destination=None):
+    details = explain(record, check_id(artifact_id))
+    row = details["artifact"]
+    reasons = [] if action in {"retain", "review", "reconcile"} else details["admission_reasons"]
+    if action in MUTATIONS:
+        reasons = reasons + row["reason_codes"]
+    measurement = details["measurement"] or {}
+    return make_plan(artifact=row,
+        source={"identity": row["source_identity"], "fingerprint": measurement.get("fingerprint")},
+        metadata=record["selected_metadata"], observation_id=record["observation_id"],
+        policy_digest=record["policy_digest"], registry_digest=record["registry_digest"],
+        decision_digest=record["decision_digest"], action=action, destination=destination,
+        created_at=record["observed_at"], reasons=reasons,
+        estimate={"current_allocation": row["measurement"]["allocated_bytes"],
+                  "candidate_allocation": None, "archive_bytes": None,
+                  "temporary_bytes": None, "retirement_effect": None, "guaranteed_savings": None})
