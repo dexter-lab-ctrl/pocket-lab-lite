@@ -1,4 +1,4 @@
-# Developer storage lifecycle: P1A and P2
+# Developer storage lifecycle: P1A, P2 and P3
 
 **Historical P1A:** implemented and subsequently independently qualified within the recorded local and CI scope. [PR #664](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/664) was merged at `5da1bd2a63834cc72a81b881b06a9de5de7f04f1`; the qualified feature head was `1898fbef7aa143e221f8c79bf441103c5dae4b73` and [CI run 47435621108](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/47435621108) succeeded. This reconciles P1B-DOC-001 without retroactively changing the original implementation-only record or claiming physical/NAS/production qualification.
 
@@ -487,3 +487,146 @@ qualification. P2-QF focused tests and the established redaction and
 validation checks are the evidence for this correction; the final broad-gate
 and exact-head CI dispositions remain recorded in the protected qualification
 report.
+
+
+## P3 — Developer Storage Lifecycle Manager
+
+**PARTIAL IMPLEMENTATION DELIVERED — independent execution, qualification and remaining implementation pending.** Source authored on the P3 feature branch; no tests, compilation, schema checks, lifecycle operations or documentation generators were executed during implementation. The mutation lane is confined to freshly generated private synthetic qualification fixtures. Existing producer observations remain non-executable. This is not production qualification or historical artifact authorization.
+
+### Authority and scope
+
+P1A producers continue to own their lifecycle and cleanup. P2 is declarative policy, including mandatory protection, retention review, resource accounting and `execution_authorization=false`. P3 introduces a separate explicit operator approval and admission layer. P2 candidacy alone cannot authorize execution. Neither storage pressure nor age grants permission. P3 is Dev-PC tooling only; it adds no production API, frontend, broker, service, runtime or device dependency.
+
+```mermaid
+flowchart TD
+    A[Registered producer metadata] --> B[Bounded inventory]
+    B --> C[P2 advisory evaluation]
+    C --> D[Exact immutable plan]
+    D --> E{Independent producer authority}
+    E -->|Incomplete| F[Blocked explanation]
+    E -->|Synthetic fixture authority| G[Exact local approval]
+    G --> H[Locked revalidation]
+    H --> I[Journal before effects]
+    I --> J[Archive / quarantine / retirement / restore]
+    J --> K[Immutable receipt or recovery required]
+```
+
+The historical Dev-PC incident remains OPERATOR ACCEPTED — HISTORICAL EVIDENCE GAP. Deferred NAS server-side ACL/confidentiality/account and historical exposure investigations remain deferred, not disproven. No historical artifact is authorized for processing.
+
+### Inventory and planning
+
+`dev_storage_inventory.py` reuses P2 adapters for documentation manifests and receipts, qualification controller metadata, coordinated preflight reports, and source package provenance. Select exact metadata paths or the registered docs, qualification, coordinated or releases namespace. Default inventory is a bounded namespace summary, not a complete disk census. Maximum 32 selected metadata paths and 256 direct children per namespace. Unknown records are not turned into exact targets. Aggregate and absent records retain P2 meanings. Optional stat-only measurement of present exact documentation records uses a 1024-entry, depth-16, cooperative two-second budget; a blocking filesystem syscall is not forcibly interrupted. No raw media, database, JetStream or NAS content traversal. Symlinks, special files and mount boundaries prevent complete measurement. Overlap and shared hard-link allocation prevent complete/disjoint accounting. No physical savings are guaranteed.
+
+`dev_storage_planning.py` creates a single-artifact canonical SHA-256 plan with a 30-minute expiry, observation and policy/registry/decision identities, source and destination fingerprints where available, action, estimates and reasons. The plan ID binds all substantive fields. Retain/review/reconcile are informational; archive/quarantine/retire/restore of historical producer artifacts remain blocked. A plan is not authorization. Multi-target batches are not implemented.
+
+### Approval and execution
+
+`dev_storage_execution.py` uses a fresh private synthetic workspace initialized exclusively by the qualification harness API. It does not import existing artifacts. Its producer writes a deterministic known payload, not arbitrary input bytes. This deliberately avoids claiming missing producer authority for documentation scratch, qualification environments, preflight reports, releases or historical artifacts. Those require P4 instrumentation and reference completeness. The actual Git repository root is not a qualification workspace.
+
+`dev_storage_receipts.py` stores restrictive local approval envelopes using a private local authentication key and exact plan digest, approval ID, expiry, action and intent. The operator invokes approve with `authorize:ACTION:PLAN_ID` and apply with the exact plan and approval ID. A generic confirmation flag is insufficient. Local same-UID trust is not cryptographic nonrepudiation; a hostile account with access to the key and workspace is outside this model.
+
+The private domain lock is acquired with a bounded one-second wait. Destination locks are acquired for publication. No stale timestamp-based lock deletion. Source identity, expected content, current producer evidence, policy and registry digests, P2 eligibility, expiry, path and destination identity are re-observed. Private fixture authority is not a replacement for a real producer's lock/lease protocol. Failure prevents admission; the operation journal precedes side effects.
+
+`dev_storage_fs.py` uses no-follow fd-relative opens, mount identity checks, private ownership, bounded reads, Git-index protection, and Linux no-clobber rename semantics. Unsupported platforms/filesystems fail closed. The implementation targets Linux/WSL and does not assert ARM64 or WSL2 behavioral qualification until independently exercised.
+
+### Archive, optional NAS boundary, quarantine and retirement
+
+`dev_storage_archive.py` accepts an explicitly configured private external local root via `POCKETLAB_DEV_ARCHIVE_ROOT` or `--archive-root`. It rejects overlapping workspace and destination roots, binds mount/device/inode identity, checks immediate local capacity and inode floor, and does not add guest and physical free capacity. Physical-host capacity remains independently unqualified.
+
+The current executor is intentionally limited to one generated regular file, `payload.txt`. It streams a bounded gzip USTAR archive (64 MiB content cap) to an invocation-owned partial bundle, associates a manifest with plan/run/source/member/archive digests, verifies strict expected membership and content, flushes and publishes via no-clobber rename, then verifies published bytes. The original is retained. General directory/multi-member archival and already-compressed real artifact handling remain missing. An archive whose original is subsequently removed is not automatically an independent backup.
+
+The NAS observation boundary accepts explicit destination configuration and expected mount identity, checks actual CIFS/SMB filesystem identity, capacity and read-only status, and rejects an absent or incorrect mount without local fallback. It does not create or inspect historical NAS archives. NAS write execution/activation is not implemented. P2 NAS authorization stays blocked and its tier remains disabled; later activation requires separate operator authorization, server-side destination prerequisites, and qualification of publication/durability semantics.
+
+Quarantine uses exact same-filesystem no-clobber rename of the generated payload; no reclaimable physical bytes are claimed. Retirement requires the separate exact plan, approval, prior verified archive and quarantine lineage. It unlinks only the admitted synthetic file, never recursively removes a tree. Neither quarantine nor archive automatically retires the source. A partially irreversible retirement may not be reversible.
+
+### Restore, recovery and evidence
+
+Restore admits a separate plan referencing a completed archive or quarantine operation; the exact expected bytes are verified and restored into private staging before no-clobber publication to the isolated restores namespace. No live producer directory is overwritten or started. The strict synthetic archive contract rejects unexpected members, traversal, duplicate members, links and size/checksum mismatches.
+
+The journal preserves durable intent and intermediate state. Final receipts are immutable and bounded. A replay of a completed operation returns its receipt; unresolved evidence prevents repeat mutation. Read-only reconciliation describes source, quarantine, restore and partial/archive observations without automatically removing unknown evidence. Recovery mutation is not implemented; an unresolved operation requires owner review and a separately designed and authorized recovery action. No recovery daemon exists.
+
+Operation metadata resides in a private `.pocketlab-dev/storage-p3` domain under the synthetic workspace. The protected lifecycle-evidence producer classification must not authorize future purges. Records are bounded to 256 KiB, operation enumeration to 1024 IDs and history to 1–100 rows, sorted by operation ID with cursor and outcome filter. This is not chronological indexing. Receipts use sanitized stable reason codes, not raw exception contents, environment values, credentials or payloads. Estimated savings are not actual reclaimed bytes. No automatic retention purge. P2-QF redaction behavior remains unchanged.
+
+### CLI and tasks
+
+Future usage only; do not execute a historical mutation. From the repository:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs --format json
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py explain --manifest "$MANIFEST" --artifact-id "$ARTIFACT_ID"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py plan --manifest "$MANIFEST" --artifact-id "$ARTIFACT_ID" --action review
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py history
+```
+
+For independently provisioned private synthetic qualification fixtures only:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --qualification-root "$FIXTURE_ROOT" --fixture-id "$FIXTURE_ID" --format json
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py plan --qualification-root "$FIXTURE_ROOT" --fixture-id "$FIXTURE_ID" --artifact-id "$ARTIFACT_ID" --action archive --archive-root "$ARCHIVE_ROOT" --format json > "$PLAN_FILE"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py apply --preview --qualification-root "$FIXTURE_ROOT" --plan "$PLAN_FILE" --digest "$PLAN_DIGEST" --archive-root "$ARCHIVE_ROOT"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py approve --qualification-root "$FIXTURE_ROOT" --plan "$PLAN_FILE" --digest "$PLAN_DIGEST" --intent "authorize:archive:$PLAN_DIGEST" --archive-root "$ARCHIVE_ROOT"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py apply --qualification-root "$FIXTURE_ROOT" --plan "$PLAN_FILE" --digest "$PLAN_DIGEST" --approval "$APPROVAL_ID" --archive-root "$ARCHIVE_ROOT"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py reconcile --qualification-root "$FIXTURE_ROOT" --operation-id "$OPERATION_ID" --archive-root "$ARCHIVE_ROOT"
+```
+
+Use the returned identities rather than inventing values. Fixture initialization is an internal test-harness API, not a public provisioning or import command. Retirement selects `--location quarantine` in inventory and uses an exact prior archive reference; restore uses an exact archive or quarantine reference. Approval is a manager-issued ID, not caller-authored approval JSON. Read-only plans can use an explicit `--at`; approval and apply use the current clock. The `provider` command exposes destination observation only. No convenience command bypasses admission.
+
+Tasks: `lite:dev:storage:inventory`, `lite:dev:storage:explain`, `lite:dev:storage:plan`, `lite:dev:storage:history`. Explain and plan use `POCKETLAB_STORAGE_MANIFEST`, `POCKETLAB_STORAGE_ARTIFACT_ID` and for plan `POCKETLAB_STORAGE_ACTION`. Qualification tasks: `lite:dev:storage:p3:validate`, `lite:dev:storage:p3:inventory`, `lite:dev:storage:p3:admission`, `lite:dev:storage:p3:archive`, `lite:dev:storage:p3:regression`. Existing P1A/P2 tasks and gates are preserved. Lite quality adds the bounded synthetic regression task; no production operations are wired to normal runtime.
+
+### Implementation traceability and remaining gaps
+
+All rows below are source-authored, not executed or qualified. P3.0–P3.8 source is present, but complete general-purpose scope has not been delivered.
+
+| ID | Canonical source / reused contracts | Boundary and authored regression | Gate / limitation |
+|---|---|---|---|
+| P3.0 | contracts/dev-storage/p3-*.schema.json; P2 facts/decision/policy and registry | Strict versioned records, separate authorization; inventory schema tests | Q1; independent schema/adversarial admission qualification pending |
+| P3.1 | dev_storage_inventory.py, dev_storage_fs.py; P2 adapters | Bounded enumeration/measurement, unknown, overlap and links; test_dev_storage_p3_inventory.py | Q2/Q8; existing producer facts incomplete |
+| P3.2 | dev_storage_planning.py; P2 evaluator | Determinism, exact selection, expiry, policy binding; inventory and execution tests | Q3; single artifact only |
+| P3.3 | dev_storage_execution.py, dev_storage_receipts.py, dev_storage_fs.py | Private approvals, locking, fresh admission, source/destination revalidation; execution tests | Q3; synthetic authority only, real producer process/lease integration P4 |
+| P3.4 | dev_storage_archive.py; P2 capacity/protection | Local streaming verified no-clobber bundle; archive tests, mocked NAS observations | Q4; single file; NAS writes not implemented |
+| P3.5 | dev_storage_execution.py | Exact quarantine and separately approved retirement of generated payload; execution tests | Q5; no historical, directory or general producer retirement |
+| P3.6 | dev_storage_archive.py, dev_storage_execution.py | Private restore, interruption, reconciliation/idempotency; archive/ execution tests | Q6; recovery mutation missing |
+| P3.7 | dev_storage_receipts.py; protected lifecycle-evidence registry entry | Private journal, bounded history and immutable receipts; execution/archive tests | Q6/Q7; independent durability and redaction verification pending |
+| P3.8 | dev_storage_manager.py, Taskfile.yml, lite-quality.yml | Explicit CLI, synthetic qualification tasks, no automatic operations | Q1/Q9/Q10; qualification-only mutation |
+| P3-Q | tests/dev/p3_storage_fixture.py, three test_dev_storage_p3_* files, this guide | Authored isolated fixtures, no executed counts | Q0–Q10; expanded adversarial matrix and actual platform qualification remain |
+
+Module paths in this table are under `scripts/dev/lite/` unless otherwise specified. Tests are under `tests/dev/`. The policy defaults (budgets, watermarks, reserves, pressure thresholds, retention-review ages and disabled NAS tier) are not altered. Registry additions identify the new private lifecycle evidence and isolated fixture producer. Existing producer registry entries are preserved.
+
+### Independent Codex qualification handover
+
+Do not start broad qualification before resolving the remaining implementation scope. Use the feature branch and exact head; inspect source and compare against the P3 requirements. The following is a future sequence, not execution evidence.
+
+| Gate | Future activity / command | Acceptance |
+|---|---|---|
+| P3-Q0 | git fetch; git status --short --branch; git rev-parse HEAD; review changed files, toolchain and capacity | Exact branch/head; clean scope; record gaps, physical and guest capacity separately |
+| P3-Q1 | task lite:dev:storage:p3:validate; git diff --check; inspect YAML and JSON Schema contracts using repository validation tooling | Static and contract admission pass; no generated projection fabrication |
+| P3-Q2 | task lite:dev:storage:p3:inventory; task lite:dev:storage:policy:regression; task lite:dev:storage:p2:regression | Read-only fixtures; P2 authorization false, protections and measurements unchanged |
+| P3-Q3 | task lite:dev:storage:p3:admission | Exact digest/approval, expiry, locks, revalidation and rejection evidence |
+| P3-Q4 | task lite:dev:storage:p3:archive | Synthetic local archive and mocked NAS admission; source retained, verified publication; no NAS activation |
+| P3-Q5 | task lite:dev:storage:p3:admission | Synthetic quarantine, separate retirement approval, blocked unsafe inputs, no real historical cleanup |
+| P3-Q6 | task lite:dev:storage:p3:archive; task lite:dev:storage:p3:regression | Verified restore, interruption, receipts, idempotency; no unresolved uncertainty mislabeled success |
+| P3-Q7 | task lite:dev:storage:regression; task lite:test:redaction; task lite:validation:check | P1A/P2 and release/redaction contracts preserved; no runtime/device/NAS effects |
+| P3-Q8 | Explicit read-only inventory/explain of selected actual metadata | Protected/unknown remain blocked; no actual historical mutation |
+| P3-Q9 | task lite:docs:generate; task lite:docs:check; task lite:check | Run in this order only after focused qualification/corrections; preserve all gates and size budgets |
+| P3-Q10 | Commit corrected sources and generated outputs; push; inspect exact-head GitHub CI | Record actual evidence, update draft PR, recommend readiness; no merge/release without separate approval |
+
+Focused reproduction: rerun only the failed synthetic test using the relevant file and pytest `-k` filter. Retain sanitized failure evidence; do not repeatedly run broad gates. Add missing failure injection, actual platform checks and multi-member/provider coverage as necessary. Use repository writable scratch conventions rather than assuming /tmp; constrain fixtures and monitor storage reserves. No live NAS/Server Phone/historical mutation. A failing automated workflow is not a reason to weaken a gate.
+
+### Canonical inputs and regeneration
+
+The guide, MkDocs navigation, enterprise ownership and validation-coverage generator inputs, P3 schemas, registry, source/tests/Taskfile/CI are canonical changes. The subsequent qualification session must regenerate the Codebase Map and delta, repository inventory, generated developer documentation and task references, contract projections, IA, ownership, validation coverage and relevant knowledge artifacts using the established generation pipeline. Examples: `contracts/generated/knowledge/repository-codebase-map.json`, `contracts/generated/knowledge/repository-codebase-delta.json`, `docs/generated/assets/knowledge/repository-codebase-map.json`, `docs/generated/development/knowledge/codebase-map.md`, `docs/generated/development/task-reference.md` and `contracts/generated/documentation-enterprise/validation-coverage.json`. No generated output is hand-fabricated or regenerated in this implementation session.
+
+### Rollback and roadmap
+
+Source rollback is a reviewed revert of P3 commits on the feature branch; do not delete historical evidence or private operation metadata. There is no runtime restart or migration. Future authorized irreversible unlink is not guaranteed reversible. Preserve archives, journals and partials for owner review.
+
+| Phase | Disposition |
+|---|---|
+| P1A/P2 | Historical qualified baseline; not P3 evidence |
+| P3 | Partial implementation authored; synthetic mutation lane only; independent qualification and remaining implementation pending |
+| P4 | Deferred producer-authority/reference integration |
+| P5 | Deferred scheduling/admission automation |
+| P6 | Deferred conditional storage optimization |
+| P7 | Deferred production qualification |
+
+No immediate production release appears necessary from the developer-only source scope; this is an unvalidated source-based assessment. Codex must independently confirm release impact. No merge, release, NAS activation, actual historical operation or production readiness claim is authorized.
