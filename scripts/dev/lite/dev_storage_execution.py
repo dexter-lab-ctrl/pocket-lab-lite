@@ -298,7 +298,7 @@ class Manager:
         store.load_approval(plan["plan_id"], at=self.clock(), approval_id=approval_id)
         config = p.load_json(p.CONTRACT / "policy.json")
         registry = p.load_json(p.CONTRACT / "producer-registry.json")
-        if p.digest(config) != plan["policy_digest"] or p.digest(registry) != plan["registry_digest"]:
+        if p.digest({"policy": config, "registry": registry}) != plan["policy_digest"] or p.digest(registry) != plan["registry_digest"]:
             raise p.PolicyError("P3_REVALIDATION_CHANGED")
         self.authority.admit(store)
 
@@ -434,7 +434,22 @@ class Manager:
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")
             if plan["action"] == "recover":
-                return recovery.apply(self, store, plan, approval)
+                try:
+                    return recovery.apply(self, store, plan, approval)
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
+                    original_id = plan["details"]["recovery"]["original_id"]
+                    try:
+                        with store.operation(original_id) as journal:
+                            intent = "recovery-intent-" + oid + ".json"
+                            failure = "recovery-failure-" + oid + ".json"
+                            if exists(journal, intent) and not exists(journal, "recovery.json") and not exists(journal, failure):
+                                atomic_record(journal, failure, store.seal({"original_id": original_id,
+                                    "recovery_id": oid, "approval_id": approval["approval_id"],
+                                    "reason": reason(exc), "recorded_at": self.clock()}))
+                    except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt):
+                        pass
+                    return {"operation_id": oid, "original_operation_id": original_id, "outcome": "recovery_required",
+                            "reason_codes": [reason(exc)], "recovery_required": True}
             if store.operation_exists(oid):
                 receipt = store.read_effective_receipt(oid)
                 if receipt is not None:
@@ -468,8 +483,12 @@ class Manager:
                         atomic_record(journal, "capacity.json", context["capacity"], schema="p3-capacity-observation")
                         store.state(journal, plan, approval, "executing", self.clock())
                         executing = True
-                        context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", {"member_id": member_id, "operation_id": oid})
+                        context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", store.seal({"member_id": member_id, "operation_id": oid}))
                         after, archive_digest = self._effect(store, plan, context, at=self.clock())
+                        post = capacity.observe(context["source"]["parent"], context["destination_fd"], self.clock(),
+                            plan["details"]["capacity"], provider=self.provider if plan["action"] == "archive" else "local")
+                        p.validate_schema("p3-capacity-observation", post)
+                        checkpoint("capacity_after", post)
                         checkpoint("effect", {"source_after": after, "archive_digest": archive_digest})
                         effects = [EFFECTS[plan["action"]]]
                         stage = {"archive": "archive_verified", "quarantine": "quarantined"}.get(plan["action"], "completed")

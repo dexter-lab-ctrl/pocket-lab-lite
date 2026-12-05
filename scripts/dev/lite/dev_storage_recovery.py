@@ -11,20 +11,20 @@ import dev_storage_archive as archive
 import dev_storage_capacity as capacity
 import dev_storage_policy as p
 import dev_storage_tree as tree
-from dev_storage_fs import identity, open_member, rename_noreplace, stat_key
+from dev_storage_fs import identity, open_member, rename_noreplace, stat_key, measure
 from dev_storage_planning import check_id, make_plan, admit_plan
 from dev_storage_receipts import atomic_record, record, exists
 
 VERSION = "pocketlab-lite.dev-storage-recovery/v1"
 DISPOSITIONS = {"confirm_archive", "confirm_quarantine", "confirm_restore", "confirm_retirement",
                 "preserve_partial_archive", "preserve_partial_restore", "resume_retirement",
-                "cancel_unstarted", "finalize_index"}
+                "cancel_unstarted", "cancel_no_effect", "finalize_index"}
 EFFECTS = {"archive":"archive_published", "quarantine":"quarantine_published",
            "retire":"source_retired", "restore":"restore_published"}
 
 
 def checkpoint(store, fd, plan, approval, phase, data):
-    if phase not in {"admitted", "stage", "ready", "published", "effect"}:
+    if phase not in {"admitted", "stage", "ready", "published", "effect", "capacity_after"}:
         raise p.PolicyError("P3_CHECKPOINT_INVALID")
     body = {"operation_id": plan["plan_id"], "approval_id": approval["approval_id"],
             "phase": phase, "data": data}
@@ -118,7 +118,8 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     dest, destination_identity, source_after, archive_digest, partial_name = None, None, None, None, None
     observed = {"source": source["fingerprint"], "stage": None, "published": None,
                 "remaining_member_digest": None, "remaining_count": None,
-                "removed_count": None, "preserved_partial": False, "index_repair": repair}
+                "removed_count": None, "remaining_member_ids": [], "partial_fingerprint": None,
+                "preserved_partial": False, "index_repair": repair}
     if not executing:
         if stage or ready or effect:
             raise p.PolicyError("P3_RECOVERY_JOURNAL_CONFLICT")
@@ -146,48 +147,61 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             partial = ".partial-" + original_id
             retained = ".retained-" + original_id
             present = [name for name in (final, partial, retained) if exists(dest, name)]
-            if len(present) != 1:
+            if not present and not (stage or ready or effect):
+                disposition = "cancel_no_effect"
+            elif len(present) != 1:
                 raise p.PolicyError("P3_RECOVERY_EFFECT_UNCERTAIN")
-            name = present[0]
-            with open_member(dest, name, directory=True, private=True) as fd:
-                actual = p.digest(identity(fd))
-            observed["published" if name == final else "stage"] = actual
-            if name == final:
-                if not ready or ready["identity"] != actual:
-                    raise p.PolicyError("P3_RECOVERY_PUBLICATION_UNPROVEN")
-                manifest = archive.verify_bundle(dest, final, plan=original, expected_member=member,
-                                                 expected_archive_digest=ready["archive_digest"])
-                if p.digest(manifest) != ready["manifest_digest"]:
-                    raise p.PolicyError("P3_RECOVERY_ARCHIVE_CHANGED")
-                source_after, archive_digest = source["fingerprint"], manifest["archive_digest"]
-                disposition = "confirm_archive"
             else:
-                if not stage or stage["identity"] != actual:
-                    raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
-                if ready:
-                    manifest = archive.verify_bundle(dest, name, plan=original, expected_member=member,
+                name = present[0]
+                with open_member(dest, name, directory=True, private=True) as fd:
+                    actual = p.digest(identity(fd))
+                observed["published" if name == final else "stage"] = actual
+                if name == final:
+                    if not ready or ready["identity"] != actual:
+                        raise p.PolicyError("P3_RECOVERY_PUBLICATION_UNPROVEN")
+                    manifest = archive.verify_bundle(dest, final, plan=original, expected_member=member,
                                                      expected_archive_digest=ready["archive_digest"])
                     if p.digest(manifest) != ready["manifest_digest"]:
                         raise p.PolicyError("P3_RECOVERY_ARCHIVE_CHANGED")
-                partial_name = name
-                observed["preserved_partial"] = name == retained
-                disposition = "preserve_partial_archive"
+                    source_after, archive_digest = source["fingerprint"], manifest["archive_digest"]
+                    disposition = "confirm_archive"
+                else:
+                    if not stage or stage["identity"] != actual:
+                        raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
+                    if ready:
+                        manifest = archive.verify_bundle(dest, name, plan=original, expected_member=member,
+                                                         expected_archive_digest=ready["archive_digest"])
+                        if p.digest(manifest) != ready["manifest_digest"]:
+                            raise p.PolicyError("P3_RECOVERY_ARCHIVE_CHANGED")
+                    measurement = measure(dest, name)
+                    if not measurement["complete"]:
+                        raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
+                    observed["partial_fingerprint"] = measurement["fingerprint"]
+                    partial_name = name
+                    observed["preserved_partial"] = name == retained
+                    disposition = "preserve_partial_archive"
         elif action == "quarantine":
-            if source["fd"] is not None or original_snapshot is None:
-                raise p.PolicyError("P3_RECOVERY_SOURCE_NOT_ABSENT")
+            if original_snapshot is None:
+                raise p.PolicyError("P3_RECOVERY_ADMISSION_MISSING")
             dest = stack.enter_context(store.directory("quarantine"))
             destination_identity = p.digest(identity(dest))
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
-            quarantined = manager._source(stack, store, owner, quarantine=True)
-            current = quarantined["snapshot"]
-            if (current["members"] != original_snapshot["members"]
-                    or any(current["identities"][m["name"]]["identity"] != original_snapshot["identities"][m["name"]]["identity"]
-                           for m in members)):
-                raise p.PolicyError("P3_RECOVERY_QUARANTINE_CHANGED")
-            source_after = quarantined["fingerprint"]
-            observed["published"] = p.digest(identity(quarantined["fd"]))
-            disposition = "confirm_quarantine"
+            if source["fd"] is not None:
+                if (source["fingerprint"] != original["source"]["fingerprint"]
+                        or exists(dest, run + ".payload") or effect):
+                    raise p.PolicyError("P3_RECOVERY_EFFECT_UNCERTAIN")
+                disposition = "cancel_no_effect"
+            else:
+                quarantined = manager._source(stack, store, owner, quarantine=True)
+                current = quarantined["snapshot"]
+                if (current["members"] != original_snapshot["members"]
+                        or any(current["identities"][m["name"]]["identity"] != original_snapshot["identities"][m["name"]]["identity"]
+                               for m in members)):
+                    raise p.PolicyError("P3_RECOVERY_QUARANTINE_CHANGED")
+                source_after = quarantined["fingerprint"]
+                observed["published"] = p.digest(identity(quarantined["fd"]))
+                disposition = "confirm_quarantine"
         elif action == "restore":
             dest = stack.enter_context(store.directory("restores"))
             destination_identity = p.digest(identity(dest))
@@ -204,27 +218,34 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                     raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
             final, partial, retained = run + ".payload", ".partial-" + original_id, ".retained-" + original_id
             present = [name for name in (final, partial, retained) if exists(dest, name)]
-            if len(present) != 1:
+            if not present and not (stage or ready or effect):
+                disposition = "cancel_no_effect"
+            elif len(present) != 1:
                 raise p.PolicyError("P3_RECOVERY_EFFECT_UNCERTAIN")
-            name = present[0]
-            with open_member(dest, name, directory=members[0]["type"] == "directory", private=True) as fd:
-                actual = p.digest(identity(fd))
-                if name == final:
-                    if not ready or ready["identity"] != actual or ready["member_digest"] != p.digest(members):
-                        raise p.PolicyError("P3_RECOVERY_PUBLICATION_UNPROVEN")
-                    snapshot = tree.observe(fd, members[0]["name"])
-                    if snapshot["members"] != members:
-                        raise p.PolicyError("P3_RECOVERY_RESTORE_CHANGED")
-                    source_after = snapshot["fingerprint"]
-                    observed["published"] = actual
-                    disposition = "confirm_restore"
-                else:
-                    if not stage or stage["identity"] != actual:
-                        raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
-                    observed["stage"] = actual
-                    observed["preserved_partial"] = name == retained
-                    partial_name = name
-                    disposition = "preserve_partial_restore"
+            else:
+                name = present[0]
+                with open_member(dest, name, directory=members[0]["type"] == "directory", private=True) as fd:
+                    actual = p.digest(identity(fd))
+                    if name == final:
+                        if not ready or ready["identity"] != actual or ready["member_digest"] != p.digest(members):
+                            raise p.PolicyError("P3_RECOVERY_PUBLICATION_UNPROVEN")
+                        snapshot = tree.observe(fd, members[0]["name"])
+                        if snapshot["members"] != members:
+                            raise p.PolicyError("P3_RECOVERY_RESTORE_CHANGED")
+                        source_after = snapshot["fingerprint"]
+                        observed["published"] = actual
+                        disposition = "confirm_restore"
+                    else:
+                        if not stage or stage["identity"] != actual:
+                            raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
+                        observed["stage"] = actual
+                        observed["preserved_partial"] = name == retained
+                        measurement = measure(dest, name)
+                        if not measurement["complete"]:
+                            raise p.PolicyError("P3_RECOVERY_STAGE_UNPROVEN")
+                        observed["partial_fingerprint"] = measurement["fingerprint"]
+                        partial_name = name
+                        disposition = "preserve_partial_restore"
         else:  # retirement: reverify archive, exact remaining subset, no rollback.
             if source["fd"] is not None or original_snapshot is None:
                 raise p.PolicyError("P3_RECOVERY_RETIREMENT_SOURCE_CONFLICT")
@@ -245,6 +266,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                           "fingerprint": p.digest([p.digest(owner), original["logical_path"], remaining["fingerprint"]])}
                 observed["remaining_member_digest"] = remaining["fingerprint"]
                 observed["remaining_count"] = len(remaining["members"])
+                observed["remaining_member_ids"] = [p.digest(m["name"]) for m in remaining["members"]]
                 observed["removed_count"] = len(members) - len(remaining["members"])
                 disposition = "resume_retirement"
             else:
@@ -254,7 +276,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     # observed absence, but no protected object becomes eligible for deletion.
     config, registry, report, decision, material = manager._policy(owner, source, at)
     candidate = eligible(decision, "retire" if disposition == "resume_retirement" else "restore")
-    if disposition == "cancel_unstarted":
+    if disposition in {"cancel_unstarted", "cancel_no_effect"}:
         candidate = True  # cancellation of intent only; no artifact mutation
     reasons = [] if candidate else ["P3_P2_REVIEW_NOT_ELIGIBLE", *decision["reason_codes"]]
     if receipt and not receipt["recovery_required"] and receipt["outcome"] == "completed":
@@ -272,7 +294,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     observation = p.digest([active, original, original_approval, receipt, states, admitted, stage, ready, effect, observed])
     recovery_detail = {"original_id": original_id, "original_approval": original_approval["approval_id"],
                        "original_receipt_digest": p.digest(receipt) if receipt else None,
-                       "observation_digest": observation, "disposition": disposition}
+                       "observation_digest": observation, "disposition": disposition, "observed": observed}
     details = {"members": members, "member_digest": p.digest(members),
                "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                "format": None, "sensitivity": decision["sensitivity"], "capacity": req,
@@ -312,10 +334,11 @@ def linked_record(store, original_id):
                 or detail["original_approval"] != linked["original_approval"]
                 or detail["disposition"] != linked["disposition"]
                 or detail["observation_digest"] != linked["observation_digest"]
+                or detail["observed"] != linked["observed"]
                 or original["producer_id"] != plan["producer_id"]
                 or original["producer_run_id"] != plan["producer_run_id"]
                 or linked["artifact_id"] != original["artifact_id"]
-                or (linked["outcome"] == "completed") != (linked["disposition"] not in {"preserve_partial_archive", "preserve_partial_restore", "cancel_unstarted"})):
+                or (linked["outcome"] == "completed") != (linked["disposition"] not in {"preserve_partial_archive", "preserve_partial_restore", "cancel_unstarted", "cancel_no_effect"})):
 
             raise p.PolicyError("P3_RECOVERY_LINK_CONFLICT")
         if not exists(fd, "recovery-intent-" + plan["plan_id"] + ".json"):
@@ -380,6 +403,8 @@ def apply(manager, store, plan, approval):
         intent = {"plan_id": oid, "approval_id": approval["approval_id"],
                   "original_id": original_id, "observation_digest": detail["observation_digest"]}
         name = "recovery-intent-" + oid + ".json"
+        if exists(journal, "recovery-failure-" + oid + ".json"):
+            raise p.PolicyError("P3_RECOVERY_FRESH_PLAN_REQUIRED")
         if exists(journal, name):
             if store.unseal(record(journal, name)) != intent:
                 raise p.PolicyError("P3_RECOVERY_INTENT_CONFLICT")
@@ -397,7 +422,9 @@ def apply(manager, store, plan, approval):
                 # Root identity is bound to stage checkpoint and current plan.
                 directory = disposition == "preserve_partial_archive" or plan["details"]["members"][0]["type"] == "directory"
                 with open_member(dest, old, directory=directory, private=True) as fd:
-                    if p.digest(identity(fd)) != context["observed"]["stage"]:
+                    measurement = measure(dest, old)
+                    if (not measurement["complete"] or measurement["fingerprint"] != context["observed"]["partial_fingerprint"]
+                            or p.digest(identity(fd)) != context["observed"]["stage"]):
                         raise p.PolicyError("P3_RECOVERY_STAGE_CHANGED")
                     if disposition == "preserve_partial_archive":
                         archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
@@ -436,12 +463,12 @@ def apply(manager, store, plan, approval):
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
         elif disposition not in DISPOSITIONS:
             raise p.PolicyError("P3_RECOVERY_ACTION_UNSUPPORTED")
-        completed = disposition not in {"preserve_partial_archive", "preserve_partial_restore", "cancel_unstarted"}
+        completed = disposition not in {"preserve_partial_archive", "preserve_partial_restore", "cancel_unstarted", "cancel_no_effect"}
         linked = {"schema_version": VERSION, "original_id": original_id, "original_approval": detail["original_approval"],
                   "original_receipt_digest": detail["original_receipt_digest"],
                   "recovery_id": oid, "recovery_approval": approval["approval_id"],
                   "artifact_id": context["original"]["artifact_id"], "disposition": disposition,
-                  "observation_digest": detail["observation_digest"], "source_after": source_after,
+                  "observation_digest": detail["observation_digest"], "observed": detail["observed"], "source_after": source_after,
                   "archive_digest": archive_digest, "outcome": "completed" if completed else "preserved",
                   "recorded_at": p.utc(manager.clock()), "recovery_required": False}
         p.validate_schema("p3-recovery", linked)

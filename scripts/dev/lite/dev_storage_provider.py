@@ -61,6 +61,10 @@ def activated(store, expected_mount, destination):
             or not isinstance(envelope["mac"], str)
             or not hmac.compare_digest(envelope["mac"], signature(store, body))):
         raise p.PolicyError("P3_NAS_AUTHORIZATION_BLOCKED")
+    qualified = qualification(store, expected_mount, destination)
+    if (p.digest(qualified) != body["qualification_id"] or qualified["probe_digest"] != body["probe_digest"]
+            or qualified["qualification_digest"] != body["qualification_digest"]):
+        raise p.PolicyError("P3_NAS_QUALIFICATION_UNPROVEN")
     return body
 
 
@@ -112,31 +116,81 @@ def probe(fd):
         return p.digest([identity(probe_fd), name, "lock-noreplace-fsync-readback"])
 
 
-def authorize_nas(store, root, workspace, expected_mount, qualification_digest, intent, at):
-    """Explicit future activation only; qualification digest is operator attestation.
+def qualification_name(expected_mount):
+    return "nas-qualification-" + check_id(expected_mount) + ".json"
 
-    Operator separately confirms actual NAS authorization, confidentiality,
-    server-side ACL and durability prerequisites. A digest alone is not proof.
+
+def qualify_nas(store, root, workspace, expected_mount, qualification_digest, intent, at):
+    """Explicitly authorized future capability probe, never an archive operation.
+
+    The operator separately reviews the server-side authorization and privacy
+    evidence. The local receipt binds that attestation to measured mount/probe
+    facts. It cannot independently certify remote ACLs or crash guarantees.
     """
     check_id(qualification_digest)
     check_id(expected_mount)
-    if intent != "authorize:nas:" + expected_mount + ":" + qualification_digest:
-        raise p.PolicyError("P3_NAS_EXPLICIT_ACTIVATION_REQUIRED")
+    if intent != "qualify:nas:" + expected_mount + ":" + qualification_digest:
+        raise p.PolicyError("P3_NAS_EXPLICIT_QUALIFICATION_REQUIRED")
+    store.require_clear()
+    store.stable()
     with nas_root(root, workspace, expected_mount) as (fd, destination), lock(fd):
-        if exists(store.domain, activation_name(expected_mount)):
-            raise p.PolicyError("P3_NAS_ACTIVATION_ALREADY_EXISTS")
+        if exists(store.domain, qualification_name(expected_mount)):
+            raise p.PolicyError("P3_NAS_QUALIFICATION_ALREADY_EXISTS")
         archive.provider_stable(fd, root, destination)
-        # Fail before probe on read-only/unknown or insufficient destination.
         config = p.load_json(p.CONTRACT / "policy.json")
         archive.require_capacity(fd, 1024 * 1024, config)
         evidence = probe(fd)
         archive.provider_stable(fd, root, destination)
+        store.stable()
+        body = {"schema_version": "pocketlab-lite.dev-storage-nas-qualification/v1",
+                "mount_identity": expected_mount, "destination_identity": destination,
+                "qualification_digest": qualification_digest, "probe_digest": evidence,
+                "domain_identity": p.digest(identity(store.domain)),
+                "operator_uid": os.geteuid(), "qualified_at": p.utc(at),
+                "intent": "operator-reviewed-infrastructure-and-local-probe"}
+        p.validate_schema("p3-nas-qualification", body)
+        atomic_record(store.domain, qualification_name(expected_mount), store.seal(body))
+        return {**body, "qualification_id": p.digest(body), "activation_status": "disabled"}
+
+
+def qualification(store, expected_mount, destination):
+    body = store.unseal(record(store.domain, qualification_name(expected_mount)))
+    p.validate_schema("p3-nas-qualification", body)
+    if (body["mount_identity"] != expected_mount or body["destination_identity"] != destination
+            or body["operator_uid"] != os.geteuid() or body["domain_identity"] != p.digest(identity(store.domain))):
+        raise p.PolicyError("P3_NAS_QUALIFICATION_UNPROVEN")
+    return body
+
+
+def authorize_nas(store, root, workspace, expected_mount, qualification_id, intent, at):
+    """Separate exact activation; no capability probe or historical transfer."""
+    check_id(qualification_id)
+    check_id(expected_mount)
+    if intent != "authorize:nas:" + expected_mount + ":" + qualification_id:
+        raise p.PolicyError("P3_NAS_EXPLICIT_ACTIVATION_REQUIRED")
+    store.require_clear()
+    store.stable()
+    if not exists(store.domain, qualification_name(expected_mount)):
+        raise p.PolicyError("P3_NAS_QUALIFICATION_UNPROVEN")
+    with nas_root(root, workspace, expected_mount) as (fd, destination), lock(fd):
+        if exists(store.domain, activation_name(expected_mount)):
+            raise p.PolicyError("P3_NAS_ACTIVATION_ALREADY_EXISTS")
+        qualified = qualification(store, expected_mount, destination)
+        config = p.load_json(p.CONTRACT / "policy.json")
+        if (p.digest(qualified) != qualification_id
+                or not p.fresh(qualified["qualified_at"], p.instant(at), config["evidence_max_age_seconds"])):
+            raise p.PolicyError("P3_NAS_QUALIFICATION_STALE_OR_CHANGED")
+        archive.provider_stable(fd, root, destination)
+        archive.require_capacity(fd, 1024 * 1024, config)
+        os.fsync(fd)
         body = {"schema_version": VERSION, "mount_identity": expected_mount,
-                "destination_identity": destination, "qualification_digest": qualification_digest,
-                "probe_digest": evidence, "domain_identity": p.digest(identity(store.domain)),
+                "destination_identity": destination, "qualification_digest": qualified["qualification_digest"],
+                "qualification_id": qualification_id, "probe_digest": qualified["probe_digest"],
+                "domain_identity": p.digest(identity(store.domain)),
                 "operator_uid": os.geteuid(), "activated_at": p.utc(at),
                 "intent": "operator-confirmed-infrastructure-and-probe"}
         p.validate_schema("p3-nas-activation", body)
+        store.stable()
         atomic_record(store.domain, activation_name(expected_mount), {"activation": body, "mac": signature(store, body)})
         return body
 
@@ -171,6 +225,14 @@ def status(store, root, workspace, expected_mount):
                   infrastructure_qualification="not_established", activation_status="disabled",
                   per_operation_authorization=False)
     if store is not None and root and expected_mount:
+        try:
+            if exists(store.domain, qualification_name(expected_mount)):
+                with nas_root(root, workspace, expected_mount) as (_, destination):
+                    qualified = qualification(store, expected_mount, destination)
+                    result.update(infrastructure_qualification="operator_attested_and_probe_recorded",
+                                  qualification_id=p.digest(qualified))
+        except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+            pass
         try:
             with provider(store, root, workspace, "nas", expected_mount) as (_, destination):
                 activation = activated(store, expected_mount, destination)

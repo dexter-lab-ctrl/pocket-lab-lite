@@ -11,7 +11,8 @@
     "domain_identity",
     "operator_uid",
     "activated_at",
-    "intent"
+    "intent",
+    "qualification_id"
   ],
   "properties": {
     "schema_version": {
@@ -49,6 +50,10 @@
     },
     "intent": {
       "const": "operator-confirmed-infrastructure-and-probe"
+    },
+    "qualification_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }

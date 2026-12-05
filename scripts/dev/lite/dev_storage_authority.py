@@ -241,11 +241,7 @@ class QualificationAuthority:
 
     def members(self, owner):
         rows = expected_members(owner["run_id"], fixture_kind(owner))
-        # Explicit legacy v1 regular-file compatibility. Both formats use the
-        # same lifecycle admission and exact-tree observation.
-        if fixture_kind(owner) == "file":
-            return {k: v for k, v in rows[0].items() if k != "type"}
-        return rows
+        return rows  # all new operations use the common version-2 archive engine
 
     def source(self, stack, store, owner, *, quarantine=False, allow_absent=False):
         run = owner["run_id"]

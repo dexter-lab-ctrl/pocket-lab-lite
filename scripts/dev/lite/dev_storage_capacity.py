@@ -56,7 +56,8 @@ def observe(source, destination, at, req, *, provider):
             "physical_host_status": (
                 "not_applicable" if not req["physical_host_applicable"] else
                 "synthetic_only_not_asserted" if req["synthetic_scope"] else "unknown_required"),
-            "complete": source_obs is not None and (destination is None or dest_obs is not None)
+            "complete": source_obs is not None and source_obs["inode_total"] is not None
+                        and (destination is None or (dest_obs is not None and dest_obs["inode_total"] is not None))
                         and not req["physical_host_applicable"]}
 
 

@@ -594,7 +594,8 @@
                 "routine",
                 "potentially_sensitive",
                 "restricted",
-                "unknown"
+                "unknown",
+                "sensitive"
               ]
             },
             "capacity": {
@@ -687,7 +688,8 @@
                     "original_approval",
                     "original_receipt_digest",
                     "observation_digest",
-                    "disposition"
+                    "disposition",
+                    "observed"
                   ],
                   "properties": {
                     "original_id": {
@@ -723,8 +725,134 @@
                         "preserve_partial_restore",
                         "resume_retirement",
                         "cancel_unstarted",
-                        "finalize_index"
+                        "finalize_index",
+                        "cancel_no_effect"
                       ]
+                    },
+                    "observed": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "source",
+                        "stage",
+                        "published",
+                        "remaining_member_digest",
+                        "remaining_count",
+                        "removed_count",
+                        "remaining_member_ids",
+                        "partial_fingerprint",
+                        "preserved_partial",
+                        "index_repair"
+                      ],
+                      "properties": {
+                        "source": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "stage": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "published": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "remaining_member_digest": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "remaining_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 512
+                        },
+                        "removed_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 512
+                        },
+                        "remaining_member_ids": {
+                          "type": "array",
+                          "maxItems": 512,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        },
+                        "partial_fingerprint": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preserved_partial": {
+                          "type": "boolean"
+                        },
+                        "index_repair": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "index_present",
+                                "identity"
+                              ],
+                              "properties": {
+                                "index_present": {
+                                  "type": "boolean"
+                                },
+                                "identity": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
                     }
                   }
                 }

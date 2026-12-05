@@ -267,7 +267,8 @@
             "routine",
             "potentially_sensitive",
             "restricted",
-            "unknown"
+            "unknown",
+            "sensitive"
           ]
         },
         "verification": {
