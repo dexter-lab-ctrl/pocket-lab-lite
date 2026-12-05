@@ -10605,6 +10605,7 @@
       },
       {
         "affected_components": [
+          "documentation",
           "repository tooling"
         ],
         "affects_release": false,
@@ -10626,8 +10627,8 @@
           "playwright.docs.config.ts",
           "scripts/dev/check-lite-runtime-resilience.sh",
           "scripts/dev/lite/check-contracts.sh",
-          "scripts/dev/lite/run-gate.sh",
-          "scripts/dev/lite/run-playwright-mocked.sh"
+          "scripts/dev/lite/docs_mkdocs_server.py",
+          "scripts/dev/lite/run-gate.sh"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -10730,7 +10731,7 @@
           "conftest.py",
           "playwright.docs.config.ts",
           "scripts/dev/lite/dev-scratch.sh",
-          "scripts/dev/lite/documentation_security_tools.py"
+          "scripts/dev/lite/docs_scratch_lifecycle.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -10929,6 +10930,7 @@
       },
       {
         "affected_components": [
+          "documentation",
           "repository tooling"
         ],
         "affects_release": false,
@@ -10946,7 +10948,216 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
+          "scripts/dev/lite/docs_mkdocs_server.py",
           "scripts/dev/lite/serve-docs.sh",
+          "tests/dev/test_dev_scratch_policy.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "documentation",
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_PYTHON",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/docs_mkdocs_server.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "documentation",
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_DIAGNOSTICS",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/docs_mkdocs_server.py",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_docs_scratch_lifecycle.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_EVIDENCE",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_docs_scratch_lifecycle.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_ID",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/run-docs-tests.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "documentation",
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_MANIFEST",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/docs_mkdocs_server.py",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_docs_scratch_lifecycle.py",
+          "tests/docs/test_enterprise_completion.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_REPORTS",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_docs_scratch_lifecycle.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "documentation",
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_SCRATCH",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/docs_mkdocs_server.py",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_dev_scratch_policy.py",
+          "tests/dev/test_docs_scratch_lifecycle.py",
+          "tests/docs/test_enterprise_completion.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DOCS_RUN_TMPDIR",
+        "owner": "repository tooling",
+        "purpose": "Documentation/developer automation configuration",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/run-docs-tests.py",
           "tests/dev/test_dev_scratch_policy.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -22128,6 +22339,30 @@
       },
       {
         "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P2_REAL_SYFT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "tests/dev/test_p2_release_contracts.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
           "bootstrap/runtime"
         ],
         "affects_release": true,
@@ -28838,7 +29073,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "playwright.docs.config.ts"
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/run-docs-tests.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -29110,6 +29346,52 @@
       },
       {
         "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_STORAGE_ARTIFACT_ID",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_STORAGE_AT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
           "FastAPI"
         ],
         "affects_release": true,
@@ -29128,6 +29410,29 @@
         "secret": false,
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_phase3c_projections.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_STORAGE_FACTS",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -42715,7 +43020,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 554,
+      "page_count": 555,
       "top_level": [
         "start-here",
         "use",
@@ -50599,9 +50904,9 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "f1a5c09de1a18298f956891588748b98b2bbcaac44012d57e757e86241e516bd",
+        "documentation": "fe163e15d78b4974f4c87729fefb33aa0b673c773da4209b60e22be9bbc71734",
         "openapi": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
-        "operational_health": "d610565dfc6aaeee4e81ba993683fe7ffe43857194a0fa82f05b818d35d0d5f6"
+        "operational_health": "d743d65673b0b4cd4c321a3dcf4810283e7a1af5466eb1d9baf377cccc320160"
       },
       "frontend_version": "1.0.0",
       "implementation_status": "implemented",
@@ -52535,7 +52840,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "3576375120e5e7cb46c8d253bdf2778f5d00596ab83e0454825b33c05dc4864c"
+          "sha256": "6add029310e9782928fdc102863fd6c3e7fe58813344adec8ba1974b8451566e"
         },
         {
           "path": "requirements-dev.txt",
@@ -92809,6 +93114,9 @@
       ],
       "Release loop": [
         "lite:check:release",
+        "lite:dev:storage:release:syft",
+        "lite:dev:storage:release:syft:actual",
+        "lite:dev:storage:release:zip",
         "lite:docs:knowledge:releases",
         "lite:docs:provenance:sign-release-set",
         "lite:docs:provenance:verify-release-set",
@@ -93023,6 +93331,402 @@
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "task lite:dev:storage:policy:validate",
+          "task lite:dev:storage:policy:regression",
+          "task lite:dev:storage:release:syft",
+          "task lite:dev:storage:release:zip"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p2:regression",
+        "expected_runtime_class": "heavy-dev",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [],
+        "name": "lite:dev:storage:p2:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Focused P2 qualification only (no live NAS or runtime)",
+        "related_tasks": [
+          "lite:dev:storage:policy:regression",
+          "lite:dev:storage:policy:validate",
+          "lite:dev:storage:release:syft",
+          "lite:dev:storage:release:zip"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": true,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": true,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_STORAGE_AT",
+          "POCKETLAB_STORAGE_FACTS"
+        ],
+        "example_invocation": "task lite:dev:storage:policy:evaluate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_policy.py"
+        ],
+        "name": "lite:dev:storage:policy:evaluate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Evaluate explicit sanitized facts with POCKETLAB_STORAGE_FACTS and POCKETLAB_STORAGE_AT",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_STORAGE_ARTIFACT_ID",
+          "POCKETLAB_STORAGE_AT",
+          "POCKETLAB_STORAGE_FACTS"
+        ],
+        "example_invocation": "task lite:dev:storage:policy:explain",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_policy.py"
+        ],
+        "name": "lite:dev:storage:policy:explain",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explain one decision using POCKETLAB_STORAGE_ARTIFACT_ID and explicit facts/time",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_adapters.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:policy:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_adapters.py",
+          "tests/dev/test_dev_storage_policy.py"
+        ],
+        "name": "lite:dev:storage:policy:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Bounded synthetic P2 policy regressions",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:policy:validate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_policy.py"
+        ],
+        "name": "lite:dev:storage:policy:validate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Validate P2 declarative policy and registry (no artifact mutation)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "generated drift"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_docs_scratch_lifecycle.py",
+          "tests/dev/test_release_source_package.py"
+        ],
+        "name": "lite:dev:storage:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k \"not zip and not real_syft\""
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:release:syft",
+        "expected_runtime_class": "heavy-dev",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_p2_release_contracts.py"
+        ],
+        "name": "lite:dev:storage:release:syft",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Bounded synthetic SBOM corrective regression (stub tool, not production Syft)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": true,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": true,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "test -n \"$POCKETLAB_P2_REAL_SYFT\"",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [
+          "POCKETLAB_P2_REAL_SYFT"
+        ],
+        "example_invocation": "task lite:dev:storage:release:syft:actual",
+        "expected_runtime_class": "heavy-dev",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_p2_release_contracts.py"
+        ],
+        "name": "lite:dev:storage:release:syft:actual",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit opt-in small fixture with independently verified Syft 1.50.0",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": true,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": true,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k zip",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:release:zip",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/backend/test_lite_coordinated_release_package.py",
+          "tests/dev/test_p2_release_contracts.py"
+        ],
+        "name": "lite:dev:storage:release:zip",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Bounded synthetic coordinated ZIP corrective regression",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
       },
       {
         "aliases": [],
@@ -96865,7 +97569,7 @@
         "name": "lite:test:docs",
         "outputs": [],
         "promotes_evidence": false,
-        "purpose": "Validate the MkDocs portal in external Chrome on desktop and mobile",
+        "purpose": "Validate the MkDocs portal with producer-owned per-run scratch on desktop and mobile",
         "related_tasks": [
           "lite:dev:scratch:prepare",
           "lite:playwright:preflight"
@@ -126602,5 +127306,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "5d4fac58a1899cf8c19c9ba0fef6f497af34ff5e16b1bc96f311d8a4e6621003"
+  "source_fingerprint": "f6aa3d7e45ab78c920fdf9a0b9a868595d105f9e724977bbac18386ef31eaa80"
 }

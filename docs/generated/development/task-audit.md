@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 11b80b7654232f02116aa11045991035194c2f6bac7718601e44c837e6106376
+source_fingerprint: c889aac1a0e146a6749fe8a928c9d761eb16bd9264ffb664f44e5c1b97692e46
 schema_revision: 1
 validation_status: generated
 ---
@@ -160,6 +160,15 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:scratch:check`
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
+- `lite:dev:storage:p2:regression`
+- `lite:dev:storage:policy:evaluate`
+- `lite:dev:storage:policy:explain`
+- `lite:dev:storage:policy:regression`
+- `lite:dev:storage:policy:validate`
+- `lite:dev:storage:regression`
+- `lite:dev:storage:release:syft`
+- `lite:dev:storage:release:syft:actual`
+- `lite:dev:storage:release:zip`
 - `lite:dev:up`
 - `lite:dev:worker`
 - `lite:docs:architecture:check`

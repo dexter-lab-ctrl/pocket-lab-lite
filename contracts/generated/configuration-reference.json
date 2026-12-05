@@ -3991,11 +3991,13 @@
         "Taskfile.yml",
         "scripts/dev/check-lite-runtime-resilience.sh",
         "scripts/dev/lite/check-contracts.sh",
+        "scripts/dev/lite/docs_mkdocs_server.py",
         "scripts/dev/lite/run-gate.sh",
         "scripts/dev/lite/run-playwright-mocked.sh",
         "scripts/dev/lite/serve-docs.sh",
         "scripts/dev/lite/setup-architecture-icons.sh",
         "scripts/dev/lite/task_runtime.py",
+        "scripts/dev/release-dry-run.sh",
         "scripts/test/parity/run_oasdiff.sh",
         "scripts/test/parity/run_schemathesis.sh",
         "scripts/test/parity/run_schemathesis_discovery.sh"
@@ -4055,12 +4057,14 @@
       "runtime_readers": [
         "Taskfile.yml",
         "scripts/dev/lite/dev-scratch.sh",
+        "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/documentation_security_tools.py",
+        "scripts/dev/lite/run-docs-tests.py",
         "scripts/dev/lite/task_runtime.py",
         "scripts/docs/enterprise/supply_chain_automation.py",
         "scripts/docs/sqlite/generate_schemaspy.py"
       ],
-      "safe_default": "$REPO_ROOT/.pocketlab-dev/tmp",
+      "safe_default": "${TMPDIR:-${TMP:-${TEMP:-$REPO_ROOT/.pocketlab-dev/tmp",
       "secret_classification": "configuration",
       "wsl2": true
     },
@@ -4210,9 +4214,157 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/docs_mkdocs_server.py",
         "scripts/dev/lite/serve-docs.sh"
       ],
       "safe_default": "127.0.0.1:8001",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_PYTHON",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/docs_mkdocs_server.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_DIAGNOSTICS",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/docs_mkdocs_server.py",
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_EVIDENCE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_ID",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_MANIFEST",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/docs_mkdocs_server.py",
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_REPORTS",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_SCRATCH",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/docs_mkdocs_server.py",
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DOCS_RUN_TMPDIR",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
       "wsl2": true
     },
@@ -12847,6 +12999,24 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P2_REAL_SYFT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "pocket-lab-final-structure"
       ],
       "deprecated_aliases": [],
@@ -17827,6 +17997,24 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_SKIP_DOCS_WEB_SERVER",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "playwright.config.ts"
       ],
       "deprecated_aliases": [],
@@ -18085,6 +18273,42 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_STORAGE_ARTIFACT_ID",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_STORAGE_AT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "pocket-lab-final-structure"
       ],
       "deprecated_aliases": [],
@@ -18094,6 +18318,24 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_phase3c_projections.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_STORAGE_FACTS",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20223,6 +20465,24 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "SOURCE_COVERAGE_INVALID",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/release_source_sbom.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "SOURCE_DATE_EPOCH",
       "production": false,
       "required": false,
@@ -20344,6 +20604,25 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "scripts/docs/threat_model_drift_lib.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_PROVENANCE_SCHEMA",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/release_source_package.py",
+        "scripts/dev/lite/release_source_sbom.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20478,7 +20757,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "8e7b8277bd061fdcdf82146babb0e16547b5005c1af6be884f7395cb796391ee",
+    "aggregate_fingerprint": "b6745c922dc97d920464d42871498615f0671266c6212b9c3087c49fb7e5c213",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -20630,8 +20909,8 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_contract.py": "e0d0e3ecf8e9bb9c4cf1806fb565c9efefd5a79ed7c5cdaadd66fb7e1436739e",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_coordinated_preflight.py": "f7868fe4269ee2b38f2d91a16c905453ae725290b74d81e9f8b7ba2dcf9dc6b4",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_migration_rehearsal.py": "f896d9ec2e1c36b203596f9906c2c2f7ed95cbc9f1cf205ea05b826af025f70a",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package.py": "e13ebf057393bbfde6969be8bd82dec2ad8a80487794f86e99fa7928788009d7",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package_profile.py": "6c1271e19816ab2e9a44de71f92b1b3ec27ddc8ca8496855b76b3dc7eb9dc1f5",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package.py": "73ecb6a2d21e6ae884265dea1135a664ddaeb1e258c7a015f823118fab187c52",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package_profile.py": "1030141f0750698c7c78d0a93733c48f9bbbbaff9a815ad51042c99a2c2d600f",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_provenance.py": "13826b86c31c83d017a8b011e496317fc4027f640ba277da90eb7cd89d4a1cbe",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_root_rotation.py": "fcc0a28bd0cda8c33eed1a20a8215cbce9ea4a05e6f2f47149099e3397e6f5d1",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust.py": "d5ab6dff5668f43926824608d0cf5266446cc0f7f001f8feb27b600778548f8a",
@@ -20782,7 +21061,7 @@
       "scripts/dev/lite/analyze-ui-performance-android-baseline.sh": "5f5a607bcc723abd9b7f784ecee8d0b47c25352f53456072b8f62af98c2cbeb2",
       "scripts/dev/lite/check-contracts.sh": "a62c37cc391390c74010ae4ebbda691e3598a93cb004c66c555d1b9fca9566e3",
       "scripts/dev/lite/check-documentation-security-tools.sh": "31a14f3d0fe1c3faa26b912be9623f2fc76a0d4d0bafd602fa7ba8c3aec62da1",
-      "scripts/dev/lite/dev-scratch.sh": "60f59291ed3f615f553ae1c0647c1029732c3c00074254d5e01e07f29f5b6255",
+      "scripts/dev/lite/dev-scratch.sh": "d51f9302dbfd78722230ebc533c791470f95204ef649b9d2ed8f8a34d0be1103",
       "scripts/dev/lite/frontend-resource-preflight.sh": "74eed4341ce0a1c191c4e65f41984a14eb2aead2e8a19f63c0c090bac216a7f5",
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",
       "scripts/dev/lite/run-playwright-mocked.sh": "9293ca6becf155ebefd5348901302e694eae8cca478ed0012b91e3a0dc68fd16",
@@ -20822,7 +21101,7 @@
       "scripts/dev/observability-snapshot.sh": "49bd9d28a05319a2e6f9dd88722c1c86ddd3d4158fa1100861a2c06d59c088ba",
       "scripts/dev/organize-mkdocs-docs.sh": "b20fbef199c47e8ab490c4a6d4eb45836f9587065b4647aa7643883bf24a1ce3",
       "scripts/dev/prepare-docs-consolidation-commit.sh": "4ab2ac4ea8f400ed396efcea58c125b8d65c90dc270b67694fc9bf1ea9afdb85",
-      "scripts/dev/release-dry-run.sh": "26603c48649bbad82e2d8779e3e8e308d6742170a2b2a896464cb285f5e4ebdb",
+      "scripts/dev/release-dry-run.sh": "b745bd1ef71302c29eaa4109697fd705d6ff9b151fb6206a319144b9b362675c",
       "scripts/dev/report-flakes.sh": "024f714f0f0e41f4cd05305292e763a5769ce02fbc2c68c8fc914a4440def3a7",
       "scripts/dev/reset-state.sh": "b3b552392f2b35202bfdb425badc7e4ada8dc6d8653f9a14144138ce4fb14bbf",
       "scripts/dev/run-e2e.sh": "a468f1820d03a6016ff14db07f840840271b14295f18bb8d85d47e2e8f42320d",

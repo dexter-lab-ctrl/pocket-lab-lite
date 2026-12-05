@@ -14497,9 +14497,65 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_dev_storage_policy.py": [
+        {
+          "source": "reason:approval_required",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_docs_scratch_lifecycle.py": [
+        {
+          "source": "journey:documentation-generation",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:shutdown",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_frontend_resource_policy.py": [
         {
           "source": "component:browser",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_p2_release_contracts.py": [
+        {
+          "source": "component:atomic-promotion",
+          "type": "verified_by"
+        },
+        {
+          "source": "component:last-known-good",
+          "type": "verified_by"
+        },
+        {
+          "source": "component:post-switch-health",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_release_source_package.py": [
+        {
+          "source": "component:github-repository",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:identity_mismatch",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
           "type": "verified_by"
         }
       ],
@@ -24983,6 +25039,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_p2_release_contracts.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_documentation_presentation_polish.py",
           "type": "verified_by"
         },
@@ -25649,6 +25709,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_release_source_package.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_documentation_presentation_polish.py",
           "type": "verified_by"
         },
@@ -25846,6 +25910,10 @@
         },
         {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_p2_release_contracts.py",
           "type": "verified_by"
         },
         {
@@ -26716,6 +26784,10 @@
         },
         {
           "target": "test:tests/backend/test_lite_termux_runtime_documentation.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_p2_release_contracts.py",
           "type": "verified_by"
         },
         {
@@ -33305,6 +33377,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_codebase_map.py",
           "type": "verified_by"
         },
@@ -34348,6 +34424,10 @@
         },
         {
           "target": "test:tests/backend/test_runbook_execution.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_policy.py",
           "type": "verified_by"
         },
         {
@@ -36343,6 +36423,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_release_source_package.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -36656,6 +36740,22 @@
         },
         {
           "target": "test:tests/backend/test_lite_security_store_migration.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_policy.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_p2_release_contracts.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_release_source_package.py",
           "type": "verified_by"
         },
         {
@@ -38883,6 +38983,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -40291,6 +40395,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "544f432e55263cd10a132ee7f997f51dec8628c44c852392d1be115ffe7424a4"
+    "source_fingerprint": "157cf465d6a33bc22d58e9731ee5f721428b56e37d25fb6b49657051581831a7"
   }
 }

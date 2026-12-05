@@ -2,7 +2,7 @@
 
 **Historical P1A:** implemented and subsequently independently qualified within the recorded local and CI scope. [PR #664](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/664) was merged at `5da1bd2a63834cc72a81b881b06a9de5de7f04f1`; the qualified feature head was `1898fbef7aa143e221f8c79bf441103c5dae4b73` and [CI run 47435621108](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/47435621108) succeeded. This reconciles P1B-DOC-001 without retroactively changing the original implementation-only record or claiming physical/NAS/production qualification.
 
-**P2:** report-only implementation, independent qualification pending. No new tests, checks, builds or release commands were executed during implementation. P1B investigation and P2.0 targeted fixture qualification are supporting historical evidence, not P2 passing evidence.
+**P2:** report-only implementation with an independent continuation qualification executed on the Dev-PC. Focused Q0-Q6 evidence is recorded below; the final documentation, repository, and exact-head CI gates remain distinct from the historical implementation handover and from P7 production qualification. No merge, release, deployment, NAS operation, or lifecycle execution is authorized by this document.
 
 ## Why this exists
 
@@ -261,7 +261,7 @@ flowchart TD
     K --> M[Existing trust and inventory decisions]
 ```
 
-The helper `scripts/dev/lite/release_source_sbom.py` uses only `file:<archive>`, never broad directory scanning or extraction. It binds the source archive digest, commit/tree/dirty provenance, source profile, SPDX version, Syft creator version, SBOM digest and bounded coverage to a versioned association. Missing optional Syft produces a skipped record and no SBOM. A failed invocation or malformed/incomplete output rejects the publication and stops the dry run. Output and association are individually atomically published, no-clobber, under an invocation lock. A pair without a valid association is not complete; the checksum step re-admits the association before selecting explicit current artifacts. No historical outputs are overwritten. A crashed run's claimed output directory requires owner review, not automatic deletion. The association is not a signature. Coverage is a bounded discovery policy, not full SPDX conformance or production completeness; actual Syft compatibility and coverage remain qualification work.
+The helper `scripts/dev/lite/release_source_sbom.py` uses only `file:<archive>`, never broad directory scanning or extraction. It binds the source archive digest, commit/tree/dirty provenance, source profile, SPDX version, Syft creator version, SBOM digest and bounded coverage to a versioned association. Missing optional Syft produces a skipped record and no SBOM. An optional execution, parsing, SPDX, or coverage failure produces an explicit failed association, no qualified SBOM bytes, and permits the ordinary dry-run to continue; an explicitly required SBOM fails closed. Source/archive/provenance mutation, publication conflict, association-integrity, and checksum-admission failures remain fail-closed integrity errors. Output and association are individually atomically published, no-clobber, under an invocation lock. A pair without a valid association is not complete; the checksum step re-admits the association before selecting explicit current artifacts. No historical outputs are overwritten. A crashed run's claimed output directory requires owner review, not automatic deletion. The association is not a signature. Coverage is a bounded discovery policy, not full SPDX conformance or production completeness; P7 remains responsible for production evidence.
 
 The dependency-free `lite_release_package_profile.py` supplies the authoritative required sets for legacy, review and install profiles and their size bounds. The coordinated CLI alias resolves to review. The install profile adds explicit dependency closure. CLI required-member additions cannot weaken the profile. ZIP validation checks containment, names, type, duplicates, CRC, admission bounds and install manifest before publication; the workflow additionally binds source filename, digest, source commit, tag and profile before attestation. Existing consumer signature/trust, migration and policy inventory and execution eligibility remain authoritative. Review is not install authorization. P7 still owns signed production end-to-end qualification.
 
@@ -337,7 +337,7 @@ Host free space >=100 GiB healthy; 75–<100 watch; 50–<75 warning; 32–<50 h
 
 `contracts/dev-storage/` contains versioned registry, policy, facts and decision contracts. `scripts/dev/lite/dev_storage_policy.py` uses strict JSON Schema admission and semantic validation. Pure evaluation consumes explicit UTC/timezone-aware time and sorted facts and references; stable canonical digests bind policy and evaluation identities. Unsupported versions/fields, invalid enum/type/threshold, duplicate identities and unsafe paths fail closed. Policy override via `--policy` is bounded to supported fields; it cannot enable execution or NAS activation. The report includes pressure context and structured decision dimensions. The same substantive inputs yield the same decision; no network, implicit current time, filesystem mutations or live services are required. No P3 apply, archive, restore or inventory command exists.
 
-Examples below are for **later authorized qualification**, not results:
+The following fixed-time evaluation was executed during the independent continuation qualification and remains a reproducible example:
 
 ```bash
 task lite:dev:storage:policy:validate
@@ -357,9 +357,9 @@ task lite:dev:storage:policy:evaluate
 
 For later selected real metadata, use `observe --manifest <exact-repo-relative-manifest> --at <explicit-time>` with one or more approved paths, never an unbounded inventory. The report is stdout only; if saving it, the operator must use a protected, invocation-owned evidence directory. Unknown means investigate rather than clean. A configuration or schema error exits nonzero without permissive defaults.
 
-### P2-Q — Codex independent qualification handover
+### P2-Q — Historical handover and independent continuation
 
-All new tests, checks and tasks are **IMPLEMENTED — NOT EXECUTED**. The current branch has no passing qualification claim. One primary agent, bounded resource use, existing writable local scratch, no NAS/phone/production build or historical cleanup. Establish actual independent host and guest capacity before executing qualification. Do not treat the historical P1A run as P2 evidence.
+The implementation handover below is retained as historical context. It correctly recorded that its tests and checks were not executed in that earlier session. The continuation qualification was performed later by one primary agent with bounded resource use, existing writable local scratch, no NAS/phone/production build, and no historical cleanup. Do not treat the historical P1A run as P2 evidence.
 
 | Gate | Later command / evidence |
 |---|---|
@@ -391,4 +391,67 @@ The combined task is `task lite:dev:storage:p2:regression`. It is wired into exi
 
 P3 controlled archive/cleanup, P4 broader producer adapters/proof, P5 maintenance/enforcement, P6 conditional optimization and P7 production qualification remain outside P2. The NAS ACL and least-privilege findings and historical exposure questions remain operator-deferred; do not inspect archives or attempt remediation in P2. The runtime-tree changes are limited to the release profile/consumer contract; no UI, API storage endpoints, worker/supervisor, device, network or runtime service changes are required. No historical data migration, restart or NAS operation is needed. Revert the P2 commits on the feature branch or close its draft PR to roll back; keep historical artifacts, producer receipts and diagnostics intact. A failed or claimed dry-run directory is retained for owner review, not automatically cleared. Do not reset or clean a user's worktree.
 
-**Disposition:** implementation changes present; independent qualification pending. No production release or merge authorized.
+**Disposition:** focused independent qualification is complete within the bounded Q0-Q6 scope; final Q7/Q8 evidence remains governed by the established generation, documentation-check, broad-gate, exact-head CI, and operator merge-decision records. No production release or merge is authorized.
+
+## Independent P2 continuation qualification (2026-12-05)
+
+This section records the bounded continuation execution separately from the
+historical implementation handover above. The repository was synchronized on
+`feat/dev-storage-p2-lifecycle-policy` at the initial implementation head
+`d4164ad6e128b8541c1d53c35825887d13812eac`; `origin/main` was
+`5da1bd2a63834cc72a81b881b06a9de5de7f04f1`. The local branch matched its
+remote, the worktree had no unrelated changes, and PR #665 remained open,
+draft, and unmerged.
+
+The bounded resource baseline was 75,223,994,368 bytes free on the mounted
+physical H: volume (70.06 GiB), 860,689,518,592 bytes free in the Linux WSL
+filesystem, 64,847,352 free Linux inodes, and 6,814,093,312 bytes available
+memory. Existing documentation and validation scratch was inspected only at
+its known bounded paths; no complete `.pocketlab-dev` inventory was run.
+
+### Focused gate results
+
+| Gate | Result and evidence |
+|---|---|
+| Q0 | **PASS** — repository, PR, branch, eight-commit implementation baseline, current CI state, scope, and review gaps reconciled. |
+| Q1 | **PASS** — required Python compilation, shell syntax, whitespace, policy validation, JSON Schema instances, and YAML parsing succeeded. |
+| Q2 | **PASS** — `task lite:dev:storage:policy:regression`: 130 passed in 0.98s; execution authorization remained false. |
+| Q3 | **PASS** — `task lite:dev:storage:regression`: 43 passed in 1.66s; additional P1A/docs/consumer compatibility set: 84 passed in 167.90s with one existing Starlette/httpx deprecation warning. |
+| Q4A | **PASS within bounded scope** — synthetic Syft lane: 15 passed; approved Syft 1.50.0 actual lane: 2 passed, 38 deselected. The exact-commit fixture produced equal directory/archive coverage and 5 packages. Production SBOM generation and attestation remain P7. |
+| Q4B | **PASS within bounded scope** — coordinated ZIP lane: 23 passed, 17 deselected; consumer suite: 17 passed with one existing deprecation warning. Exact-commit Git archive and the 13-case negative matrix were exercised; no live installation or production ZIP was performed. |
+| Q5 | **PASS within stated scope** — 13 individually selected Dev-PC metadata rows were observed read-only. All decisions retained `execution_authorization=false`; protected and unknown evidence remained conservative. No cleanup, database access, signaling, NAS access, or Server Phone access occurred. |
+| Q6 | **PASS** — fixed-time JSON, text, explanation, and repeated-equivalent evaluations preserved policy/artifact identities, reason ordering, result ordering, integer byte accounting, pressure separation, and protection precedence. |
+| Q7 | **FINALIZATION GATE** — documentation/contracts and exact-head CI are qualified only by the final commands and evidence recorded in the continuation report. |
+| Q8 | **FINAL RECONCILIATION** — merge recommendation remains separate from production qualification; no merge, release, or deployment is authorized. |
+
+### Review finding and historical recommendation dispositions
+
+| Finding | Disposition |
+|---|---|
+| P2-RV01 | **RESOLVED — VALIDATED** — optional Syft absence is skipped; optional execution, parsing, structure, and coverage failures are explicit failed associations that continue an ordinary dry-run without SBOM bytes; required SBOM failures remain closed. |
+| P2-RV02 | **RESOLVED — VALIDATED** — publisher, CLI validator, and consumer use the registered profile; exact-commit ZIP fixtures cover required-member omissions, profile boundaries, metadata safety, CRC, case collisions, declarations, digests, and admission limits. |
+| P2-RV03 | **RESOLVED — VALIDATED WITH P7 LIMITATION** — bounded publication, association, no-clobber, checksum re-admission, cleanup, stale-output, conflict, and concurrent-invocation behavior passed synthetic qualification; cryptographic production attestation remains outside scope. |
+| P2-RV04 | **RESOLVED — SPECIFIC VERIFICATION LIMITATION** — selected actual documentation, qualification, and coordinated-runtime metadata was read conservatively; unsupported producers and full historical inventory remain protected for P4. |
+| P2-RV05 | **RESOLVED — VALIDATED** — schemas, registry, adversarial facts/configuration, protection reasons, and side-effect absence preserve report-only behavior. |
+| P2-RV06 | **RESOLVED — VALIDATED** — separate managed/protected/evidence accounting, integer reserve mathematics, pressure boundaries, guest/host separation, and unknown-measurement semantics passed. |
+| P2-RV07 | **RESOLVED — VALIDATED** — the supplied P2-R01 through P2-R10 reconciliation is preserved below; operator deferrals and accepted historical evidence gaps are not represented as independent verification. |
+| P2-RV08 | **RESOLVED — FINALIZATION EVIDENCE REQUIRED** — the source documentation was corrected before established generation; generated projections and strict repository gates are recorded separately after execution. |
+
+| Historical item | Reconciled disposition |
+|---|---|
+| P2-R01 NAS Everyone ACL | **OPERATOR DEFERRED**; no remediation reopened. |
+| P2-R02 NAS archive identity | **OPERATOR DEFERRED**; no remediation reopened. |
+| P2-R03 possible historical archive exposure | **OPERATOR DEFERRED**; no archive inspection reopened. |
+| P2-R04 Dev-PC incident attribution | **OPERATOR ACCEPTED — HISTORICAL EVIDENCE GAP**; not claimed conclusively ruled out. |
+| P2-R05 removed scratch modeling | **P2 corrective modeling — VALIDATED** through typed absent/protected decisions. |
+| P2-R06 count/byte semantics | **P2 typed measurement correction — VALIDATED**. |
+| P2-R07 protected/unknown populations | **P2 protection — VALIDATED**; remaining producer instrumentation is P4. |
+| P2-R08 budget/reserve refinement | **P2.5 — VALIDATED**. |
+| P2-R09 stale P1A wording | **Documentation correction — VALIDATED** by this source update and final docs gates. |
+| P2-R10 Syft and ZIP verification | **P2.0 executed; P2.0C — VALIDATED** within the bounded non-production scope above. |
+
+The continuation evidence is report-only. It does not grant deletion,
+archive, compression, transfer, restore, apply, admission, NAS, production,
+or device authority. The final report retains exact commands, source identity,
+limitations, and resource observations; this document does not convert the
+historical P1A or P2.0 evidence into current production qualification.

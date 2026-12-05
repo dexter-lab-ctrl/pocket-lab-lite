@@ -16467,6 +16467,39 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_adapters.py",
+      "name": "tests/dev/test_dev_storage_adapters.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_policy.py",
+      "name": "tests/dev/test_dev_storage_policy.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
+      "name": "tests/dev/test_docs_scratch_lifecycle.py",
+      "source_refs": [
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_frontend_resource_policy.py",
       "name": "tests/dev/test_frontend_resource_policy.py",
       "source_refs": [
@@ -16478,10 +16511,32 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_p2_release_contracts.py",
+      "name": "tests/dev/test_p2_release_contracts.py",
+      "source_refs": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_pytest_temp_policy.py",
       "name": "tests/dev/test_pytest_temp_policy.py",
       "source_refs": [
         "tests/dev/test_pytest_temp_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_release_source_package.py",
+      "name": "tests/dev/test_release_source_package.py",
+      "source_refs": [
+        "tests/dev/test_release_source_package.py"
       ],
       "type": "test"
     },
@@ -22580,6 +22635,20 @@
       "id": "rel:0ded89038c0039dd",
       "source": "api:get:/api/lite/harness/security-assurance/runs/{run_id}/findings",
       "target": "test:tests/parity/test_api_contract_fences.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "id": "rel:0dfd57b40a0266a3",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "type": "verified_by"
     },
     {
@@ -30970,6 +31039,20 @@
       "id": "rel:2f0c16000e4f5205",
       "source": "api:get:/api/lite/recovery/database/backups/{backup_id}",
       "target": "test:tests/parity/test_api_contract_fences.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "id": "rel:2f15ad1e1cf06c5e",
+      "source": "component:atomic-promotion",
+      "target": "test:tests/dev/test_p2_release_contracts.py",
       "type": "verified_by"
     },
     {
@@ -44388,6 +44471,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_release_source_package.py"
+      ],
+      "id": "rel:63c771191b7c368f",
+      "source": "reason:identity_mismatch",
+      "target": "test:tests/dev/test_release_source_package.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_complete_documentation_platform.py"
       ],
       "id": "rel:63c9555f684d9582",
@@ -46013,6 +46110,20 @@
       "source": "component:retirement-database-recovery",
       "target": "api:post:/api/lite/recovery/database/backups/{backup_id}/restore",
       "type": "uses"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_release_source_package.py"
+      ],
+      "id": "rel:6a8595ae8ebb2bd9",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_release_source_package.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
@@ -52871,6 +52982,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "id": "rel:86954b6ae2459d19",
+      "source": "reason:shutdown",
+      "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/docs/test_documentation_presentation_polish.py"
       ],
       "id": "rel:869552be42446d08",
@@ -55321,6 +55446,20 @@
       "source": "api:get:/api/lite/recovery",
       "target": "table:recovery_code_batches",
       "type": "reads"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "id": "rel:9060c3c261f0de1b",
+      "source": "component:post-switch-health",
+      "target": "test:tests/dev/test_p2_release_contracts.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
@@ -58857,6 +58996,20 @@
       "id": "rel:9f588021ebcb6b06",
       "source": "domain:security",
       "target": "test:tests/backend/test_lite_security_s8_fault_checkpoint_identity.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "id": "rel:9f6514af35639028",
+      "source": "journey:documentation-generation",
+      "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "type": "verified_by"
     },
     {
@@ -64279,6 +64432,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "id": "rel:b56bbae2962e81c2",
+      "source": "component:last-known-good",
+      "target": "test:tests/dev/test_p2_release_contracts.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_development_documentation_platform.py"
       ],
       "id": "rel:b5894d6dd25d3032",
@@ -66133,6 +66300,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_policy.py"
+      ],
+      "id": "rel:bda982c107dd7835",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_policy.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_termux_runtime_documentation.py"
       ],
       "id": "rel:bddfb555e872d277",
@@ -67815,6 +67996,20 @@
       "id": "rel:c4f6db9c8c7d7a28",
       "source": "component:photoprism",
       "target": "test:tests/e2e/lite-apps-azure-premium-polish.spec.ts",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_policy.py"
+      ],
+      "id": "rel:c50b6ec30acab9c0",
+      "source": "reason:approval_required",
+      "target": "test:tests/dev/test_dev_storage_policy.py",
       "type": "verified_by"
     },
     {
@@ -74278,6 +74473,20 @@
       "id": "rel:df223000647ff0a7",
       "source": "domain:documentation",
       "target": "test:tests/docs/test_enterprise_completion.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_release_source_package.py"
+      ],
+      "id": "rel:df29a2f9638b4e01",
+      "source": "component:github-repository",
+      "target": "test:tests/dev/test_release_source_package.py",
       "type": "verified_by"
     },
     {
@@ -81228,6 +81437,20 @@
       "source": "component:worker",
       "target": "subject:pocketlab.events.command.running",
       "type": "publishes"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_p2_release_contracts.py"
+      ],
+      "id": "rel:fb0cf33caa307948",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_p2_release_contracts.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
