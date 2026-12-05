@@ -17,30 +17,13 @@ from .lite_lifecycle_contract import canonical_bytes
 from .lite_release_trust import TrustError, strict_json
 
 SOURCE_ASSET = "pocketlab-lite-source.zip"
-MAX_SOURCE_BYTES = 256 * 1024 * 1024
-MAX_EXPANDED_BYTES = 512 * 1024 * 1024
-MAX_ENTRIES = 12000
-MAX_MEMBER_BYTES = 64 * 1024 * 1024
 from .lite_release_package_profile import (
     POLICY_PREFIX, MIGRATION_PREFIX, RUNTIME, BOOTSTRAP, RUNTIME_PROFILE,
     INSTALLABLE_RUNTIME_PROFILE, DEPENDENCY_MANIFEST, RUNTIME_PROFILE_ROOTS,
+    REQUIRED, RUNTIME_PROFILE_REQUIRED, RUNTIME_INSTALL_REQUIRED,
+    MAX_SOURCE_BYTES, MAX_EXPANDED_BYTES, MAX_ENTRIES, MAX_MEMBER_BYTES,
+    required_members, valid_install_dependencies,
 )
-REQUIRED = frozenset({
-    RUNTIME + "requirements.txt",
-    RUNTIME + "api_fastapi/services/lite_policy_opa.py",
-    RUNTIME + "api_fastapi/services/release_runtime.py",
-    RUNTIME + "api_fastapi/services/release_update_process.py",
-    BOOTSTRAP + "start-dashboard.sh",
-    BOOTSTRAP + "install-pwa-ui.sh",
-    POLICY_PREFIX + "pocketlab/pocketlab.rego",
-    "package.json", "package-lock.json",
-})
-RUNTIME_PROFILE_REQUIRED = REQUIRED | {
-    "scripts/dev/lite/backend_runtime_promotion.py",
-    "scripts/dev/lite/coordinated_runtime_promotion.py",
-    BOOTSTRAP + "lite/reconcile-runtime.sh",
-}
-RUNTIME_INSTALL_REQUIRED = RUNTIME_PROFILE_REQUIRED | {DEPENDENCY_MANIFEST}
 
 def runtime_profile_member(name: str) -> bool:
     return any(name == root or name.startswith(root + "/") for root in RUNTIME_PROFILE_ROOTS)
@@ -184,8 +167,7 @@ def inspect_source(stream, *, declaration, policy_inventory: bytes, migration_in
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError) as exc:
         raise TrustError("source_archive_invalid") from exc
     profile = declaration.get("profile")
-    required = (RUNTIME_INSTALL_REQUIRED if profile == INSTALLABLE_RUNTIME_PROFILE
-                else RUNTIME_PROFILE_REQUIRED if profile == RUNTIME_PROFILE else REQUIRED)
+    required = required_members(profile)
     if set(found) != set(expected) or not required.issubset(files):
         raise TrustError("source_package_incomplete")
     if profile == INSTALLABLE_RUNTIME_PROFILE:
@@ -193,14 +175,7 @@ def inspect_source(stream, *, declaration, policy_inventory: bytes, migration_in
             dependency = strict_json(dependency_raw or b"")
         except (KeyError, ValueError, RuntimeError, OSError) as exc:
             raise TrustError("runtime_dependency_manifest_invalid") from exc
-        if (not isinstance(dependency, dict)
-                or dependency.get("schema_version") != 1
-                or dependency.get("profile") != INSTALLABLE_RUNTIME_PROFILE
-                or dependency.get("frontend_artifact") != "signed-dist.zip"
-                or dependency.get("python_requirements") != RUNTIME + "requirements.txt"
-                or dependency.get("node_lockfile") != "package-lock.json"
-                or dependency.get("migration_root") != MIGRATION_PREFIX
-                or dependency.get("policy_root") != POLICY_PREFIX):
+        if not valid_install_dependencies(dependency):
             raise TrustError("runtime_dependency_manifest_invalid")
     return {"state": "inventory_verified", "profile": declaration.get("profile", "tracked-tree-v1"), "source_commit": declaration["source_commit"],
             "sha256": declaration["sha256"], "archive_bytes": size,

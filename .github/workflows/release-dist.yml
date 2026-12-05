@@ -291,7 +291,10 @@ jobs:
         run: |
           python3 scripts/dev/lite/release_source_package.py validate-zip \
             --profile coordinated \
-            --archive pocketlab-lite-source.zip
+            --archive pocketlab-lite-source.zip \
+            --manifest pocketlab-lite-release.json \
+            --source-commit "$GITHUB_SHA" \
+            --release-tag "${{ steps.release_tag.outputs.tag }}"
 
       - name: Attest the artifact in its build job
         if: steps.release_tag.outputs.tag != ''
