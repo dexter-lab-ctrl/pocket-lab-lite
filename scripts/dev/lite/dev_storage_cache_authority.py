@@ -59,7 +59,7 @@ def namespace_entries(fd, original):
     # Only fixed producer metadata and payload/proof top-level entries.
     # Proof environment internals are never admitted for removal.
     dirs = ({original["tool_id"]} if original.get("method", "github-release") == "github-release"
-            else {"wheelhouse", "proof-venv", "home", "tmp"})
+            else {"wheelhouse", "offline-proof", "home", "tmp"})
     files = {"owner.json", "terminal.json", payload.NAME, REPLACEMENT,
              "wheelhouse-evidence.json", "requirements.lock",
              "bootstrap-distributions.json", "installed-distributions.json"}

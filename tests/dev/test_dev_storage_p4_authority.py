@@ -105,6 +105,18 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capabi
     for case in case_evidence.required_cases(binding, catalog).values():
         observed = {"exit_code": 0, "elapsed_ms": 1, "output_bytes": 0,
                     "output_digest": hashlib.sha256(b"").hexdigest(), "output_complete": True}
+        # Synthetic signed-envelope unit fixture; not real qualification evidence.
+        budget = case_evidence.resource_limits(case)
+        cap = {"filesystem_identity": "d" * 64, "free_bytes": budget["free_bytes_reserve"],
+               "free_inodes": budget["free_inode_reserve"]}
+        observed["resources"] = {"schema_version": "pocketlab-lite.p4-case-resources/v1",
+            "scope_identity": "e" * 64, "cpu_usec": 1, "peak_memory_bytes": 1,
+            "peak_processes": 1, "oom_kills": 0, "process_limit_events": 0,
+            "population_drained": True, "capacity_samples": 2,
+            "capacity_before": [cap, cap], "capacity_minimum_sampled": [cap, cap],
+            "temporary_peak_bytes": None, "archive_restore_peak_bytes": None,
+            "filesystem_peak_status": "unavailable_shared_filesystem",
+            "memory_limit_bytes": budget["memory_bytes"], "process_limit": budget["processes"]}
         row = {"schema_version": "pocketlab-lite.p4-qualification-case-receipt/v1",
                "binding": binding, "source_head": "a" * 40, "source_tree": "b" * 40,
                "qualification_run_id": run_id, "scenario_id": case["scenario_id"],

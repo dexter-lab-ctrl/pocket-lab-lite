@@ -509,7 +509,9 @@
         "scripts/dev/lite/dev_storage_protected.py",
         "scripts/dev/lite/dev_storage_cache_coordination.py",
         "scripts/dev/lite/dev_storage_cache_generation.py",
-        "scripts/dev/lite/dev_storage_pypi_generation.py"
+        "scripts/dev/lite/dev_storage_pypi_generation.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/tools",
@@ -521,7 +523,8 @@
         "p4-tool-receipt/v1",
         "pocketlab-lite.p4-cache-generation/v1",
         "pocketlab-lite.p4-cache-generation/v2",
-        "pocketlab-lite.p4-pypi-wheelhouse/v1"
+        "pocketlab-lite.p4-pypi-wheelhouse/v1",
+        "pocketlab-lite.p4-cache-payload-owner/v1"
       ],
       "artifact_types": [
         "reusable_cache",
@@ -530,25 +533,28 @@
         "lifecycle_metadata"
       ],
       "sensitivity": "potentially_sensitive",
-      "capability": "metadata_incomplete",
+      "capability": "partial",
       "manifest_types": [
-        "managed-cache-generation-owner"
+        "managed-cache-generation-owner",
+        "managed-cache-payload-owner"
       ],
       "receipt_types": [
         "tool-installation-receipt",
         "managed-cache-generation-terminal"
       ],
-      "lifecycle_authority": "producer-owned evidence only",
+      "lifecycle_authority": "Exact registered fresh cache payload only; verified replacement binding and durable reverse hold; separate scoped qualification, external anchor, P2 review and exact P3 approval required.",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
-        "explicit owner and consumer records"
+        "explicit owner and consumer records",
+        "immutable exact replacement binding, reverse hold and explicit operator holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
       ],
       "lease_process_sources": [
         "producer run evidence; absence not inferred",
-        "bounded exclusive installer cache-root descriptor lock"
+        "bounded exclusive installer cache-root descriptor lock",
+        "managed namespace writer/readback and lifecycle descriptor lock"
       ],
       "checkpoint_recovery_sources": [
         "producer checkpoints and recovery records"
@@ -563,7 +569,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Fresh GitHub and wheel-only PyPI managed generation evidence; protected original install/venv, external reader closure and retirement remain unresolved",
+      "limitations": "Historical caches, ordinary installers, proof environments, unknown readers and whole generations remain protected. Fresh exact reusable payload only; separate scoped archive/quarantine/retire/restore/recovery qualification pending. No automatic deletion.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

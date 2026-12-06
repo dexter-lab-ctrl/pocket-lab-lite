@@ -343,7 +343,8 @@
             "security-assurance",
             "qualification-controller",
             "coordinated-runtime",
-            "source-packaging"
+            "source-packaging",
+            "developer-tool-cache"
           ]
         },
         "producer_run_id": {
@@ -467,7 +468,8 @@
               "enum": [
                 "p4-small-completion-summary/v1",
                 "p4-generated-tree/v1",
-                "p4-managed-compressed-package/v1"
+                "p4-managed-compressed-package/v1",
+                "p4-managed-cache-payload/v1"
               ]
             },
             "profile_digest": {

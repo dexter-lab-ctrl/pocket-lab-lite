@@ -245,6 +245,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         ended = now_utc()
         if p.instant(ended) < p.instant(began):
             raise p.PolicyError("P4_CASE_CLOCK_REGRESSED")
+        if fixture is not None and "resources" not in observed:
+            fixture = None
+            result = "incomplete"
         body = {"schema_version": cases.CASE_V3 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],

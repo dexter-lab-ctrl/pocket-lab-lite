@@ -239,7 +239,8 @@
                     "security-assurance",
                     "qualification-controller",
                     "coordinated-runtime",
-                    "source-packaging"
+                    "source-packaging",
+                    "developer-tool-cache"
                   ]
                 },
                 "artifact_class": {
@@ -249,7 +250,8 @@
                     "sanitized-validation-summary",
                     "controller-cleanup-summary",
                     "runtime-cleanup-summary",
-                    "developer-source-package"
+                    "developer-source-package",
+                    "managed-cache-generation-payload"
                   ]
                 },
                 "capabilities": {
@@ -273,7 +275,8 @@
                   "enum": [
                     "p4-small-completion-summary/v1",
                     "p4-generated-tree/v1",
-                    "p4-managed-compressed-package/v1"
+                    "p4-managed-compressed-package/v1",
+                    "p4-managed-cache-payload/v1"
                   ]
                 },
                 "profile_digest": {
