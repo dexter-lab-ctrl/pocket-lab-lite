@@ -127,6 +127,8 @@ def _events(store, producer):
                     or event["previous"] != (p.digest(events[-1]) if events else None)
                     or (events and p.instant(event["at"]) < p.instant(events[-1]["at"]))):
                 raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            if (index == 1) != (event["transition"] == "activated"):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
             if event["transition"] == "revoked":
                 if not events or events[-1]["transition"] == "revoked" or event["target"] != p.digest(events[-1]):
                     raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")

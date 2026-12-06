@@ -11,9 +11,11 @@ from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 import hashlib
 import os
+import re
 from pathlib import Path
 
 import dev_storage_activation as activation
+import dev_storage_references as references
 import dev_storage_adapters as a
 import dev_storage_policy as p
 import dev_storage_tree as tree
@@ -63,6 +65,11 @@ def _source_record(repo, producer, run):
             manifest = p.decode(read_bounded(fd, run + ".json", 64 * 1024, private=False))
         if (manifest.get("schema_version") != 2 or manifest.get("p4_summary_contract") != VERSION
                 or (manifest.get("repository") or {}).get("repository_root") != str(p.ROOT)
+                or (manifest.get("repository") or {}).get("repository") != "dexter-lab-ctrl/pocket-lab-lite"
+                or not re.fullmatch(r"[a-f0-9]{40,64}", str((manifest.get("repository") or {}).get("head_sha")))
+                or manifest.get("created_at") != value.get("created_at")
+                or manifest.get("server_ownership") != value.get("server_ownership")
+                or (value.get("test_outcome") or {}).get("signal") is not None
                 or manifest.get("run_id") != run or manifest.get("producer") != producer
                 or manifest.get("lifecycle_state") != "completed"
                 or manifest.get("completed_at") != value.get("completed_at")
@@ -83,6 +90,9 @@ def _source_record(repo, producer, run):
                 or owner["root_identity_digest"] != _directory_identity(repo, ".pocketlab-dev/browser-runs/" + run)):
             raise p.PolicyError("P4_SUMMARY_SOURCE_CONFLICT")
         evidence = p.digest([owner, value])
+    created = manifest["created_at"] if producer == "pocketlab-lite.docs-playwright" else owner["created_at"]
+    if p.instant(value["completed_at"]) < p.instant(created):
+        raise p.PolicyError("P4_SUMMARY_SOURCE_CHRONOLOGY_INVALID")
     return p.utc(value["completed_at"]), evidence
 
 
@@ -117,14 +127,16 @@ def publish_completion_summary(root, producer, run):
             with relative_dir(namespace, run, private=True) as owned:
                 payload = _payload(producer, run, completed, evidence)
                 atomic_bytes(owned, NAME, payload, limit=MAX_SUMMARY)
-                atomic_record(owned, "owner.json", {
+                owner = {
                     "schema_version": VERSION, "producer_id": producer, "run_id": run,
                     "completed_at": completed, "source_digest": evidence,
                     "workspace": workspace_identity(root, repo),
                     "root_identity": p.digest(identity(owned)),
                     "payload_digest": hashlib.sha256(payload).hexdigest(),
                     "profile": PROFILE,
-                }, schema="p4-summary-owner")
+                }
+                atomic_record(owned, "owner.json", owner, schema="p4-summary-owner")
+                references.publish(owned, owner)
     return run
 
 
@@ -138,7 +150,7 @@ def _integration_digest():
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
-             "dev_storage_protected.py", "dev_storage_activation.py")
+             "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
@@ -249,12 +261,9 @@ class SummaryAuthority:
         stack.enter_context(lock(fd))
         self.admit(store)
 
-    def owner(self, store, run):
+    def _verified_owner(self, store, run):
         run_id(run)
-        recovery = _RECOVERY.get()
-        if recovery is not None and recovery[1] != run:
-            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
-        activation = self.admit(store)
+        _repository(self.root, store)
         reject_tracked(self.root / self.base / run)
         with relative_dir(store.root, self.base + "/" + run) as fd:
             require_private(fd)
@@ -268,7 +277,28 @@ class SummaryAuthority:
                         "payload_digest": hashlib.sha256(payload).hexdigest(), "profile": PROFILE}
             if owner != expected:
                 raise p.PolicyError("P4_SUMMARY_PROVENANCE_CHANGED")
-        return {**owner, "activation": activation}
+        return owner
+
+    def reference_status(self, store, run, *, kind=None, intent=None, at=None):
+        # Caller holds domain lock; namespace lock serializes with publication and apply.
+        with relative_dir(store.root, self.base) as namespace, lock(namespace):
+            require_private(namespace)
+            owner = self._verified_owner(store, run)
+            with relative_dir(namespace, run, private=True) as fd:
+                result = (references.inspect(store, fd, owner) if kind is None else
+                          references.hold(store, fd, owner, kind, intent, at))
+        return {"producer_id": self.producer_id, "run_id": run, **result,
+                "execution_authorization": False}
+
+    def owner(self, store, run):
+        recovery = _RECOVERY.get()
+        if recovery is not None and recovery[1] != run:
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+        activation = self.admit(store)
+        owner = self._verified_owner(store, run)
+        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+            closure = references.inspect(store, fd, owner)
+        return {**owner, "activation": activation, "reference_closure": closure}
 
     def members(self, owner):
         payload = _payload(self.producer_id, owner["run_id"], owner["completed_at"], owner["source_digest"])
@@ -319,8 +349,12 @@ class SummaryAuthority:
             state="completed", outcome="success", original="completed", existence="present",
             ownership="verified", containment="verified", sensitivity="routine",
             anchor=owner["completed_at"], evidence=[owner["source_digest"], p.digest(owner)],
-            signals=dict.fromkeys(p.SIGNAL_REASONS, False))
-        row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
+            signals={**dict.fromkeys(p.SIGNAL_REASONS, False),
+                     **{references.HOLDS[kind]: True for kind in owner["reference_closure"]["holds"]}})
+        closure = owner["reference_closure"]
+        row["evidence_refs"] = sorted(set(row["evidence_refs"] + [closure["contract_digest"], *closure["holds"].values()]))
+        row.update(reference_complete=closure["state"] in {"complete_empty", "complete_with_references"},
+                   regeneration_verified=True, storage_tier="local_working")
         row["measurement"].update(apparent_bytes=source["snapshot"]["apparent"],
             allocated_bytes=source["allocated"], measured_scope="exact", measurement_status="current",
             allocation_identity=p.digest(identity(source["fd"])), disjoint=True, reason=None)

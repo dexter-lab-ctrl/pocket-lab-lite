@@ -38,9 +38,10 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-reference", "producer-hold"))
     cli.add_argument("--producer-id", choices=sorted(summaries.PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
+    cli.add_argument("--hold-kind", choices=("pin", "audit", "investigation"), help="Permanent summary protection hold")
     cli.add_argument("--producer-path", help="Lexical producer recognition only; never opens the selected path")
     cli.add_argument("--manifest", action="append", default=[], help="Exact repo-relative P2 metadata path; repeat at most 32 times")
     cli.add_argument("--namespace", action="append", choices=sorted(NAMESPACES), default=[])
@@ -124,6 +125,12 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
+        if args.hold_kind is not None and command != "producer-hold":
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if args.qualification_public_key is not None and command != "producer-trust-qualifier":
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew"}:
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.producer_path is not None and command != "producers":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if command == "producers":
@@ -134,7 +141,7 @@ def main(argv=None):
             output(result, args.format)
             return 0
         if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
-                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
+                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-reference", "producer-hold"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
         if args.preview and command != "apply":
             raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
@@ -151,7 +158,14 @@ def main(argv=None):
         root = args.qualification_root.absolute() if args.qualification_root else p.ROOT
         manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER)
         at = args.at or now_utc()
-        if command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
+        if command in {"producer-reference", "producer-hold"}:
+            if not args.producer_id or not exact_run or args.plan or args.action or args.approval or args.reference or args.operation_id or args.artifact_id or args.preview:
+                raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")
+            if command == "producer-hold" and not args.hold_kind:
+                raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
+            with open_store(root) as store, lock(store.domain):
+                result = manager.authority.reference_status(store, exact_run, kind=args.hold_kind, intent=args.intent, at=at)
+        elif command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
             if args.qualification_root or args.producer_run_id or args.manifest or args.namespace or args.measure or args.plan or args.approval or args.action or args.preview or args.provider != "local":
                 raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")
             if command == "producer-trust-qualifier":
@@ -162,8 +176,12 @@ def main(argv=None):
             elif not args.producer_id:
                 raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
             elif command == "producer-status":
-                with open_store(root) as store:
-                    result = summaries.activation_status(root, store, args.producer_id, at)
+                try:
+                    with open_store(root) as store:
+                        result = summaries.activation_status(root, store, args.producer_id, at)
+                except FileNotFoundError:
+                    result = {"producer_id": args.producer_id, "state": "inactive",
+                              "reason": "P4_EVIDENCE_DOMAIN_REQUIRED", "execution_authorization": False}
             else:
                 if not args.intent:
                     raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
@@ -256,11 +274,11 @@ def main(argv=None):
                     raise p.PolicyError("P3_EXPLICIT_QUALIFICATION_AUTHORIZATION_REQUIRED")
                 result = manager.apply(plan, digest=args.digest, approval_id=args.approval)
         elif command == "history":
-            result = manager.reconcile(args.operation_id) if args.operation_id else manager.history(
+            result = manager.reconcile(args.operation_id, selected_run=exact_run) if args.operation_id else manager.history(
                 limit=args.limit, cursor=args.cursor, outcome=args.outcome, run=exact_run,
                 producer=args.producer_id or (PRODUCER if args.qualification_root else None))
         elif command == "reconcile":
-            result = manager.reconcile(check_id(args.operation_id))
+            result = manager.reconcile(check_id(args.operation_id), selected_run=exact_run)
         else:
             if args.provider != "nas":
                 result = {"provider": "local", "configured": bool(args.archive_root),

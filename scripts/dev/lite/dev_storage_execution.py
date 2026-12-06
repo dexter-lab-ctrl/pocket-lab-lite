@@ -250,6 +250,8 @@ class Manager:
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            if action == "recover":
+                self._recovery_scope(stack, store, run, reference)
             stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
@@ -561,12 +563,14 @@ class Manager:
                         "execution_authorization": False}
             return store.history(**kwargs)
 
-    def reconcile(self, operation_id):
+    def reconcile(self, operation_id, *, selected_run=None):
         oid = check_id(operation_id)
         with open_store(self.root) as store, ExitStack() as profile_stack:
             approval, plan = store.load_approval(oid)
             if plan["producer_id"] != self.authority.producer_id:
                 raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
+            if selected_run is not None and selected_run != plan["producer_run_id"]:
+                raise p.PolicyError("P4_PLAN_RUN_MISMATCH")
             profile_stack.enter_context(profiles.scope(profiles.plan_profile(plan)))
             if plan["action"] == "recover":
                 original_id = plan["details"]["recovery"]["original_id"]

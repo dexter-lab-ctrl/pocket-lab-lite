@@ -192,3 +192,48 @@ def test_historical_activation_after_revocation_only_for_original_time(repositor
             lifecycle.historical_admission(store, repository, PID, expected, first["activation_id"], later)
         with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
             registered_authority(repository, PID).admit(store)
+
+
+def test_summary_reference_contract_and_hold(repository, monkeypatch):
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    with browser.managed_run(repository) as (run, result):
+        result["exit_code"] = 0
+    authority = registered_authority(repository, PID)
+    with open_store(repository) as store, lock(store.domain):
+        status = authority.reference_status(store, run.name)
+        assert status["state"] == "complete_empty"
+        with pytest.raises(p.PolicyError, match="P4_EXPLICIT_HOLD_REQUIRED"):
+            authority.reference_status(store, run.name, kind="pin", intent="wrong", at=AT)
+        held = authority.reference_status(store, run.name, kind="pin",
+            intent="hold:" + PID + ":" + run.name + ":pin", at=AT)
+        assert held["state"] == "complete_with_references"
+        assert "pin" in held["holds"]
+        assert authority.reference_status(store, run.name)["holds"] == held["holds"]
+        evidence, _ = signed_evidence(repository, store)
+        summary.activate(repository, store, PID, evidence, "activate:" + PID + ":" + p.digest(evidence), AT)
+        owner = authority.owner(store, run.name)
+        with ExitStack() as stack:
+            source = authority.source(stack, store, owner)
+            facts, _ = authority.facts(owner, source, AT)
+            assert facts["signals"]["operator_pin"] is True
+        (repository / authority.base / run.name / "unexpected").write_text("unknown")
+        with pytest.raises(p.PolicyError, match="P4_REFERENCE_SCOPE_UNCERTAIN"):
+            authority.owner(store, run.name)
+
+
+def test_missing_reference_closure_does_not_adopt_previous_summary(repository):
+    with browser.managed_run(repository) as (run, result):
+        result["exit_code"] = 0
+    authority = registered_authority(repository, PID)
+    (repository / authority.base / run.name / "reference-closure.json").unlink()
+    with open_store(repository) as store, lock(store.domain):
+        with pytest.raises(FileNotFoundError):
+            authority.reference_status(store, run.name)
+
+
+def test_browser_exception_after_success_does_not_publish_summary(repository):
+    with pytest.raises(RuntimeError):
+        with browser.managed_run(repository) as (run, result):
+            result["exit_code"] = 0
+            raise RuntimeError("synthetic interruption")
+    assert not (repository / summary.PRODUCERS[PID] / run.name).exists()

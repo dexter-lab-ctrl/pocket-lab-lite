@@ -55,6 +55,10 @@ def managed_run(root):
             result = {"exit_code": None}
             try:
                 yield root / NAMESPACE / run, result
+            except BaseException:
+                # A failed context must not publish a successful derivative.
+                result["exit_code"] = None
+                raise
             finally:
                 # A crash leaves an owner record without a terminal receipt.
                 # A terminal receipt does not establish child quiescence.
