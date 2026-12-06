@@ -81,7 +81,15 @@ def _source_record(repo, producer, run):
                 or (manifest.get("cleanup") or {}).get("removed_owned_scratch") is not True
                 or (manifest.get("cleanup") or {}).get("status") != "removed-owned-disposable-scratch"):
             raise p.PolicyError("P4_SUMMARY_SOURCE_CONFLICT")
-        evidence = p.digest([manifest, value])
+        # Historical group-only receipts and reused external web servers
+        # cannot establish a new P4 derivative's child-writer closure.
+        if (manifest.get("p4_child_session_contract") != children.VERSION
+                or manifest.get("server_ownership") != "owned"
+                or not manifest.get("p4_child_terminal_digest")):
+            raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
+        with relative_dir(repo, a.DOCS + "/runs/" + run, private=True) as fd:
+            terminal = children.verified_terminal(fd, run, manifest["p4_child_terminal_digest"])
+        evidence = p.digest([manifest, value, terminal])
     else:
         p.validate_schema("p4-browser-run", value)
         with relative_dir(repo, ".pocketlab-dev/browser-runs/" + run) as fd:

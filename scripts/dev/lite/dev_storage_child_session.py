@@ -113,7 +113,7 @@ def _supervise(gate_fd, proof_fd, argv):
         os.close(proof_fd)
 
 
-def run_child(owned, result, argv, *, cwd, env):
+def run_child(owned, result, argv, *, cwd, env, on_start=None):
     """Immutable start/terminal evidence around an isolated subreaper."""
     with absolute_dir(owned) as fd:
         gate_read, gate_write = os.pipe()
@@ -139,6 +139,8 @@ def run_child(owned, result, argv, *, cwd, env):
                      "pid": child.pid, "start_ticks": identity["start_ticks"],
                      "boot": boot_identity(), "at": now_utc()}
             atomic_record(fd, START, start, schema="p4-child-session")
+            if on_start is not None:
+                on_start(child)
             os.write(gate_write, b"S")
             os.close(gate_write)
             gate_write = -1

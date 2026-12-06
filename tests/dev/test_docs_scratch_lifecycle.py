@@ -365,3 +365,13 @@ def test_documentation_runner_and_config_keep_reports_separate_from_owned_scratc
     assert "lite:test:docs:" in tasks
     assert "playwright-mcp" not in runner
     assert "rm -rf" not in runner
+
+
+def test_containment_required_run_preserves_scratch_without_terminal_proof(tmp_path: Path):
+    repo, scratch, evidence = _roots(tmp_path)
+    manifest = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence,
+                                    require_child_containment=True)
+    result = lifecycle.finalize_run(Path(manifest["manifest_path"]), outcome="success", exit_code=0)
+    assert result["cleanup"]["removed_owned_scratch"] is False
+    assert result["cleanup"]["status"] == "protected-unresolved-process-identity"
+    assert Path(manifest["owned_scratch_path"]).is_dir()

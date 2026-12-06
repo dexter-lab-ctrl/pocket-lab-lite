@@ -17,6 +17,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(SCRIPT_DIR))
 import docs_scratch_lifecycle as lifecycle  # noqa: E402
+import dev_storage_child_session as children  # noqa: E402
 
 
 def _playwright_namespace() -> Path:
@@ -72,13 +73,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     # it first; a symlinked override must fail closed rather than silently
     # becoming an external scratch root.
     configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
-    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root)
+    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
     persistent_evidence = Path(manifest["persistent_evidence_path"])
     persistent_reports = Path(manifest["persistent_reports_path"])
     persistent_diagnostics = Path(manifest["persistent_diagnostics_path"])
     child: subprocess.Popen[bytes] | None = None
+    interrupted_signal: int | None = None
+    previous = {}
+    result = {}
+
+    def handle(signum: int, _frame) -> None:
+        nonlocal interrupted_signal
+        if interrupted_signal is None:
+            interrupted_signal = signum
+        if child is not None:
+            _forward_signal(child, signum, manifest)
+
+    def on_start(process) -> None:
+        nonlocal child
+        child = process
+        lifecycle.register_process(manifest_path, role="playwright", pid=child.pid)
+        manifest["owned_subprocesses"] = [{"role": "playwright", **(lifecycle._process_identity(child.pid) or {})}]
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            previous[signum] = signal.signal(signum, handle)
+
     try:
         if os.environ.get("POCKETLAB_SKIP_DOCS_WEB_SERVER"):
             lifecycle.update_server_ownership(manifest_path, "external")
@@ -109,63 +129,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"--config={args.config}",
             *passthrough,
         ]
-        child = subprocess.Popen(
-            command,
-            cwd=REPO_ROOT,
-            env=environment,
-            start_new_session=True,
-        )
-        lifecycle.register_process(manifest_path, role="playwright", pid=child.pid)
+        raw_status = children.run_child(persistent_evidence, result, command,
+                                        cwd=REPO_ROOT, env=environment, on_start=on_start)
     except BaseException:
-        if child is not None and child.poll() is None:
-            try:
-                os.killpg(child.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            child.wait()
+        # The child supervisor owns its signal/timeout handling. Missing
+        # containment leaves both scratch and persistent evidence protected.
         try:
-            receipt = lifecycle.finalize_run(
-                manifest_path,
-                outcome="startup-failure",
-                exit_code=2,
-            )
-            print(
-                "DOCS_TEST_CLEANUP "
-                + json.dumps(
-                    {
-                        "run_id": receipt.get("run_id"),
-                        "test_status": receipt.get("test_outcome", {}).get("status"),
-                        "test_exit_code": receipt.get("test_outcome", {}).get("exit_code"),
-                        "cleanup_status": receipt.get("cleanup", {}).get("status"),
-                        "diagnostics_preserved": receipt.get("diagnostics_preserved"),
-                    },
-                    sort_keys=True,
-                )
-            )
+            receipt = lifecycle.finalize_run(manifest_path, outcome="startup-failure", exit_code=2)
+            print("DOCS_TEST_CLEANUP " + json.dumps({
+                "run_id": receipt.get("run_id"),
+                "test_status": receipt.get("test_outcome", {}).get("status"),
+                "test_exit_code": receipt.get("test_outcome", {}).get("exit_code"),
+                "cleanup_status": receipt.get("cleanup", {}).get("status"),
+                "diagnostics_preserved": receipt.get("diagnostics_preserved"),
+            }, sort_keys=True))
         except (lifecycle.LifecycleSafetyError, OSError) as cleanup_error:
             print(f"WARNING documentation startup scratch retained: {cleanup_error}", file=sys.stderr)
         raise
-    assert child is not None
-    manifest["owned_subprocesses"] = [
-        {"role": "playwright", **(lifecycle._process_identity(child.pid) or {})}
-    ]
-
-    interrupted_signal: int | None = None
-
-    def handle(signum: int, _frame) -> None:
-        nonlocal interrupted_signal
-        if interrupted_signal is None:
-            interrupted_signal = signum
-        _forward_signal(child, signum, manifest)
-
-    previous = {}
-    for signum in (signal.SIGINT, signal.SIGTERM):
-        previous[signum] = signal.signal(signum, handle)
-    try:
-        raw_status = child.wait()
     finally:
         for signum, handler in previous.items():
             signal.signal(signum, handler)
+    if raw_status is None:
+        raw_status = 2
 
     status = 128 + interrupted_signal if interrupted_signal is not None else (raw_status if raw_status >= 0 else 128 + -raw_status)
     outcome = "interrupted" if interrupted_signal is not None else ("success" if status == 0 else "failed")
