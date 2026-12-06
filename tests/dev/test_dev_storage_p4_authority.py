@@ -34,6 +34,9 @@ def repository(tmp_path, monkeypatch):
     # is marked complete and no real producer qualification is represented.
     monkeypatch.setattr(case_evidence, "source_identity", lambda root: ("a" * 40, "b" * 40))
     monkeypatch.setattr(case_evidence, "load_catalog", lambda: synthetic_case_catalog())
+    monkeypatch.setattr(case_evidence, "historical_contract",
+                        lambda root, body, name: synthetic_case_catalog() if name == case_evidence.CATALOG
+                        else p.load_json(p.CONTRACT / name))
     from dev_storage_trust_anchor import Client
     import dev_storage_trust_anchor as anchor
     from dev_storage_anchor_service import Ledger, signed_response
@@ -59,6 +62,11 @@ def synthetic_case_catalog():
     cases = [{"case_id": group + "-999", "scenario_id": group,
               "producer": "all", "artifact_class": "all", "capability": "all",
               "profile": "all", "fixture": "synthetic verifier fixture " + group,
+              "requirements": ["P4.0"], "preconditions": "Synthetic isolated fixture only",
+              "command": ["synthetic-fixture"], "expected_evidence": "Synthetic verifier input",
+              "safety": "Test-only", "cleanup": "Fixture-owned only", "recovery": "Fixture only",
+              "receipt_contract": "p4-qualification-case-receipt",
+              "execution_status": "AUTHORED — NOT EXECUTED",
               "expected_outcome": "exit_zero",
               "resource_budget": {"seconds": 1, "output_bytes": 4096}}
              for group in groups]
@@ -71,7 +79,8 @@ def synthetic_case_catalog():
                     "capabilities": summary.activation.expected_scope(capability),
                     "profile_id": profile, "source_coverage": "complete",
                     "case_ids": [case["case_id"] for case in cases]})
-    return {"schema_version": "synthetic-test-only", "cases": cases, "scopes": scopes}
+    return {"schema_version": "pocketlab-lite.p4-qualification-case-catalog/v1",
+            "status": "AUTHORED — NOT EXECUTED", "cases": cases, "scopes": scopes}
 
 
 
