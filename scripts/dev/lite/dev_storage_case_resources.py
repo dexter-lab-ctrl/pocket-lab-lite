@@ -1,0 +1,207 @@
+"""Independent Linux cgroup-v2 qualification resource collection.
+
+Only a fresh child of a separately reviewed, delegated cgroup is used. No
+controller enablement, mount, privilege elevation, or existing group adoption.
+Filesystem capacity samples are not attributed disk-peak measurements.
+"""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import re
+import sys
+import time
+import uuid
+
+import dev_storage_policy as p
+from dev_storage_fs import absolute_dir, identity, relative_dir, same_mount
+
+CGROUP = Path("/sys/fs/cgroup")
+LIMIT = 65536
+VERSION = "pocketlab-lite.p4-case-resources/v1"
+
+
+def read(fd, name):
+    with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd), "rb") as stream:
+        raw = stream.read(LIMIT + 1)
+    if len(raw) > LIMIT:
+        raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_LIMIT")
+    return raw.decode("ascii").strip()
+
+
+def write(fd, name, value):
+    with os.fdopen(os.open(name, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd), "wb", buffering=0) as stream:
+        raw = (str(value) + "\n").encode("ascii")
+        if stream.write(raw) != len(raw):
+            raise p.PolicyError("P4_CASE_RESOURCE_WRITE_INCOMPLETE")
+
+
+def integer(value):
+    if not re.fullmatch(r"[0-9]{1,20}", value):
+        raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
+    return int(value)
+
+
+def counters(value):
+    result = {}
+    for line in value.splitlines():
+        name, number = line.split()
+        if name in result:
+            raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
+        result[name] = integer(number)
+    return result
+
+
+def capacity(fd):
+    value = os.fstatvfs(fd)
+    if value.f_frsize <= 0 or value.f_bavail < 0 or not 0 <= value.f_favail <= value.f_files or not value.f_files:
+        raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_UNAVAILABLE")
+    return {"filesystem_identity": p.digest(identity(fd)), "free_bytes": value.f_bavail * value.f_frsize,
+            "free_inodes": value.f_favail}
+
+
+def parent_binding(path, fd):
+    return p.digest([str(path), identity(fd)])
+
+
+class Scope:
+    def __init__(self, parent, fd, name, budget, root_fd, output_fd):
+        self.parent, self.fd, self.name = parent, fd, name
+        self.group = identity(fd)
+        self.budget = budget
+        self.root_fd, self.output_fd = root_fd, output_fd
+        self.before = [capacity(root_fd), capacity(output_fd)]
+        self.minima = [dict(row) for row in self.before]
+        self.samples = 1
+        self.cpu_start = counters(read(fd, "cpu.stat"))["usage_usec"]
+        self.memory_start = counters(read(fd, "memory.events"))
+        self.pids_start = counters(read(fd, "pids.events"))
+        if self.populated():
+            raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
+
+    def stable(self):
+        with relative_dir(self.parent, self.name) as current:
+            if identity(current) != self.group:
+                raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
+
+    def populated(self):
+        self.stable()
+        value = counters(read(self.fd, "cgroup.events"))["populated"]
+        if value not in (0, 1):
+            raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
+        return bool(value)
+
+    def attach(self, pid):
+        self.stable()
+        if self.populated():
+            raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
+        write(self.fd, "cgroup.procs", pid)
+        if read(self.fd, "cgroup.procs").splitlines() != [str(pid)]:
+            raise p.PolicyError("P4_CASE_RESOURCE_ATTACHMENT_CHANGED")
+
+    def sample(self):
+        self.stable()
+        self.samples += 1
+        for old, new in zip(self.minima, (capacity(self.root_fd), capacity(self.output_fd))):
+            if old["filesystem_identity"] != new["filesystem_identity"]:
+                raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+            for key in ("free_bytes", "free_inodes"):
+                old[key] = min(old[key], new[key])
+        cpu = counters(read(self.fd, "cpu.stat"))["usage_usec"] - self.cpu_start
+        if cpu < 0 or cpu > self.budget["cpu_usec"]:
+            raise p.PolicyError("P4_CASE_CPU_BUDGET_EXCEEDED")
+        if any(row["free_bytes"] < self.budget["free_bytes_reserve"]
+               or row["free_inodes"] < self.budget["free_inode_reserve"] for row in self.minima):
+            raise p.PolicyError("P4_CASE_CAPACITY_RESERVE_EXCEEDED")
+
+    def stop(self):
+        # This is a fresh, exact, independently delegated case cgroup. Never
+        # signal a stale PID or an arbitrary existing cgroup.
+        self.stable()
+        if self.populated():
+            write(self.fd, "cgroup.kill", "1")
+        deadline = time.monotonic() + 5
+        while self.populated():
+            if time.monotonic() >= deadline:
+                raise p.PolicyError("P4_CASE_RESOURCE_DRAIN_UNPROVEN")
+            time.sleep(0.05)
+
+    def observation(self):
+        self.sample()
+        memory = counters(read(self.fd, "memory.events"))
+        pids = counters(read(self.fd, "pids.events"))
+        cpu = counters(read(self.fd, "cpu.stat"))["usage_usec"] - self.cpu_start
+        peak = integer(read(self.fd, "memory.peak"))
+        processes = integer(read(self.fd, "pids.peak"))
+        oom = memory["oom_kill"] - self.memory_start["oom_kill"]
+        denied = pids["max"] - self.pids_start["max"]
+        if min(cpu, oom, denied) < 0:
+            raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
+        return {"schema_version": VERSION, "scope_identity": p.digest(self.group),
+                "cpu_usec": cpu, "peak_memory_bytes": peak, "peak_processes": processes,
+                "oom_kills": oom, "process_limit_events": denied,
+                "population_drained": not self.populated(), "capacity_samples": self.samples,
+                "capacity_before": self.before, "capacity_minimum_sampled": self.minima,
+                "temporary_peak_bytes": None, "archive_restore_peak_bytes": None,
+                "filesystem_peak_status": "unavailable_shared_filesystem",
+                "memory_limit_bytes": self.budget["memory_bytes"],
+                "process_limit": self.budget["processes"]}
+
+
+@contextmanager
+def scope(path, expected, budget, root, output):
+    path = Path(path)
+    if sys.platform != "linux" or not path.is_absolute() or path == CGROUP or not path.is_relative_to(CGROUP):
+        raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
+    with absolute_dir(CGROUP) as mount, absolute_dir(path) as parent, absolute_dir(root) as root_fd, absolute_dir(output) as output_fd:
+        same_mount(parent, mount)
+        if parent_binding(path, parent) != expected or read(parent, "cgroup.type") != "domain":
+            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_CHANGED")
+        if not {"cpu", "memory", "pids"} <= set(read(parent, "cgroup.subtree_control").split()):
+            raise p.PolicyError("P4_CASE_RESOURCE_CONTROLLERS_UNAVAILABLE")
+        name = "pocketlab-p4-case-" + uuid.uuid4().hex
+        os.mkdir(name, mode=0o700, dir_fd=parent)
+        group = None
+        try:
+            with relative_dir(parent, name) as fd:
+                group = identity(fd)
+                # Limits must be established and read back before any attach.
+                for key, value in (("memory.max", budget["memory_bytes"]),
+                                   ("memory.swap.max", 0), ("pids.max", budget["processes"])):
+                    write(fd, key, value)
+                    if integer(read(fd, key)) != value:
+                        raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_CHANGED")
+                # Require actual aggregate high-water counters, not per-process RSS.
+                integer(read(fd, "memory.peak"))
+                integer(read(fd, "pids.peak"))
+                item = Scope(parent, fd, name, budget, root_fd, output_fd)
+                item.sample()
+                try:
+                    yield item
+                finally:
+                    item.stop()
+        finally:
+            # Never recursively delete a cgroup; preserve unexpected children
+            # or a replaced group for the independent administrator.
+            if group is not None:
+                with relative_dir(parent, name) as fd:
+                    if identity(fd) != group:
+                        raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
+                os.rmdir(name, dir_fd=parent)
+
+
+def gated(argv):
+    # The collector passes only the already admitted source-owned command.
+    # No lifecycle authority exists in this bootstrap.
+    gate = int(argv[0])
+    try:
+        if os.read(gate, 1) != b"S":
+            return 125
+    finally:
+        os.close(gate)
+    os.execvpe(argv[1], argv[1:], os.environ)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 4 or sys.argv[1] != "--gated":
+        raise SystemExit(125)
+    raise SystemExit(gated(sys.argv[2:]))

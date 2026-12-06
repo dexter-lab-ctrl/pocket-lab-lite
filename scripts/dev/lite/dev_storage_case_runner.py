@@ -21,6 +21,7 @@ import sys
 import time
 
 import dev_storage_case_evidence as cases
+import dev_storage_case_resources as resources
 import dev_storage_policy as p
 from dev_storage_activation import binding_for_workspace
 from dev_storage_fs import absolute_dir, read_bounded, require_private
@@ -67,7 +68,7 @@ def reviewed(root, review):
     return result, binding, catalog, scopes[0]
 
 
-def capture(argv, *, cwd, env, seconds, output_limit):
+def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None):
     """Bounded subprocess observation; do not retain arbitrary subprocess output."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -77,9 +78,24 @@ def capture(argv, *, cwd, env, seconds, output_limit):
     disposition = "incomplete"
     process = None
     try:
-        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   start_new_session=True)
+        if resource_scope is None:
+            process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                       start_new_session=True)
+        else:
+            gate_read, gate_write = os.pipe()
+            try:
+                process = subprocess.Popen([sys.executable, str(Path(resources.__file__).resolve()),
+                                            "--gated", str(gate_read), *argv],
+                                           cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                           start_new_session=True, pass_fds=(gate_read,))
+                resource_scope.attach(process.pid)
+                if os.write(gate_write, b"S") != 1:
+                    raise p.PolicyError("P4_CASE_RESOURCE_GATE_FAILED")
+            finally:
+                os.close(gate_read)
+                os.close(gate_write)
         with selectors.DefaultSelector() as ready:
             ready.register(process.stdout, selectors.EVENT_READ)
             while True:
@@ -87,11 +103,19 @@ def capture(argv, *, cwd, env, seconds, output_limit):
                 if remaining <= 0:
                     disposition, complete = "interrupted", False
                     break
+                if resource_scope is not None:
+                    resource_scope.sample()
                 if not ready.select(min(remaining, 0.25)):
                     continue
                 chunk = os.read(process.stdout.fileno(), min(65536, output_limit - count + 1))
                 if not chunk:
                     code = process.wait(timeout=max(0.01, remaining))
+                    if resource_scope is not None:
+                        while resource_scope.populated():
+                            if time.monotonic() - started >= seconds:
+                                raise subprocess.TimeoutExpired(argv, seconds)
+                            resource_scope.sample()
+                            time.sleep(0.05)
                     disposition = "passed" if code == 0 else "failed"
                     break
                 allowed = min(len(chunk), output_limit - count)
@@ -110,8 +134,15 @@ def capture(argv, *, cwd, env, seconds, output_limit):
         if process is not None:
             # Signal only the group of a still-live child that this collector
             # created. Never signal an unknown group after parent exit.
+            if resource_scope is not None:
+                try:
+                    resource_scope.stop()
+                except (OSError, ValueError, KeyError):
+                    disposition, complete = "incomplete", False
             if process.poll() is None:
                 try:
+                    # When attachment failed, the gated child cannot have
+                    # executed the producer command.
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait(timeout=3)
                 except (OSError, subprocess.TimeoutExpired):
@@ -122,9 +153,16 @@ def capture(argv, *, cwd, env, seconds, output_limit):
     elapsed = max(0, int((time.monotonic() - started) * 1000))
     if elapsed > seconds * 1000 and disposition == "passed":
         disposition = "incomplete"
-    return disposition, {"exit_code": code if code is not None and -255 <= code <= 255 else None,
-                         "elapsed_ms": min(elapsed, 3600000), "output_bytes": count,
-                         "output_digest": digest.hexdigest(), "output_complete": complete}
+    payload = {"exit_code": code if code is not None and -255 <= code <= 255 else None,
+               "elapsed_ms": min(elapsed, 3600000), "output_bytes": count,
+               "output_digest": digest.hexdigest(), "output_complete": complete}
+    if resource_scope is not None:
+        try:
+            payload["resources"] = resource_scope.observation()
+            cases.verify_resources(payload["resources"], resource_scope.budget)
+        except (OSError, ValueError, KeyError, TypeError):
+            disposition = "incomplete"
+    return disposition, payload
 
 
 def _case(catalog, scope, case_id):
@@ -185,9 +223,16 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             from dev_storage_real_case import namespace_snapshot, observe_delta
             before = namespace_snapshot(root, lane)
         began = now_utc()
-        result, observed = capture(argv, cwd=root, env=env,
-                                   seconds=case["resource_budget"]["seconds"],
-                                   output_limit=case["resource_budget"]["output_bytes"])
+        budget = cases.resource_limits(case)
+        parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
+        expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
+        if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
+            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
+        with resources.scope(parent, expected_parent, budget, root, output) as resource_scope:
+            result, observed = capture(argv, cwd=root, env=env,
+                                       seconds=case["resource_budget"]["seconds"],
+                                       output_limit=case["resource_budget"]["output_bytes"],
+                                       resource_scope=resource_scope)
         if lane is not None and result == "passed":
             try:
                 fixture = observe_delta(root, lane, before, review["source_head"])
@@ -200,7 +245,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         ended = now_utc()
         if p.instant(ended) < p.instant(began):
             raise p.PolicyError("P4_CASE_CLOCK_REGRESSED")
-        body = {"schema_version": cases.CASE_V2 if fixture is not None else cases.CASE_V1,
+        body = {"schema_version": cases.CASE_V3 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
                 "scenario_id": case["scenario_id"], "case_id": case_id,
@@ -250,6 +295,9 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
         raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
     cases.verify_fixture(draft, case, binding)
+    if draft["result"] != "passed":
+        raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
+    cases.verify_resources(draft["evidence_payload"].get("resources"), cases.resource_limits(case))
     lane = cases.real_lane(case)
     if lane is not None:
         from dev_storage_real_case import readback

@@ -24,3 +24,23 @@ def test_capture_output_budget_fails_closed(tmp_path):
     assert result != "passed"
     assert payload["output_complete"] is False
     assert payload["output_bytes"] == 64
+
+
+def test_resource_observation_rejects_unavailable_and_limit_events():
+    import pytest
+    import dev_storage_case_evidence as cases
+    import dev_storage_policy as p
+    budget = cases.resource_limits({"resource_budget": {"seconds": 10}})
+    row = {"filesystem_identity": "a" * 64, "free_bytes": 8 * 1024**3, "free_inodes": 10000}
+    observed = {"schema_version": "pocketlab-lite.p4-case-resources/v1",
+                "memory_limit_bytes": budget["memory_bytes"], "process_limit": budget["processes"],
+                "population_drained": True, "oom_kills": 0, "process_limit_events": 0,
+                "capacity_samples": 2, "cpu_usec": 1000, "peak_memory_bytes": 4096, "peak_processes": 1,
+                "capacity_before": [row, row], "capacity_minimum_sampled": [row, row]}
+    cases.verify_resources(observed, budget)
+    for patch in ({"population_drained": False}, {"oom_kills": 1},
+                  {"cpu_usec": budget["cpu_usec"] + 1}, {"peak_processes": 0}):
+        with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE"):
+            cases.verify_resources({**observed, **patch}, budget)
+    with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE"):
+        cases.verify_resources(None, budget)

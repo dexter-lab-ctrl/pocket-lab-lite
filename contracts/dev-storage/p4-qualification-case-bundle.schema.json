@@ -53,7 +53,8 @@
               "schema_version": {
                 "enum": [
                   "pocketlab-lite.p4-qualification-case-receipt/v1",
-                  "pocketlab-lite.p4-qualification-case-receipt/v2"
+                  "pocketlab-lite.p4-qualification-case-receipt/v2",
+                  "pocketlab-lite.p4-qualification-case-receipt/v3"
                 ]
               },
               "binding": {
@@ -246,6 +247,137 @@
                   },
                   "output_complete": {
                     "type": "boolean"
+                  },
+                  "resources": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "schema_version",
+                      "scope_identity",
+                      "cpu_usec",
+                      "peak_memory_bytes",
+                      "peak_processes",
+                      "oom_kills",
+                      "process_limit_events",
+                      "population_drained",
+                      "capacity_samples",
+                      "capacity_before",
+                      "capacity_minimum_sampled",
+                      "temporary_peak_bytes",
+                      "archive_restore_peak_bytes",
+                      "filesystem_peak_status",
+                      "memory_limit_bytes",
+                      "process_limit"
+                    ],
+                    "properties": {
+                      "schema_version": {
+                        "const": "pocketlab-lite.p4-case-resources/v1"
+                      },
+                      "scope_identity": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "cpu_usec": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "peak_memory_bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "peak_processes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "oom_kills": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "process_limit_events": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "population_drained": {
+                        "type": "boolean"
+                      },
+                      "capacity_samples": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "capacity_before": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "filesystem_identity",
+                            "free_bytes",
+                            "free_inodes"
+                          ],
+                          "properties": {
+                            "filesystem_identity": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "free_bytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "free_inodes": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        }
+                      },
+                      "capacity_minimum_sampled": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "filesystem_identity",
+                            "free_bytes",
+                            "free_inodes"
+                          ],
+                          "properties": {
+                            "filesystem_identity": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "free_bytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "free_inodes": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        }
+                      },
+                      "temporary_peak_bytes": {
+                        "type": "null"
+                      },
+                      "archive_restore_peak_bytes": {
+                        "type": "null"
+                      },
+                      "filesystem_peak_status": {
+                        "const": "unavailable_shared_filesystem"
+                      },
+                      "memory_limit_bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "process_limit": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
                   }
                 }
               },
@@ -378,7 +510,10 @@
                 "if": {
                   "properties": {
                     "schema_version": {
-                      "const": "pocketlab-lite.p4-qualification-case-receipt/v2"
+                      "enum": [
+                        "pocketlab-lite.p4-qualification-case-receipt/v2",
+                        "pocketlab-lite.p4-qualification-case-receipt/v3"
+                      ]
                     }
                   }
                 },
@@ -392,6 +527,27 @@
                     "required": [
                       "fixture_observation"
                     ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "schema_version": {
+                      "const": "pocketlab-lite.p4-qualification-case-receipt/v3"
+                    }
+                  },
+                  "required": [
+                    "schema_version"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "evidence_payload": {
+                      "required": [
+                        "resources"
+                      ]
+                    }
                   }
                 }
               }

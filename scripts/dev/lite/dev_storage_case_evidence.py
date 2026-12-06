@@ -20,6 +20,7 @@ VERSION = "pocketlab-lite.p4-qualification-evidence/v2"
 GROUPS = tuple("Q" + str(i) for i in range(13))
 CASE_V1 = "pocketlab-lite.p4-qualification-case-receipt/v1"
 CASE_V2 = "pocketlab-lite.p4-qualification-case-receipt/v2"
+CASE_V3 = "pocketlab-lite.p4-qualification-case-receipt/v3"
 
 
 def load_catalog():
@@ -87,6 +88,34 @@ def group_rows(receipts):
             for group in GROUPS]
 
 
+def resource_limits(case):
+    seconds = case["resource_budget"]["seconds"]
+    # Deterministic source-owned budgets. Explicit overrides are not accepted.
+    return {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
+            "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096}
+
+
+def verify_resources(value, budget):
+    if (not isinstance(value, dict)
+            or value["schema_version"] != "pocketlab-lite.p4-case-resources/v1"
+            or value["memory_limit_bytes"] != budget["memory_bytes"]
+            or value["process_limit"] != budget["processes"]
+            or not value["population_drained"] or value["oom_kills"] != 0
+            or value["process_limit_events"] != 0 or value["capacity_samples"] < 2
+            or not 0 <= value["cpu_usec"] <= budget["cpu_usec"]
+            or not 0 < value["peak_memory_bytes"] <= budget["memory_bytes"]
+            or not 0 < value["peak_processes"] <= budget["processes"]):
+        raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
+    before, minima = value["capacity_before"], value["capacity_minimum_sampled"]
+    if len(before) != 2 or len(minima) != 2:
+        raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
+    for initial, minimum in zip(before, minima):
+        if (initial["filesystem_identity"] != minimum["filesystem_identity"]
+                or not budget["free_bytes_reserve"] <= minimum["free_bytes"] <= initial["free_bytes"]
+                or not budget["free_inode_reserve"] <= minimum["free_inodes"] <= initial["free_inodes"]):
+            raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+
+
 def real_lane(case):
     command = case["command"]
     if len(command) == 3 and command[:2] == ["python", "scripts/dev/lite/dev_storage_real_case.py"]:
@@ -102,7 +131,7 @@ def verify_fixture(row, case, expected, *, historical=False):
         return
     # Historical v1 receipt format remains parseable, but descriptor-observed
     # real fixtures are mandatory in new bundles. No description-only fallback.
-    if row["schema_version"] != CASE_V2:
+    if row["schema_version"] != CASE_V3 and not (historical and row["schema_version"] == CASE_V2):
         if historical and row["schema_version"] == CASE_V1 and row["fixture_digest"] == p.digest(case["fixture"]):
             return
         raise p.PolicyError("P4_CASE_REAL_FIXTURE_REQUIRED")
@@ -192,6 +221,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         observation = row["evidence_payload"]
         if row["evidence_payload_digest"] != p.digest(observation):
             raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_CHANGED")
+        if not historical or row["schema_version"] == CASE_V3:
+            verify_resources(observation.get("resources"), resource_limits(case))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0
                 or not observation["output_complete"]
