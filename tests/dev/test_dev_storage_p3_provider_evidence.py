@@ -85,6 +85,118 @@ def test_nas_mount_replacement_after_activation_blocks_apply(workspace, monkeypa
     assert w.source.exists()
 
 
+def activated_nas_fixture(w, monkeypatch):
+    mount = "b" * 64
+    monkeypatch.setattr(archive, "mount_details", lambda fd: {
+        "filesystem": "cifs", "mountpoint": w.archive, "mount_identity": mount})
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        qualified = providers.qualify_nas(
+            store, w.archive, w.root, mount, "a" * 64,
+            "qualify:nas:" + mount + ":" + "a" * 64, w.clock[0])
+        activation = providers.authorize_nas(
+            store, w.archive, w.root, mount, qualified["qualification_id"],
+            "authorize:nas:" + mount + ":" + qualified["qualification_id"], w.clock[0])
+    return mount, qualified, activation
+
+
+def test_nas_provider_states_and_explicit_revocation_without_mount(workspace, monkeypatch):
+    w = workspace
+    mount = "b" * 64
+    with evidence.open_store(w.root) as store:
+        assert providers.status(store, None, w.root, None)["provider_state"] == "unconfigured"
+    monkeypatch.setattr(archive, "mount_details", lambda fd: {
+        "filesystem": "cifs", "mountpoint": w.archive, "mount_identity": mount})
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        assert providers.status(store, w.archive, w.root, mount)["provider_state"] == "qualification_required"
+        qualified = providers.qualify_nas(
+            store, w.archive, w.root, mount, "a" * 64,
+            "qualify:nas:" + mount + ":" + "a" * 64, w.clock[0])
+        assert providers.status(store, w.archive, w.root, mount)["provider_state"] == "qualified"
+        activation = providers.authorize_nas(
+            store, w.archive, w.root, mount, qualified["qualification_id"],
+            "authorize:nas:" + mount + ":" + qualified["qualification_id"], w.clock[0])
+        assert activation["generation"] == 1
+        assert providers.status(store, w.archive, w.root, mount)["provider_state"] == "activated"
+    # Revocation is an evidence-only operation and does not require the mount
+    # to remain reachable.
+    monkeypatch.setattr(archive, "mount_details", lambda fd: (_ for _ in ()).throw(OSError("unavailable")))
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        revoked = providers.revoke_nas(
+            store, mount, activation["activation_id"],
+            "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+        repeated = providers.revoke_nas(
+            store, mount, activation["activation_id"],
+            "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+        assert revoked["generation"] == repeated["generation"] == 1
+        assert repeated["already_revoked"] is True
+        with pytest.raises(p.PolicyError, match="P3_NAS_ACTIVATION_REVOKED"):
+            providers.activated(store, mount, activation["destination_identity"])
+        assert evidence.exists(store.domain, providers.activation_name(mount))
+        assert evidence.exists(store.domain, providers.revocation_name(activation["activation_id"]))
+
+
+def test_nas_revocation_blocks_new_admission_without_local_fallback(tree_workspace, monkeypatch):
+    w = tree_workspace
+    mount, _, activation = activated_nas_fixture(w, monkeypatch)
+    before = sorted(path.name for path in w.archive.iterdir())
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        providers.revoke_nas(store, mount, activation["activation_id"],
+                              "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+        with pytest.raises(p.PolicyError, match="P3_NAS_ACTIVATION_REVOKED"):
+            with providers.provider(store, w.archive, w.root, "nas", mount):
+                pass
+    assert sorted(path.name for path in w.archive.iterdir()) == before
+    assert w.source.exists()
+
+
+def test_nas_explicit_renewal_preserves_revoked_generation(workspace, monkeypatch):
+    w = workspace
+    mount, qualified, activation = activated_nas_fixture(w, monkeypatch)
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        providers.revoke_nas(store, mount, activation["activation_id"],
+                              "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+        renewed = providers.renew_nas(
+            store, w.archive, w.root, mount, activation["activation_id"],
+            qualified["qualification_id"],
+            "renew:nas:" + mount + ":" + activation["activation_id"] + ":" + qualified["qualification_id"],
+            w.clock[0])
+        assert renewed["generation"] == 2
+        assert renewed["activation_id"] != activation["activation_id"]
+        assert evidence.exists(store.domain, providers.activation_history_name(activation["activation_id"]))
+        assert evidence.exists(store.domain, providers.revocation_name(activation["activation_id"]))
+        assert providers.activated(store, mount, renewed["destination_identity"])["activation_id"] == renewed["activation_id"]
+        with pytest.raises(p.PolicyError, match="P3_NAS_ACTIVATION_NOT_CURRENT"):
+            providers.revoke_nas(store, mount, activation["activation_id"],
+                                  "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+
+
+def test_nas_renewal_requires_revocation_and_fresh_exact_qualification(workspace, monkeypatch):
+    w = workspace
+    mount, qualified, activation = activated_nas_fixture(w, monkeypatch)
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        with pytest.raises(p.PolicyError, match="P3_NAS_RENEWAL_REQUIRES_REVOCATION"):
+            providers.renew_nas(
+                store, w.archive, w.root, mount, activation["activation_id"],
+                qualified["qualification_id"],
+                "renew:nas:" + mount + ":" + activation["activation_id"] + ":" + qualified["qualification_id"],
+                w.clock[0])
+        with pytest.raises(p.PolicyError, match="P3_NAS_EXPLICIT_REVOCATION_REQUIRED"):
+            providers.revoke_nas(store, mount, activation["activation_id"], "replay", w.clock[0])
+    current = [mount]
+    monkeypatch.setattr(archive, "mount_details", lambda fd: {
+        "filesystem": "cifs", "mountpoint": w.archive, "mount_identity": current[0]})
+    with evidence.open_store(w.root) as store, evidence.lock(store.domain):
+        providers.revoke_nas(store, mount, activation["activation_id"],
+                              "revoke:nas:" + mount + ":" + activation["activation_id"], w.clock[0])
+        current[0] = "c" * 64
+        with pytest.raises(p.PolicyError, match="P3_NAS_MOUNT_UNPROVEN"):
+            providers.renew_nas(
+                store, w.archive, w.root, mount, activation["activation_id"],
+                qualified["qualification_id"],
+                "renew:nas:" + mount + ":" + activation["activation_id"] + ":" + qualified["qualification_id"],
+                w.clock[0])
+
+
 @pytest.mark.parametrize("destination", ["missing", "source", "domain", "workspace"])
 def test_local_provider_overlap_or_missing_is_rejected(workspace, destination):
     w = workspace
@@ -110,7 +222,9 @@ def test_capacity_platform_applicability_and_reserves(workspace, monkeypatch):
         assert large["destination_required_bytes"] == b["large_reserve_bytes"]
         monkeypatch.setattr(capacity,"platform_kind",lambda:"wsl2")
         req = capacity.requirements(config,"archive",1024,False)
-        observed = capacity.observe(source,destination,w.clock[0],req,provider="local")
+        observed = capacity.observe(source,destination,w.clock[0],req,provider="local",
+                                    host_observer=lambda *args, **kwargs: (_ for _ in ()).throw(
+                                        p.PolicyError("P3_PHYSICAL_HOST_CAPACITY_UNPROVEN")))
         assert observed["guest"] is not None and observed["physical_host"] is None
         with pytest.raises(p.PolicyError,match="P3_PHYSICAL_HOST_CAPACITY_UNPROVEN"):
             capacity.admit(observed)

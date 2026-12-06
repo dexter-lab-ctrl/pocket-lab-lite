@@ -156,6 +156,7 @@ tasks:
     deps: [lite:dev:scratch:prepare]
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k capacity'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_capacity.py'
 
   lite:dev:storage:p3:history:
     desc: P3-C sharded history and evidence integrity regressions
@@ -167,7 +168,7 @@ tasks:
     desc: All bounded P3 synthetic lifecycle regressions (no historical operations)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py tests/dev/test_dev_storage_p3_capacity.py'
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)

@@ -4874,7 +4874,7 @@
       "primary_navigation_owner": "build-test",
       "related_pages": [],
       "source_or_generator": "development/developer-storage-lifecycle.md",
-      "title": "Developer storage lifecycle: P1A and P2",
+      "title": "Developer storage lifecycle: P1A, P2 and P3",
       "url": "/development/developer-storage-lifecycle/"
     },
     {
@@ -19143,7 +19143,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "2aa642efbb6fd9a592abe06734fbf3892dd7835bbc00f09644b41f20a611e0c8",
+  "source_fingerprint": "9785bf33787c947922e1a05078c8853a4a57f66611f97214db960a034f003f5c",
   "top_level": [
     "start-here",
     "use",

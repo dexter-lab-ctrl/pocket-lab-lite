@@ -611,7 +611,8 @@
                 "source_required_bytes",
                 "guest_floor_bytes",
                 "host_floor_bytes",
-                "inode_min_free_percent"
+                "inode_min_free_percent",
+                "freshness_seconds"
               ],
               "properties": {
                 "platform": {
@@ -672,6 +673,11 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 100
+                },
+                "freshness_seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31536000
                 }
               }
             },

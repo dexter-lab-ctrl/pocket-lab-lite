@@ -4,6 +4,7 @@
   "additionalProperties": false,
   "required": [
     "schema_version",
+    "provider_id",
     "mount_identity",
     "destination_identity",
     "qualification_digest",
@@ -12,11 +13,16 @@
     "operator_uid",
     "activated_at",
     "intent",
-    "qualification_id"
+    "qualification_id",
+    "generation",
+    "activation_id"
   ],
   "properties": {
     "schema_version": {
-      "const": "pocketlab-lite.dev-storage-nas-activation/v1"
+      "const": "pocketlab-lite.dev-storage-nas-activation/v2"
+    },
+    "provider_id": {
+      "const": "nas"
     },
     "mount_identity": {
       "type": "string",
@@ -49,9 +55,21 @@
       "maxLength": 40
     },
     "intent": {
-      "const": "operator-confirmed-infrastructure-and-probe"
+      "enum": [
+        "operator-confirmed-infrastructure-and-probe",
+        "operator-confirmed-renewal"
+      ]
     },
     "qualification_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "activation_id": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     }

@@ -34,7 +34,8 @@ def read_plan(path):
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
-                                         "history", "reconcile", "provider", "capacity", "init-evidence", "provider-qualify", "provider-activate"))
+                                         "history", "reconcile", "provider", "capacity", "init-evidence",
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew"))
     cli.add_argument("--manifest", action="append", default=[], help="Exact repo-relative P2 metadata path; repeat at most 32 times")
     cli.add_argument("--namespace", action="append", choices=sorted(NAMESPACES), default=[])
     cli.add_argument("--measure", action="store_true", help="Bounded stat-only documentation artifact measurement")
@@ -55,6 +56,7 @@ def parser():
     cli.add_argument("--reference", help="Exact archive/quarantine lineage or unresolved original operation ID for recovery")
     cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure evidence")
     cli.add_argument("--qualification-id", help="Exact manager-issued NAS qualification record identity")
+    cli.add_argument("--activation-id", help="Exact manager-issued NAS activation identity")
     cli.add_argument("--operation-id")
     cli.add_argument("--limit", type=int, default=20)
     cli.add_argument("--cursor")
@@ -96,7 +98,8 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
-        if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence", "provider-qualify", "provider-activate"}:
+        if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
+                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
         if args.preview and command != "apply":
             raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
@@ -111,7 +114,7 @@ def main(argv=None):
             if args.qualification_root:
                 raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")
             result = initialize_repository_evidence(root, intent=args.intent)
-        elif command in {"provider-qualify", "provider-activate"}:
+        elif command in {"provider-qualify", "provider-activate", "provider-revoke", "provider-renew"}:
             if args.provider != "nas":
                 raise p.PolicyError("P3_PROVIDER_UNSUPPORTED")
             with open_store(root) as store, lock(store.domain):
@@ -120,8 +123,16 @@ def main(argv=None):
                     result = providers.qualify_nas(store, args.archive_root, root, args.expected_nas_mount,
                         args.qualification_digest, args.intent, at)
                 else:
-                    result = providers.authorize_nas(store, args.archive_root, root, args.expected_nas_mount,
-                        args.qualification_id, args.intent, at)
+                    if command == "provider-activate":
+                        result = providers.authorize_nas(store, args.archive_root, root, args.expected_nas_mount,
+                            args.qualification_id, args.intent, at)
+                    elif command == "provider-revoke":
+                        result = providers.revoke_nas(store, args.expected_nas_mount,
+                            args.activation_id, args.intent, at)
+                    else:
+                        result = providers.renew_nas(store, args.archive_root, root,
+                            args.expected_nas_mount, args.activation_id, args.qualification_id,
+                            args.intent, at)
         elif command == "capacity":
             if not args.qualification_root:
                 result = capacity.workspace_observation(root, at)

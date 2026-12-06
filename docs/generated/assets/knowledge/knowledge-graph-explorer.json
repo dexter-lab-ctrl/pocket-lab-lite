@@ -16445,6 +16445,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/p3_storage_fixture.py",
+      "name": "tests/dev/p3_storage_fixture.py",
+      "source_refs": [
+        "tests/dev/p3_storage_fixture.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
       "name": "tests/dev/runtime-evidence-sanitizer.test.mjs",
       "source_refs": [
@@ -16471,6 +16482,83 @@
       "name": "tests/dev/test_dev_storage_adapters.py",
       "source_refs": [
         "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_archive.py",
+      "name": "tests/dev/test_dev_storage_p3_archive.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_capacity.py",
+      "name": "tests/dev/test_dev_storage_p3_capacity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_capacity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_execution.py",
+      "name": "tests/dev/test_dev_storage_p3_execution.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_general.py",
+      "name": "tests/dev/test_dev_storage_p3_general.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_general.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_inventory.py",
+      "name": "tests/dev/test_dev_storage_p3_inventory.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_inventory.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "name": "tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_provider_evidence.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_recovery.py",
+      "name": "tests/dev/test_dev_storage_p3_recovery.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_recovery.py"
       ],
       "type": "test"
     },
@@ -42063,6 +42151,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "id": "rel:5984209ddf027d63",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_p3_archive.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/parity/test_api_contract_fences.py"
       ],
       "id": "rel:5985b2bbe2535e5d",
@@ -43671,6 +43773,20 @@
       "id": "rel:5ffdc4769e4186dc",
       "source": "reason:nats_probe_failed",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "id": "rel:601810f491ac0040",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_execution.py",
       "type": "verified_by"
     },
     {
@@ -50673,6 +50789,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_p3_recovery.py"
+      ],
+      "id": "rel:7c8689ffe2b67344",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_recovery.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_complete_documentation_platform.py"
       ],
       "id": "rel:7c885d492ff86003",
@@ -53517,6 +53647,20 @@
       "id": "rel:888f988c21636fb0",
       "source": "reason:enterprise_rules_role_required",
       "target": "test:tests/docs/test_living_knowledgebase.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "id": "rel:88b26ff6c6e71c26",
+      "source": "reason:approval_required",
+      "target": "test:tests/dev/test_dev_storage_p3_execution.py",
       "type": "verified_by"
     },
     {
@@ -58685,6 +58829,20 @@
       "id": "rel:9e3340af4cb3e092",
       "source": "reason:fault_restart_not_acted",
       "target": "test:tests/docs/test_living_knowledgebase.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "id": "rel:9e459332295dbc74",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_archive.py",
       "type": "verified_by"
     },
     {
@@ -71418,6 +71576,20 @@
       "source": "component:scanner-adapters",
       "target": "component:security-state",
       "type": "depends_on"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_provider_evidence.py"
+      ],
+      "id": "rel:d315a5c04194d735",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "type": "verified_by"
     },
     {
       "derivation": {

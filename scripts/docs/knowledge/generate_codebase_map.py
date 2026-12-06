@@ -87,7 +87,7 @@ MAX_SYMBOLS_PER_FILE = 200
 # unchanged 10 MB browser contract. This does not shorten canonical paths,
 # entities, relationships or source navigation.
 MAX_BROWSER_SEARCH_CHARS = 80
-MAX_BROWSER_SYMBOLS_PER_FILE = 70
+MAX_BROWSER_SYMBOLS_PER_FILE = 50
 
 
 def stable_json(value: Any) -> str:

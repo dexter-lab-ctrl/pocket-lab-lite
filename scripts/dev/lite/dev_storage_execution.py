@@ -93,20 +93,20 @@ class Manager:
             raise p.PolicyError("P3_REFERENCE_NOT_VERIFIED")
         return receipt, plan
 
-    def _archive_reference(self, stack, store, owner, ref, *, mutate):
+    def _archive_reference(self, stack, store, owner, ref, *, mutate, at=None):
         receipt, previous = self._reference(store, ref, owner["run_id"], {"archive"})
         if not receipt["archive_digest"]:
             raise p.PolicyError("P3_ARCHIVE_REFERENCE_MISSING")
-        fd, dest_id = self._provider(stack, store, mutate=mutate)
+        fd, dest_id = self._provider(stack, store, mutate=mutate, at=at)
         if previous["destination"] != {"provider": self.provider, "identity": dest_id, "reference": None}:
             raise p.PolicyError("P3_DESTINATION_CHANGED")
         manifest = archive.verify_bundle(fd, archive.bundle_name(ref), plan=previous,
                     expected_member=self._known_member(owner), expected_archive_digest=receipt["archive_digest"])
         return {"fd": fd, "identity": dest_id, "plan": previous, "receipt": receipt, "manifest": manifest}
 
-    def _provider(self, stack, store, *, mutate):
+    def _provider(self, stack, store, *, mutate, at=None):
         fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
-                    self.provider, self.expected_mount, mutate=mutate))
+                    self.provider, self.expected_mount, mutate=mutate, at=at))
         reject_tracked(self.archive_root)
         return fd, dest_id
 
@@ -153,7 +153,7 @@ class Manager:
         if action == "archive":
             if reference is not None:
                 raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
-            dest_fd, dest_id = self._provider(stack, store, mutate=mutate)
+            dest_fd, dest_id = self._provider(stack, store, mutate=mutate, at=at)
             dest = {"provider": self.provider, "identity": dest_id, "reference": None}
         elif action == "quarantine":
             if reference is not None:
@@ -166,7 +166,7 @@ class Manager:
         elif action == "retire":
             if not reference:
                 raise p.PolicyError("P3_ARCHIVE_REFERENCE_REQUIRED")
-            archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate)
+            archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
             # Require exactly one completed quarantine matching the live inode
             # and bytes. A mere file in quarantine is not provenance.
             lineage = store.lineage(run, "quarantine")
@@ -180,7 +180,7 @@ class Manager:
                 raise p.PolicyError("P3_RESTORE_REFERENCE_REQUIRED")
             receipt, prior = self._reference(store, reference, run, {"archive", "quarantine"})
             if prior["action"] == "archive":
-                archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate)
+                archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
                 restore_fingerprint = p.digest([archive_ref["identity"], archive_ref["manifest"], receipt])
             else:
                 quarantined = self._source(stack, store, owner, quarantine=True)
@@ -205,7 +205,7 @@ class Manager:
                                     self.authority.producer_id == PRODUCER)
         resource = capacity.observe(source["parent"], dest_fd, at, req, provider=self.provider if action == "archive" else "local")
         if mutate:
-            capacity.admit(resource)
+            capacity.admit(resource, at=at)
             if action in {"archive", "restore"}:
                 archive.require_capacity(dest_fd, peak, config)
         details = {"members": members, "member_digest": p.digest(members),
@@ -328,8 +328,9 @@ class Manager:
                         raise p.PolicyError("P3_DESTINATION_CHANGED")
 
         def capacity_stable():
-            capacity.admit(capacity.observe(source["parent"], dest, self.clock(), plan["details"]["capacity"],
-                           provider=self.provider if action == "archive" else "local"))
+            now = self.clock()
+            capacity.admit(capacity.observe(source["parent"], dest, now, plan["details"]["capacity"],
+                           provider=self.provider if action == "archive" else "local"), at=now)
         stable()
         capacity_stable()
         if action == "archive":
@@ -490,7 +491,8 @@ class Manager:
                         executing = True
                         context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", store.seal({"member_id": member_id, "operation_id": oid}))
                         after, archive_digest = self._effect(store, plan, context, at=self.clock())
-                        post = capacity.observe(context["source"]["parent"], context["destination_fd"], self.clock(),
+                        post_at = self.clock()
+                        post = capacity.observe(context["source"]["parent"], context["destination_fd"], post_at,
                             plan["details"]["capacity"], provider=self.provider if plan["action"] == "archive" else "local")
                         p.validate_schema("p3-capacity-observation", post)
                         checkpoint("capacity_after", post)
@@ -579,7 +581,8 @@ class Manager:
                 reference = oid if plan["action"] == "archive" else plan["destination"]["reference"]
                 if reference:
                     try:
-                        with providers.provider(store, self.archive_root, self.root, self.provider, self.expected_mount) as (fd, dest_id):
+                        with providers.provider(store, self.archive_root, self.root, self.provider, self.expected_mount,
+                                                at=self.clock()) as (fd, dest_id):
                             observed["archive"] = presence(fd, archive.bundle_name(reference))
                             observed["archive_partial"] = presence(fd, ".partial-" + reference)
                             expected_plan = plan if plan["action"] == "archive" else store.load_approval(reference)[1]

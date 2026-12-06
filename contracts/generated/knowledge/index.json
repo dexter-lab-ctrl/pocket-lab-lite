@@ -34146,6 +34146,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/p3_storage_fixture.py",
+      "name": "tests/dev/p3_storage_fixture.py",
+      "source_refs": [
+        "tests/dev/p3_storage_fixture.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
       "name": "tests/dev/runtime-evidence-sanitizer.test.mjs",
       "source_refs": [
@@ -34170,6 +34180,76 @@
       "name": "tests/dev/test_dev_storage_adapters.py",
       "source_refs": [
         "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_archive.py",
+      "name": "tests/dev/test_dev_storage_p3_archive.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_capacity.py",
+      "name": "tests/dev/test_dev_storage_p3_capacity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_capacity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_execution.py",
+      "name": "tests/dev/test_dev_storage_p3_execution.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_general.py",
+      "name": "tests/dev/test_dev_storage_p3_general.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_general.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_inventory.py",
+      "name": "tests/dev/test_dev_storage_p3_inventory.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_inventory.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "name": "tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_provider_evidence.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_recovery.py",
+      "name": "tests/dev/test_dev_storage_p3_recovery.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_recovery.py"
       ],
       "type": "test"
     },
@@ -38995,9 +39075,17 @@
         "test:tests/backend/test_workflow_projection_process_isolation.py",
         "test:tests/backend/test_workflows.py",
         "test:tests/dev/browser-resolver.test.mjs",
+        "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
+        "test:tests/dev/test_dev_storage_p3_archive.py",
+        "test:tests/dev/test_dev_storage_p3_capacity.py",
+        "test:tests/dev/test_dev_storage_p3_execution.py",
+        "test:tests/dev/test_dev_storage_p3_general.py",
+        "test:tests/dev/test_dev_storage_p3_inventory.py",
+        "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+        "test:tests/dev/test_dev_storage_p3_recovery.py",
         "test:tests/dev/test_dev_storage_policy.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
@@ -40701,9 +40789,17 @@
         "test:tests/backend/test_workflow_projection_process_isolation.py",
         "test:tests/backend/test_workflows.py",
         "test:tests/dev/browser-resolver.test.mjs",
+        "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
+        "test:tests/dev/test_dev_storage_p3_archive.py",
+        "test:tests/dev/test_dev_storage_p3_capacity.py",
+        "test:tests/dev/test_dev_storage_p3_execution.py",
+        "test:tests/dev/test_dev_storage_p3_general.py",
+        "test:tests/dev/test_dev_storage_p3_inventory.py",
+        "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+        "test:tests/dev/test_dev_storage_p3_recovery.py",
         "test:tests/dev/test_dev_storage_policy.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
@@ -55453,6 +55549,38 @@
         },
         {
           "source": "reason:shutdown",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p3_archive.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p3_execution.py": [
+        {
+          "source": "reason:approval_required",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p3_provider_evidence.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p3_recovery.py": [
+        {
+          "source": "reason:interrupted",
           "type": "verified_by"
         }
       ],
@@ -75386,6 +75514,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p3_execution.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_policy.py",
           "type": "verified_by"
         },
@@ -76397,6 +76529,14 @@
         },
         {
           "target": "test:tests/backend/test_lite_system_health_android_qualification.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p3_archive.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
           "type": "verified_by"
         },
         {
@@ -77699,6 +77839,18 @@
         },
         {
           "target": "test:tests/backend/test_lite_security_store_migration.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p3_archive.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p3_execution.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p3_recovery.py",
           "type": "verified_by"
         },
         {
@@ -96164,6 +96316,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "id": "rel:5984209ddf027d63",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_p3_archive.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/parity/test_api_contract_fences.py"
       ],
       "id": "rel:5985b2bbe2535e5d",
@@ -97202,6 +97363,15 @@
       "id": "rel:5ffdc4769e4186dc",
       "source": "reason:nats_probe_failed",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "id": "rel:601810f491ac0040",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_execution.py",
       "type": "verified_by"
     },
     {
@@ -101709,6 +101879,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_p3_recovery.py"
+      ],
+      "id": "rel:7c8689ffe2b67344",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_recovery.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/backend/test_lite_complete_documentation_platform.py"
       ],
       "id": "rel:7c885d492ff86003",
@@ -103543,6 +103722,15 @@
       "id": "rel:888f988c21636fb0",
       "source": "reason:enterprise_rules_role_required",
       "target": "test:tests/docs/test_living_knowledgebase.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "id": "rel:88b26ff6c6e71c26",
+      "source": "reason:approval_required",
+      "target": "test:tests/dev/test_dev_storage_p3_execution.py",
       "type": "verified_by"
     },
     {
@@ -106876,6 +107064,15 @@
       "id": "rel:9e3340af4cb3e092",
       "source": "reason:fault_restart_not_acted",
       "target": "test:tests/docs/test_living_knowledgebase.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "id": "rel:9e459332295dbc74",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p3_archive.py",
       "type": "verified_by"
     },
     {
@@ -115082,6 +115279,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_p3_provider_evidence.py"
+      ],
+      "id": "rel:d315a5c04194d735",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/backend/test_lite_identity_rules_enterprise_governance.py"
       ],
       "id": "rel:d3269b9788fedf7b",
@@ -122290,9 +122496,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219",
+  "source_fingerprint": "504730cce75d13a259f59e20326e6c6cbfe26778431b9664354dfb0b06c6a96b",
   "statistics": {
-    "entity_count": 1632,
+    "entity_count": 1640,
     "entity_type_counts": {
       "adr": 6,
       "api": 298,
@@ -122309,14 +122515,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 126,
-      "test": 362,
+      "test": 370,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4518,
-    "source_count": 398
+    "relation_count": 4524,
+    "source_count": 406
   }
 }

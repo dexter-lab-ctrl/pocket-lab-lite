@@ -140,7 +140,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             manager._source_stable(store, owner, source)
             if source["fingerprint"] != original["source"]["fingerprint"]:
                 raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
-            dest, destination_identity = manager._provider(stack, store, mutate=mutate)
+            dest, destination_identity = manager._provider(stack, store, mutate=mutate, at=at)
             if original["destination"] != {"provider": manager.provider, "identity": destination_identity, "reference": None}:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
             final = archive.bundle_name(original_id)
@@ -210,7 +210,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             reference_id = original["destination"]["reference"]
             reference_receipt, reference_plan = manager._reference(store, reference_id, run, {"archive", "quarantine"})
             if reference_plan["action"] == "archive":
-                manager._archive_reference(stack, store, owner, reference_id, mutate=mutate)
+                manager._archive_reference(stack, store, owner, reference_id, mutate=mutate, at=at)
                 archive_digest = reference_receipt["archive_digest"]
             else:
                 quarantined = manager._source(stack, store, owner, quarantine=True)
@@ -249,7 +249,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         else:  # retirement: reverify archive, exact remaining subset, no rollback.
             if source["fd"] is not None or original_snapshot is None:
                 raise p.PolicyError("P3_RECOVERY_RETIREMENT_SOURCE_CONFLICT")
-            ref = manager._archive_reference(stack, store, owner, original["destination"]["reference"], mutate=mutate)
+            ref = manager._archive_reference(stack, store, owner, original["destination"]["reference"], mutate=mutate, at=at)
             archive_digest = ref["receipt"]["archive_digest"]
             dest, destination_identity = ref["fd"], ref["identity"]
             if destination_identity != original["destination"]["identity"]:
@@ -290,7 +290,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     req = capacity.requirements(config, "recover", 0, manager.authority.producer_id == "p3-qualification-fixture")
     resource = capacity.observe(source["parent"], dest, at, req, provider=manager.provider)
     if mutate:
-        capacity.admit(resource)
+        capacity.admit(resource, at=at)
     observation = p.digest([active, original, original_approval, receipt, states, admitted, stage, ready, effect, observed])
     recovery_detail = {"original_id": original_id, "original_approval": original_approval["approval_id"],
                        "original_receipt_digest": p.digest(receipt) if receipt else None,
@@ -411,7 +411,7 @@ def apply(manager, store, plan, approval):
         else:
             atomic_record(journal, name, store.seal(intent))
         store.load_approval(oid, at=manager.clock(), approval_id=approval["approval_id"])
-        capacity.admit(context["capacity"])
+        capacity.admit(context["capacity"], at=manager.clock())
         manager.revalidate_policy_identity(store, plan, approval["approval_id"])
         disposition = detail["disposition"]
         source, dest = context["source"], context["destination_fd"]
@@ -452,7 +452,11 @@ def apply(manager, store, plan, approval):
             archive.assert_bundle_snapshot(dest, bundle_name, fmt, proof)
             archive.provider_stable(dest, manager.archive_root, plan["destination"]["identity"])
             def removed(member_id):
-                name = "recovery-removed-" + oid + "-" + member_id + ".json"
+                # The operation is already bound by the journal directory and
+                # record body. Keep the filename within the component limit;
+                # including both 64-character IDs exceeded the 128-character
+                # safe component bound and made valid recovery fail closed.
+                name = "recovery-removed-" + member_id + ".json"
                 atomic_record(journal, name, store.seal({"operation_id": original_id, "recovery_id": oid, "member_id": member_id}))
             def before_member():
                 manager.revalidate_policy_identity(store, plan, approval["approval_id"])

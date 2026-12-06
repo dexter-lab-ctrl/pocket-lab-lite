@@ -51,6 +51,13 @@ def admit_plan(plan, *, at=None, expected=None):
     policy.validate_schema("p3-plan", plan)
     if not policy.safe_path(plan["logical_path"]) or any(not policy.safe_path(path) for path in plan["selected_metadata"]):
         raise policy.PolicyError("P3_PATH_INVALID")
+    # Verify the immutable plan identity before applying semantic checks to
+    # detail fields.  A caller-modified but otherwise schema-valid plan must
+    # fail as tampering, rather than exposing a detail-specific validation
+    # result that could be mistaken for a valid new plan.
+    actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
+    if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):
+        raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
     if "details" in plan:
         import dev_storage_tree as tree
         tree.validate_members(plan["details"]["members"])
@@ -63,9 +70,6 @@ def admit_plan(plan, *, at=None, expected=None):
             raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
         if details["member_digest"] != policy.digest(details["members"]):
             raise policy.PolicyError("P3_MEMBER_DIGEST_MISMATCH")
-    actual = policy.digest({k: v for k, v in plan.items() if k != "plan_id"})
-    if actual != plan["plan_id"] or (expected is not None and check_id(expected) != actual):
-        raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
     created, expires = policy.instant(plan["created_at"]), policy.instant(plan["expires_at"])
     if expires - created != timedelta(seconds=TTL_SECONDS):
         raise policy.PolicyError("P3_PLAN_EXPIRY_INVALID")

@@ -3979,6 +3979,42 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DEV_ARCHIVE_ROOT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_manager.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_DEV_NAS_MOUNT_IDENTITY",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_manager.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "Taskfile.yml",
         "scripts"
       ],
@@ -18276,6 +18312,24 @@
         "Taskfile.yml"
       ],
       "deprecated_aliases": [],
+      "name": "POCKETLAB_STORAGE_ACTION",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
       "name": "POCKETLAB_STORAGE_ARTIFACT_ID",
       "production": true,
       "required": false,
@@ -18372,6 +18426,24 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_phase3c_projections.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_STORAGE_MANIFEST",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
