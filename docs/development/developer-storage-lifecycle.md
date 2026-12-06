@@ -919,10 +919,16 @@ The summary authority supports archive, controlled restore and recovery only.
 It does not support quarantine or retirement. Local archive destination and
 existing exact-plan approval, fresh capacity admission, immutable journal and
 receipt requirements apply. No automatic operation or real producer activation
-is part of this implementation session. Activation is explicit and separately
-attested; the qualification digest is not independently verified by the manager.
-Revocation is permanent for that activation record; renewal/requalification is
-not yet implemented. A changed integration digest invalidates activation.
+is part of this implementation session. The legacy digest-attestation activation
+record is no longer admitted for new operations. A separately pinned Ed25519
+public key verifies a versioned envelope covering exact workspace, producer,
+profile, fixed capability set, integration, policy, registry and contracts.
+The signature covers Q0–Q12 evidence digests; expiry is bounded to seven days.
+Renewal requires fresh signed evidence and the current generation identity;
+revocation and prior generations are retained. A changed binding invalidates
+new admission. Signer independence and the private evidence domain are explicit
+trust assumptions: a signature alone does not establish that scenarios were
+actually run. No real qualification evidence or activation is created here.
 
 The following are reference commands, not authorization or qualification results:
 
@@ -955,10 +961,128 @@ recompressing them. Arithmetic preflight is not throughput or capacity proof.
 Regression fixtures use small bytes, including a 600-file generated tree; no
 multi-GiB payload is required by those fixtures.
 
-**Remaining implementation gaps:** actual retained report coordination;
-controller/runtime component authority; real package archive/restore authority;
-cache regeneration and reader lease enforcement; complete cross-producer
-reference closure; renewable producer activation; real larger-profile
-admission; independent full P4 regression and generated-doc reconciliation.
-No historical or production mutation is authorized. Do not merge or activate
-based on this source-only status.
+### Continuation: source engineering, not qualification
+
+> **P4 PARTIAL — DO NOT MERGE OR ACTIVATE.** These source contracts have not
+> been compiled, executed or independently qualified in the continuation.
+> Existing qualified P1A/P2/P3 historical evidence must not be reinterpreted.
+
+```mermaid
+flowchart TD
+ A[Producer terminal provenance] --> B[Private deterministic summary]
+ B --> C[Closed summary reference record and sealed holds]
+ D[Independent signer and pinned public key] --> E[Signed qualification envelope]
+ E --> F[Versioned activation generation]
+ C --> G[Exact producer and run plan v3]
+ F --> G
+ G --> H[Exact plan approval]
+ H --> I[Domain lock then producer namespace lock]
+ I --> J[Fresh admission]
+ J --> K[Local byte-preserving archive or controlled restore]
+ K --> L[Protected receipt and linked recovery]
+ L --> M[Original approval-time activation for fenced recovery only]
+```
+
+The copy-only reference scope is intentionally closed, not a global filesystem
+index. The owner digest, explicit registered sources and fixed root membership
+must agree. New summaries publish a reference-closure record; prior summaries
+without it are protected rather than adopted. Permanent sealed pin, audit and
+investigation holds block admission under the P2 policy. Existing manager and
+producer namespace locks serialize writes. No unrelated reader is claimed to
+participate, no source deletion is supported, and no uncoordinated same-UID
+access is protected by a cryptographic anti-rollback mechanism.
+
+Plan and archive v3 bind the exact activation generation and producer-scoped
+restore destination. v1/v2 schemas remain readable without silently widening
+historical limits. Only authenticated, already-fenced copy-only operations can
+use their historical activation during recovery; expiry or revocation does not
+grant a new mutation. A changed integration or conflicting evidence requires
+owner review. Reconciliation can return immutable records even if the current
+producer authority is unavailable. Old v2 real-summary operation recovery is
+not upgraded automatically.
+
+The following read-only commands are authored for later use, not executed:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-status --producer-id browser-tests
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-reference --producer-id browser-tests --producer-run-id "$RUN_ID"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace coordinated-runs
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace developer-packages
+```
+
+The explicit `producer-hold` command accepts an exact run, a hold kind
+(pin, audit, investigation), and intent `hold:PRODUCER:RUN:KIND`. No automatic
+hold release exists. No activation is required to inspect the fixed reference
+record or add a protection hold. Trust provisioning and activation are separate
+owner-authorized operations; do not run them until independent qualification.
+
+### Protected producer integrations
+
+The coordinated runtime runner now publishes immutable per-run owner and
+terminal records under `.pocketlab-dev/validation/coordinated-runtime/runs`.
+Root-local identity, candidate commit/tree, keep-root intent, report digest and
+cleanup disposition are separate. The existing runner only removes its own
+root after service shutdown and exact root ownership admission; missing
+provenance retains the root. Historical terminal removal is not evidence of
+current existence. No database, raw runtime report or retained component is
+admitted by the manager.
+
+The explicit `lite:dev:storage:p4:source:managed` task creates a fresh private
+developer-package run using the existing tracked-source packager and SBOM
+association functions. It requires a clean source and binds commit/tree,
+selection, archive/provenance and SBOM association digests. Missing, failed
+or skipped SBOM evidence remains protected. The task never publishes a
+release. The original compressed artifact remains protected; it is not yet
+an admitted larger-profile source, and no archive is decompressed or
+recompressed by this continuation.
+
+### Qualification and remaining requirements
+
+The source-authored Q0–Q12 catalog is
+`contracts/dev-storage/p4-qualification-scenarios.json`. It is not qualification
+evidence. The catalog records the executable *subset* and exact missing
+coverage. The existing CI source invokes the focused P4 regression task,
+which now includes the qualification catalog tests. No test or CI job has
+been executed or inspected in this implementation-only session.
+
+```bash
+# Only in the independent Dev-PC qualification session, after closing source gaps:
+export POCKETLAB_P4_EXPECTED_HEAD="<reviewed-exact-feature-head>"
+export POCKETLAB_P4_EXPECTED_BRANCH=feat/dev-storage-p4-producer-integration
+task lite:dev:storage:p4:qualification:preflight
+task lite:dev:storage:p4:qualification:static
+task lite:dev:storage:p4:regression
+task lite:dev:storage:regression
+task lite:dev:storage:policy:regression
+task lite:dev:storage:p3:regression
+task lite:docs:generate
+task lite:docs:check
+```
+
+Do not sign passed qualification rows from this source catalog. Independent
+Codex must collect actual exact-head evidence for every required scenario and
+review all gaps before issuing a signed envelope. Generated documentation,
+knowledge/Codebase Map, task references and enterprise source fingerprints
+remain pending regeneration. The generator sources include the new contract
+inputs and fixed sibling-import resolution for developer storage modules.
+
+| Increment | Source disposition | Outstanding implementation |
+| --- | --- | --- |
+| P4.0 | Partial | Full source-grounded consumer/writer/reference ledger |
+| P4.1 | Partial | Signed renewable summary generations; per-capability activation and evidence-chain/trust rotation hardening |
+| P4.2 | Partial | New copy-only deterministic summaries; retained docs/browser report and reader/child closure |
+| P4.3 | Partial | Protected controller root metadata; independently eligible component authority |
+| P4.4 | Partial | Per-run runtime provenance; complete component/child/recovery coordination |
+| P4.5 | Partial | Fresh managed source package and SBOM binding; sensitive class, consumer/promotion closure and real compressed archive/restore |
+| P4.6 | Partial | Protected bounded validation receipts; complete sanitized assurance producer contract |
+| P4.7 | Missing execution authority | Managed cache writer/reader protocol, regeneration proof, exact retirement |
+| P4.8 | Partial | Broader protected-domain cross-producer closure |
+| P4.9 | Partial | Real tree/compressed profiles beyond synthetic fixtures |
+| P4.10 | Partial | Full reader/writer and consumer closure beyond fixed summary; end-to-end recovery and concurrency tests |
+| P4.11 | Partial | Expanded CLI, contracts, tasks and canonical docs; remaining producer integration and generated projections |
+| P4-Q | Authored subset only | Complete adversarial and real-producer scenarios and independent execution |
+
+Rollback is source-only through normal revert commits on the feature branch
+after operator review. Do not delete the storage evidence domain, activation
+history, hold records, runtime roots, historical packages or protected receipts.
+No historical or production mutation, NAS activation, release or merge is authorized.

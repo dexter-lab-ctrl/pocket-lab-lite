@@ -10,7 +10,9 @@
         "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/run-docs-tests.py",
         "scripts/dev/lite/docs_mkdocs_server.py",
-        "scripts/dev/lite/dev_storage_summary_authority.py"
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_references.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/docs-scratch",
@@ -18,7 +20,9 @@
       ],
       "schema_versions": [
         "2",
-        "pocketlab-lite.p4-completion-summary/v1"
+        "pocketlab-lite.p4-completion-summary/v1",
+        "pocketlab-lite.p4-summary-reference-closure/v1",
+        "pocketlab-lite.p4-activation-event/v2"
       ],
       "artifact_types": [
         "successful_managed_scratch",
@@ -42,7 +46,8 @@
       "state_normalization": "running/failed/interrupted/completed; scratch removal separate from reports",
       "consumer_reference_sources": [
         "preserved_artifacts",
-        "persistent evidence"
+        "persistent evidence",
+        "fixed copy-only summary reference closure and sealed holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
@@ -65,7 +70,7 @@
         "independent_backup"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Only newly produced deterministic completion summaries may use the separately activated P4 archive/restore authority; retained reports, raw diagnostics and legacy metadata remain protected",
+      "limitations": "Only newly produced deterministic summaries with closed reference contract may use signed, renewable copy-only local authority; original reports and legacy metadata remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
@@ -190,7 +195,9 @@
         "playwright.docs.config.ts",
         "scripts/dev/lite/dev_storage_browser.py",
         "playwright.managed.config.ts",
-        "scripts/dev/lite/dev_storage_summary_authority.py"
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_references.py"
       ],
       "namespaces": [
         ".pocketlab-dev/test-results",
@@ -202,7 +209,9 @@
       ],
       "schema_versions": [
         "pocketlab-lite.managed-browser-run/v1",
-        "pocketlab-lite.p4-completion-summary/v1"
+        "pocketlab-lite.p4-completion-summary/v1",
+        "pocketlab-lite.p4-summary-reference-closure/v1",
+        "pocketlab-lite.p4-activation-event/v2"
       ],
       "artifact_types": [
         "unmanaged",
@@ -223,7 +232,8 @@
       "lifecycle_authority": "Producer-owned immutable owner and terminal records for opt-in managed mocked runs; direct invocations remain unmanaged",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
-        "explicit owner and consumer records"
+        "explicit owner and consumer records",
+        "fixed copy-only summary reference closure and sealed holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
@@ -242,7 +252,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Only newly produced deterministic completion summaries may use the separately activated P4 archive/restore authority; retained reports, raw diagnostics and legacy metadata remain protected",
+      "limitations": "Only newly produced deterministic summaries with closed reference contract may use signed, renewable copy-only local authority; original reports and legacy metadata remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

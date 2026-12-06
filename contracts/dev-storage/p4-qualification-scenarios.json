@@ -1,0 +1,124 @@
+{
+  "schema_version": "pocketlab-lite.p4-qualification-catalog/v1",
+  "status": "AUTHORED — NOT EXECUTED",
+  "qualification_granted": false,
+  "scenarios": [
+    {
+      "id": "Q0",
+      "title": "Exact feature head, repository and workspace",
+      "command": "task lite:dev:storage:p4:qualification:preflight",
+      "scope": "Read-only exact-head/branch, origin, clean tracked-source check and workspace digest; preflight report.",
+      "source_coverage": "authored",
+      "remaining": "Run on separately synchronized Dev-PC; capture exact-head result.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q1",
+      "title": "Static source and contract validation",
+      "command": "task lite:dev:storage:p4:qualification:static",
+      "scope": "Compilation and contract catalog/schema-definition tests; no artifact mutation.",
+      "source_coverage": "authored",
+      "remaining": "Run static task and resolve all failures; inspect historical version dispatch.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q2",
+      "title": "Signed activation and exact approval/admission",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Temporary Ed25519 key, isolated evidence domain; signed binding, replay, renewal, revocation, tamper and exact producer selectors.",
+      "source_coverage": "partial",
+      "remaining": "Add independently produced exact-scenario evidence, per-capability qualification, trust rotation/rollback threat coverage, apply-time activation race cases.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q3",
+      "title": "Documentation and managed browser producer integration",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "New summary fixture, owner identity, writer lock, holds, no historical adoption; no raw reports.",
+      "source_coverage": "partial",
+      "remaining": "Qualify actual new documentation and managed browser runs, child quiescence, safe retained report classification, consumer coordination and real larger profiles.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q4",
+      "title": "Qualification controller and coordinated runtime",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Synthetic protected root and per-run terminal provenance; owner-retention and cleanup distinctions.",
+      "source_coverage": "partial",
+      "remaining": "Complete controller component authority, runtime component independence and child/recovery references; qualify isolated actual producers.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q5",
+      "title": "Managed source packages and release protection",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Clean-source admission, owner-only protection, protected release namespace and synthetic compressed profile.",
+      "source_coverage": "partial",
+      "remaining": "Qualify actual isolated managed package, exact byte archive/restore, SBOM association and complete promotion/consumer references. Never use release evidence as source.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q6",
+      "title": "Security assurance and validation evidence",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Bounded validation receipt redaction and protected classification.",
+      "source_coverage": "partial",
+      "remaining": "Implement eligible sanitized assurance report contracts and complete dependency/recovery references; never admit raw security evidence.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q7",
+      "title": "Developer-tool cache regeneration and readers",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Existing install receipt does not prove regeneration; dependency trees remain protected.",
+      "source_coverage": "missing",
+      "remaining": "Implement real producer/reader coordination, exact cache regeneration and verified upstream proof, then adversarial qualification. Do not retire caches.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q8",
+      "title": "Cross-producer closure and protected domains",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Registry classification, unknown/case variant denial, fixed summary closure and immutable holds.",
+      "source_coverage": "partial",
+      "remaining": "Complete cross-producer consumer/promotion/recovery closure, reader protocols and conflicting namespace operation tests.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q9",
+      "title": "Profiles, capacity and archive/restore",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Fixed 4 KiB summary, bounded generated 600-file tree and compressed fixture profiles; tamper cases.",
+      "source_coverage": "partial",
+      "remaining": "Qualify actual managed larger artifacts and capacity/throughput/size edges; avoid multi-GiB fixtures until explicitly budgeted.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q10",
+      "title": "Interruption, recovery and immutable lineage",
+      "command": "task lite:dev:storage:p3:recovery",
+      "scope": "Existing synthetic interruption recovery; P4 regression has historical activation and producer-scoped destination tests.",
+      "source_coverage": "partial",
+      "remaining": "Complete end-to-end P4 archive/restore interruption, expiry/revocation, v1/v2 compatibility, tampering, same-run collision and unresolved-fence fault cases.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q11",
+      "title": "P1A/P2/P3 compatibility, redaction and bounded Dev-PC operations",
+      "command": "task lite:dev:storage:regression && task lite:dev:storage:policy:regression && task lite:dev:storage:p3:regression",
+      "scope": "Existing isolated regression suites only; retain read-only inventory and all historical artifacts.",
+      "source_coverage": "partial",
+      "remaining": "Run all compatibility suites, P2 release-contract tests and targeted bounded Dev-PC producer qualification after implementation closure.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q12",
+      "title": "Generated documentation, exact-head CI and final evidence",
+      "command": "task lite:docs:generate && task lite:docs:check",
+      "scope": "Existing generator and documentation gates; workflow source already invokes focused P4 regression.",
+      "source_coverage": "partial",
+      "remaining": "Regenerate on exact implementation head, review deterministic changes, qualify CI, resolve gaps and reconcile final PR; no merge/activation in implementation-only session.",
+      "execution_status": "NOT_EXECUTED"
+    }
+  ]
+}

@@ -180,11 +180,23 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
 
-  lite:dev:storage:p4:regression:
-    desc: Bounded P4 producer recognition and protection regressions (no real mutation)
+  lite:dev:storage:p4:qualification:preflight:
+    desc: Read-only P4 exact-head and contract preflight (POCKETLAB_P4_EXPECTED_HEAD and POCKETLAB_P4_EXPECTED_BRANCH)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_qualification_preflight.py --expected-head "$POCKETLAB_P4_EXPECTED_HEAD" --expected-branch "$POCKETLAB_P4_EXPECTED_BRANCH"'
+
+  lite:dev:storage:p4:qualification:static:
+    desc: Independent P4 static and schema-definition qualification; no real producer operations
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py'
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_qualification.py'
+
+  lite:dev:storage:p4:regression:
+    desc: Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py'
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)

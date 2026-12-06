@@ -272,8 +272,15 @@ def execution_owner(path: str, role: str) -> str:
     return "Unknown"
 
 
-def resolve_python_import(module: str, tracked: set[str]) -> str | None:
+def resolve_python_import(module: str, tracked: set[str], source: str | None = None) -> str | None:
     candidate = module.replace(".", "/")
+    # Developer storage scripts execute with their own directory on sys.path.
+    # Only resolve a sibling for this fixed script family, not an arbitrary
+    # same-basename match elsewhere in the repository.
+    if source and source.startswith("scripts/dev/lite/") and (module.startswith("dev_storage_") or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):
+        sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
+        if sibling in tracked:
+            return sibling
     for path in (f"{candidate}.py", f"{candidate}/__init__.py", f"pocket-lab-final-structure/runtime/{candidate}.py"):
         if path in tracked: return path
     return None
@@ -306,10 +313,10 @@ def parse_python(path: str, text: str, tracked: set[str]) -> dict[str, Any]:
                     routes.append({"method": dec.func.attr.upper(), "route": dec.args[0].value, "function": name, "line": node.lineno})
         elif isinstance(node, ast.Import):
             for alias in node.names:
-                resolved = resolve_python_import(alias.name, tracked)
+                resolved = resolve_python_import(alias.name, tracked, source=path)
                 imports.append({"module": alias.name, "path": resolved})
         elif isinstance(node, ast.ImportFrom) and node.module:
-            resolved = resolve_python_import(node.module, tracked)
+            resolved = resolve_python_import(node.module, tracked, source=path)
             imports.append({"module": node.module, "path": resolved})
     return {"docstring": docstring[:400], "classes": sorted(set(classes)), "functions": sorted(set(functions)), "imports": imports, "routes": routes, "symbols": symbols[:MAX_SYMBOLS_PER_FILE]}
 

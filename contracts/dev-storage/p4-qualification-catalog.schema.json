@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "qualification_granted",
+    "scenarios"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-qualification-catalog/v1"
+    },
+    "status": {
+      "const": "AUTHORED — NOT EXECUTED"
+    },
+    "qualification_granted": {
+      "const": false
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 13,
+      "maxItems": 13,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "command",
+          "scope",
+          "source_coverage",
+          "remaining",
+          "execution_status"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4",
+              "Q5",
+              "Q6",
+              "Q7",
+              "Q8",
+              "Q9",
+              "Q10",
+              "Q11",
+              "Q12"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "source_coverage": {
+            "enum": [
+              "authored",
+              "partial",
+              "missing"
+            ]
+          },
+          "remaining": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "execution_status": {
+            "const": "NOT_EXECUTED"
+          }
+        }
+      }
+    }
+  }
+}

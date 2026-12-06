@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Future independent Q0/Q1 preflight; read-only, never issues qualification.
+
+The operator supplies an exact independently reviewed Git HEAD and branch.
+No producer is run, activated, archived, restored or retired by this tool.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from jsonschema import Draft202012Validator
+import dev_storage_policy as p
+from dev_storage_authority import workspace_identity
+from dev_storage_fs import absolute_dir
+
+ORIGINS = {"https://github.com/dexter-lab-ctrl/pocket-lab-lite",
+           "git@github.com:dexter-lab-ctrl/pocket-lab-lite",
+           "ssh://git@github.com/dexter-lab-ctrl/pocket-lab-lite"}
+CATALOG = "p4-qualification-scenarios.json"
+
+
+def git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    result = subprocess.run(["git", "-C", str(root), *args], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            timeout=10, check=False)
+    if result.returncode or len(result.stdout) > 4096:
+        raise p.PolicyError("P4_PREFLIGHT_GIT_UNAVAILABLE")
+    return result.stdout.decode().strip()
+
+
+def contracts():
+    catalog = p.load_json(p.CONTRACT / CATALOG)
+    p.validate_schema("p4-qualification-catalog", catalog)
+    if [row["id"] for row in catalog["scenarios"]] != ["Q" + str(i) for i in range(13)]:
+        raise p.PolicyError("P4_QUALIFICATION_CATALOG_IDENTITY_INVALID")
+    files = sorted(p.CONTRACT.glob("*.schema.json"))
+    if not files or len(files) > 128:
+        raise p.PolicyError("P4_CONTRACT_SCOPE_INVALID")
+    schemas = {}
+    for path in files:
+        value = p.load_json(path)
+        Draft202012Validator.check_schema(value)
+        schemas[path.name] = p.digest(value)
+    registry = p.load_json(p.CONTRACT / "producer-registry.json")
+    policy = p.load_json(p.CONTRACT / "policy.json")
+    p.validate_registry(registry)
+    p.validate_policy(policy, registry)
+    return {"schema_digests": schemas, "registry_digest": p.digest(registry),
+            "policy_digest": p.digest(policy), "catalog_digest": p.digest(catalog)}
+
+
+def preflight(root, expected_head, expected_branch):
+    root = Path(root)
+    if (root != p.ROOT or not re.fullmatch(r"[a-f0-9]{40,64}", expected_head)
+            or not re.fullmatch(r"[A-Za-z0-9_./-]{1,160}", expected_branch)):
+        raise p.PolicyError("P4_PREFLIGHT_EXACT_IDENTITY_REQUIRED")
+    if (Path(git(root, "rev-parse", "--show-toplevel")) != root
+            or git(root, "rev-parse", "HEAD") != expected_head
+            or git(root, "symbolic-ref", "--short", "HEAD") != expected_branch
+            or git(root, "remote", "get-url", "origin").removesuffix(".git") not in ORIGINS
+            or git(root, "status", "--porcelain", "--untracked-files=normal")):
+        raise p.PolicyError("P4_PREFLIGHT_IDENTITY_OR_CLEANLINESS_MISMATCH")
+    with absolute_dir(root) as fd:
+        workspace = workspace_identity(root, fd)
+    return {"schema_version": "pocketlab-lite.p4-qualification-preflight/v1",
+            "source_head": expected_head, "branch": expected_branch,
+            "source_tree": git(root, "rev-parse", "HEAD^{tree}"), "workspace": workspace,
+            **contracts(), "scope": "Q0-Q1-preflight-only",
+            "qualification_granted": False, "execution_authorization": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-head", required=True)
+    parser.add_argument("--expected-branch", required=True)
+    args = parser.parse_args()
+    try:
+        print(p.canonical(preflight(p.ROOT, args.expected_head, args.expected_branch)).decode())
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        # Do not print absolute paths, raw Git output or schema payloads.
+        print("P4 preflight blocked:", type(exc).__name__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
