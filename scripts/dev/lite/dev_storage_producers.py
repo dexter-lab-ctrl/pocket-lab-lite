@@ -18,7 +18,7 @@ BLOCKERS = {
     "pocketlab-lite.docs-playwright": "P4_RETAINED_REPORT_AUTHORITY_INCOMPLETE",
     "qualification-controller": "P4_CONTROLLER_COORDINATION_UNPROVEN",
     "coordinated-runtime": "P4_RUNTIME_ROOT_PROVENANCE_INCOMPLETE",
-    "browser-tests": "P4_UNMANAGED_BROWSER_OUTPUT",
+    "browser-tests": "P4_BROWSER_REFERENCE_AND_QUIESCENCE_UNPROVEN",
     "source-packaging": "P4_PACKAGE_REFERENCE_COMPLETENESS_UNPROVEN",
     "security-assurance": "P4_EVIDENCE_CLASSIFICATION_UNPROVEN",
     "developer-tool-cache": "P4_CACHE_REGENERATION_AND_READERS_UNPROVEN",

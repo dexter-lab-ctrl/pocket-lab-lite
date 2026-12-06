@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Opt-in managed mocked-browser producer. Retains protected run-local evidence.
+
+This writer does not grant storage lifecycle authority. No historical adoption,
+cleanup, live runtime, promotion or raw HAR publication.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import subprocess
+import sys
+import uuid
+
+import dev_storage_policy as p
+from dev_storage_authority import reject_tracked, workspace_identity
+from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
+from dev_storage_planning import now_utc
+from dev_storage_receipts import atomic_record, lock, reason
+from docs_scratch_lifecycle import _git_identity, _process_identity
+
+NAMESPACE = ".pocketlab-dev/browser-runs"
+VERSION = "pocketlab-lite.managed-browser-run/v1"
+
+
+@contextmanager
+def managed_run(root):
+    """Allocate a new root; never adopt an existing run or overwrite metadata."""
+    root = Path(root)
+    source = _git_identity(root)
+    reject_tracked(root / NAMESPACE)
+    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace:
+        require_private(namespace)
+        run = uuid.uuid4().hex
+        os.mkdir(run, 0o700, dir_fd=namespace)
+        os.fsync(namespace)
+        with relative_dir(namespace, run, private=True) as owned, lock(owned):
+            process = _process_identity(os.getpid()) or {}
+            owner = {
+                "schema_version": VERSION, "record_type": "owner",
+                "producer_id": "browser-tests", "run_id": run,
+                "source_commit": source["head_sha"],
+                "workspace_digest": workspace_identity(root, repo),
+                "root_identity_digest": p.digest(identity(owned)),
+                "created_at": now_utc(), "pid": os.getpid(),
+                "process_start_identity": process.get("start_identity"),
+                "reference_complete": False, "execution_authorization": False,
+            }
+            atomic_record(owned, "owner.json", owner, schema="p4-browser-run")
+            for name in ("tmp", "reports"):
+                os.mkdir(name, 0o700, dir_fd=owned)
+            os.fsync(owned)
+            result = {"exit_code": None}
+            try:
+                yield root / NAMESPACE / run, result
+            finally:
+                # A crash leaves an owner record without a terminal receipt.
+                # A terminal receipt does not establish child quiescence.
+                status = ("interrupted" if result["exit_code"] is None else
+                          "success" if result["exit_code"] == 0 else "failed")
+                receipt = {
+                    "schema_version": VERSION, "record_type": "terminal",
+                    "producer_id": "browser-tests", "run_id": run,
+                    "owner_digest": p.digest(owner), "completed_at": now_utc(),
+                    "outcome": status, "exit_code": result["exit_code"],
+                    "reference_complete": False, "execution_authorization": False,
+                }
+                atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
+
+
+def main():
+    # Fixed mocked lane; no caller-selected executable, root or live URL.
+    root = p.ROOT
+    try:
+        with managed_run(root) as (owned, result):
+            env = os.environ.copy()
+            for key in ("POCKETLAB_HARNESS_BROWSER_BRIDGE", "LITE_QUALIFICATION_BROWSER_BRIDGE",
+                        "POCKETLAB_SKIP_WEB_SERVER", "LITE_BASE_URL"):
+                env.pop(key, None)
+            env.update({
+                "POCKETLAB_MANAGED_BROWSER_RUN_ID": owned.name,
+                "VITE_POCKETLAB_MOCKS": "1", "LITE_E2E_MODE": "mocked",
+                "LITE_FRONTEND_URL": "http://127.0.0.1:5173",
+                "TMPDIR": str(owned / "tmp"), "TMP": str(owned / "tmp"),
+                "TEMP": str(owned / "tmp"),
+            })
+            child = subprocess.run(
+                [str(root / "node_modules/.bin/playwright"), "test",
+                 "--config=playwright.managed.config.ts",
+                 "tests/e2e/lite-mocked.spec.ts",
+                 "--project=mocked-desktop", "--project=mocked-mobile"],
+                cwd=root, env=env, check=False,
+            )
+            result["exit_code"] = child.returncode
+            print("Managed browser run:", owned.name)
+            return child.returncode if child.returncode >= 0 else 2
+    except (OSError, p.PolicyError, ValueError, KeyboardInterrupt) as exc:
+        print("Managed browser blocked:", reason(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

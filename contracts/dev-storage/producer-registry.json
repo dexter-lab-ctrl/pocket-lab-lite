@@ -169,29 +169,39 @@
     },
     {
       "producer_id": "browser-tests",
-      "display_name": "Unmanaged browser outputs",
+      "display_name": "Managed and unmanaged browser outputs",
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
         "playwright.config.ts",
-        "playwright.docs.config.ts"
+        "playwright.docs.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
+        "playwright.managed.config.ts"
       ],
       "namespaces": [
         ".pocketlab-dev/test-results",
         ".pocketlab-dev/playwright-report",
         ".pocketlab-dev/raw-har",
-        ".pocketlab-dev/validation/docs-scratch/unmanaged"
+        ".pocketlab-dev/validation/docs-scratch/unmanaged",
+        ".pocketlab-dev/browser-runs"
       ],
-      "schema_versions": [],
+      "schema_versions": [
+        "pocketlab-lite.managed-browser-run/v1"
+      ],
       "artifact_types": [
         "unmanaged",
         "routine_report",
-        "failed_diagnostics"
+        "failed_diagnostics",
+        "lifecycle_metadata"
       ],
       "sensitivity": "potentially_sensitive",
       "capability": "recognized_unvalidated",
-      "manifest_types": [],
-      "receipt_types": [],
-      "lifecycle_authority": "producer-owned evidence only",
+      "manifest_types": [
+        "managed-browser-owner"
+      ],
+      "receipt_types": [
+        "managed-browser-terminal"
+      ],
+      "lifecycle_authority": "Producer-owned immutable owner and terminal records for opt-in managed mocked runs; direct invocations remain unmanaged",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
         "explicit owner and consumer records"
@@ -213,7 +223,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "Managed records remain observation-only: reference completeness, child quiescence and operational profiles are not established",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

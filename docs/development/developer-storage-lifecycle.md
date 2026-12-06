@@ -889,3 +889,17 @@ The focused P4 regression task is authored but not executed. Independent Codex
 qualification must include existing P1A/P2/P3 compatibility and canonical docs
 regeneration; the remaining engineering gaps must be completed before full P4
 qualification or merge.
+
+### Opt-in managed mocked browser producer
+
+`task lite:dev:storage:p4:browser:managed` creates a unique private
+`.pocketlab-dev/browser-runs/<run-id>` with an immutable owner record,
+run-local browser temporary files and reports, and a terminal receipt bound
+to the owner digest. The fixed mocked lane does not reuse an external server
+or record raw HAR; existing direct browser and HAR workflows are unchanged.
+The manager can observe these records via `inventory --namespace browser`.
+Missing, conflicting or interrupted evidence remains protected; completion
+alone is not process quiescence or complete reference evidence. No report,
+trace or temporary file is automatically removed, archived, or retired by P4.
+Existing browser consumers are not migrated to this opt-in lane. The new schema,
+producer observation and synthetic regressions require independent qualification.

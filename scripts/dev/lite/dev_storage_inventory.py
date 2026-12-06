@@ -10,6 +10,7 @@ import dev_storage_policy as policy
 from dev_storage_fs import absolute_dir, relative_dir, measure
 
 NAMESPACES = {
+    "browser": (".pocketlab-dev/browser-runs", r"[a-f0-9]{32}", "/owner.json"),
     "docs": (adapters.DOCS + "/manifests", r"[a-f0-9]{32}\.json", ""),
     "qualification": (adapters.QUAL, r"[A-Za-z0-9_.-]+", "/qualification-run.json"),
     "coordinated": (".pocketlab-dev/validation", r"coordinated-runtime-[a-f0-9]{40,64}", "/coordinated-runtime-preflight.json"),

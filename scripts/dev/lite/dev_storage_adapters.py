@@ -13,7 +13,7 @@ import re
 import stat
 
 from dev_storage_policy import (
-    PolicyError, SIGNAL_REASONS, decode, digest, instant, safe_path, utc,
+    PolicyError, SIGNAL_REASONS, decode, digest, instant, safe_path, utc, validate_schema,
 )
 
 DOCS = ".pocketlab-dev/validation/docs-scratch"
@@ -321,6 +321,52 @@ def release_rows(obs, relative, at):
                       evidence=[sh], signals={"historical_exposure_hold": True, "release_reference": True})]
 
 
+def browser_rows(obs, relative, at):
+    """Only a new managed browser owner/terminal pair; never adopts shared outputs."""
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-browser-run", owner)
+    run = Path(relative).parent.name
+    if owner["record_type"] != "owner" or owner["run_id"] != run:
+        raise PolicyError("P4_BROWSER_OWNERSHIP_INVALID")
+    root_rel = str(Path(relative).parent)
+    terminal_rel = root_rel + "/terminal.json"
+    terminal, refs = None, [oh]
+    try:
+        terminal, th = obs.read(terminal_rel, 16 * 1024)
+        validate_schema("p4-browser-run", terminal)
+        if (terminal["record_type"] != "terminal" or terminal["run_id"] != run
+                or terminal["owner_digest"] != digest(owner)
+                or instant(terminal["completed_at"]) < instant(owner["created_at"])):
+            raise PolicyError("P4_BROWSER_TERMINAL_MISMATCH")
+        outcome, code = terminal["outcome"], terminal["exit_code"]
+        if ((outcome == "success" and code != 0)
+                or (outcome == "failed" and (code is None or code == 0))
+                or (outcome == "interrupted" and code is not None)):
+            raise PolicyError("P4_BROWSER_TERMINAL_MISMATCH")
+        refs.append(th)
+    except FileNotFoundError:
+        pass
+    outcome = terminal["outcome"] if terminal else "unknown"
+    state = {"success": "completed", "failed": "failed", "interrupted": "interrupted"}.get(outcome, "running")
+    signals = {"active_lease": None, "process_identity_uncertain": True,
+               "reference_incomplete": True, "audit_hold": True,
+               "receipt_missing": terminal is None}
+    common = dict(schema=owner["schema_version"], source=owner["source_commit"],
+                  state=state, outcome={"failed": "failure"}.get(outcome, outcome),
+                  original=state, ownership="partial",
+                  sensitivity="potentially_sensitive", evidence=refs,
+                  anchor=terminal["completed_at"] if terminal else None, signals=signals)
+    rows = []
+    for logical, kind in ((relative, "lifecycle_metadata"),
+                          (terminal_rel, "lifecycle_metadata"),
+                          (root_rel + "/reports", "routine_report" if outcome == "success" else "failed_diagnostics"),
+                          (root_rel + "/tmp", "unmanaged")):
+        present, containment = obs.existence(logical)
+        rows.append(facts_row("browser-tests", run, logical, kind, at,
+                              existence=present, containment=containment, **common))
+    return rows
+
+
 def observe_selected(root, relatives, at):
     if not 1 <= len(relatives) <= MAX_SELECTED or len(set(relatives)) != len(relatives):
         raise PolicyError("OBSERVATION_SELECTION_LIMIT")
@@ -342,6 +388,8 @@ def observe_selected(root, relatives, at):
             adapter = coordinated_rows
         elif re.fullmatch(re.escape(RELEASES) + r"/[A-Za-z0-9_.-]+/pocketlab-source-provenance\.json", relative):
             adapter = release_rows
+        elif re.fullmatch(r"\.pocketlab-dev/browser-runs/[a-f0-9]{32}/owner\.json", relative):
+            adapter = browser_rows
         if obs is None or adapter is None:
             rows.append(unknown(relative, at, "unsupported"))
             continue
