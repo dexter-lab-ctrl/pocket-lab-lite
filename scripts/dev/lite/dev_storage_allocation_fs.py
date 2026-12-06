@@ -132,11 +132,11 @@ class Allocator:
             return "temporary"
         if parts[0] != "output":
             raise OSError(errno.EPERM, "qualification root is fixed")
-        if len(parts) <= 2:
-            return "metadata"
         expected = "synthetic-copy-" + self.scope["qualification_run_id"]
-        if parts[1] != expected:
+        if len(parts) < 2 or parts[1] != expected:
             raise OSError(errno.EPERM, "qualification fixture scope changed")
+        if len(parts) == 2:
+            return "metadata"
         if parts[2] == "archives" and len(parts) >= 4:
             return "archive_staging" if parts[3].startswith(".partial-") else "archive"
         if parts[2:5] == ("workspace", ".pocketlab-dev", "storage-p3") and len(parts) >= 6:
@@ -210,6 +210,7 @@ class Allocator:
             if state["status"] == "terminal":
                 return p.decode(state["terminal"])
             if (state["status"] != "running" or not state["mutations"]
+                    or any(flags & os.O_ACCMODE != os.O_RDONLY for _, flags, _ in self.handles.values())
                     or self.db.execute("SELECT 1 FROM inode WHERE parent IS NULL AND id!=1 LIMIT 1").fetchone()):
                 raise p.PolicyError("P4_ALLOCATION_SCOPE_INCOMPLETE")
             # No writes can enter after this transaction. Retained files remain
@@ -305,15 +306,22 @@ class Allocator:
         with self.mutate():
             self.truncate(ino, size)
 
-    def rename(self, old_parent, old_name, parent, name):
+    def rename(self, old_parent, old_name, parent, name, *, replace=False):
         name = _name(name)
         with self.mutate():
             row = self.child(old_parent, old_name)
             self.directory(parent)
             if old_parent == ROOT or parent == ROOT:
                 raise OSError(errno.EPERM, "qualification root is fixed")
-            if self.db.execute("SELECT 1 FROM inode WHERE parent=? AND name=?", (parent, name)).fetchone():
-                raise OSError(errno.EEXIST, "qualification rename cannot overwrite")
+            existing = self.db.execute("SELECT * FROM inode WHERE parent=? AND name=?", (parent, name)).fetchone()
+            if existing is not None:
+                if (not replace or old_parent != parent or name != "active.json"
+                        or self.role(parent, name) != "metadata" or row["role"] != "metadata"
+                        or existing["id"] == row["id"]
+                        or not stat.S_ISREG(existing["mode"]) or not stat.S_ISREG(row["mode"])):
+                    raise OSError(errno.EEXIST, "qualification rename cannot overwrite")
+                self.db.execute("UPDATE inode SET parent=NULL WHERE id=?", (existing["id"],))
+                self._reap(existing["id"])
             cursor = parent
             while cursor != ROOT:
                 if cursor == row["id"]:
@@ -516,7 +524,7 @@ def fuse_operations(allocator):
             check(ctx, True)
             if flags not in (0, fuse.RENAME_NOREPLACE):
                 raise OSError(errno.EPERM, "qualification rename flags")
-            allocator.rename(old_parent, old_name, parent, name)
+            allocator.rename(old_parent, old_name, parent, name, replace=flags == 0)
 
         @guarded
         def unlink(self, parent, name, ctx):
