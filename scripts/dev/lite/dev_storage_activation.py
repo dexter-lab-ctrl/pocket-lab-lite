@@ -493,6 +493,9 @@ def historical_manifest(store, root):
                                 or p.digest(case_evidence.historical_contract(root, body, "producer-registry.json")) != expected["registry_digest"]
                                 or case_evidence.historical_schema_digest(root, body) != expected["contract_digest"]):
                             raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+                        reconstructed = case_evidence.historical_implementation_binding(root, body)
+                        if any(expected[k] != v for k, v in reconstructed.items()):
+                            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
                         verify(store, root, evidence, expected, event["at"], historical=True)
                         row["evidence"] = {**{key: body[key] for key in
                             ("source_head", "source_tree", "key_id")}, "digest": p.digest(evidence),

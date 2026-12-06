@@ -198,7 +198,7 @@ def historical_contract(root, body, name):
     """Read the exact signed revision's Git objects; never execute historical code."""
     from dev_storage_package_integrity import _git
     head, tree = body["source_head"], body["source_tree"]
-    if (name not in {CATALOG, "policy.json", "producer-registry.json"}
+    if (name not in {CATALOG, "p4-qualification-scenarios.json", "policy.json", "producer-registry.json"}
             or not all(isinstance(x, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", x) for x in (head, tree))
             or len(head) != len(tree)
             or _git(root, "rev-parse", head + "^{tree}", limit=4096).decode().strip() != tree):
@@ -220,6 +220,127 @@ def historical_schema_digest(root, body):
     return p.digest([(name, hashlib.sha256(_git(root, "cat-file", "blob",
                      head + ":contracts/dev-storage/" + name, limit=MAX_BUNDLE)).hexdigest())
                      for name in schemas])
+
+
+def historical_implementation_binding(root, body):
+    """Reconstruct known historical integration/profile expressions from Git.
+
+    Never import or evaluate historical code. Literal-only names and a
+    whitelisted arithmetic/dictionary profile grammar are supported. Unknown
+    expression shapes require a separately reviewed historical association.
+    """
+    import ast
+    from dev_storage_package_integrity import _git
+    historical_contract(root, body, "policy.json")
+    head = body["source_head"]
+
+    def blob(path):
+        return _git(root, "cat-file", "blob", head + ":" + path, limit=MAX_BUNDLE)
+
+    def parse(path):
+        try:
+            tree = ast.parse(blob(path).decode("utf-8"))
+        except (SyntaxError, UnicodeError, RecursionError) as exc:
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_UNSUPPORTED") from exc
+        if sum(1 for _ in ast.walk(tree)) > 30000:
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_UNSUPPORTED")
+        return tree
+
+    def reject():
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_UNSUPPORTED")
+
+    tree = parse("scripts/dev/lite/dev_storage_summary_authority.py")
+    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_integration_digest"]
+    if len(functions) != 1:
+        reject()
+    nodes = functions[0].body
+    assigns = [n for n in nodes if isinstance(n, ast.Assign) and len(n.targets) == 1
+               and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "names"]
+    returns = [n.value for n in nodes if isinstance(n, ast.Return)]
+    if len(assigns) != 1 or len(returns) != 1:
+        reject()
+    try:
+        names = ast.literal_eval(assigns[0].value)
+    except (ValueError, TypeError, RecursionError):
+        reject()
+    if (not isinstance(names, tuple) or not 1 <= len(names) <= 128 or len(set(names)) != len(names)
+            or any(not isinstance(n, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", n) for n in names)):
+        reject()
+    # Supported historical integration grammar; the names tuple may change
+    # by revision, but no other expression is assumed equivalent.
+    known = ast.parse("""p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
+                     [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
+                     p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
+                     p.load_json(p.CONTRACT / "p4-qualification-cases.json"),
+                     p.load_json(p.CONTRACT / "policy.json"),
+                     p.load_json(p.CONTRACT / "producer-registry.json"),
+                     [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+                      for path in sorted(p.CONTRACT.glob("*.schema.json"))]])""", mode="eval").body
+    if ast.dump(returns[0]) != ast.dump(known):
+        reject()
+    schema_names = _git(root, "ls-tree", "-z", "--name-only",
+                        head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\\0")
+    schemas = sorted(n for n in schema_names if n.endswith(".schema.json"))
+    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\\.schema\\.json", n) for n in schemas):
+        reject()
+    sha = lambda path: hashlib.sha256(blob(path)).hexdigest()
+    digest = p.digest([
+        [(n, sha("scripts/dev/lite/" + n)) for n in names],
+        [(n, sha(n)) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
+        *[historical_contract(root, body, n) for n in
+          ("p4-qualification-scenarios.json", CATALOG, "policy.json", "producer-registry.json")],
+        [(n, sha("contracts/dev-storage/" + n)) for n in schemas]])
+    profile_tree = parse("scripts/dev/lite/dev_storage_profiles.py")
+    values = {}
+
+    def literal(node, depth=0):
+        if depth > 12:
+            reject()
+        if isinstance(node, ast.Constant) and type(node.value) in {str, int, bool}:
+            value = node.value
+        elif isinstance(node, ast.Name) and node.id in values:
+            value = values[node.id]
+        elif isinstance(node, ast.Dict) and len(node.keys) <= 128 and all(k is not None for k in node.keys):
+            pairs = [(literal(k, depth + 1), literal(v, depth + 1)) for k, v in zip(node.keys, node.values)]
+            if any(not isinstance(k, str) for k, _ in pairs) or len({k for k, _ in pairs}) != len(pairs):
+                reject()
+            value = dict(pairs)
+        elif isinstance(node, ast.BinOp):
+            a, b = literal(node.left, depth + 1), literal(node.right, depth + 1)
+            if type(a) is not int or type(b) is not int or not 0 <= a <= 2**40 or not 0 <= b <= 2**40:
+                reject()
+            if isinstance(node.op, ast.Add):
+                value = a + b
+            elif isinstance(node.op, ast.Mult):
+                value = a * b
+            elif isinstance(node.op, ast.Pow) and b <= 8 and a <= 1024:
+                value = a ** b
+            else:
+                reject()
+        else:
+            reject()
+        if type(value) is int and not 0 <= value <= 2**40:
+            reject()
+        if isinstance(value, str) and len(value) > 256:
+            reject()
+        return value
+
+    for node in profile_tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            continue
+        name = node.targets[0].id
+        if not name.isupper():
+            continue
+        if name in values:
+            reject()
+        values[name] = literal(node.value)
+        if name == "PROFILES":
+            break
+    profile_id = body["binding"]["profile_id"]
+    profiles = values.get("PROFILES")
+    if not isinstance(profiles, dict) or profile_id not in profiles:
+        reject()
+    return {"integration_digest": digest, "profile_digest": p.digest([profile_id, profiles[profile_id]])}
 
 
 def historical_plan_binding(root, evidence, plan):

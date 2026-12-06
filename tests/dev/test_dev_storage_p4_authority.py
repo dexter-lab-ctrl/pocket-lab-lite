@@ -52,6 +52,18 @@ def repository(tmp_path, monkeypatch):
     ledger = Ledger.initialize(connection, workspace)
     client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
                     lambda request: signed_response(ledger, key, request))
+    def approve_rotation(event, old):
+        import dev_storage_anchor_service as service
+        at = event["body"]["at"]
+        monkeypatch.setattr(service, "now_utc", lambda: at)
+        current = ledger.state()[0]
+        review_body = {"schema_version": "pocketlab-lite.p4-anchor-rotation-review/v1",
+                       "workspace": workspace, "previous_checkpoint": p.digest(current),
+                       "old_public_key": old.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                       "event": event, "reviewed_at": at}
+        review = {"body": review_body, "signature": key.sign(p.canonical(review_body)).hex()}
+        return ledger.authorize_rotation(review, key, "authorize-reviewed-rotation:" + p.digest(review))
+    client.approve_test_rotation = approve_rotation
     monkeypatch.setattr(anchor, "client_for", lambda root: client)
     monkeypatch.setattr(summary.activation, "now_utc", lambda: "2026-12-07T00:00:00Z")
     return tmp_path
@@ -380,6 +392,9 @@ def test_dual_signed_rotation_retains_historical_generation(repository):
             return "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(item)
         with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_SIGNATURE_INVALID"):
             summary.rotate_qualifier(repository, store, bad, intent(bad), later)
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR"):
+            summary.rotate_qualifier(repository, store, event, intent(event), later)
+        lifecycle.anchor.client_for(repository).approve_test_rotation(event, private)
         summary.rotate_qualifier(repository, store, event, intent(event), later)
         assert lifecycle.trust_status(store, repository)["generation"] == 2
         binding = summary._binding(repository, store, PID, "archive")
@@ -484,6 +499,7 @@ def test_interrupted_rotation_resumes_only_exact_event(repository, monkeypatch, 
         event = {"body": body, "old_signature": old.sign(p.canonical(body)).hex(),
                  "new_signature": new.sign(p.canonical(body)).hex()}
         intent = "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(event)
+        anchor.client_for(repository).approve_test_rotation(event, old)
         def interrupt(*args, **kwargs):
             raise OSError("synthetic interruption")
         with monkeypatch.context() as patch:

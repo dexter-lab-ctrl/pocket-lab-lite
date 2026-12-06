@@ -94,6 +94,83 @@ class Ledger:
             self.db.rollback()
             raise
 
+    def authorize_rotation(self, review, key, intent):
+        """Separately administered offline consent for one exact dual-signed event.
+
+        The external key signs the review; the ordinary client cannot write the
+        approval table. A prior checkpoint, unrelated successor, expired review
+        or stale event never authorizes a different transition.
+        """
+        import hashlib
+        from datetime import timedelta
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        p.validate_schema("p4-anchor-rotation-review", review)
+        body = review["body"]
+        event = body["event"]
+        item = event["body"]
+        p.validate_schema("p4-qualifier-rotation", event)
+        now = p.instant(now_utc())
+        reviewed = p.instant(body["reviewed_at"])
+        issued = p.instant(item["at"])
+        if (intent != "authorize-reviewed-rotation:" + p.digest(review)
+                or body["workspace"] != self.workspace or item["workspace"] != self.workspace
+                or not issued <= reviewed <= now or now - issued > timedelta(minutes=5)
+                or hashlib.sha256(bytes.fromhex(body["old_public_key"])).hexdigest() != item["old_key_id"]
+                or hashlib.sha256(bytes.fromhex(item["new_key"])).hexdigest() != item["new_key_id"]
+                or item["old_key_id"] == item["new_key_id"]):
+            raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_INVALID")
+        try:
+            key.public_key().verify(bytes.fromhex(review["signature"]), p.canonical(body))
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(body["old_public_key"])).verify(
+                bytes.fromhex(event["old_signature"]), p.canonical(item))
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(item["new_key"])).verify(
+                bytes.fromhex(event["new_signature"]), p.canonical(item))
+        except (InvalidSignature, ValueError) as exc:
+            raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_INVALID") from exc
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            current, pending, _ = self.state()
+            if (current is None or pending is not None or body["previous_checkpoint"] != p.digest(current)
+                    or current["state"]["trust"]["head"] != item["previous"]
+                    or current["state"]["trust"]["generation"] != item["sequence"]):
+                raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_INVALID")
+            self.db.execute("CREATE TABLE IF NOT EXISTS rotation_reviews (event TEXT PRIMARY KEY, body BLOB NOT NULL)")
+            event_id = p.digest(event)
+            row = self.db.execute("SELECT body FROM rotation_reviews WHERE event=?", (event_id,)).fetchone()
+            if row is None:
+                self.db.execute("INSERT INTO rotation_reviews VALUES (?, ?)", (event_id, p.canonical(review)))
+            elif p.decode(row[0]) != review:
+                raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_INVALID")
+            self.db.commit()
+            return p.digest(review)
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def _rotation_approval(self, current, candidate):
+        from datetime import timedelta
+        if candidate["transition"] != "rotate":
+            return
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rotation_reviews'").fetchone():
+            raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_REQUIRED")
+        event_id = candidate["state"]["trust"]["head"]
+        row = self.db.execute("SELECT body FROM rotation_reviews WHERE event=?", (event_id,)).fetchone()
+        if row is None:
+            raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_REQUIRED")
+        review = p.decode(row[0])
+        p.validate_schema("p4-anchor-rotation-review", review)
+        body = review["body"]
+        event = body["event"]
+        item = event["body"]
+        if (p.digest(event) != event_id or body["workspace"] != self.workspace
+                or body["previous_checkpoint"] != p.digest(current)
+                or item["previous"] != candidate["previous_record"]
+                or item["sequence"] + 1 != candidate["trust_generation"]
+                or not p.instant(item["at"]) <= p.instant(body["reviewed_at"]) <= p.instant(candidate["at"])
+                or p.instant(candidate["at"]) - p.instant(item["at"]) > timedelta(minutes=5)):
+            raise p.PolicyError("P4_ANCHOR_ROTATION_REVIEW_INVALID")
+
     def _migration_review(self):
         # The independently protected ledger binds the entire signed review;
         # an ordinary client cannot create this record or choose a checkpoint.
@@ -225,6 +302,7 @@ class Ledger:
                 if pending is not None or expected != (p.digest(current) if current else None):
                     raise p.PolicyError("P4_ANCHOR_PREDECESSOR_CONFLICT")
                 self.check_transition(current, checkpoint, generations)
+                self._rotation_approval(current, checkpoint)
                 self.db.execute("INSERT INTO pending VALUES (1, ?)", (p.canonical(checkpoint),))
                 pending = checkpoint
             elif action == "commit":
@@ -235,6 +313,7 @@ class Ledger:
                 else:
                     if checkpoint != pending or expected != p.digest(pending):
                         raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+                    self._rotation_approval(current, pending)
                     self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
                                     (pending["sequence"], p.digest(pending), p.canonical(pending)))
                     self.db.execute("DELETE FROM pending WHERE id=1")
@@ -314,18 +393,19 @@ def serve(ledger, key, path, client_uid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("initialize", "serve", "migrate"))
+    parser.add_argument("command", choices=("initialize", "serve", "migrate", "authorize-rotation"))
     parser.add_argument("--state-dir", type=Path, required=True)
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--socket", type=Path)
     parser.add_argument("--key-file", type=Path)
     parser.add_argument("--client-uid", type=int)
     parser.add_argument("--migration-review", type=Path)
+    parser.add_argument("--rotation-review", type=Path)
     parser.add_argument("--intent", required=True)
     args = parser.parse_args()
     try:
         if (not re.fullmatch(r"[a-f0-9]{64}", args.workspace)
-                or (args.command != "migrate" and args.intent != args.command + "-anchor:" + args.workspace)
+                or (args.command not in {"migrate", "authorize-rotation"} and args.intent != args.command + "-anchor:" + args.workspace)
                 or not args.state_dir.is_absolute() or args.state_dir.is_relative_to(p.ROOT)):
             raise p.PolicyError("P4_ANCHOR_EXPLICIT_INDEPENDENT_SETUP_REQUIRED")
         ledger = open_database(args.state_dir, args.workspace, initialize=args.command == "initialize")
@@ -343,6 +423,20 @@ def main():
         if len(raw) != 32:
             raise p.PolicyError("P4_ANCHOR_KEY_INVALID")
         key = Ed25519PrivateKey.from_private_bytes(raw)
+        if args.command == "authorize-rotation":
+            if (args.socket is not None or args.client_uid is not None or args.migration_review is not None
+                    or args.rotation_review is None or not args.rotation_review.is_absolute()
+                    or args.rotation_review.is_relative_to(p.ROOT)):
+                raise p.PolicyError("P4_ANCHOR_EXPLICIT_INDEPENDENT_SETUP_REQUIRED")
+            with absolute_dir(args.rotation_review.parent) as parent:
+                require_private(parent)
+                review = p.decode(read_bounded(parent, args.rotation_review.name, 64 * 1024))
+            approval = ledger.authorize_rotation(review, key, args.intent)
+            print(p.canonical({"review_digest": approval, "execution_authorization": False}).decode())
+            ledger.db.close()
+            return 0
+        if args.rotation_review is not None:
+            raise p.PolicyError("P4_ANCHOR_ROTATION_OFFLINE_ONLY")
         if args.command == "migrate":
             if (args.socket is not None or args.client_uid is not None or args.migration_review is None
                     or not args.migration_review.is_absolute() or args.migration_review.is_relative_to(p.ROOT)):
