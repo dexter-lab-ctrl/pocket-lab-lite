@@ -178,3 +178,31 @@ def test_ordered_leases_reject_alias_and_release_on_cancellation(tmp_path):
         with ordered_artifact_leases((b, a)), pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
             with descriptor_lease(a, timeout=0):
                 pytest.fail("conflicting writer entered")
+
+
+def test_cache_reference_view_never_infers_external_closure():
+    import dev_storage_policy as p
+    from dev_storage_profiles import CACHE, CACHE_CLASS
+    from dev_storage_references import shared_view
+    owner = {"producer_id": "developer-tool-cache", "profile": CACHE,
+             "run_id": "a" * 32, "workspace": "b" * 64, "root_identity": "c" * 64}
+    view = shared_view(owner, CACHE_CLASS, profile_reference_digest="d" * 64,
+                       holds={}, replacement_digest="e" * 64)
+    assert view["body"]["disposition"] == "incomplete"
+    assert view["body"]["external_reader_closure"] == "unproven"
+    assert view["body"]["source_mutation_admitted"] is False
+    assert view["digest"] == p.digest(view["body"])
+
+
+def test_process_exit_releases_kernel_lease(tmp_path):
+    from dev_storage_fs import absolute_dir, descriptor_lease
+    from dev_storage_policy import PolicyError
+    argv = [sys.executable, "-c",
+            "import sys, os; sys.path.insert(0, sys.argv[1]); "
+            "from dev_storage_fs import absolute_dir, descriptor_lease; "
+            "fd=absolute_dir(sys.argv[2]); d=fd.__enter__(); "
+            "lease=descriptor_lease(d); lease.__enter__(); os._exit(0)",
+            str(ROOT / "scripts/dev/lite"), str(tmp_path)]
+    assert subprocess.run(argv, timeout=5, check=False).returncode == 0
+    with absolute_dir(tmp_path) as fd, descriptor_lease(fd, timeout=0):
+        pass

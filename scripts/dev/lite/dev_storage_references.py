@@ -1,16 +1,16 @@
-"""Closed reference contract for new deterministic summaries only.
+"""Profile-specific closure records and a common cooperative reference view.
 
-This is not a global filesystem reference index. No raw report, package, cache
-or historical artifact inherits this contract. Copy-only operations leave the
-upstream terminal evidence and original summary intact. All supported writers
-and lifecycle mutations serialize on the summary namespace lock. Same-UID
-out-of-protocol modification is outside the trusted developer workspace model.
+This is not a global filesystem reference index or a second execution authority.
+The original copy-only closure, owner-bound holds and cache reverse references
+retain their formats. Unknown external consumers are never inferred absent.
 """
 from __future__ import annotations
 
 import os
 
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
+from dev_storage_fs import identity, open_member
 from dev_storage_receipts import atomic_record, record
 
 VERSION = "pocketlab-lite.p4-summary-reference-closure/v1"
@@ -51,6 +51,8 @@ def publish(fd, owner):
 def inspect(store, fd, owner):
     # Closed membership: unexpected paths cannot be silently ignored. No
     # recursive traversal and no inference from an empty or missing directory.
+    if owner["root_identity"] != p.digest(identity(fd)):
+        raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
     closure = record(fd, NAME, "p4-summary-reference-closure")
     if closure != expected(owner):
         raise p.PolicyError("P4_REFERENCE_CLOSURE_CHANGED")
@@ -66,10 +68,8 @@ def inspect(store, fd, owner):
         for entry in entries:
             if entry.name not in allowed or not (entry.is_dir(follow_symlinks=False) if report and entry.name == payload else entry.is_file(follow_symlinks=False)):
                 raise p.PolicyError("P4_REFERENCE_SCOPE_UNCERTAIN")
-            if package:
-                from dev_storage_fs import open_member
-                with open_member(fd, entry.name, private=True):
-                    pass
+            with open_member(fd, entry.name, directory=report and entry.name == payload, private=True):
+                pass
             seen.add(entry.name)
     if not base <= seen:
         raise p.PolicyError("P4_REFERENCE_CLOSURE_INCOMPLETE")
@@ -98,3 +98,39 @@ def hold(store, fd, owner, kind, intent, at):
                 "owner_digest": p.digest(owner), "kind": kind, "recorded_at": p.utc(at)}
         atomic_record(fd, "hold-" + kind + ".json", store.seal(body))
     return inspect(store, fd, owner)
+
+
+SHARED_VERSION = "pocketlab-lite.p4-shared-reference-view/v1"
+
+
+def shared_view(owner, artifact_class, *, profile_reference_digest, holds,
+                replacement_digest=None, reverse_reference_digests=()):
+    """Deterministic projection of verified profile-specific reference facts.
+
+    This is deliberately not persisted as another registry. No caller can
+    use the view to grant execution or attest universal reader closure.
+    The P2 evidence digest and P3 exact plan bind the resulting projection.
+    """
+    producer, profile = owner["producer_id"], owner["profile"]
+    if artifact_class not in profiles.classes_for(producer) or profile not in profiles.PROFILES:
+        raise p.PolicyError("P4_SHARED_REFERENCE_SCOPE_UNSUPPORTED")
+    mutable = artifact_class == profiles.CACHE_CLASS
+    reverse = sorted(set(reverse_reference_digests))
+    if set(holds) - set(HOLDS) or (not mutable and (replacement_digest is not None or reverse)):
+        raise p.PolicyError("P4_SHARED_REFERENCE_SCOPE_INVALID")
+    body = {"schema_version": SHARED_VERSION, "producer_id": producer,
+            "artifact_class": artifact_class, "profile_id": profile,
+            "run_id": owner["run_id"], "workspace": owner["workspace"],
+            "root_identity": owner["root_identity"],
+            "artifact_identity": p.digest([producer, artifact_class, profile,
+                                           owner["workspace"], owner["run_id"], owner["root_identity"]]),
+            "profile_reference_digest": profile_reference_digest,
+            "holds": dict(holds), "replacement_digest": replacement_digest,
+            "reverse_reference_digests": reverse,
+            "boundary": "managed-cache-unresolved-consumers" if mutable else "registered-copy-only-derivative",
+            "consumer_roles": ["producer-publisher", "lifecycle-manager", "qualification-readback"],
+            "external_reader_closure": "unproven",
+            "disposition": "incomplete" if mutable else "complete_with_references" if holds else "complete_empty",
+            "source_mutation_admitted": False, "execution_authorization": False}
+    p.validate_schema("p4-shared-reference-view", body)
+    return {"body": body, "digest": p.digest(body)}

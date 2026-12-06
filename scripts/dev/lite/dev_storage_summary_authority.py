@@ -416,14 +416,16 @@ class SummaryAuthority:
 
     def reference_status(self, store, run, *, kind=None, intent=None, at=None):
         # Caller holds domain lock; namespace lock serializes with publication and apply.
-        with relative_dir(store.root, self.base) as namespace, lock(namespace):
+        with relative_dir(store.root, self.base) as namespace, lock(namespace, shared=kind is None):
             require_private(namespace)
             owner = self._verified_owner(store, run)
-            with relative_dir(namespace, run, private=True) as fd:
+            with relative_dir(namespace, run, private=True) as fd, lock(fd, shared=kind is None):
                 result = (references.inspect(store, fd, owner) if kind is None else
                           references.hold(store, fd, owner, kind, intent, at))
+        view = references.shared_view(owner, self.artifact_class,
+            profile_reference_digest=result["contract_digest"], holds=result["holds"])
         return {"producer_id": self.producer_id, "run_id": run, **result,
-                "execution_authorization": False}
+                "shared_reference": view, "execution_authorization": False}
 
     def owner(self, store, run):
         recovery = _RECOVERY.get()
@@ -489,7 +491,10 @@ class SummaryAuthority:
             signals={**dict.fromkeys(p.SIGNAL_REASONS, False),
                      **{references.HOLDS[kind]: True for kind in owner["reference_closure"]["holds"]}})
         closure = owner["reference_closure"]
-        row["evidence_refs"] = sorted(set(row["evidence_refs"] + [closure["contract_digest"], *closure["holds"].values()]))
+        view = references.shared_view(owner, self.artifact_class,
+            profile_reference_digest=closure["contract_digest"], holds=closure["holds"])
+        row["evidence_refs"] = sorted(set(row["evidence_refs"] + [closure["contract_digest"],
+            view["digest"], *closure["holds"].values()]))
         row.update(reference_complete=closure["state"] in {"complete_empty", "complete_with_references"},
                    regeneration_verified=True, storage_tier="local_working")
         row["measurement"].update(apparent_bytes=source["snapshot"]["apparent"],

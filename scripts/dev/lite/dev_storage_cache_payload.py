@@ -16,7 +16,7 @@ import dev_storage_profiles as profiles
 import dev_storage_tree as tree
 import documentation_security_tools as tools
 from dev_storage_authority import run_id, reject_tracked, workspace_identity
-from dev_storage_fs import absolute_dir, identity, open_member, relative_dir, require_private, read_bounded
+from dev_storage_fs import absolute_dir, identity, open_member, relative_dir, require_private, read_bounded, ordered_artifact_leases
 from dev_storage_receipts import atomic_record, lock, record
 
 VERSION = "pocketlab-lite.p4-cache-payload-owner/v1"
@@ -233,10 +233,10 @@ def compare_runs(root, old, replacement):
         raise p.PolicyError("P4_CACHE_REPOSITORY_REQUIRED")
     run_id(old)
     run_id(replacement)
-    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, private=False) as namespace, lock(namespace):
+    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, private=False) as namespace, lock(namespace, shared=True):
         require_private(namespace)
         before = identity(namespace)
-        with relative_dir(namespace, old, private=True) as first, relative_dir(namespace, replacement, private=True) as second:
+        with relative_dir(namespace, old, private=True) as first, relative_dir(namespace, replacement, private=True) as second, ordered_artifact_leases((first, second), shared=True):
             result = compare(readback(root, repo, first, old), readback(root, repo, second, replacement))
             for name, original in ((old, first), (replacement, second)):
                 with relative_dir(namespace, name, private=True) as current:

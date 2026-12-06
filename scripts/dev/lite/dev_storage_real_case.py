@@ -92,7 +92,7 @@ def readback(root, lane, runs, expected_head):
             with relative_dir(repo, base) as namespace, lock(namespace, shared=True):
                 require_private(namespace)
                 namespace_identity = identity(namespace)
-                with relative_dir(namespace, run, private=True) as fd:
+                with relative_dir(namespace, run, private=True) as fd, lock(fd, shared=True):
                     if lane in {"cache-github", "cache-pypi"}:
                         import dev_storage_cache_payload as cache
                         original, terminal, owner, measured = cache.readback(root, repo, fd, run)

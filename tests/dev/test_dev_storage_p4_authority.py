@@ -290,12 +290,19 @@ def test_summary_reference_contract_and_hold(repository, monkeypatch):
     with open_store(repository) as store, lock(store.domain):
         status = authority.reference_status(store, run.name)
         assert status["state"] == "complete_empty"
+        view = status["shared_reference"]
+        assert view["body"]["external_reader_closure"] == "unproven"
+        assert view["body"]["boundary"] == "registered-copy-only-derivative"
+        assert view["digest"] == p.digest(view["body"])
         with pytest.raises(p.PolicyError, match="P4_EXPLICIT_HOLD_REQUIRED"):
             authority.reference_status(store, run.name, kind="pin", intent="wrong", at=AT)
         held = authority.reference_status(store, run.name, kind="pin",
             intent="hold:" + PID + ":" + run.name + ":pin", at=AT)
         assert held["state"] == "complete_with_references"
         assert "pin" in held["holds"]
+        assert held["shared_reference"]["digest"] != view["digest"]
+        assert held["shared_reference"]["body"]["holds"] == held["holds"]
+        assert held["shared_reference"]["body"]["source_mutation_admitted"] is False
         assert authority.reference_status(store, run.name)["holds"] == held["holds"]
         evidence, _ = signed_evidence(repository, store)
         summary.activate(repository, store, PID, evidence, "activate:" + PID + ":" + p.digest(evidence), AT)

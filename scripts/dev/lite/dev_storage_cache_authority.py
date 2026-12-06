@@ -181,9 +181,9 @@ class CacheAuthority(SummaryAuthority):
 
     def reference_status(self, store, run, *, kind=None, intent=None, at=None):
         _repository(self.root, store)
-        with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace):
+        with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace, shared=kind is None):
             original, terminal, owner, _ = metadata(store, self.root, run)
-            with relative_dir(namespace, run_id(run), private=True) as fd:
+            with relative_dir(namespace, run_id(run), private=True) as fd, lock(fd, shared=kind is None):
                 inbound = namespace_entries(fd, original)
                 holds = inspect_holds(store, fd, owner)
                 if kind is not None:
@@ -196,9 +196,23 @@ class CacheAuthority(SummaryAuthority):
                 replacement = None
                 if exists(fd, REPLACEMENT) and not inbound:
                     replacement = binding(store, self.root, original, terminal, owner, fd)
+                reverse = []
+                for name in sorted(inbound):
+                    value = store.unseal(record(fd, name))
+                    if (value.get("schema_version") != VERSION
+                            or value.get("comparison", {}).get("replacement_run_id") != run
+                            or value["comparison"].get("replacement_payload_digest") != p.digest(owner)
+                            or reverse_name(value["comparison"]["old_run_id"]) != name):
+                        raise p.PolicyError("P4_CACHE_REVERSE_HOLD_CHANGED")
+                    p.instant(value["bound_at"])
+                    reverse.append(p.digest(value))
+                view = references.shared_view(owner, self.artifact_class,
+                    profile_reference_digest=p.digest([owner, terminal]), holds=holds,
+                    replacement_digest=p.digest(replacement) if replacement else None,
+                    reverse_reference_digests=reverse)
                 return {"producer_id": PRODUCER, "run_id": run, "holds": holds,
                         "replacement": replacement, "inbound_holds": sorted(inbound),
-                        "state": "complete_empty" if replacement and not holds else "protected",
+                        "shared_reference": view, "state": "protected",
                         "execution_authorization": False}
 
     def members(self, owner):
@@ -262,7 +276,14 @@ class CacheAuthority(SummaryAuthority):
             anchor=owner["completed_at"], evidence=[p.digest(immutable), p.digest(owner["replacement"])],
             signals={**dict.fromkeys(p.SIGNAL_REASONS, False),
                      **{references.HOLDS[kind]: True for kind in owner["holds"]}})
-        row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
+        # A replacement and the local cooperative lock are not evidence that
+        # external consumers are closed. Keep all cache lifecycle scopes
+        # protected until a reviewed applicable closure is actually integrated.
+        view = references.shared_view(owner, self.artifact_class,
+            profile_reference_digest=p.digest(immutable), holds=owner["holds"],
+            replacement_digest=p.digest(owner["replacement"]))
+        row["evidence_refs"] = sorted(set(row["evidence_refs"] + [view["digest"]]))
+        row.update(reference_complete=False, regeneration_verified=True, storage_tier="local_working")
         if source["fd"] is not None:
             row["measurement"].update(apparent_bytes=source["snapshot"]["apparent"],
                 allocated_bytes=source["allocated"], measured_scope="subtree", measurement_status="current",
