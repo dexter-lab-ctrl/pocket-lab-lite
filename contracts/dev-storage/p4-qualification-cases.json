@@ -352,7 +352,7 @@
         "docs"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -381,7 +381,7 @@
         "browser"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -410,7 +410,7 @@
         "validation"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152

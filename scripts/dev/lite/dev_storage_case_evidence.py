@@ -18,6 +18,8 @@ DIRECTORY = "p4-qualification-case-evidence"
 MAX_BUNDLE = 1024 * 1024
 VERSION = "pocketlab-lite.p4-qualification-evidence/v2"
 GROUPS = tuple("Q" + str(i) for i in range(13))
+CASE_V1 = "pocketlab-lite.p4-qualification-case-receipt/v1"
+CASE_V2 = "pocketlab-lite.p4-qualification-case-receipt/v2"
 
 
 def load_catalog():
@@ -85,6 +87,40 @@ def group_rows(receipts):
             for group in GROUPS]
 
 
+def real_lane(case):
+    command = case["command"]
+    if len(command) == 3 and command[:2] == ["python", "scripts/dev/lite/dev_storage_real_case.py"]:
+        return command[2]
+    return None
+
+
+def verify_fixture(row, case, expected):
+    lane = real_lane(case)
+    if lane is None:
+        if row["schema_version"] != CASE_V1 or row["fixture_digest"] != p.digest(case["fixture"]):
+            raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
+        return
+    # Historical v1 receipt format remains parseable, but descriptor-observed
+    # real fixtures are mandatory in new bundles. No description-only fallback.
+    if row["schema_version"] != CASE_V2:
+        raise p.PolicyError("P4_CASE_REAL_FIXTURE_REQUIRED")
+    from dev_storage_real_case import LANES, namespaces_for
+    observation = row.get("fixture_observation")
+    if (not isinstance(observation, dict) or row["fixture_digest"] != p.digest(observation)
+            or LANES.get(lane) != expected["producer_id"]
+            or observation["producer"] != expected["producer_id"]
+            or observation["workspace"] != expected["workspace"]
+            or observation["source_head"] != row["source_head"]):
+        raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
+    artifacts = observation["artifacts"]
+    required = [(artifact, profile) for _, _, artifact, profile in namespaces_for(lane)]
+    if ([(a["artifact_class"], a["profile_id"]) for a in artifacts] != required
+            or (expected["artifact_class"], expected["profile_id"]) not in required
+            or len({a["run_id"] for a in artifacts}) != 1
+            or len({a["allocation_identity"] for a in artifacts}) != len(artifacts)):
+        raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
+
+
 def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=False):
     if not isinstance(bundle, dict) or len(p.canonical(bundle)) >= MAX_BUNDLE:
         raise p.PolicyError("P4_CASE_BUNDLE_LIMIT")
@@ -107,6 +143,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     issued = p.instant(body["issued_at"])
     now = p.instant(at)
     prior = None
+    previous_completed = None
     for receipt in receipts:
         row = receipt["body"]
         case = required[row["case_id"]]
@@ -117,11 +154,12 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["executor_id"] != body["executor_id"]
                 or row["scenario_id"] != case["scenario_id"]
                 or row["definition_digest"] != p.digest(case)
-                or row["fixture_digest"] != p.digest(case["fixture"])
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
+        verify_fixture(row, case, expected)
         started, completed = p.instant(row["started_at"]), p.instant(row["completed_at"])
-        if not started <= completed <= issued <= now or issued - started > timedelta(days=7):
+        if (not started <= completed <= issued <= now or issued - started > timedelta(days=7)
+                or (previous_completed is not None and started < previous_completed)):
             raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
         observation = row["evidence_payload"]
         if row["evidence_payload_digest"] != p.digest(observation):
@@ -133,6 +171,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or observation["output_bytes"] > case["resource_budget"]["output_bytes"]):
             raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
         prior = p.digest(receipt)
+        previous_completed = completed
     if body["scenarios"] != group_rows(receipts) or body["manifest_digest"] != p.digest(body["scenarios"]):
         raise p.PolicyError("P4_QUALIFICATION_CASE_MANIFEST_CHANGED")
     return p.digest(bundle)

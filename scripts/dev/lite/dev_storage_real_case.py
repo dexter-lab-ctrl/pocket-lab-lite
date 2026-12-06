@@ -6,6 +6,7 @@ a successful producer exit without its derivative is not sufficient.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -15,11 +16,17 @@ import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
-from dev_storage_fs import absolute_dir, relative_dir, require_private
+from dev_storage_fs import absolute_dir, identity, open_member, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
-from dev_storage_receipts import record, reason
+from dev_storage_receipts import lock, record, reason
 from dev_storage_summary_authority import PRODUCERS
 from dev_storage_report_authority import BASES
+import dev_storage_summary_authority as summaries
+import dev_storage_report_authority as reports
+import dev_storage_component_authority as components
+import dev_storage_references as references
+import dev_storage_tree as tree
+from dev_storage_authority import workspace_identity, reject_tracked
 
 LANES = {
     "docs": "pocketlab-lite.docs-playwright",
@@ -46,6 +53,104 @@ def snapshot(root, base):
             return set()
 
 
+def namespaces_for(lane):
+    producer = LANES[lane]
+    if lane == "validation":
+        return [(profiles.COMPONENTS[producer][1], "p4-component-owner",
+                 profiles.COMPONENTS[producer][0], profiles.SMALL)]
+    return [(PRODUCERS[producer], "p4-summary-owner", "deterministic-completion-summary", profiles.SMALL),
+            (BASES[producer], "p4-report-owner", "sanitized-test-report-tree", profiles.TREE)]
+
+
+def namespace_snapshot(root, lane):
+    return {base: snapshot(root, base) for base, _, _, _ in namespaces_for(lane)}
+
+
+def readback(root, lane, runs, expected_head):
+    """Descriptor-bound actual producer artifacts; no operation admission."""
+    if len(runs) != len(namespaces_for(lane)) or len(set(runs)) != 1:
+        raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+    producer = LANES[lane]
+    observed = []
+    with absolute_dir(root) as repo:
+        workspace = workspace_identity(root, repo)
+        for (base, schema, artifact_class, profile), run in zip(namespaces_for(lane), runs):
+            if not re.fullmatch(r"[a-f0-9]{32}", run):
+                raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+            reject_tracked(root / base / run)
+            with relative_dir(repo, base) as namespace, lock(namespace):
+                require_private(namespace)
+                namespace_identity = identity(namespace)
+                with relative_dir(namespace, run, private=True) as fd:
+                    owner = record(fd, "owner.json", schema)
+                    allocation_identity = identity(fd)
+                    if (owner["producer_id"] != producer or owner["run_id"] != run
+                            or owner["workspace"] != workspace or owner["profile"] != profile
+                            or owner["root_identity"] != p.digest(allocation_identity)):
+                        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                    if schema == "p4-component-owner":
+                        expected = components.expected(repo, root, fd, producer, owner["upstream_run_id"])
+                        members = components.ComponentAuthority(root, producer).members(expected)
+                        source_head = expected["source_commit"]
+                    elif schema == "p4-report-owner":
+                        expected, _ = reports.expected_owner(repo, producer, run, fd)
+                        members = expected["members"]
+                    else:
+                        completed, source = summaries._source_record(repo, producer, run)
+                        raw = summaries._payload(producer, run, completed, source)
+                        expected = {"schema_version": summaries.VERSION, "producer_id": producer,
+                                    "run_id": run, "completed_at": completed, "source_digest": source,
+                                    "workspace": workspace, "root_identity": p.digest(allocation_identity),
+                                    "payload_digest": hashlib.sha256(raw).hexdigest(), "profile": profile}
+                        members = summaries.SummaryAuthority(root, producer).members(expected)
+                    if schema != "p4-component-owner":
+                        if lane == "docs":
+                            from dev_storage_adapters import DOCS
+                            with relative_dir(repo, DOCS + "/manifests") as parent:
+                                source_head = record(parent, run + ".json")["repository"]["head_sha"]
+                        else:
+                            with relative_dir(repo, ".pocketlab-dev/browser-runs/" + run) as parent:
+                                source_head = record(parent, "owner.json", "p4-browser-run")["source_commit"]
+                    if owner != expected or source_head != expected_head:
+                        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                    closure = record(fd, references.NAME, "p4-summary-reference-closure")
+                    if closure != references.expected(owner):
+                        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                    name = "report" if profile == profiles.TREE else "summary.json"
+                    with profiles.scope(profile), open_member(fd, name, directory=profile == profiles.TREE, private=True) as payload:
+                        measured = tree.observe(payload, name)
+                        if measured["members"] != members:
+                            raise p.PolicyError("P4_REAL_CASE_PAYLOAD_CHANGED")
+                        observed.append({
+                            "artifact_class": artifact_class, "profile_id": profile, "run_id": run,
+                            "owner_digest": p.digest(owner), "reference_digest": p.digest(closure),
+                            "source_digest": owner["source_digest"], "allocation_identity": p.digest(identity(payload)),
+                            "root_identity": p.digest(allocation_identity), "content_digest": p.digest(members),
+                            "inventory_digest": measured["fingerprint"], "apparent_bytes": measured["apparent"],
+                            "allocated_bytes": measured["allocated"],
+                        })
+                    with relative_dir(namespace, run, private=True) as current:
+                        if identity(current) != allocation_identity:
+                            raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                with relative_dir(repo, base) as current:
+                    if identity(current) != namespace_identity:
+                        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+    return {"producer": producer, "workspace": workspace, "source_head": expected_head, "artifacts": observed}
+
+
+def observe_delta(root, lane, before, expected_head):
+    after = namespace_snapshot(root, lane)
+    if set(before) != set(after):
+        raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+    runs = []
+    for base, _, _, _ in namespaces_for(lane):
+        added = after[base] - before[base]
+        if len(added) != 1 or not before[base] <= after[base]:
+            raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+        runs.append(added.pop())
+    return readback(root, lane, runs, expected_head)
+
+
 def observe(root, lane):
     if (lane not in LANES or root != p.ROOT or sys.platform != "linux"
             or os.environ.get("TERMUX_VERSION")
@@ -62,15 +167,13 @@ def observe(root, lane):
               expected_contracts=os.environ["POCKETLAB_P4_EXPECTED_CONTRACTS"])
     producer = LANES[lane]
     if lane == "validation":
-        namespaces = [(profiles.COMPONENTS[producer][1], "p4-component-owner")]
         command = [sys.executable, "scripts/dev/lite/validation_evidence.py", "run",
                    "--name", "p4-qualification-" + uuid.uuid4().hex,
                    "--", sys.executable, "-c", "print('isolated P4 validation fixture')"]
     else:
-        namespaces = [(PRODUCERS[producer], "p4-summary-owner"), (BASES[producer], "p4-report-owner")]
         command = [sys.executable, "scripts/dev/lite/dev_storage_browser.py" if lane == "browser"
                    else "scripts/dev/lite/run-docs-tests.py"]
-    before = {base: snapshot(root, base) for base, _ in namespaces}
+    before = namespace_snapshot(root, lane)
     # The collector supplies an allowlisted environment; do not reuse a
     # running docs server and never route mocked browser tests to a live URL.
     env = os.environ.copy()
@@ -82,27 +185,8 @@ def observe(root, lane):
     result = subprocess.run(command, cwd=root, env=env, check=False, timeout=1500)
     if result.returncode:
         raise p.PolicyError("P4_REAL_CASE_PRODUCER_FAILED")
-    observations = []
-    for base, schema in namespaces:
-        after = snapshot(root, base)
-        added = after - before[base]
-        if len(added) != 1 or not before[base] <= after:
-            raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
-        run = added.pop()
-        with absolute_dir(root) as repo, relative_dir(repo, base + "/" + run) as fd:
-            require_private(fd)
-            owner = record(fd, "owner.json", schema)
-            closure = record(fd, "reference-closure.json", "p4-summary-reference-closure")
-            if (owner["producer_id"] != producer or owner["run_id"] != run
-                    or closure["owner_digest"] != p.digest(owner)
-                    or closure["source_mutation_supported"] is not False):
-                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
-            from dev_storage_authority import workspace_identity
-            if owner["workspace"] != workspace_identity(root, repo):
-                raise p.PolicyError("P4_REAL_CASE_WORKSPACE_CHANGED")
-            observations.append({"owner_digest": p.digest(owner), "reference_digest": p.digest(closure)})
-    return {"producer": producer, "observations": observations, "qualification_granted": False,
-            "execution_authorization": False}
+    observation = observe_delta(root, lane, before, os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+    return {**observation, "qualification_granted": False, "execution_authorization": False}
 
 
 def main():

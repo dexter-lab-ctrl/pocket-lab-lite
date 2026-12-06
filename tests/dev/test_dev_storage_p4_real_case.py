@@ -29,3 +29,29 @@ def test_reconciliation_keeps_incomplete_authority_blocked():
     assert ledger["disposition"] == "PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED"
     assert all(scope["source_coverage"] == "partial" for scope in catalog["scopes"])
     assert {case["scenario_id"] for case in catalog["cases"]} == set(cases.GROUPS)
+
+
+def test_real_fixture_binding_rejects_description_only():
+    case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-001")
+    binding = {"producer_id": real.LANES["docs"], "artifact_class": "deterministic-completion-summary",
+               "profile_id": "p4-small-completion-summary/v1", "workspace": "a" * 64}
+    row = {"schema_version": cases.CASE_V1, "fixture_digest": p.digest(case["fixture"])}
+    with pytest.raises(p.PolicyError, match="P4_CASE_REAL_FIXTURE_REQUIRED"):
+        cases.verify_fixture(row, case, binding)
+
+
+def test_real_fixture_binding_checks_exact_artifact_scope():
+    case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-001")
+    binding = {"producer_id": real.LANES["docs"], "artifact_class": "deterministic-completion-summary",
+               "profile_id": "p4-small-completion-summary/v1", "workspace": "a" * 64}
+    fixture = {"producer": real.LANES["docs"], "workspace": binding["workspace"], "source_head": "b" * 40,
+               "artifacts": [{"artifact_class": artifact, "profile_id": profile, "run_id": "c" * 32,
+                              "allocation_identity": str(index) * 64}
+                             for index, (_, _, artifact, profile) in enumerate(real.namespaces_for("docs"))]}
+    row = {"schema_version": cases.CASE_V2, "fixture_digest": p.digest(fixture),
+           "source_head": fixture["source_head"], "fixture_observation": fixture}
+    cases.verify_fixture(row, case, binding)
+    fixture["artifacts"].pop()
+    row["fixture_digest"] = p.digest(fixture)
+    with pytest.raises(p.PolicyError, match="P4_CASE_REAL_FIXTURE_CHANGED"):
+        cases.verify_fixture(row, case, binding)

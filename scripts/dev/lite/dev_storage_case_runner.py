@@ -180,10 +180,19 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                    POCKETLAB_P4_EXPECTED_CONTRACTS=review["contracts_digest"])
         if lane is not None:
             env["POCKETLAB_P4_REAL_CASE"] = lane
+        fixture = None
+        if lane is not None:
+            from dev_storage_real_case import namespace_snapshot, observe_delta
+            before = namespace_snapshot(root, lane)
         began = now_utc()
         result, observed = capture(argv, cwd=root, env=env,
                                    seconds=case["resource_budget"]["seconds"],
                                    output_limit=case["resource_budget"]["output_bytes"])
+        if lane is not None and result == "passed":
+            try:
+                fixture = observe_delta(root, lane, before, review["source_head"])
+            except (OSError, ValueError, KeyError, TypeError):
+                result = "incomplete"
         try:
             reviewed(root, review)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
@@ -191,15 +200,20 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         ended = now_utc()
         if p.instant(ended) < p.instant(began):
             raise p.PolicyError("P4_CASE_CLOCK_REGRESSED")
-        body = {"schema_version": "pocketlab-lite.p4-qualification-case-receipt/v1",
+        body = {"schema_version": cases.CASE_V2 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
                 "scenario_id": case["scenario_id"], "case_id": case_id,
-                "definition_digest": p.digest(case), "fixture_digest": p.digest(case["fixture"]),
+                "definition_digest": p.digest(case), "fixture_digest": p.digest(fixture if fixture is not None else case["fixture"]),
                 "executor_id": review["executor_id"], "started_at": began, "completed_at": ended,
                 "result": result, "expected_outcome": case["expected_outcome"],
                 "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
                 "previous_receipt": p.digest(previous) if previous is not None else None}
+        if fixture is not None:
+            body["fixture_observation"] = fixture
+            cases.verify_fixture(body, case, binding)
+        if previous is not None and p.instant(began) < p.instant(previous["body"]["completed_at"]):
+            raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
         p.validate_schema("p4-qualification-case-receipt", {"body": body, "signature": "0" * 128})
         atomic_record(fd, case_id + ".draft.json", body, limit=16 * 1024)
     return {"case_id": case_id, "disposition": result, "draft_digest": p.digest(body),
@@ -233,9 +247,16 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             or draft["source_head"] != review["source_head"] or draft["source_tree"] != review["source_tree"]
             or draft["executor_id"] != review["executor_id"]
             or draft["definition_digest"] != p.digest(case)
-            or draft["fixture_digest"] != p.digest(case["fixture"])
             or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
         raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
+    cases.verify_fixture(draft, case, binding)
+    lane = cases.real_lane(case)
+    if lane is not None:
+        from dev_storage_real_case import readback
+        fixture = draft["fixture_observation"]
+        if readback(root, lane, [a["run_id"] for a in fixture["artifacts"]],
+                    review["source_head"]) != fixture:
+            raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
     key, _ = independent_key(root, key_path, review["executor_id"])
     signed = {"body": draft, "signature": key.sign(p.canonical(draft)).hex()}
     output = Path(output)
