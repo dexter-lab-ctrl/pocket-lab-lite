@@ -1,0 +1,485 @@
+{
+  "schema_version": "pocketlab-lite.p4-qualification-case-catalog/v1",
+  "status": "AUTHORED — NOT EXECUTED",
+  "cases": [
+    {
+      "case_id": "Q0-001",
+      "scenario_id": "Q0",
+      "requirements": [
+        "P4.0"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Independently reviewed exact source and workspace",
+      "command": [
+        "task",
+        "lite:dev:storage:p4:qualification:preflight"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 30,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q1-001",
+      "scenario_id": "Q1",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Existing static contract tasks",
+      "command": [
+        "task",
+        "lite:dev:storage:p4:qualification:static"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 300,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q2-001",
+      "scenario_id": "Q2",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated protected producer provenance fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q3-001",
+      "scenario_id": "Q3",
+      "requirements": [
+        "P4.1"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated authority and signature regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q5-001",
+      "scenario_id": "Q5",
+      "requirements": [
+        "P4.8"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Read-only producer recognition fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_producers.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q7-001",
+      "scenario_id": "Q7",
+      "requirements": [
+        "P4.9"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Bounded isolated profile fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_profiles.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q7-002",
+      "scenario_id": "Q7",
+      "requirements": [
+        "P4.5"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated pinned-tree byte verification fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_package_integrity.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-001",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated P3 archive regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q9-001",
+      "scenario_id": "Q9",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated P3 recovery regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p3_recovery.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q10-001",
+      "scenario_id": "Q10",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Existing P2 policy compatibility fixtures",
+      "command": [
+        "task",
+        "lite:dev:storage:policy:regression"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    }
+  ],
+  "scopes": [
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001"
+      ]
+    }
+  ]
+}

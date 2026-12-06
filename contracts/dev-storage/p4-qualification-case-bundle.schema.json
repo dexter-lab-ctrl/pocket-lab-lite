@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "qualification_run_id",
+    "receipts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-qualification-case-bundle/v1"
+    },
+    "qualification_run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "receipts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "body",
+          "signature"
+        ],
+        "properties": {
+          "body": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema_version",
+              "binding",
+              "source_head",
+              "source_tree",
+              "qualification_run_id",
+              "scenario_id",
+              "case_id",
+              "definition_digest",
+              "fixture_digest",
+              "executor_id",
+              "started_at",
+              "completed_at",
+              "result",
+              "expected_outcome",
+              "evidence_payload",
+              "evidence_payload_digest",
+              "previous_receipt"
+            ],
+            "properties": {
+              "schema_version": {
+                "const": "pocketlab-lite.p4-qualification-case-receipt/v1"
+              },
+              "binding": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "workspace",
+                  "producer_id",
+                  "artifact_class",
+                  "capabilities",
+                  "profile_id",
+                  "profile_digest",
+                  "integration_digest",
+                  "policy_digest",
+                  "registry_digest",
+                  "contract_digest"
+                ],
+                "properties": {
+                  "repository": {
+                    "const": "dexter-lab-ctrl/pocket-lab-lite"
+                  },
+                  "workspace": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "producer_id": {
+                    "enum": [
+                      "pocketlab-lite.docs-playwright",
+                      "browser-tests"
+                    ]
+                  },
+                  "artifact_class": {
+                    "enum": [
+                      "deterministic-completion-summary",
+                      "sanitized-test-report-tree"
+                    ]
+                  },
+                  "capabilities": {
+                    "enum": [
+                      [
+                        "archive",
+                        "recover",
+                        "restore"
+                      ],
+                      [
+                        "archive",
+                        "recover"
+                      ],
+                      [
+                        "recover",
+                        "restore"
+                      ]
+                    ]
+                  },
+                  "profile_id": {
+                    "enum": [
+                      "p4-small-completion-summary/v1",
+                      "p4-generated-tree/v1"
+                    ]
+                  },
+                  "profile_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "integration_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "policy_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "registry_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "contract_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "source_head": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              },
+              "source_tree": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              },
+              "qualification_run_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "scenario_id": {
+                "enum": [
+                  "Q0",
+                  "Q1",
+                  "Q2",
+                  "Q3",
+                  "Q4",
+                  "Q5",
+                  "Q6",
+                  "Q7",
+                  "Q8",
+                  "Q9",
+                  "Q10",
+                  "Q11",
+                  "Q12"
+                ]
+              },
+              "case_id": {
+                "type": "string",
+                "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"
+              },
+              "definition_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "fixture_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "executor_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "completed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "blocked",
+                  "interrupted",
+                  "incomplete"
+                ]
+              },
+              "expected_outcome": {
+                "const": "exit_zero"
+              },
+              "evidence_payload": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "exit_code",
+                  "elapsed_ms",
+                  "output_bytes",
+                  "output_digest",
+                  "output_complete"
+                ],
+                "properties": {
+                  "exit_code": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": -255,
+                    "maximum": 255
+                  },
+                  "elapsed_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600000
+                  },
+                  "output_bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8388608
+                  },
+                  "output_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "output_complete": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "evidence_payload_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "previous_receipt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{128}$"
+          }
+        }
+      }
+    }
+  }
+}
