@@ -206,3 +206,28 @@ def test_process_exit_releases_kernel_lease(tmp_path):
     assert subprocess.run(argv, timeout=5, check=False).returncode == 0
     with absolute_dir(tmp_path) as fd, descriptor_lease(fd, timeout=0):
         pass
+
+
+def test_cross_namespace_read_transaction_blocks_writers_and_rejects_aliases(tmp_path):
+    from dev_storage_fs import absolute_dir, relative_dir, descriptor_lease
+    from dev_storage_references import consumer_read_leases
+    from dev_storage_policy import PolicyError
+    run = "a" * 32
+    for base in ("namespace-a", "namespace-b"):
+        (tmp_path / base / run).mkdir(parents=True, mode=0o700)
+        (tmp_path / base).chmod(0o700)
+    with absolute_dir(tmp_path) as repo:
+        with consumer_read_leases(repo, [("namespace-b", run), ("namespace-a", run)]) as held:
+            assert len(held) == 2
+            for base in ("namespace-a", "namespace-b"):
+                with relative_dir(repo, base) as namespace:
+                    with pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
+                        with descriptor_lease(namespace, timeout=0):
+                            pass
+                    with relative_dir(namespace, run) as artifact:
+                        with pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
+                            with descriptor_lease(artifact, timeout=0):
+                                pass
+        with pytest.raises(PolicyError, match="P4_LEASE_ALIAS"):
+            with consumer_read_leases(repo, [("namespace-a", run), ("namespace-a", run)]):
+                pass

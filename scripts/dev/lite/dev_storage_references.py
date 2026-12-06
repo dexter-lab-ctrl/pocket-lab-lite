@@ -6,11 +6,14 @@ retain their formats. Unknown external consumers are never inferred absent.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
 import os
+import re
+import time
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
-from dev_storage_fs import identity, open_member
+from dev_storage_fs import identity, open_member, relative_dir, require_private, ordered_artifact_leases
 from dev_storage_receipts import atomic_record, record
 
 VERSION = "pocketlab-lite.p4-summary-reference-closure/v1"
@@ -134,3 +137,52 @@ def shared_view(owner, artifact_class, *, profile_reference_digest, holds,
             "source_mutation_admitted": False, "execution_authorization": False}
     p.validate_schema("p4-shared-reference-view", body)
     return {"body": body, "digest": p.digest(body)}
+
+
+@contextmanager
+def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None):
+    """Hold one bounded, alias-rejected read transaction over registered artifacts.
+
+    Caller selects source-owned producer namespaces; this is a cooperative
+    coordination primitive, not authorization or evidence of external closure.
+    Acquire all distinct namespaces first, then all exact artifact identities.
+    Every opened descriptor and its pathname association are rechecked before
+    returning results, while locks remain held.
+    """
+    if not isinstance(targets, (tuple, list)) or not 1 <= len(targets) <= 64:
+        raise p.PolicyError("P4_LEASE_SCOPE_LIMIT")
+    if not 0 <= timeout <= 60:
+        raise p.PolicyError("P4_LEASE_TIMEOUT_INVALID")
+    if (any(not p.safe_path(base) or not re.fullmatch(r"[a-f0-9]{32}", run)
+            for base, run in targets) or len(set(targets)) != len(targets)):
+        raise p.PolicyError("P4_LEASE_ALIAS")
+    deadline = time.monotonic() + timeout
+    with ExitStack() as stack:
+        namespaces = {base: stack.enter_context(relative_dir(repo, base, private=True))
+                      for base in sorted({base for base, _ in targets})}
+        for fd in namespaces.values():
+            require_private(fd)
+        stack.enter_context(ordered_artifact_leases(list(namespaces.values()), shared=True,
+            timeout=max(0, deadline - time.monotonic()), cancelled=cancelled))
+        artifacts = {(base, run): stack.enter_context(relative_dir(namespaces[base], run, private=True))
+                     for base, run in targets}
+        all_ids = [(identity(fd)["device"], identity(fd)["inode"])
+                   for fd in [*namespaces.values(), *artifacts.values()]]
+        if len(set(all_ids)) != len(all_ids):
+            raise p.PolicyError("P4_LEASE_ALIAS")
+        stack.enter_context(ordered_artifact_leases(list(artifacts.values()), shared=True,
+            timeout=max(0, deadline - time.monotonic()), cancelled=cancelled))
+
+        def stable():
+            for base, fd in namespaces.items():
+                with relative_dir(repo, base, private=True) as current:
+                    if identity(fd) != identity(current):
+                        raise p.PolicyError("P4_PRODUCER_NAMESPACE_CHANGED")
+            for (base, run), fd in artifacts.items():
+                with relative_dir(namespaces[base], run, private=True) as current:
+                    if identity(fd) != identity(current):
+                        raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
+
+        stable()
+        yield {target: (namespaces[target[0]], fd) for target, fd in artifacts.items()}
+        stable()

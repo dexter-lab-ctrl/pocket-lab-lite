@@ -6,6 +6,7 @@ a successful producer exit without its derivative is not sufficient.
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 import hashlib
 import os
 from pathlib import Path
@@ -85,14 +86,15 @@ def readback(root, lane, runs, expected_head):
     observed = []
     with absolute_dir(root) as repo:
         workspace = workspace_identity(root, repo)
-        for (base, schema, artifact_class, profile), run in zip(namespaces_for(lane), runs):
-            if not re.fullmatch(r"[a-f0-9]{32}", run):
-                raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
-            reject_tracked(root / base / run)
-            with relative_dir(repo, base) as namespace, lock(namespace, shared=True):
-                require_private(namespace)
+        targets = [(base, run) for (base, _, _, _), run in zip(namespaces_for(lane), runs)]
+        with references.consumer_read_leases(repo, targets) as leased:
+            for (base, schema, artifact_class, profile), run in zip(namespaces_for(lane), runs):
+                if not re.fullmatch(r"[a-f0-9]{32}", run):
+                    raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+                reject_tracked(root / base / run)
+                namespace, fd = leased[(base, run)]
                 namespace_identity = identity(namespace)
-                with relative_dir(namespace, run, private=True) as fd, lock(fd, shared=True):
+                with nullcontext(fd) as fd:
                     if lane in {"cache-github", "cache-pypi"}:
                         import dev_storage_cache_payload as cache
                         original, terminal, owner, measured = cache.readback(root, repo, fd, run)

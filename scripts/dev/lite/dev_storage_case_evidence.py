@@ -279,9 +279,9 @@ def historical_implementation_binding(root, body):
     if ast.dump(returns[0]) != ast.dump(known):
         reject()
     schema_names = _git(root, "ls-tree", "-z", "--name-only",
-                        head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\\0")
+                        head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\0")
     schemas = sorted(n for n in schema_names if n.endswith(".schema.json"))
-    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\\.schema\\.json", n) for n in schemas):
+    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\.schema\.json", n) for n in schemas):
         reject()
     sha = lambda path: hashlib.sha256(blob(path)).hexdigest()
     digest = p.digest([

@@ -69,7 +69,7 @@
             "minItems": 1,
             "items": {
               "type": "string",
-              "pattern": "^P4\\.(?:[0-9]|1[01])$"
+              "pattern": "^P4(?:\\.(?:[0-9]|1[01])|-R[1-4]|-Q)$"
             }
           },
           "producer": {

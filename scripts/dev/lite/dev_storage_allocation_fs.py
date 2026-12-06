@@ -52,11 +52,12 @@ class Allocator:
     A fresh database is created by the independent administrator. SQLite
     backing-file bytes are deliberately not the virtual allocation metric.
     """
-    def __init__(self, db, scope, uid, gid):
+    def __init__(self, db, scope, uid, gid, *, backing_reserve=None):
         self.db = db
         self.scope = scope
         self.uid, self.gid = uid, gid
         self.guard = threading.RLock()
+        self.backing_reserve = backing_reserve or (lambda: None)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA synchronous=FULL")
@@ -186,9 +187,11 @@ class Allocator:
         with self.guard:
             if self.state()["status"] != "running":
                 raise OSError(errno.EROFS, "qualification allocation not active")
+            self.backing_reserve()
             with self.db:
                 yield
                 self._account()
+                self.backing_reserve()
 
     def begin(self):
         with self.guard, self.db:

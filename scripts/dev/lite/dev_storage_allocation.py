@@ -110,6 +110,7 @@ def finish(root, review, initial):
 
 
 def verify_proof(proof, expected_scope, public=None):
+    p.validate_schema("p4-allocation-proof", proof)
     if (not isinstance(proof, dict) or set(proof) != {"schema_version", "public_key", "begin", "finish"}
             or proof["schema_version"] != VERSION):
         raise p.PolicyError("P4_ALLOCATION_EVIDENCE_INVALID")
@@ -211,6 +212,9 @@ def serve(args):
         raise p.PolicyError("P4_ALLOCATION_PATH_OVERLAP")
     with absolute_dir(state) as fd:
         require_private(fd)
+        available = os.fstatvfs(fd)
+        if available.f_bavail * available.f_frsize < 4 * 1024**3 or available.f_favail < 4096:
+            raise p.PolicyError("P4_ALLOCATION_BACKING_RESERVE")
         if os.listdir(fd):
             raise p.PolicyError("P4_ALLOCATION_FRESH_STATE_REQUIRED")
         dbfd = os.open("allocation.db", os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_NOFOLLOW, 0o600, dir_fd=fd)
@@ -222,7 +226,12 @@ def serve(args):
         if os.fstat(fd).st_uid != os.geteuid() or os.listdir(fd):
             raise p.PolicyError("P4_ALLOCATION_FRESH_MOUNT_REQUIRED")
     db = sqlite3.connect(state / "allocation.db", check_same_thread=False)
-    allocator = fs.Allocator(db, scope_value, args.uid, args.gid)
+    def backing_reserve():
+        with absolute_dir(state) as fd:
+            available = os.fstatvfs(fd)
+            if available.f_bavail * available.f_frsize < 2 * 1024**3 or available.f_favail < 4096:
+                raise OSError(28, "qualification backing reserve")
+    allocator = fs.Allocator(db, scope_value, args.uid, args.gid, backing_reserve=backing_reserve)
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     with absolute_dir(endpoint.parent) as fd:
         if os.fstat(fd).st_uid != os.geteuid() or os.fstat(fd).st_mode & 0o022:
