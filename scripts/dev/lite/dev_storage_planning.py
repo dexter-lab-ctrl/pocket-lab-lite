@@ -83,7 +83,7 @@ def admit_plan(plan, *, at=None, expected=None):
         import dev_storage_profiles as profiles
         details = plan["details"]
         if plan["schema_version"] == PLAN_VERSION.replace("/v1", "/v3"):
-            if (plan["producer_id"] not in profiles.SUMMARY_PRODUCERS
+            if (plan["producer_id"] not in profiles.REAL_PRODUCERS
                     or plan["action"] not in {"archive", "restore", "recover"}
                     or details["authority"] != authority_binding(plan["producer_id"], plan["producer_run_id"], details["authority"]["activation_id"], profile=profiles.plan_profile(plan))):
                 raise policy.PolicyError("P4_PLAN_AUTHORITY_BINDING_INVALID")
@@ -92,7 +92,7 @@ def admit_plan(plan, *, at=None, expected=None):
         if "profile" in details:
             import dev_storage_profiles as profiles
             profiles.admit(plan["producer_id"], details["members"], details["profile"])
-        elif plan["producer_id"] in {"pocketlab-lite.docs-playwright", "browser-tests"}:
+        elif plan["producer_id"] in profiles.REAL_PRODUCERS:
             raise policy.PolicyError("P4_PROFILE_BINDING_REQUIRED")
         if (plan["action"] == "recover") != (details["recovery"] is not None):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")

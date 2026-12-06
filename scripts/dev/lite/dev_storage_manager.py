@@ -40,8 +40,8 @@ def parser():
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
                                          "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile"))
-    cli.add_argument("--producer-id", choices=sorted(summaries.PRODUCERS), help="Exact P4 completion-summary producer")
-    cli.add_argument("--artifact-class", choices=("deterministic-completion-summary", "sanitized-test-report-tree"), help="Exact code-owned P4 artifact class")
+    cli.add_argument("--producer-id", choices=sorted(summaries.profiles.REAL_PRODUCERS), help="Exact P4 completion-summary producer")
+    cli.add_argument("--artifact-class", choices=sorted(summaries.activation.CLASS_PROFILES), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
     cli.add_argument("--hold-kind", choices=("pin", "audit", "investigation"), help="Permanent summary protection hold")
     cli.add_argument("--producer-path", help="Lexical producer recognition only; never opens the selected path")
@@ -133,6 +133,8 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
+        if args.producer_id in summaries.profiles.COMPONENTS and args.artifact_class != summaries.profiles.COMPONENTS[args.producer_id][0]:
+            raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
         if args.artifact_class and not args.producer_id:
             raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
         if args.hold_kind is not None and command != "producer-hold":

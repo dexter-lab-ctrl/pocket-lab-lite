@@ -519,6 +519,28 @@ def summary_rows(obs, relative, at):
     return rows
 
 
+def component_rows(obs, relative, at):
+    from dev_storage_profiles import COMPONENTS
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-component-owner", owner)
+    producer = owner["producer_id"]
+    base = COMPONENTS[producer][1] + "/" + owner["run_id"]
+    if relative != base + "/owner.json":
+        raise PolicyError("P4_COMPONENT_OWNER_MISMATCH")
+    rows = []
+    for logical, kind in ((base + "/summary.json", "regenerable_scratch"), (relative, "lifecycle_metadata")):
+        present, containment = obs.existence(logical)
+        rows.append(facts_row(producer, owner["run_id"], logical, kind, at,
+            schema=owner["schema_version"], source=owner["source_digest"],
+            state="completed", outcome="success", original="completed", existence=present,
+            containment=containment, ownership="partial",
+            sensitivity="routine" if kind == "regenerable_scratch" else "restricted",
+            anchor=owner["completed_at"], evidence=[oh],
+            signals={"reference_incomplete": True, "process_identity_uncertain": True,
+                     "audit_hold": kind == "lifecycle_metadata"}))
+    return rows
+
+
 def report_rows(obs, relative, at):
     owner, oh = obs.read(relative, 256 * 1024)
     validate_schema("p4-report-owner", owner)
@@ -647,6 +669,8 @@ def observe_selected(root, relatives, at):
             adapter = browser_rows
         elif re.fullmatch(r"(?:\.pocketlab-dev/validation/docs-scratch/p4-summaries|\.pocketlab-dev/browser-summaries)/[a-f0-9]{32}/owner\.json", relative):
             adapter = summary_rows
+        elif re.fullmatch(r"(?:\.pocketlab-dev/validation/p4-validation-summaries|\.pocketlab-dev/qualification-components/summaries|\.pocketlab-dev/validation/coordinated-runtime/p4-summaries)/[a-f0-9]{32}/owner\.json", relative):
+            adapter = component_rows
         elif re.fullmatch(r"(?:\.pocketlab-dev/validation/docs-scratch/p4-report-trees|\.pocketlab-dev/browser-report-trees)/[a-f0-9]{32}/owner\.json", relative):
             adapter = report_rows
         elif re.fullmatch(r"\.pocketlab-dev/validation/p4-receipts/[a-f0-9]{32}\.json", relative):

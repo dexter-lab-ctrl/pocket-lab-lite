@@ -316,6 +316,10 @@ def registered_authority(root, producer_id=PRODUCER, *, artifact_class=None):
     if producer_id in PRODUCERS and artifact_class == REPORT_CLASS:
         from dev_storage_report_authority import ReportAuthority
         return ReportAuthority(root, producer_id)
+    from dev_storage_profiles import COMPONENTS
+    if producer_id in COMPONENTS and artifact_class == COMPONENTS[producer_id][0]:
+        from dev_storage_component_authority import ComponentAuthority
+        return ComponentAuthority(root, producer_id)
     raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
 
 

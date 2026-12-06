@@ -37,6 +37,17 @@ COMPONENTS = {
 }
 
 
+REAL_PRODUCERS = SUMMARY_PRODUCERS | frozenset(COMPONENTS)
+
+
+def classes_for(producer):
+    if producer in SUMMARY_PRODUCERS:
+        return {"deterministic-completion-summary", "sanitized-test-report-tree"}
+    if producer in COMPONENTS:
+        return {COMPONENTS[producer][0]}
+    return set()
+
+
 def binding(profile_id):
     if profile_id not in PROFILES:
         raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
@@ -61,6 +72,10 @@ def owner_profile(producer, owner):
         if owner.get("profile") not in {SMALL, TREE}:
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
         return owner["profile"]
+    if producer in COMPONENTS:
+        if owner.get("profile") != SMALL or owner.get("artifact_class") != COMPONENTS[producer][0]:
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+        return SMALL
     if producer == SYNTHETIC:
         return {"profile-tree": TREE, "profile-compressed": COMPRESSED}.get(owner.get("kind"))
     raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
@@ -94,7 +109,7 @@ def select(producer, members, profile_id=None):
                 and members[0]["type"] == "file" and members[0]["name"] == "payload.gz"):
             return binding(COMPRESSED)
         raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
-    if producer not in SUMMARY_PRODUCERS or profile_id not in {None, SMALL, TREE}:
+    if producer not in REAL_PRODUCERS or profile_id not in {None, SMALL, TREE} or (producer in COMPONENTS and profile_id != SMALL):
         raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
     if profile_id == TREE:
         root = {"name": "report", "type": "directory", "size": 0, "sha256": None}

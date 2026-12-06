@@ -89,18 +89,22 @@
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
         "scripts/dev/lite/qualification_controller.py",
-        "scripts/dev/lite/dev_storage_protected.py"
+        "scripts/dev/lite/dev_storage_protected.py",
+        "scripts/dev/lite/dev_storage_component_authority.py"
       ],
       "namespaces": [
-        ".pocketlab-dev/qualification-runs"
+        ".pocketlab-dev/qualification-runs",
+        ".pocketlab-dev/qualification-components"
       ],
       "schema_versions": [
-        "pocketlab.coordinated-runtime-qualification/v2"
+        "pocketlab.coordinated-runtime-qualification/v2",
+        "pocketlab-lite.p4-component-summary/v1"
       ],
       "artifact_types": [
         "qualification_environment",
         "recovery_state",
-        "lifecycle_metadata"
+        "lifecycle_metadata",
+        "regenerable_scratch"
       ],
       "sensitivity": "restricted",
       "capability": "partial",
@@ -112,7 +116,8 @@
       "lifecycle_authority": "controller manifest and lease",
       "state_normalization": "phase, outcome, cleanup, root existence separate",
       "consumer_reference_sources": [
-        "explicit owner and consumer records"
+        "explicit owner and consumer records",
+        "fixed component summary manager namespace lock and holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
@@ -132,10 +137,11 @@
         "producer toolchain"
       ],
       "storage_tiers": [
-        "protected_local"
+        "protected_local",
+        "local_working"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
@@ -145,7 +151,8 @@
       "source_contract": [
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/dev_storage_protected.py",
-        "scripts/dev/lite/dev_storage_runtime_provenance.py"
+        "scripts/dev/lite/dev_storage_runtime_provenance.py",
+        "scripts/dev/lite/dev_storage_component_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/coordinated-runtime",
@@ -153,13 +160,15 @@
       ],
       "schema_versions": [
         "1",
-        "pocketlab-lite.p4-coordinated-run/v1"
+        "pocketlab-lite.p4-coordinated-run/v1",
+        "pocketlab-lite.p4-component-summary/v1"
       ],
       "artifact_types": [
         "qualification_environment",
         "recovery_state",
         "routine_report",
-        "lifecycle_metadata"
+        "lifecycle_metadata",
+        "regenerable_scratch"
       ],
       "sensitivity": "restricted",
       "capability": "partial",
@@ -174,7 +183,8 @@
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
       "consumer_reference_sources": [
-        "explicit owner and consumer records"
+        "explicit owner and consumer records",
+        "fixed component summary manager namespace lock and holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
@@ -190,10 +200,11 @@
         "producer toolchain"
       ],
       "storage_tiers": [
-        "protected_local"
+        "protected_local",
+        "local_working"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Per-run protected owner and terminal provenance; current root existence, component authority, child identities and complete references remain unresolved",
+      "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
@@ -437,20 +448,23 @@
         "scripts/dev/lite/security_assurance.py",
         "scripts/dev/lite/security_assurance_report.py",
         "scripts/dev/lite/validation_evidence.py",
-        "scripts/dev/lite/dev_storage_protected.py"
+        "scripts/dev/lite/dev_storage_protected.py",
+        "scripts/dev/lite/dev_storage_component_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation"
       ],
       "schema_versions": [
-        "pocketlab-lite.p4-validation-receipt/v1"
+        "pocketlab-lite.p4-validation-receipt/v1",
+        "pocketlab-lite.p4-component-summary/v1"
       ],
       "artifact_types": [
         "security_evidence",
-        "failed_diagnostics"
+        "failed_diagnostics",
+        "regenerable_scratch"
       ],
       "sensitivity": "restricted",
-      "capability": "metadata_incomplete",
+      "capability": "partial",
       "manifest_types": [],
       "receipt_types": [
         "p4-validation-receipt"
@@ -458,7 +472,8 @@
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
-        "explicit owner and consumer records"
+        "explicit owner and consumer records",
+        "fixed component summary manager namespace lock and holds"
       ],
       "promotion_reference_sources": [
         "explicit promoted manifest"
@@ -474,10 +489,11 @@
         "producer toolchain"
       ],
       "storage_tiers": [
-        "protected_local"
+        "protected_local",
+        "local_working"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

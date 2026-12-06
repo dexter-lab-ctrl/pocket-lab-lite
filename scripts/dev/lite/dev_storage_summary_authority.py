@@ -163,7 +163,9 @@ def _integration_digest():
              "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",
              "dev_storage_trust_anchor.py", "dev_storage_anchor_service.py",
              "dev_storage_case_runner.py", "dev_storage_child_session.py",
-             "dev_storage_retained_reports.py")
+             "dev_storage_retained_reports.py", "dev_storage_component_authority.py",
+             "validation_evidence.py", "qualification_controller.py", "dev_storage_runtime_provenance.py",
+             "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
@@ -189,7 +191,7 @@ def _repository(root, store):
 
 
 def _activation_name(producer):
-    if producer not in PRODUCERS:
+    if producer not in profiles.REAL_PRODUCERS:
         raise p.PolicyError("P4_PRODUCER_UNSUPPORTED")
     return "p4-activation-" + p.digest(producer)[:24] + ".json"
 

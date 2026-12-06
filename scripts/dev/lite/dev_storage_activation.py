@@ -177,7 +177,8 @@ def provision_trust(store, root, public_key, intent, *, at=None):
 
 SUMMARY_CLASS = "deterministic-completion-summary"
 REPORT_CLASS = "sanitized-test-report-tree"
-CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE}
+CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE,
+                  **{value[0]: profiles.SMALL for value in profiles.COMPONENTS.values()}}
 
 
 def binding(store, root, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
@@ -186,7 +187,7 @@ def binding(store, root, producer, integration_digest, capabilities, *, artifact
 
 
 def binding_for_workspace(workspace, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
-    if artifact_class not in CLASS_PROFILES:
+    if artifact_class not in profiles.classes_for(producer):
         raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
     return {"repository": "dexter-lab-ctrl/pocket-lab-lite",
             "workspace": workspace,
@@ -232,7 +233,7 @@ SCOPES = frozenset({"archive", "restore"})
 
 
 def scope_label(producer, capability, artifact_class=SUMMARY_CLASS):
-    if artifact_class not in CLASS_PROFILES:
+    if artifact_class not in profiles.classes_for(producer):
         raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
     label = producer if artifact_class == SUMMARY_CLASS else producer + ":" + artifact_class
     if capability is None:
@@ -320,8 +321,8 @@ def _anchor_state(store, root):
     elif exists(store.domain, TRUST_EVENTS):
         raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
     scopes, known = {}, set()
-    for producer in sorted(profiles.SUMMARY_PRODUCERS):
-        for artifact_class in sorted(CLASS_PROFILES):
+    for producer in sorted(profiles.REAL_PRODUCERS):
+        for artifact_class in sorted(profiles.classes_for(producer)):
             for capability in (None, *sorted(SCOPES)):
                 known.add(_namespace(producer, capability, artifact_class))
                 events = _events(store, producer, capability, artifact_class)
