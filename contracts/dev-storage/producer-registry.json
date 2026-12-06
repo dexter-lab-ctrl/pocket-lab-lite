@@ -475,7 +475,8 @@
       "source_contract": [
         "scripts/dev/lite/documentation_security_tools.py",
         "scripts/dev/lite/dev-scratch.sh",
-        "scripts/dev/lite/dev_storage_protected.py"
+        "scripts/dev/lite/dev_storage_protected.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py"
       ],
       "namespaces": [
         ".pocketlab-dev/tools",
@@ -507,7 +508,8 @@
         "explicit promoted manifest"
       ],
       "lease_process_sources": [
-        "producer run evidence; absence not inferred"
+        "producer run evidence; absence not inferred",
+        "bounded exclusive installer cache-root descriptor lock"
       ],
       "checkpoint_recovery_sources": [
         "producer checkpoints and recovery records"
@@ -522,7 +524,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "Recognition alone grants no ownership or disposal eligibility; installer reads/writes share a cooperative root lock, not proof of external reader closure or regeneration",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

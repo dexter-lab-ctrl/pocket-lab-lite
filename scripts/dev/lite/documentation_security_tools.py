@@ -31,6 +31,11 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+try:
+    from .dev_storage_cache_coordination import coordinated_install
+except ImportError:
+    from dev_storage_cache_coordination import coordinated_install
+
 ROOT = Path(__file__).resolve().parents[3]
 META = ROOT / "contracts/metadata/documentation-security-tools.json"
 DEFAULT_INSTALL_ROOT = Path(os.environ.get("POCKETLAB_DOC_SECURITY_TOOL_ROOT", str(ROOT / ".pocketlab-dev/tools/documentation-security")))
@@ -335,6 +340,7 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     return artifact, expected
 
 
+@coordinated_install
 def install_github(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     artifact, digest = github_release(tool, cache_root, arch, offline)
     spec = tool["install"]
@@ -382,6 +388,7 @@ def _verify_wheelhouse(wheelhouse: Path, expected: list[dict[str, str]]) -> bool
     return all(actual.get(row.get("name", "")) == row.get("sha256") for row in expected)
 
 
+@coordinated_install
 def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     """Install a pinned PyPI tool from a content-verified local wheelhouse.
 
