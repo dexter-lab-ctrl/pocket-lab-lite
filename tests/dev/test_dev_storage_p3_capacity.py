@@ -67,7 +67,7 @@ def host_observation(*, free=256 * 1024**3, at=AT, mode="wsl-vhdx", volume="H"):
 def test_valid_wsl_mapping_is_structured_and_sanitized(tmp_path, monkeypatch):
     monkeypatch.setattr(capacity, "platform_kind", lambda: "wsl2")
     observed = capacity.observe_windows_physical(
-        str(tmp_path), runner=runner_for(windows_payload()), at=AT)
+        str(tmp_path), distro="Ubuntu", runner=runner_for(windows_payload()), at=AT)
     assert observed["mode"] == "wsl-vhdx"
     assert observed["volume_letter"] == "H"
     assert observed["free_bytes"] == 128 * 1024**3
@@ -111,7 +111,7 @@ def test_structured_mapping_failures_are_explicit(tmp_path, monkeypatch, error, 
     monkeypatch.setattr(capacity, "platform_kind", lambda: "wsl2")
     with pytest.raises(policy.PolicyError, match=expected):
         capacity.observe_windows_physical(
-            str(tmp_path), runner=runner_for(error), at=AT)
+            str(tmp_path), distro="Ubuntu", runner=runner_for(error), at=AT)
 
 
 def test_missing_interop_and_timeout_fail_closed(tmp_path, monkeypatch):
@@ -121,25 +121,25 @@ def test_missing_interop_and_timeout_fail_closed(tmp_path, monkeypatch):
         raise FileNotFoundError("powershell")
 
     with pytest.raises(policy.PolicyError, match="P3_PHYSICAL_HOST_INTEROP_UNAVAILABLE"):
-        capacity.observe_windows_physical(str(tmp_path), runner=missing, at=AT)
+        capacity.observe_windows_physical(str(tmp_path), distro="Ubuntu", runner=missing, at=AT)
 
     def timed_out(*args, **kwargs):
         raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
 
     with pytest.raises(policy.PolicyError, match="P3_PHYSICAL_HOST_TIMEOUT"):
-        capacity.observe_windows_physical(str(tmp_path), runner=timed_out, at=AT)
+        capacity.observe_windows_physical(str(tmp_path), distro="Ubuntu", runner=timed_out, at=AT)
 
 
 def test_malformed_and_incorrect_volume_output_fail_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(capacity, "platform_kind", lambda: "wsl2")
     malformed = lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, "{", "")
     with pytest.raises(policy.PolicyError, match="P3_PHYSICAL_HOST_OUTPUT_INVALID"):
-        capacity.observe_windows_physical(str(tmp_path), runner=malformed, at=AT)
+        capacity.observe_windows_physical(str(tmp_path), distro="Ubuntu", runner=malformed, at=AT)
 
     wrong = windows_payload(distribution="Other")
     with pytest.raises(policy.PolicyError, match="P3_PHYSICAL_HOST_OUTPUT_INVALID"):
         capacity.observe_windows_physical(
-            str(tmp_path), runner=runner_for(wrong), at=AT)
+            str(tmp_path), distro="Ubuntu", runner=runner_for(wrong), at=AT)
 
     with pytest.raises(policy.PolicyError, match="P3_PHYSICAL_HOST_MAPPING_UNSUPPORTED"):
         capacity.observe_windows_physical("/mnt/pocketlab-nas", runner=runner_for(windows_payload()), at=AT)
@@ -155,7 +155,9 @@ def test_direct_destination_and_wsl_source_are_checked_without_double_counting(t
                                 volume="H" if str(path).startswith("/mnt/h/") else "H", at=at)
 
     source_path = str(tmp_path)
-    with absolute_dir(tmp_path) as source, absolute_dir("/mnt/c") as destination:
+    destination_path = tmp_path / "direct-destination"
+    destination_path.mkdir()
+    with absolute_dir(tmp_path) as source, absolute_dir(destination_path) as destination:
         report = capacity.observe(source, destination, AT, req, provider="local",
                                   source_path=source_path, destination_path="/mnt/h/isolated",
                                   host_observer=host)
