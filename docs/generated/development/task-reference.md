@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 1a90cab6fb7a0b5192499d8efe661243bfb19225f35ee8238edce8d1e2cace66
+source_fingerprint: bc687d3a3ae450e5a42a4a1196d4807758d750d092f7f7421949de4c690bad94
 schema_revision: 1
 validation_status: generated
 ---
@@ -50,7 +50,22 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:scratch:check`
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
+- `lite:dev:storage:explain`
+- `lite:dev:storage:history`
+- `lite:dev:storage:inventory`
 - `lite:dev:storage:p2:regression`
+- `lite:dev:storage:p3:admission`
+- `lite:dev:storage:p3:archive`
+- `lite:dev:storage:p3:capacity`
+- `lite:dev:storage:p3:directory-restore`
+- `lite:dev:storage:p3:general-archive`
+- `lite:dev:storage:p3:history`
+- `lite:dev:storage:p3:inventory`
+- `lite:dev:storage:p3:provider`
+- `lite:dev:storage:p3:recovery`
+- `lite:dev:storage:p3:regression`
+- `lite:dev:storage:p3:validate`
+- `lite:dev:storage:plan`
 - `lite:dev:storage:policy:evaluate`
 - `lite:dev:storage:policy:explain`
 - `lite:dev:storage:policy:regression`
@@ -392,6 +407,17 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p2:regression` → `lite:dev:storage:policy:validate`
 - `lite:dev:storage:p2:regression` → `lite:dev:storage:release:syft`
 - `lite:dev:storage:p2:regression` → `lite:dev:storage:release:zip`
+- `lite:dev:storage:p3:admission` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:archive` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:capacity` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:directory-restore` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:general-archive` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:history` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:inventory` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:provider` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:recovery` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p3:validate` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:policy:regression` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:release:syft` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:release:syft:actual` → `lite:dev:scratch:prepare`

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "original_id",
+    "original_approval",
+    "original_receipt_digest",
+    "recovery_id",
+    "recovery_approval",
+    "artifact_id",
+    "disposition",
+    "observation_digest",
+    "source_after",
+    "archive_digest",
+    "outcome",
+    "recorded_at",
+    "recovery_required",
+    "observed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-recovery/v1"
+    },
+    "original_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "original_approval": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "original_receipt_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recovery_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "recovery_approval": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "disposition": {
+      "enum": [
+        "confirm_archive",
+        "confirm_quarantine",
+        "confirm_restore",
+        "confirm_retirement",
+        "preserve_partial_archive",
+        "preserve_partial_restore",
+        "resume_retirement",
+        "cancel_unstarted",
+        "finalize_index",
+        "cancel_no_effect"
+      ]
+    },
+    "observation_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_after": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "archive_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "preserved"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "recovery_required": {
+      "const": false
+    },
+    "observed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "stage",
+        "published",
+        "remaining_member_digest",
+        "remaining_count",
+        "removed_count",
+        "remaining_member_ids",
+        "partial_fingerprint",
+        "preserved_partial",
+        "index_repair"
+      ],
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remaining_member_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remaining_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 512
+        },
+        "removed_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 512
+        },
+        "remaining_member_ids": {
+          "type": "array",
+          "maxItems": 512,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "partial_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preserved_partial": {
+          "type": "boolean"
+        },
+        "index_repair": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index_present",
+                "identity"
+              ],
+              "properties": {
+                "index_present": {
+                  "type": "boolean"
+                },
+                "identity": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

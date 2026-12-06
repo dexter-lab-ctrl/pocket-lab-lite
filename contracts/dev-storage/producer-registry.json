@@ -505,6 +505,104 @@
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/dev_storage_execution.py",
+        "scripts/dev/lite/dev_storage_receipts.py"
+      ],
+      "schema_versions": [
+        "1"
+      ],
+      "manifest_types": [
+        "P3 private ownership record"
+      ],
+      "receipt_types": [
+        "P3 immutable operation receipt"
+      ],
+      "consumer_reference_sources": [
+        "P3 operation journal"
+      ],
+      "promotion_reference_sources": [],
+      "lease_process_sources": [
+        "private P3 domain lock"
+      ],
+      "checkpoint_recovery_sources": [
+        "P3 operation journal"
+      ],
+      "dependencies": [],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+      "producer_id": "p3-lifecycle-evidence",
+      "display_name": "P3 lifecycle evidence",
+      "namespaces": [
+        ".pocketlab-dev/storage-p3"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "recovery_state"
+      ],
+      "sensitivity": "restricted",
+      "capability": "partial",
+      "lifecycle_authority": "P3 private immutable records; no automatic retirement",
+      "state_normalization": "preserve approval, operation and recovery evidence",
+      "regeneration_cost": "irreplaceable",
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "limitations": "Evidence is not executable inventory; history and recovery are bounded, no automatic purge."
+    },
+    {
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/dev_storage_execution.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_authority.py",
+        "scripts/dev/lite/dev_storage_tree.py"
+      ],
+      "schema_versions": [
+        "1"
+      ],
+      "manifest_types": [
+        "P3 private ownership record"
+      ],
+      "receipt_types": [
+        "P3 immutable operation receipt"
+      ],
+      "consumer_reference_sources": [
+        "P3 operation journal"
+      ],
+      "promotion_reference_sources": [],
+      "lease_process_sources": [
+        "private P3 domain lock"
+      ],
+      "checkpoint_recovery_sources": [
+        "P3 operation journal"
+      ],
+      "dependencies": [],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+      "producer_id": "p3-qualification-fixture",
+      "display_name": "P3 isolated qualification fixture",
+      "namespaces": [
+        ".pocketlab-dev/storage-p3/fixtures",
+        ".pocketlab-dev/storage-p3/quarantine",
+        ".pocketlab-dev/storage-p3/restores"
+      ],
+      "artifact_types": [
+        "regenerable_scratch"
+      ],
+      "sensitivity": "routine",
+      "capability": "supported",
+      "lifecycle_authority": "P3 isolated qualification authority, producer namespace lock and deterministic member inventory",
+      "state_normalization": "exact generated regular file, compressed file or directory tree and durable operation lineage",
+      "regeneration_cost": "low",
+      "storage_tiers": [
+        "local_working",
+        "protected_local"
+      ],
+      "limitations": "Synthetic isolated fixture only; never registers/imports existing developer or historical artifacts."
+    },
+    {
       "producer_id": "unknown",
       "display_name": "Unknown artifact",
       "owner": "Pocket Lab Lite repository maintainers",

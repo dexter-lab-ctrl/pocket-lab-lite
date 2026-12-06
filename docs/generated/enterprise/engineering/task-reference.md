@@ -15,13 +15,13 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 160 |
+| Development loop | 171 |
 | Documentation loop | 57 |
 | API-validation loop | 12 |
 | Runtime-evidence loop | 43 |
 | Security-analysis loop | 34 |
 | Release loop | 27 |
-| Recovery-diagnostics loop | 28 |
+| Recovery-diagnostics loop | 32 |
 
 ## `default`
 
@@ -159,6 +159,108 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 **Example:** `task lite:dev:scratch:prepare`
 
+## `lite:dev:storage:explain`
+
+**Purpose:** Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --format text`
+
+**Environment:** POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_MANIFEST
+
+**Inputs:** scripts/dev/lite/dev_storage_manager.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:explain`
+
+## `lite:dev:storage:history`
+
+**Purpose:** Bounded read-only P3 operation history
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_manager.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:history`
+
+## `lite:dev:storage:inventory`
+
+**Purpose:** Read-only bounded P3 producer metadata inventory
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_manager.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:inventory`
+
 ## `lite:dev:storage:p2:regression`
 
 **Purpose:** Focused P2 qualification only (no live NAS or runtime)
@@ -195,6 +297,416 @@ Tasks remain source-derived; commands are documented but never executed by this 
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:p2:regression`
+
+## `lite:dev:storage:p3:admission`
+
+**Purpose:** P3 synthetic approval, admission, locking, quarantine and retirement regressions
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_execution.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_execution.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:admission`
+
+## `lite:dev:storage:p3:archive`
+
+**Purpose:** P3 synthetic archive, restore and interruption regressions; no live NAS
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_archive.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_archive.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:archive`
+
+## `lite:dev:storage:p3:capacity`
+
+**Purpose:** P3-C operation capacity and platform applicability regressions
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k capacity`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_capacity.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_capacity.py, tests/dev/test_dev_storage_p3_provider_evidence.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:capacity`
+
+## `lite:dev:storage:p3:directory-restore`
+
+**Purpose:** P3-C directory restoration and compressed byte preservation
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py -k "restore or lifecycle or compressed"`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_general.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=True; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=False; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:directory-restore`
+
+## `lite:dev:storage:p3:general-archive`
+
+**Purpose:** P3-C general tree and archive format regressions (synthetic only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_general.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:general-archive`
+
+## `lite:dev:storage:p3:history`
+
+**Purpose:** P3-C sharded history and evidence integrity regressions
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k "history or index"`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_provider_evidence.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:history`
+
+## `lite:dev:storage:p3:inventory`
+
+**Purpose:** P3 bounded inventory, measurement and plan regression fixtures
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_inventory.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:inventory`
+
+## `lite:dev:storage:p3:provider`
+
+**Purpose:** P3-C local and mocked NAS provider admission; no live NAS
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k "nas or local_provider"`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_provider_evidence.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:provider`
+
+## `lite:dev:storage:p3:recovery`
+
+**Purpose:** P3-C separately approved recovery and linked evidence
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_recovery.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_recovery.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:recovery`
+
+## `lite:dev:storage:p3:regression`
+
+**Purpose:** All bounded P3 synthetic lifecycle regressions (no historical operations)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py tests/dev/test_dev_storage_p3_capacity.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p3_archive.py, tests/dev/test_dev_storage_p3_capacity.py, tests/dev/test_dev_storage_p3_execution.py, tests/dev/test_dev_storage_p3_general.py, tests/dev/test_dev_storage_p3_inventory.py, tests/dev/test_dev_storage_p3_provider_evidence.py, tests/dev/test_dev_storage_p3_recovery.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p3:regression`
+
+## `lite:dev:storage:p3:validate`
+
+**Purpose:** P3 static compilation and schema contract regressions (qualification only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py scripts/dev/lite/dev_storage_tree.py scripts/dev/lite/dev_storage_authority.py scripts/dev/lite/dev_storage_capacity.py scripts/dev/lite/dev_storage_provider.py scripts/dev/lite/dev_storage_recovery.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py -k schema`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_archive.py, scripts/dev/lite/dev_storage_authority.py, scripts/dev/lite/dev_storage_capacity.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_fs.py, scripts/dev/lite/dev_storage_inventory.py, scripts/dev/lite/dev_storage_manager.py, scripts/dev/lite/dev_storage_planning.py, scripts/dev/lite/dev_storage_provider.py, scripts/dev/lite/dev_storage_receipts.py, scripts/dev/lite/dev_storage_recovery.py, scripts/dev/lite/dev_storage_tree.py, tests/dev/test_dev_storage_p3_inventory.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:dev:storage:p3:validate`
+
+## `lite:dev:storage:plan`
+
+**Purpose:** Read-only P3 plan (POCKETLAB_STORAGE_MANIFEST, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_ACTION)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"`
+
+**Environment:** POCKETLAB_STORAGE_ACTION, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_MANIFEST
+
+**Inputs:** scripts/dev/lite/dev_storage_manager.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:plan`
 
 ## `lite:dev:storage:policy:evaluate`
 

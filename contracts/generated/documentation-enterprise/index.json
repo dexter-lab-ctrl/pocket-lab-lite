@@ -10605,6 +10605,52 @@
       },
       {
         "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DEV_ARCHIVE_ROOT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_DEV_NAS_MOUNT_IDENTITY",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
           "documentation",
           "repository tooling"
         ],
@@ -29351,6 +29397,29 @@
         "affects_release": false,
         "affects_runtime": true,
         "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_STORAGE_ACTION",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
         "name": "POCKETLAB_STORAGE_ARTIFACT_ID",
         "owner": "repository tooling",
         "purpose": "Pocket Lab runtime/development configuration discovered from source",
@@ -29479,6 +29548,29 @@
         "secret": false,
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_phase3c_projections.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_STORAGE_MANIFEST",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -50904,7 +50996,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "3ef46689d9df04f19615f2a7aa491508853b4bca49f47c1fa643c7c4b05e993d",
+        "documentation": "e7030844522b74b5ff2dbe456f7022a77a0ef6fe17539d59b22ef01a0cbd12b0",
         "openapi": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
         "operational_health": "2ce002d0f1595dc311b9fcb68292072190447bce145ecf685553661942718484"
       },
@@ -93094,6 +93186,7 @@
         "lite:docs:tools:check"
       ],
       "Recovery-diagnostics loop": [
+        "lite:dev:storage:p3:recovery",
         "lite:docs:recovery",
         "lite:harness:recovery:authorize",
         "lite:qualification:start:key-bound:recovery",
@@ -93337,6 +93430,129 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --format text"
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_STORAGE_ARTIFACT_ID",
+          "POCKETLAB_STORAGE_MANIFEST"
+        ],
+        "example_invocation": "task lite:dev:storage:explain",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:explain",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:history",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:history",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Bounded read-only P3 operation history",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:inventory",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:inventory",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only bounded P3 producer metadata inventory",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "task lite:dev:storage:policy:validate",
           "task lite:dev:storage:policy:regression",
           "task lite:dev:storage:release:syft",
@@ -93377,6 +93593,555 @@
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_execution.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:admission",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_execution.py"
+        ],
+        "name": "lite:dev:storage:p3:admission",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3 synthetic approval, admission, locking, quarantine and retirement regressions",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_archive.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:archive",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_archive.py"
+        ],
+        "name": "lite:dev:storage:p3:archive",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3 synthetic archive, restore and interruption regressions; no live NAS",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k capacity",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_capacity.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:capacity",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_capacity.py",
+          "tests/dev/test_dev_storage_p3_provider_evidence.py"
+        ],
+        "name": "lite:dev:storage:p3:capacity",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C operation capacity and platform applicability regressions",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py -k \"restore or lifecycle or compressed\""
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:directory-restore",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_general.py"
+        ],
+        "name": "lite:dev:storage:p3:directory-restore",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C directory restoration and compressed byte preservation",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": true,
+        "safe_local": false,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": true
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Recovery-diagnostics loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_general.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:general-archive",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_general.py"
+        ],
+        "name": "lite:dev:storage:p3:general-archive",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C general tree and archive format regressions (synthetic only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k \"history or index\""
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:history",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_provider_evidence.py"
+        ],
+        "name": "lite:dev:storage:p3:history",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C sharded history and evidence integrity regressions",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:inventory",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_inventory.py"
+        ],
+        "name": "lite:dev:storage:p3:inventory",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3 bounded inventory, measurement and plan regression fixtures",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_provider_evidence.py -k \"nas or local_provider\""
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:provider",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_provider_evidence.py"
+        ],
+        "name": "lite:dev:storage:p3:provider",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C local and mocked NAS provider admission; no live NAS",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_recovery.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:recovery",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_recovery.py"
+        ],
+        "name": "lite:dev:storage:p3:recovery",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3-C separately approved recovery and linked evidence",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Recovery-diagnostics loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py tests/dev/test_dev_storage_p3_capacity.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p3_archive.py",
+          "tests/dev/test_dev_storage_p3_capacity.py",
+          "tests/dev/test_dev_storage_p3_execution.py",
+          "tests/dev/test_dev_storage_p3_general.py",
+          "tests/dev/test_dev_storage_p3_inventory.py",
+          "tests/dev/test_dev_storage_p3_provider_evidence.py",
+          "tests/dev/test_dev_storage_p3_recovery.py"
+        ],
+        "name": "lite:dev:storage:p3:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "All bounded P3 synthetic lifecycle regressions (no historical operations)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Recovery-diagnostics loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py scripts/dev/lite/dev_storage_tree.py scripts/dev/lite/dev_storage_authority.py scripts/dev/lite/dev_storage_capacity.py scripts/dev/lite/dev_storage_provider.py scripts/dev/lite/dev_storage_recovery.py",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py -k schema"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p3:validate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_archive.py",
+          "scripts/dev/lite/dev_storage_authority.py",
+          "scripts/dev/lite/dev_storage_capacity.py",
+          "scripts/dev/lite/dev_storage_execution.py",
+          "scripts/dev/lite/dev_storage_fs.py",
+          "scripts/dev/lite/dev_storage_inventory.py",
+          "scripts/dev/lite/dev_storage_manager.py",
+          "scripts/dev/lite/dev_storage_planning.py",
+          "scripts/dev/lite/dev_storage_provider.py",
+          "scripts/dev/lite/dev_storage_receipts.py",
+          "scripts/dev/lite/dev_storage_recovery.py",
+          "scripts/dev/lite/dev_storage_tree.py",
+          "tests/dev/test_dev_storage_p3_inventory.py"
+        ],
+        "name": "lite:dev:storage:p3:validate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "P3 static compilation and schema contract regressions (qualification only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
+        "workflow_group": "Recovery-diagnostics loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --action \"$POCKETLAB_STORAGE_ACTION\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_STORAGE_ACTION",
+          "POCKETLAB_STORAGE_ARTIFACT_ID",
+          "POCKETLAB_STORAGE_MANIFEST"
+        ],
+        "example_invocation": "task lite:dev:storage:plan",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:plan",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only P3 plan (POCKETLAB_STORAGE_MANIFEST, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_ACTION)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
       },
       {
         "aliases": [],
@@ -127306,5 +128071,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "392b487d10948128248602ff2ecab069d731f91338551a9c01e494c5460e90b8"
+  "source_fingerprint": "3773c51a7a3cbb8ed0ad29fdf4c3cf770972ae4ffa92adce0518906e763f97be"
 }

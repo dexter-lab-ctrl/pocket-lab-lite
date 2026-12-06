@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 1a90cab6fb7a0b5192499d8efe661243bfb19225f35ee8238edce8d1e2cace66
+source_fingerprint: bc687d3a3ae450e5a42a4a1196d4807758d750d092f7f7421949de4c690bad94
 schema_revision: 1
 validation_status: generated
 ---
@@ -161,6 +161,8 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_COORDINATED_PROXY_URL`
 - `POCKETLAB_COORDINATED_RUNTIME_ROOT`
 - `POCKETLAB_DEVICE_NAME`
+- `POCKETLAB_DEV_ARCHIVE_ROOT`
+- `POCKETLAB_DEV_NAS_MOUNT_IDENTITY`
 - `POCKETLAB_DEV_PYTHON`
 - `POCKETLAB_DEV_SCRATCH_NAMESPACE`
 - `POCKETLAB_DEV_SCRATCH_ROOT`
@@ -271,8 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LONG_GATE_ADAPTIVE_CPU_P99_MS`
 - `POCKETLAB_LONG_GATE_ADAPTIVE_DURATION_SECONDS`
 - `POCKETLAB_LONG_GATE_ADAPTIVE_EVENT_LOOP_P95_MS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_EVENT_LOOP_P99_MS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_MAX_EXHAUSTION_RATIO`
 
 ## Process roles
 

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "plan_id",
+    "approval_id",
+    "artifact_id",
+    "action",
+    "state",
+    "recorded_at",
+    "reason_codes",
+    "effects"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-operation/v1"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "approval_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "action": {
+      "enum": [
+        "archive",
+        "quarantine",
+        "retire",
+        "restore"
+      ]
+    },
+    "state": {
+      "enum": [
+        "planned",
+        "approved",
+        "revalidating",
+        "blocked",
+        "executing",
+        "archive_verified",
+        "quarantined",
+        "completed",
+        "failed",
+        "interrupted",
+        "recovery_required",
+        "cancelled"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{0,159}$"
+      },
+      "maxItems": 32
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "archive_published",
+          "quarantine_published",
+          "source_retired",
+          "restore_published"
+        ]
+      },
+      "maxItems": 4,
+      "uniqueItems": true
+    }
+  }
+}

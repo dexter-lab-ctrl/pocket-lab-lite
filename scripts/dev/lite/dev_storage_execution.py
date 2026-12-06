@@ -1,0 +1,625 @@
+"""General P3 operation admission and execution.
+
+Producer-specific observations are supplied by a trusted execution authority.
+Only the isolated qualification producer is registered; historical producers
+remain read-only until P4 supplies complete authority.
+"""
+from __future__ import annotations
+
+from contextlib import ExitStack
+import os
+from pathlib import Path
+
+import dev_storage_archive as archive
+import dev_storage_tree as tree
+import dev_storage_capacity as capacity
+import dev_storage_provider as providers
+import dev_storage_recovery as recovery
+import dev_storage_policy as p
+from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
+                                   run_id, PRODUCER, EFFECTS)
+from dev_storage_fs import (identity, open_member, rename_noreplace, same_mount)
+from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now_utc
+from dev_storage_receipts import (DOMAIN, atomic_record, exists, lock, open_store, reason, record)
+
+
+
+def eligible(decision, action):
+    """P2 has no archive-review enum. Retain/review is eligible for archive
+    consideration only with complete protection evidence and producer capability.
+    Never convert an archive candidate into retirement authorization.
+    """
+    reasons = set(decision["reason_codes"])
+    if (decision["execution_authorization"] is not False or decision["ownership"] != "verified"
+            or decision["record_type"] != "exact" or decision["sensitivity"] != "routine"
+            or decision["missing_evidence"] or decision["reference_ids"]):
+        return False
+    disposable = (decision["protection"] == "disposable_candidate"
+                  and decision["advisory_action"] == "potential_disposal_review"
+                  and reasons <= {"RETENTION_REVIEW_DUE"} and decision["existence"] == "present")
+    reviewed = (decision["protection"] == "retain" and decision["advisory_action"] == "review"
+                and decision["retention"]["review_due"] and reasons <= {"RETENTION_REVIEW_DUE"}
+                and decision["existence"] == "present")
+    if action in {"quarantine", "retire"}:
+        return disposable
+    if action == "archive":
+        return disposable or reviewed
+    if action == "restore":
+        # Caller separately establishes verified archive/quarantine lineage.
+        return disposable or reviewed or (
+            decision["existence"] == "absent" and decision["protection"] == "retain"
+            and reasons <= {"ARTIFACT_ALREADY_ABSENT", "RETENTION_REVIEW_DUE"}
+            and decision["retention"]["review_due"])
+    return False
+
+
+class Manager:
+    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc):
+        self.root = Path(root)
+        self.archive_root = Path(archive_root) if archive_root else None
+        self.provider = provider
+        self.expected_mount = expected_mount
+        self.clock = clock
+
+        self.authority = registered_authority(self.root)
+
+    def _authority(self, store):
+        return self.authority.admit(store)
+
+    def _owner(self, store, run):
+        return self.authority.owner(store, run)
+
+    def _known_member(self, owner):
+        return self.authority.members(owner)
+
+    def _source(self, *args, **kwargs):
+        return self.authority.source(*args, **kwargs)
+
+    def _source_stable(self, *args, **kwargs):
+        return self.authority.stable(*args, **kwargs)
+
+    def _unresolved(self, store, run, *, exclude=None):
+        # Single-flight durable fence; no lifetime history enumeration.
+        store.require_clear(exclude=exclude)
+
+    def _reference(self, store, ref, run, allowed):
+        check_id(ref)
+        receipt = store.read_effective_receipt(ref)
+        _, plan = store.load_approval(ref)
+        if (receipt is None or receipt["outcome"] != "completed" or receipt["verification"] != "verified"
+                or receipt["recovery_required"] or receipt["action"] not in allowed
+                or receipt["effects"] != [EFFECTS[receipt["action"]]]
+                or plan["producer_id"] != self.authority.producer_id or plan["producer_run_id"] != run):
+            raise p.PolicyError("P3_REFERENCE_NOT_VERIFIED")
+        return receipt, plan
+
+    def _archive_reference(self, stack, store, owner, ref, *, mutate, at=None):
+        receipt, previous = self._reference(store, ref, owner["run_id"], {"archive"})
+        if not receipt["archive_digest"]:
+            raise p.PolicyError("P3_ARCHIVE_REFERENCE_MISSING")
+        fd, dest_id = self._provider(stack, store, mutate=mutate, at=at)
+        if previous["destination"] != {"provider": self.provider, "identity": dest_id, "reference": None}:
+            raise p.PolicyError("P3_DESTINATION_CHANGED")
+        manifest = archive.verify_bundle(fd, archive.bundle_name(ref), plan=previous,
+                    expected_member=self._known_member(owner), expected_archive_digest=receipt["archive_digest"])
+        return {"fd": fd, "identity": dest_id, "plan": previous, "receipt": receipt, "manifest": manifest}
+
+    def _provider(self, stack, store, *, mutate, at=None):
+        fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
+                    self.provider, self.expected_mount, mutate=mutate, at=at))
+        reject_tracked(self.archive_root)
+        return fd, dest_id
+
+    def _policy(self, owner, source, at):
+        config = p.load_json(p.CONTRACT / "policy.json")
+        registry = p.load_json(p.CONTRACT / "producer-registry.json")
+        row, references = self.authority.facts(owner, source, at)
+        facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1", "artifacts": [row],
+                 "references": references, "capacity": {"physical_host": None, "guest": capacity.observation(source["parent"], at, "linux-filesystem"), "nas": None},
+                 "inventory_complete": False, "operation": {"kind": "routine", "estimated_peak_bytes": None}}
+        report = p.evaluate(config, registry, facts, at)
+        decision = report["decisions"][0]
+        if (report["execution_authorization"] is not False or decision["execution_authorization"] is not False):
+            raise p.PolicyError("P3_P2_INVARIANT")
+        # Remove only volatile observation time and age-in-days. Due/disposition,
+        # protection, reference evidence, allocation and all reasons stay bound.
+        material = {**decision, "measurement": {k: v for k, v in decision["measurement"].items() if k != "observed_at"},
+                    "retention": {k: v for k, v in decision["retention"].items() if k != "age_days"}}
+        return config, registry, report, decision, p.digest(material)
+
+    def _prepare(self, stack, store, run, action, reference, *, at, created_at, mutate=False, exclude=None):
+        if action == "recover":
+            return recovery.prepare(self, stack, store, run, reference, at=at, created_at=created_at, mutate=mutate)
+        if action not in MUTATIONS or action not in self.authority.capabilities:
+            raise p.PolicyError("P3_ACTION_UNSUPPORTED")
+        owner = self._owner(store, run)
+        self._unresolved(store, run, exclude=exclude)
+        reasons = []
+        # Retirement always acts on the previously quarantined exact file;
+        # restore does not overwrite the original or restart a producer.
+        source = self._source(stack, store, owner, quarantine=(action == "retire"),
+                              allow_absent=(action == "restore"))
+        config, registry, report, decision, decision_digest = self._policy(owner, source, at)
+        candidate = eligible(decision, action)
+        if not candidate:
+            reasons.extend(decision["reason_codes"])
+            reasons.append("P3_P2_REVIEW_NOT_ELIGIBLE")
+        source_identity = p.digest(owner)
+        source_fingerprint = source["fingerprint"]
+        dest, dest_fd, archive_ref = None, None, None
+        member = self._known_member(owner)
+        members = member if isinstance(member, list) else [{**member, "type": "file"}]
+        peak = tree.validate_members(members) + len(members) * 4096 + 1024 * 1024
+        if action == "archive":
+            if reference is not None:
+                raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
+            dest_fd, dest_id = self._provider(stack, store, mutate=mutate, at=at)
+            dest = {"provider": self.provider, "identity": dest_id, "reference": None}
+        elif action == "quarantine":
+            if reference is not None:
+                raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
+            dest_fd = stack.enter_context(store.directory("quarantine"))
+            same_mount(dest_fd, source["parent"])
+            dest = {"provider": "quarantine", "identity": p.digest(identity(dest_fd)), "reference": None}
+            if exists(dest_fd, run + ".payload"):
+                reasons.append("P3_DESTINATION_CONFLICT")
+        elif action == "retire":
+            if not reference:
+                raise p.PolicyError("P3_ARCHIVE_REFERENCE_REQUIRED")
+            archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
+            # Require exactly one completed quarantine matching the live inode
+            # and bytes. A mere file in quarantine is not provenance.
+            lineage = store.lineage(run, "quarantine")
+            if (lineage is None or lineage[1]["source_after"] != source_fingerprint
+                    or lineage[1]["source_before"] != archive_ref["plan"]["source"]["fingerprint"]):
+                raise p.PolicyError("P3_QUARANTINE_REFERENCE_REQUIRED")
+            source_identity = p.digest([source_identity, lineage[0], p.digest(archive_ref["receipt"])])
+            dest = {"provider": self.provider, "identity": archive_ref["identity"], "reference": reference}
+        elif action == "restore":
+            if not reference:
+                raise p.PolicyError("P3_RESTORE_REFERENCE_REQUIRED")
+            receipt, prior = self._reference(store, reference, run, {"archive", "quarantine"})
+            if prior["action"] == "archive":
+                archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
+                restore_fingerprint = p.digest([archive_ref["identity"], archive_ref["manifest"], receipt])
+            else:
+                quarantined = self._source(stack, store, owner, quarantine=True)
+                if quarantined["fingerprint"] != receipt["source_after"]:
+                    raise p.PolicyError("P3_QUARANTINE_CHANGED")
+                restore_fingerprint = quarantined["fingerprint"]
+                archive_ref = {"quarantined": quarantined, "receipt": receipt, "plan": prior}
+            if source["fd"] is None:
+                # Absence must be explained by an immutable completed move or
+                # retirement, not merely by a missing path.
+                lineage = store.lineage(run, "quarantine")
+                if lineage is None:
+                    raise p.PolicyError("P3_ABSENCE_LINEAGE_REQUIRED")
+                source_identity = p.digest([source_identity, lineage[0]])
+            source_identity = p.digest([source_identity, p.digest(receipt), source_fingerprint])
+            source_fingerprint = restore_fingerprint
+            dest_fd = stack.enter_context(store.directory("restores"))
+            dest = {"provider": "restore", "identity": p.digest(identity(dest_fd)), "reference": reference}
+            if exists(dest_fd, run + ".payload"):
+                reasons.append("P3_DESTINATION_CONFLICT")
+        req = capacity.requirements(config, action, peak if action in {"archive", "restore"} else 0,
+                                    self.authority.producer_id == PRODUCER)
+        resource = capacity.observe(source["parent"], dest_fd, at, req, provider=self.provider if action == "archive" else "local")
+        if mutate:
+            capacity.admit(resource, at=at)
+            if action in {"archive", "restore"}:
+                archive.require_capacity(dest_fd, peak, config)
+        details = {"members": members, "member_digest": p.digest(members),
+                   "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
+                   "format": tree.format_for(members) if action == "archive" else None,
+                   "sensitivity": decision["sensitivity"], "capacity": req, "recovery": None}
+        # Source fingerprints and destination identity bind the exact plan;
+        # the immutable P2 material projection is separately re-evaluated.
+        plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
+            metadata=self.authority.metadata(owner),
+            observation_id=p.digest([source_identity, source_fingerprint, decision_digest, dest]),
+            policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
+            decision_digest=decision_digest, action=action, destination=dest, created_at=created_at,
+            reasons=reasons, details=details, estimate={"current_allocation": source["allocated"],
+                "candidate_allocation": source["allocated"] if candidate else None,
+                "archive_bytes": peak if action == "archive" else None, "temporary_bytes": peak if action in {"archive", "restore"} else None,
+                "retirement_effect": None, "guaranteed_savings": None})
+        return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
+                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource}
+
+    def capacity_explanation(self, run, action, *, reference=None, at=None):
+        at = at or self.clock()
+        with open_store(self.root) as store, ExitStack() as stack:
+            plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
+            return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
+                    "execution_authorization": False}
+
+    def fixture_inventory(self, run, *, at=None, location="original"):
+        at = at or self.clock()
+        with open_store(self.root) as store, ExitStack() as stack:
+            owner = self._owner(store, run)
+            if location not in {"original", "quarantine"}:
+                raise p.PolicyError("P3_LOCATION_INVALID")
+            source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
+            _, registry, report, decision, material = self._policy(owner, source, at)
+            member = self._known_member(owner)
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
+            result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v2",
+                    "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
+                    "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
+                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
+                    "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
+                    "decision_digest": p.digest(report), "decision": report, "measurements": {},
+                    "execution_authorization": False,
+                    "member_inventory": members if source["fd"] is not None else None,
+                    "member_digest": p.digest(members) if source["fd"] is not None else None,
+                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
+                    "authority": {"producer_id": self.authority.producer_id, "capabilities": sorted(self.authority.capabilities),
+                                  "coordination": "producer-lock-required-at-apply"}}
+            p.validate_schema("p3-inventory", result)
+            return result
+
+    def plan(self, run, action, *, reference=None, at=None, artifact_id=None):
+        at = at or self.clock()
+        with open_store(self.root) as store, ExitStack() as stack:
+            plan, _ = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
+            if artifact_id is not None and check_id(artifact_id) != plan["artifact_id"]:
+                raise p.PolicyError("P3_ARTIFACT_NOT_SELECTED")
+            return plan
+
+    def _readmit(self, stack, store, plan, *, at, mutate=False):
+        self._authority(store)
+        admit_plan(plan, at=at, expected=plan["plan_id"])
+        if plan["producer_id"] != self.authority.producer_id or plan["action"] not in MUTATIONS or plan["reasons"]:
+            raise p.PolicyError("P3_PLAN_BLOCKED")
+        reference = plan["destination"]["reference"] if plan["destination"] else None
+        if mutate:
+            self.authority.coordinate(stack, store)
+        current, context = self._prepare(stack, store, plan["producer_run_id"], plan["action"], reference,
+                       at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
+        if current != plan:
+            raise p.PolicyError("P3_REVALIDATION_CHANGED")
+        if plan["action"] == "archive":
+            fd = context["destination_fd"]
+            if exists(fd, archive.bundle_name(plan["plan_id"])) or exists(fd, ".partial-" + plan["plan_id"]):
+                raise p.PolicyError("P3_DESTINATION_CONFLICT")
+        return context
+
+    def approve(self, plan, *, digest, intent):
+        at = self.clock()
+        admit_plan(plan, at=at, expected=digest)
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+            raise p.PolicyError("P3_PLAN_BLOCKED")
+        with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
+            self._readmit(stack, store, plan, at=at)
+            return store.issue_approval(plan, at, intent)
+
+    def revalidate_policy_identity(self, store, plan, approval_id):
+        admit_plan(plan, at=self.clock(), expected=plan["plan_id"])
+        store.load_approval(plan["plan_id"], at=self.clock(), approval_id=approval_id)
+        config = p.load_json(p.CONTRACT / "policy.json")
+        registry = p.load_json(p.CONTRACT / "producer-registry.json")
+        if p.digest({"policy": config, "registry": registry}) != plan["policy_digest"] or p.digest(registry) != plan["registry_digest"]:
+            raise p.PolicyError("P3_REVALIDATION_CHANGED")
+        self.authority.admit(store)
+
+    def _effect(self, store, plan, context, *, at):
+        action, oid, run = plan["action"], plan["plan_id"], plan["producer_run_id"]
+        owner, source, dest = context["owner"], context["source"], context["destination_fd"]
+        reference, member = context["archive_reference"], context["member"]
+
+        def stable():
+            admit_plan(plan, at=self.clock(), expected=oid)
+            if context.get("approval_id"):
+                store.load_approval(oid, at=self.clock(), approval_id=context["approval_id"])
+            _, registry, report, _, material = self._policy(owner, source, self.clock())
+            if (p.digest(registry) != plan["registry_digest"] or report["policy_digest"] != plan["policy_digest"]
+                    or material != plan["decision_digest"]):
+                raise p.PolicyError("P3_REVALIDATION_CHANGED")
+            self._source_stable(store, owner, source)
+            if action == "archive":
+                archive.provider_stable(dest, self.archive_root, plan["destination"]["identity"])
+            elif reference and "fd" in reference:
+                archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
+            elif reference and "quarantined" in reference:
+                self._source_stable(store, owner, reference["quarantined"])
+            if dest is not None and action in {"quarantine", "restore"}:
+                with store.directory("quarantine" if action == "quarantine" else "restores") as check:
+                    if identity(check) != identity(dest) or p.digest(identity(dest)) != plan["destination"]["identity"]:
+                        raise p.PolicyError("P3_DESTINATION_CHANGED")
+
+        def capacity_stable():
+            now = self.clock()
+            capacity.admit(capacity.observe(source["parent"], dest, now, plan["details"]["capacity"],
+                           provider=self.provider if action == "archive" else "local"), at=now)
+        stable()
+        capacity_stable()
+        if action == "archive":
+            manifest = archive.publish(dest, source["fd"], plan=plan, member=member, at=at,
+                                       revalidate=lambda: (stable(), capacity_stable()),
+                                       checkpoint=context["checkpoint"])
+            return source["fingerprint"], manifest["archive_digest"]
+        if action == "quarantine":
+            target = run + ".payload"
+            same_mount(source["parent"], dest)
+            reject_tracked(self.root / DOMAIN / "quarantine" / target)
+            stable()
+            rename_noreplace(source["parent"], source["name"], dest, target)
+            os.fsync(source["parent"])
+            os.fsync(dest)
+            if exists(source["parent"], source["name"]):
+                raise p.PolicyError("P3_SOURCE_REAPPEARED")
+            with ExitStack() as stack:
+                after = self._source(stack, store, owner, quarantine=True)
+                if identity(after["fd"]) != identity(source["fd"]):
+                    raise p.PolicyError("P3_QUARANTINE_CHANGED")
+                return after["fingerprint"], None
+        if action == "retire":
+            # Full content verification followed by exact-object continuity
+            # checks before each admitted member removal.
+            bundle_name = archive.bundle_name(plan["destination"]["reference"])
+            fmt = reference["plan"]["details"]["format"]
+            proof = archive.bundle_snapshot(reference["fd"], bundle_name, fmt)
+            archive.verify_bundle(reference["fd"], archive.bundle_name(plan["destination"]["reference"]),
+                plan=reference["plan"], expected_member=member,
+                expected_archive_digest=reference["receipt"]["archive_digest"])
+            archive.assert_bundle_snapshot(reference["fd"], bundle_name, fmt, proof)
+            reject_tracked(self.root / source["path"])
+            stable()
+            def before_member():
+                self.revalidate_policy_identity(store, plan, context["approval_id"])
+                if self._owner(store, run) != owner:
+                    raise p.PolicyError("P3_FIXTURE_PROVENANCE_CHANGED")
+                with store.directory("quarantine") as current:
+                    if identity(current) != identity(source["parent"]):
+                        raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
+                archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
+                archive.assert_bundle_snapshot(reference["fd"], bundle_name, fmt, proof)
+            tree.retire(source["parent"], source["name"], source["fd"], source["snapshot"],
+                        record_effect=context.get("record_retired", lambda _: None), before_member=before_member)
+            if exists(source["parent"], source["name"]):
+                raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
+            return None, reference["receipt"]["archive_digest"]
+        if action == "restore":
+            target, staging = run + ".payload", ".partial-" + oid
+            if exists(dest, target) or exists(dest, staging):
+                raise p.PolicyError("P3_DESTINATION_CONFLICT")
+            reject_tracked(self.root / DOMAIN / "restores" / target)
+            stable()
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
+            with tree.staging(dest, staging, members) as out:
+                context["checkpoint"]("stage", {"identity": p.digest(identity(out))})
+                if "fd" in reference:
+                    archive.verify_bundle(reference["fd"], archive.bundle_name(plan["destination"]["reference"]),
+                        plan=reference["plan"], expected_member=member,
+                        expected_archive_digest=reference["receipt"]["archive_digest"], restore_fd=out)
+                else:
+                    quarantined = reference["quarantined"]
+                    self._source_stable(store, owner, quarantined)
+                    tree.copy_tree(quarantined["fd"], out, members)
+                    self._source_stable(store, owner, quarantined)
+                os.fsync(out)
+                if tree.observe(out, members[0]["name"])["members"] != members:
+                    raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
+                context["checkpoint"]("ready", {"identity": p.digest(identity(out)), "member_digest": p.digest(members)})
+                stable()
+                capacity_stable()
+                with open_member(dest, staging, directory=members[0]["type"] == "directory", private=True) as current:
+                    if identity(current) != identity(out) or tree.observe(current, members[0]["name"])["members"] != members:
+                        raise p.PolicyError("P3_STAGE_CHANGED")
+                    rename_noreplace(dest, staging, dest, target)
+                os.fsync(dest)
+                with open_member(dest, target, directory=members[0]["type"] == "directory", private=True) as published:
+                    context["checkpoint"]("published", {"identity": p.digest(identity(published))})
+                    snapshot = tree.observe(published, members[0]["name"])
+                    if identity(out) != identity(published) or snapshot["members"] != members:
+                        raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")
+                    return snapshot["fingerprint"], (
+                        reference["receipt"]["archive_digest"] if "fd" in reference else None)
+        raise p.PolicyError("P3_ACTION_UNSUPPORTED")
+
+    def preview(self, plan, *, digest):
+        at = self.clock()
+        admit_plan(plan, at=at, expected=digest)
+        if plan["reasons"]:
+            return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
+                    "execution_authorization": False}
+        with open_store(self.root) as store, ExitStack() as stack:
+            self._readmit(stack, store, plan, at=at)
+        return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
+                "approval_required": True}
+
+    def apply(self, plan, *, digest, approval_id):
+        check_id(approval_id)
+        admit_plan(plan, expected=digest)
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+            raise p.PolicyError("P3_PLAN_BLOCKED")
+        oid = plan["plan_id"]
+        with open_store(self.root) as store, lock(store.domain):
+            self._authority(store)
+            approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
+            if approved_plan != plan:
+                raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")
+            if plan["action"] == "recover":
+                try:
+                    return recovery.apply(self, store, plan, approval)
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
+                    original_id = plan["details"]["recovery"]["original_id"]
+                    try:
+                        with store.operation(original_id) as journal:
+                            intent = "recovery-intent-" + oid + ".json"
+                            failure = "recovery-failure-" + oid + ".json"
+                            if exists(journal, intent) and not exists(journal, "recovery.json") and not exists(journal, failure):
+                                atomic_record(journal, failure, store.seal({"original_id": original_id,
+                                    "recovery_id": oid, "approval_id": approval["approval_id"],
+                                    "reason": reason(exc), "recorded_at": self.clock()}))
+                    except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt):
+                        pass
+                    return {"operation_id": oid, "original_operation_id": original_id, "outcome": "recovery_required",
+                            "reason_codes": [reason(exc)], "recovery_required": True}
+            if store.operation_exists(oid):
+                receipt = store.read_effective_receipt(oid)
+                if receipt is not None:
+                    if store.active()["operation_id"] == oid and not receipt["recovery_required"]:
+                        return {"operation_id": oid, "outcome": "recovery_required",
+                                "reason_codes": ["P3_INDEX_FINALIZATION_PENDING"], "recovery_required": True}
+                    return receipt  # immutable outcome; no repeat mutation
+                return {"operation_id": oid, "outcome": "recovery_required",
+                        "reason_codes": ["P3_FINAL_RECEIPT_MISSING"], "recovery_required": True}
+            at = self.clock()
+            store.load_approval(oid, at=at, approval_id=approval_id)
+            store.begin(plan, approval)
+            with store.operation(oid, create=True) as journal:
+                store.state(journal, plan, approval, "approved", at)
+                store.state(journal, plan, approval, "revalidating", at)
+                executing, effects, after, archive_digest = False, [], None, None
+                before = plan["source"]["fingerprint"]
+                try:
+                    with ExitStack() as stack:
+                        context = self._readmit(stack, store, plan, at=self.clock(), mutate=True)
+                        # Re-admit again after all resource/destination locks.
+                        store.load_approval(oid, at=self.clock(), approval_id=approval_id)
+                        context["approval_id"] = approval_id
+                        def checkpoint(phase, data):
+                            recovery.checkpoint(store, journal, plan, approval, phase, data)
+                        context["checkpoint"] = checkpoint
+                        checkpoint("admitted", {"owner_digest": p.digest(context["owner"]),
+                            "source": context["source"]["snapshot"],
+                            "source_parent": p.digest(identity(context["source"]["parent"])),
+                            "source_fingerprint": plan["source"]["fingerprint"], "destination": plan["destination"]})
+                        atomic_record(journal, "capacity.json", context["capacity"], schema="p3-capacity-observation")
+                        store.state(journal, plan, approval, "executing", self.clock())
+                        executing = True
+                        context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", store.seal({"member_id": member_id, "operation_id": oid}))
+                        after, archive_digest = self._effect(store, plan, context, at=self.clock())
+                        post_at = self.clock()
+                        post = capacity.observe(context["source"]["parent"], context["destination_fd"], post_at,
+                            plan["details"]["capacity"], provider=self.provider if plan["action"] == "archive" else "local")
+                        p.validate_schema("p3-capacity-observation", post)
+                        checkpoint("capacity_after", post)
+                        checkpoint("effect", {"source_after": after, "archive_digest": archive_digest})
+                        effects = [EFFECTS[plan["action"]]]
+                        stage = {"archive": "archive_verified", "quarantine": "quarantined"}.get(plan["action"], "completed")
+                        store.state(journal, plan, approval, stage, self.clock(), effects=effects)
+                        receipt = store.receipt(journal, plan, approval, "completed", self.clock(),
+                            effects=effects, before=before, after=after, archive_digest=archive_digest, verified=True)
+                        try:
+                            store.finish(plan, approval, receipt)
+                        except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt):
+                            return {"operation_id": oid, "outcome": "recovery_required",
+                                    "reason_codes": ["P3_INDEX_FINALIZATION_PENDING"], "recovery_required": True}
+                        return receipt
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
+                    code = reason(exc)
+                    if exists(journal, "receipt.json"):
+                        return {"operation_id": oid, "outcome": "recovery_required", "reason_codes": ["P3_RECEIPT_PUBLICATION_UNCERTAIN", code], "recovery_required": True}
+                    outcome = ("interrupted" if isinstance(exc, KeyboardInterrupt) else "recovery_required") if executing else "blocked"
+                    try:
+                        store.state(journal, plan, approval, outcome, self.clock(), effects=effects, reasons=[code])
+                        receipt = store.receipt(journal, plan, approval, outcome, self.clock(), effects=effects,
+                            reasons=[code], before=before, after=after, archive_digest=archive_digest)
+                        store.finish(plan, approval, receipt)
+                        return receipt
+                    except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt):
+                        return {"operation_id": oid, "outcome": "recovery_required",
+                                "reason_codes": ["P3_RECEIPT_PUBLICATION_UNCERTAIN", code],
+                                "effects": effects, "recovery_required": True}
+
+    def history(self, **kwargs):
+        with ExitStack() as stack:
+            try:
+                store = stack.enter_context(open_store(self.root))
+            except FileNotFoundError:
+                return {"records": [], "next_cursor": None, "ordering": "operation_id_ascending",
+                        "execution_authorization": False}
+            return store.history(**kwargs)
+
+    def reconcile(self, operation_id):
+        oid = check_id(operation_id)
+        with open_store(self.root) as store:
+            approval, plan = store.load_approval(oid)
+            if plan["action"] == "recover":
+                original_id = plan["details"]["recovery"]["original_id"]
+                linked = recovery.linked_record(store, original_id) if store.operation_exists(original_id) else None
+                return {"operation_id": oid, "original_operation_id": original_id, "plan": plan,
+                        "approval": approval, "linked_recovery": linked if linked and linked["recovery_id"] == oid else None,
+                        "execution_authorization": False}
+            evidence_uncertain = False
+            effective, linked = None, None
+            try:
+                receipt = store.read_receipt(oid)
+                effective = store.read_effective_receipt(oid)
+                linked = recovery.linked_record(store, oid)
+                states = store.journal(oid)
+            except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                receipt, states, evidence_uncertain = None, [], True
+            run = run_id(plan["producer_run_id"])
+            observed = {}
+            owner = self._owner(store, run)
+            member = self._known_member(owner)
+            members = member if isinstance(member, list) else [{**member, "type": "file"}]
+            def presence(fd, name, *, payload=False):
+                try:
+                    if not exists(fd, name):
+                        return "absent"
+                    if payload:
+                        with open_member(fd, name, directory=members[0]["type"] == "directory", private=True) as member_fd:
+                            return "verified-present" if tree.observe(member_fd, members[0]["name"])["members"] == members else "unknown"
+                    return "present"
+                except (OSError, p.PolicyError):
+                    return "unknown"
+            for key, directory, name in (
+                ("original", "fixtures/" + run, self.authority.original_name(owner)),
+                ("quarantine", "quarantine", run + ".payload"),
+                ("restore", "restores", run + ".payload"),
+                ("restore_partial", "restores", ".partial-" + oid)):
+                try:
+                    with store.directory(directory) as fd:
+                        observed[key] = presence(fd, name, payload=key != "restore_partial")
+                except (OSError, p.PolicyError):
+                    observed[key] = "unknown"
+            if plan["action"] in {"archive", "retire", "restore"} and self.archive_root:
+                reference = oid if plan["action"] == "archive" else plan["destination"]["reference"]
+                if reference:
+                    try:
+                        with providers.provider(store, self.archive_root, self.root, self.provider, self.expected_mount,
+                                                at=self.clock()) as (fd, dest_id):
+                            observed["archive"] = presence(fd, archive.bundle_name(reference))
+                            observed["archive_partial"] = presence(fd, ".partial-" + reference)
+                            expected_plan = plan if plan["action"] == "archive" else store.load_approval(reference)[1]
+                            if expected_plan["action"] == "archive" and observed["archive"] == "present":
+                                owner = self._owner(store, run)
+                                if expected_plan["destination"]["identity"] != dest_id:
+                                    raise p.PolicyError("P3_DESTINATION_CHANGED")
+                                prior = receipt if plan["action"] == "archive" else store.read_receipt(reference)
+                                archive.verify_bundle(fd, archive.bundle_name(reference), plan=expected_plan,
+                                    expected_member=self._known_member(owner),
+                                    expected_archive_digest=prior["archive_digest"] if prior else None)
+                                observed["archive_verification"] = ("verified" if prior and prior["archive_digest"]
+                                                                    else "verified_without_final_receipt")
+                    except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                        observed["archive_verification"] = "unknown"
+            actions = ["owner_review", "preserve_partial_evidence", "fresh_authorization_required"]
+            active_pending = False
+            try:
+                active_pending = store.active()["operation_id"] == oid
+                if active_pending:
+                    with ExitStack() as stack:
+                        candidate, _ = recovery.prepare(self, stack, store, run, oid,
+                                                       at=self.clock(), created_at=self.clock())
+                        if not candidate["reasons"]:
+                            actions = [candidate["details"]["recovery"]["disposition"]]
+            except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                try:
+                    store.active()
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                    evidence_uncertain = True
+            # Presence is not completion. Do not claim rollback, remove partials,
+            # write evidence, or repeat an irreversible action during reconciliation.
+            return {"operation_id": oid, "plan": plan, "approval": approval,
+                    "journal": states, "receipt": receipt, "observed": observed,
+                    "effective_receipt": effective, "linked_recovery": linked,
+                    "outcome": effective["outcome"] if effective and not active_pending and not evidence_uncertain else "recovery_required",
+                    "recovery_required": effective is None or effective["recovery_required"] or active_pending or evidence_uncertain,
+                    "evidence_uncertain": evidence_uncertain,
+                    "recovery_actions": actions,
+                    "execution_authorization": False}

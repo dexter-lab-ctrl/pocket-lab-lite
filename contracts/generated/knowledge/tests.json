@@ -2123,6 +2123,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/p3_storage_fixture.py",
+      "name": "tests/dev/p3_storage_fixture.py",
+      "source_refs": [
+        "tests/dev/p3_storage_fixture.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
       "name": "tests/dev/runtime-evidence-sanitizer.test.mjs",
       "source_refs": [
@@ -2147,6 +2157,76 @@
       "name": "tests/dev/test_dev_storage_adapters.py",
       "source_refs": [
         "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_archive.py",
+      "name": "tests/dev/test_dev_storage_p3_archive.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_capacity.py",
+      "name": "tests/dev/test_dev_storage_p3_capacity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_capacity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_execution.py",
+      "name": "tests/dev/test_dev_storage_p3_execution.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_execution.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_general.py",
+      "name": "tests/dev/test_dev_storage_p3_general.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_general.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_inventory.py",
+      "name": "tests/dev/test_dev_storage_p3_inventory.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_inventory.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "name": "tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_provider_evidence.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p3_recovery.py",
+      "name": "tests/dev/test_dev_storage_p3_recovery.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p3_recovery.py"
       ],
       "type": "test"
     },
@@ -3627,6 +3707,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "c618912efefa4b7e18597fb6b77f742f9aa230f795473fd5d4763c2b3416e219"
+    "source_fingerprint": "8d4e07968f022fadc869bbc2cfac742a7f138f1d4ca3704ba50d4657e95234a4"
   }
 }

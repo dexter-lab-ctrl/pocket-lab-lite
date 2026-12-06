@@ -33,7 +33,7 @@ This generated layer joins architecture, contracts, runtime evidence, parity, da
 | runtime-topology | 9 |
 | subject | 219 |
 | table | 126 |
-| test | 362 |
+| test | 370 |
 | threat-boundary | 9 |
 | threat-model | 9 |
 | troubleshooting | 27 |
