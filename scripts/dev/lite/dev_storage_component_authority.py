@@ -41,7 +41,8 @@ def source_path(producer, upstream):
 
 def _source(repo, root, producer, upstream):
     parent, name = source_path(producer, upstream).rsplit("/", 1)
-    with relative_dir(repo, parent, private=True) as fd:
+    with relative_dir(repo, parent) as fd:
+        require_private(fd)
         if producer == "security-assurance":
             value = record(fd, name, "p4-validation-receipt")
             if value["outcome"] != "success" or value["source_commit"] is None:
@@ -114,7 +115,8 @@ def publish(root, producer, upstream):
                 atomic_bytes(fd, NAME, payload(owner), limit=4096)
                 atomic_record(fd, "owner.json", owner, schema="p4-component-owner")
                 references.publish(fd, owner)
-                with relative_dir(repo, base, private=True) as current:
+                with relative_dir(repo, base) as current:
+                    require_private(current)
                     if identity(current) != identity(namespace):
                         raise p.PolicyError("P4_COMPONENT_NAMESPACE_CHANGED")
     return run
@@ -169,7 +171,8 @@ class ComponentAuthority(SummaryAuthority):
         run_id(run)
         _repository(self.root, store)
         reject_tracked(self.root / self.base / run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+        with relative_dir(store.root, self.base + "/" + run) as fd:
+            require_private(fd)
             owner = record(fd, "owner.json", "p4-component-owner")
             if owner["run_id"] != run or owner != expected(
                     store.root, self.root, fd, self.producer_id, owner["upstream_run_id"]):
@@ -182,6 +185,7 @@ class ComponentAuthority(SummaryAuthority):
 
     def metadata(self, owner):
         result = [self.base + "/" + owner["run_id"] + "/owner.json",
+                  self.base + "/" + owner["run_id"] + "/" + references.NAME,
                   source_path(self.producer_id, owner["upstream_run_id"])]
         if self.producer_id == "coordinated-runtime":
             result.append(result[-1].rsplit("/", 1)[0] + "/owner.json")

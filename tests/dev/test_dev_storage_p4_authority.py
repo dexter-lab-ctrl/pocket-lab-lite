@@ -63,8 +63,9 @@ def synthetic_case_catalog():
               "resource_budget": {"seconds": 1, "output_bytes": 4096}}
              for group in groups]
     scopes = []
-    for producer in summary.PRODUCERS:
-        for artifact_class, profile in summary.activation.CLASS_PROFILES.items():
+    for producer in profiles.REAL_PRODUCERS:
+        for artifact_class in sorted(profiles.classes_for(producer)):
+            profile = summary.activation.CLASS_PROFILES[artifact_class]
             for capability in (None, "archive", "restore"):
                 scopes.append({"producer_id": producer, "artifact_class": artifact_class,
                     "capabilities": summary.activation.expected_scope(capability),
