@@ -79,6 +79,18 @@ def reject_managed_installer_root(root):
     managed = MANAGED_GENERATIONS.resolve()
     if root == managed or root.is_relative_to(managed) or managed.is_relative_to(root):
         raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN")
+    if managed.exists():
+        # Compare actual mount coordinates, not just path spelling. For a
+        # prospective root, its nearest existing ancestor supplies the mount.
+        from dev_storage_archive import assert_disjoint_local
+        from dev_storage_fs import absolute_dir
+        probe = root
+        while not probe.exists():
+            probe = probe.parent
+        if probe == Path("/"):
+            raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_UNCERTAIN")
+        with absolute_dir(probe) as target, absolute_dir(managed) as protected:
+            assert_disjoint_local(target, root, protected, managed)
 
 
 @contextmanager

@@ -78,6 +78,8 @@ def regenerate(root, tool_id, *, intent):
                and value not in {".", ".."} for value in (tool_id, tool["version"], arch)):
         raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
     reject_tracked(root / NAMESPACE)
+    from dev_storage_cache_payload import source_binding, publish
+    source = source_binding(root)
     run = uuid.uuid4().hex
     with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace, lock(namespace):
         require_private(namespace)
@@ -111,6 +113,9 @@ def regenerate(root, tool_id, *, intent):
                     if name != relative.name or verified_digest != expected:
                         raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
                     digest, state = expected, "verified"
+                # Actual reusable payload membership is published before the
+                # terminal record. Missing terminal means no eligible generation.
+                publish(root, fd, owner, tool, source, digest, size)
                 with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
                     if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
                         raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
@@ -132,11 +137,22 @@ def regenerate(root, tool_id, *, intent):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--tool-id", required=True)
-    cli.add_argument("--intent", required=True)
+    cli.add_argument("--tool-id")
+    cli.add_argument("--intent")
+    cli.add_argument("--compare-old")
+    cli.add_argument("--compare-replacement")
     args = cli.parse_args()
     try:
-        print(p.canonical(regenerate(p.ROOT, args.tool_id, intent=args.intent)).decode())
+        if args.compare_old or args.compare_replacement:
+            if not args.compare_old or not args.compare_replacement or args.tool_id or args.intent:
+                raise p.PolicyError("P4_CACHE_COMPARISON_SCOPE_REQUIRED")
+            from dev_storage_cache_payload import compare_runs
+            result = compare_runs(p.ROOT, args.compare_old, args.compare_replacement)
+        else:
+            if not args.tool_id or not args.intent:
+                raise p.PolicyError("P4_EXPLICIT_CACHE_REGENERATION_REQUIRED")
+            result = regenerate(p.ROOT, args.tool_id, intent=args.intent)
+        print(p.canonical(result).decode())
         return 0
     except (OSError, ValueError, RuntimeError, SystemExit, ImportError, KeyboardInterrupt) as exc:
         print("P4 cache generation blocked:", reason(exc), file=sys.stderr)

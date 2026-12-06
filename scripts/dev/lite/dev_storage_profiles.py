@@ -17,7 +17,13 @@ TREE = "p4-generated-tree/v1"
 COMPRESSED = "p4-large-compressed-file/v1"
 PACKAGE = "p4-managed-compressed-package/v1"
 PACKAGE_CLASS = "developer-source-package"
+CACHE = "p4-managed-cache-payload/v1"
+CACHE_CLASS = "managed-cache-generation-payload"
 PROFILES = {
+    CACHE: {"max_members": 513, "max_depth": 1, "max_path": 200,
+            "max_file_bytes": 256 * MIB, "max_total_bytes": 2 * GIB,
+            "max_inventory_bytes": 128 * 1024, "max_archive_bytes": 2 * GIB + 16 * MIB,
+            "work_seconds": 900, "hash_seconds": 120, "execution_integrated": False},
     PACKAGE: {"max_members": 1, "max_depth": 0, "max_path": 200,
               "max_file_bytes": 4 * GIB, "max_total_bytes": 4 * GIB,
               "max_inventory_bytes": 1024, "max_archive_bytes": 4 * GIB + 16 * MIB,

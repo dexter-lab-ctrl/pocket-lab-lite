@@ -70,3 +70,18 @@ def test_managed_github_readback_rejects_extra_members(tmp_path):
         (parent / "other").write_bytes(b"unexpected")
         with pytest.raises(PolicyError, match="P4_CACHE_MEMBERSHIP_CHANGED"):
             github_payload(fd, tool, "amd64")
+
+
+def test_replacement_requires_distinct_later_compatible_exact_payload():
+    from dev_storage_cache_payload import compare
+    import dev_storage_policy as p
+    first = {"run_id": "a" * 32, "root_identity": "1", "payload_identity": "2", "workspace": "w",
+             "compatibility_digest": "c", "members": [{"name": "payload"}], "member_digest": "m"}
+    second = {**first, "run_id": "b" * 32, "root_identity": "3", "payload_identity": "4"}
+    old = ({}, {"completed_at": "2026-12-01T00:00:00Z"}, first, {})
+    new = ({}, {"completed_at": "2026-12-02T00:00:00Z"}, second, {})
+    assert compare(old, new)["execution_authorization"] is False
+    for field, value in (("payload_identity", "2"), ("workspace", "other"),
+                         ("compatibility_digest", "other"), ("members", [])):
+        with pytest.raises(p.PolicyError, match="P4_CACHE_REPLACEMENT_UNSUITABLE"):
+            compare(old, (new[0], new[1], {**second, field: value}, new[3]))

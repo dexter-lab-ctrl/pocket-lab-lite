@@ -176,6 +176,9 @@ def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch)
     import dev_storage_cache_generation as generation
     monkeypatch.setattr(p, "ROOT", tmp_path)
     monkeypatch.setattr(generation, "reject_tracked", lambda path: None)
+    import dev_storage_cache_payload as payload
+    monkeypatch.setattr(payload, "source_binding", lambda root: ("a" * 40, "b" * 40))
+    monkeypatch.setattr(payload, "reject_tracked", lambda path: None)
     monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
     monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
     monkeypatch.setattr(generation.tools, "load_meta", lambda: {"tools": [

@@ -173,7 +173,7 @@ def _integration_digest():
              "dev_storage_case_runner.py", "dev_storage_case_resources.py", "dev_storage_child_session.py",
              "dev_storage_retained_reports.py", "dev_storage_component_authority.py",
              "validation_evidence.py", "qualification_controller.py", "dev_storage_runtime_provenance.py",
-             "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py",
+             "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py", "dev_storage_cache_payload.py",
              "dev_storage_real_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
              "release_source_package.py", "release_source_sbom.py")

@@ -48,7 +48,7 @@ def test_real_fixture_binding_checks_exact_artifact_scope():
                "artifacts": [{"artifact_class": artifact, "profile_id": profile, "run_id": "c" * 32,
                               "allocation_identity": str(index) * 64}
                              for index, (_, _, artifact, profile) in enumerate(real.namespaces_for("docs"))]}
-    row = {"schema_version": cases.CASE_V2, "fixture_digest": p.digest(fixture),
+    row = {"schema_version": cases.CASE_V3, "fixture_digest": p.digest(fixture),
            "source_head": fixture["source_head"], "fixture_observation": fixture}
     cases.verify_fixture(row, case, binding)
     fixture["artifacts"].pop()
