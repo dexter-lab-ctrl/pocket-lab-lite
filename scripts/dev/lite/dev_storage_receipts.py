@@ -251,6 +251,15 @@ class Store:
             self.publish_lineage(run, plan["action"], oid, receipt)
         self._write_active(None, None, None)
 
+    @staticmethod
+    def lineage_slot(producer, run, profile=None):
+        if producer == "p3-qualification-fixture":
+            return run
+        key = [producer, run]
+        if profile not in {None, "p4-small-completion-summary/v1"}:
+            key.append(profile)
+        return "p4-" + p.digest(key)
+
     def publish_lineage(self, run, action, oid, receipt):
         component(run)
         check_id(oid)
@@ -260,44 +269,64 @@ class Store:
         if plan["producer_run_id"] != run or plan["action"] != action:
             raise p.PolicyError("P3_LINEAGE_CONFLICT")
         scoped = plan["schema_version"] == "pocketlab-lite.dev-storage-plan/v3"
-        slot = "p4-" + p.digest([plan["producer_id"], run]) if scoped else run
+        producer = plan["producer_id"]
+        profile = (plan.get("details", {}).get("profile") or {}).get("profile_id")
+        slot = self.lineage_slot(producer, run, profile) if scoped else run
+        # Older P4 records used a producer/run-only slot. Preserve matching
+        # historical records; never let another class's record grant authority.
+        prior = self.lineage(run, action, producer=producer, profile=profile)
+        if prior is not None:
+            if prior != (oid, receipt):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            return
         with self.directory("lineage") as index:
             with relative_dir(index, slot, create=True, private=True) as fd:
                 name = action + ".json"
                 body = {"operation_id": oid, "run": run, "action": action,
                         "receipt_digest": p.digest(receipt)}
                 if scoped:
-                    body["producer_id"] = plan["producer_id"]
+                    body["producer_id"] = producer
                 if exists(fd, name):
                     if self.unseal(record(fd, name)) != body:
                         raise p.PolicyError("P3_LINEAGE_CONFLICT")
                 else:
                     atomic_record(fd, name, self.seal(body))
 
-    def lineage(self, run, action, *, producer="p3-qualification-fixture"):
+    def lineage(self, run, action, *, producer="p3-qualification-fixture", profile=None):
         component(run)
         if action not in {"quarantine", "retire", "restore"}:
             raise p.PolicyError("P3_LINEAGE_INVALID")
         scoped = producer != "p3-qualification-fixture"
-        slot = "p4-" + p.digest([producer, run]) if scoped else run
-        try:
-            with self.directory("lineage/" + slot) as fd:
-                body = self.unseal(record(fd, action + ".json"))
-        except FileNotFoundError:
-            return None
-        keys = {"operation_id", "run", "action", "receipt_digest"} | ({"producer_id"} if scoped else set())
-        if (set(body) != keys or (scoped and body["producer_id"] != producer)
-                or body["run"] != run or body["action"] != action):
+        slot = self.lineage_slot(producer, run, profile)
+        legacy = self.lineage_slot(producer, run)
+        found = []
+        for candidate in dict.fromkeys((slot, legacy)):
+            try:
+                with self.directory("lineage/" + candidate) as fd:
+                    body = self.unseal(record(fd, action + ".json"))
+            except FileNotFoundError:
+                continue
+            keys = {"operation_id", "run", "action", "receipt_digest"} | ({"producer_id"} if scoped else set())
+            if (set(body) != keys or (scoped and body["producer_id"] != producer)
+                    or body["run"] != run or body["action"] != action):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            oid = check_id(body["operation_id"])
+            receipt = self.read_effective_receipt(oid)
+            _, plan = self.load_approval(oid)
+            if (receipt is None or p.digest(receipt) != body["receipt_digest"]
+                    or plan["producer_run_id"] != run or plan["action"] != action
+                    or plan["producer_id"] != producer
+                    or receipt["outcome"] != "completed" or receipt["recovery_required"]):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            actual = (plan.get("details", {}).get("profile") or {}).get("profile_id")
+            if scoped and actual != profile:
+                if candidate == legacy:
+                    continue
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            found.append((oid, receipt))
+        if len(found) > 1 and found[0] != found[1]:
             raise p.PolicyError("P3_LINEAGE_CONFLICT")
-        oid = check_id(body["operation_id"])
-        receipt = self.read_effective_receipt(oid)
-        _, plan = self.load_approval(oid)
-        if (receipt is None or p.digest(receipt) != body["receipt_digest"]
-                or plan["producer_run_id"] != run or plan["action"] != action
-                or plan["producer_id"] != producer
-                or receipt["outcome"] != "completed" or receipt["recovery_required"]):
-            raise p.PolicyError("P3_LINEAGE_CONFLICT")
-        return oid, receipt
+        return found[0] if found else None
 
     @contextmanager
     def operation(self, operation_id, *, create=False):

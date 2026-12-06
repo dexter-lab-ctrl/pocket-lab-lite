@@ -426,3 +426,14 @@ def test_case_receipt_tamper_and_missing_cases_deny_activation(repository):
             {**bundle["receipts"][0], "signature": "0" * 128}, *bundle["receipts"][1:]]}
         with pytest.raises(p.PolicyError, match="P4_CASE_RECEIPT_SIGNATURE_INVALID"):
             summary.activate(repository, store, PID, evidence, intent, AT, case_bundle=modified)
+
+
+def test_p4_activation_event_accepts_v2_envelope_shape():
+    import jsonschema
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "contracts/dev-storage/p4-activation-event.schema.json").read_text())
+    alternatives = schema["properties"]["evidence"]["anyOf"]
+    assert any(item.get("properties", {}).get("body", {}).get("properties", {}).get("schema_version", {}).get("const") == "pocketlab-lite.p4-qualification-evidence/v2" for item in alternatives)
+    assert schema["allOf"][0]["else"]["properties"]["evidence"] == {"type": "object"}
