@@ -148,6 +148,162 @@
           "type": "boolean"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "tool_id",
+        "version",
+        "architecture",
+        "workspace",
+        "root_identity",
+        "tool_contract_digest",
+        "created_at",
+        "method"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-cache-generation/v2"
+        },
+        "producer_id": {
+          "const": "developer-tool-cache"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "owner"
+        },
+        "tool_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "architecture": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "tool_contract_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "method": {
+          "const": "pypi-venv"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "owner_digest",
+        "completed_at",
+        "outcome",
+        "artifact_sha256",
+        "artifact_bytes",
+        "upstream_and_offline_verified",
+        "method"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-cache-generation/v2"
+        },
+        "producer_id": {
+          "const": "developer-tool-cache"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "terminal"
+        },
+        "owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "enum": [
+            "verified",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "artifact_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483648
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upstream_and_offline_verified": {
+          "type": "boolean"
+        },
+        "method": {
+          "const": "pypi-venv"
+        }
+      }
     }
   ]
 }

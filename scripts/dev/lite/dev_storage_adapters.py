@@ -576,6 +576,8 @@ def cache_generation_rows(obs, relative, at):
         validate_schema("p4-cache-generation", terminal)
         if (terminal["record_type"] != "terminal" or terminal["run_id"] != run
                 or terminal["owner_digest"] != digest(owner)
+                or terminal["schema_version"] != owner["schema_version"]
+                or terminal.get("method") != owner.get("method")
                 or instant(terminal["completed_at"]) < instant(owner["created_at"])
                 or terminal["upstream_and_offline_verified"] != (terminal["outcome"] == "verified")
                 or (terminal["outcome"] == "verified" and (not terminal["artifact_sha256"] or not terminal["artifact_bytes"]))):

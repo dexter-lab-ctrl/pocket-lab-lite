@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Explicit fresh developer cache regeneration evidence, not retirement authority.
 
-One reviewed GitHub-release tool, one architecture and a new private namespace.
+One reviewed GitHub-release or PyPI tool, one architecture and a fresh private namespace.
 The real installer verifies upstream SHA-256, then reads the new cache offline.
 No prior installation receipt is promoted to regeneration proof; PyPI dependency
-resolution and external readers are not covered by this producer.
+resolution has a separate wheel-only lane; external readers remain protected.
 """
 from __future__ import annotations
 
@@ -34,10 +34,13 @@ def regenerate(root, tool_id, *, intent):
     if root != p.ROOT or tools.is_termux() or intent != INTENT + tool_id:
         raise p.PolicyError("P4_EXPLICIT_CACHE_REGENERATION_REQUIRED")
     selected = [row for row in tools.load_meta()["tools"] if row.get("id") == tool_id]
-    if len(selected) != 1 or selected[0]["install"]["method"] != "github-release":
+    if len(selected) != 1 or selected[0]["install"]["method"] not in {"github-release", "pypi-venv"}:
         raise p.PolicyError("P4_CACHE_TOOL_SCOPE_UNSUPPORTED")
     tool = selected[0]
     arch = tools.arch_id()
+    method = tool["install"]["method"]
+    if method == "pypi-venv" and tool["version"] != tool["install"]["version"]:
+        raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
     if not all(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", value)
                and value not in {".", ".."} for value in (tool_id, tool["version"], arch)):
         raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
@@ -50,37 +53,46 @@ def regenerate(root, tool_id, *, intent):
             os.fsync(namespace)
         generation = root / NAMESPACE / run
         with relative_dir(namespace, run, private=True) as fd, cache_scope(generation):
-            owner = {"schema_version": VERSION, "record_type": "owner", "producer_id": "developer-tool-cache",
+            owner = {"schema_version": VERSION if method == "github-release" else VERSION.replace("/v1", "/v2"), "record_type": "owner", "producer_id": "developer-tool-cache",
                      "run_id": run, "tool_id": tool_id, "version": tool["version"], "architecture": arch,
                      "workspace": workspace_identity(root, repo), "root_identity": p.digest(identity(fd)),
                      "tool_contract_digest": p.digest(tool), "created_at": now_utc(),
                      "reference_complete": False, "execution_authorization": False}
+            if method == "pypi-venv":
+                owner["method"] = method
             atomic_record(fd, "owner.json", owner, schema="p4-cache-generation")
             state, digest, size = "interrupted", None, None
             try:
-                artifact, expected = tools.github_release(tool, generation, arch, False, managed=True)
-                observed, offline_digest = tools.github_release(tool, generation, arch, True, managed=True)
-                if artifact != observed or expected != offline_digest or not re.fullmatch(r"[a-f0-9]{64}", expected):
-                    raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
-                relative = artifact.relative_to(generation)
-                if tuple(relative.parts[:-1]) != (tool_id, tool["version"], arch):
-                    raise p.PolicyError("P4_CACHE_GENERATION_SCOPE_CHANGED")
-                with relative_dir(fd, "/".join(relative.parts[:-1])) as parent, open_member(parent, relative.name) as payload:
-                    size = os.fstat(payload).st_size
-                    if not 0 < size <= MAX_BYTES or hash_fd(payload, MAX_BYTES, seconds=120) != expected:
+                if method == "pypi-venv":
+                    from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
+                    digest, size = regenerate_wheelhouse(tool, generation, owner, arch)
+                    state = "verified"
+                else:
+                    artifact, expected = tools.github_release(tool, generation, arch, False, managed=True)
+                    observed, offline_digest = tools.github_release(tool, generation, arch, True, managed=True)
+                    if artifact != observed or expected != offline_digest or not re.fullmatch(r"[a-f0-9]{64}", expected):
                         raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
-                digest, state = expected, "verified"
-            except (OSError, ValueError, RuntimeError, SystemExit):
+                    relative = artifact.relative_to(generation)
+                    if tuple(relative.parts[:-1]) != (tool_id, tool["version"], arch):
+                        raise p.PolicyError("P4_CACHE_GENERATION_SCOPE_CHANGED")
+                    with relative_dir(fd, "/".join(relative.parts[:-1])) as parent, open_member(parent, relative.name) as payload:
+                        size = os.fstat(payload).st_size
+                        if not 0 < size <= MAX_BYTES or hash_fd(payload, MAX_BYTES, seconds=120) != expected:
+                            raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
+                    digest, state = expected, "verified"
+            except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
                 state = "failed"
                 raise
             finally:
-                terminal = {"schema_version": VERSION, "record_type": "terminal", "producer_id": "developer-tool-cache",
+                terminal = {"schema_version": owner["schema_version"], "record_type": "terminal", "producer_id": "developer-tool-cache",
                             "run_id": run, "owner_digest": p.digest(owner), "completed_at": now_utc(),
                             "outcome": state, "artifact_sha256": digest, "artifact_bytes": size,
                             "upstream_and_offline_verified": state == "verified",
                             "reference_complete": False, "execution_authorization": False}
+                if method == "pypi-venv":
+                    terminal["method"] = method
                 atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
-    return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": True,
+    return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": state == "verified",
             "retirement_authorization": False, "execution_authorization": False}
 
 
@@ -92,7 +104,7 @@ def main():
     try:
         print(p.canonical(regenerate(p.ROOT, args.tool_id, intent=args.intent)).decode())
         return 0
-    except (OSError, ValueError, RuntimeError, SystemExit, KeyboardInterrupt) as exc:
+    except (OSError, ValueError, RuntimeError, SystemExit, ImportError, KeyboardInterrupt) as exc:
         print("P4 cache generation blocked:", reason(exc), file=sys.stderr)
         return 2
 

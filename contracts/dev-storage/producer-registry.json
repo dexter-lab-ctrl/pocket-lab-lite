@@ -489,7 +489,8 @@
         "scripts/dev/lite/dev-scratch.sh",
         "scripts/dev/lite/dev_storage_protected.py",
         "scripts/dev/lite/dev_storage_cache_coordination.py",
-        "scripts/dev/lite/dev_storage_cache_generation.py"
+        "scripts/dev/lite/dev_storage_cache_generation.py",
+        "scripts/dev/lite/dev_storage_pypi_generation.py"
       ],
       "namespaces": [
         ".pocketlab-dev/tools",
@@ -499,7 +500,9 @@
       ],
       "schema_versions": [
         "p4-tool-receipt/v1",
-        "pocketlab-lite.p4-cache-generation/v1"
+        "pocketlab-lite.p4-cache-generation/v1",
+        "pocketlab-lite.p4-cache-generation/v2",
+        "pocketlab-lite.p4-pypi-wheelhouse/v1"
       ],
       "artifact_types": [
         "reusable_cache",
@@ -541,7 +544,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "New GitHub-release tool generations record bounded upstream and offline digest verification; PyPI dependency regeneration, external reader closure and cache retirement remain protected",
+      "limitations": "Fresh GitHub and wheel-only PyPI managed generation evidence; protected original install/venv, external reader closure and retirement remain unresolved",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
