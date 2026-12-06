@@ -91,3 +91,23 @@ def test_profiles_bind_exact_small_shape_and_deny_larger_execution():
         largest_file=5 * profiles.GIB, total_bytes=5 * profiles.GIB,
         inventory_bytes=256, depth=0, path_length=30)
     assert "P4_PROFILE_MAX_FILE_BYTES" in oversized["reasons"]
+
+
+@pytest.mark.parametrize("command", ["approve", "apply"])
+def test_cli_binds_existing_plan_to_exact_producer_run_action(command):
+    import dev_storage_manager as cli
+
+    plan = {"producer_id": PID, "producer_run_id": "a" * 32,
+            "action": "archive", "destination": {"reference": None}}
+    base = [command, "--producer-id", PID, "--producer-run-id", "a" * 32]
+    cli.bind_plan_selection(plan, cli.parser().parse_args(base))
+    for flags, code in [
+        (["--producer-run-id", "b" * 32], "P4_PLAN_RUN_MISMATCH"),
+        (["--producer-id", "pocketlab-lite.docs-playwright"], "P4_PLAN_PRODUCER_MISMATCH"),
+        (["--action", "restore"], "P4_PLAN_ACTION_MISMATCH"),
+        (["--reference", "c" * 64], "P4_PLAN_REFERENCE_MISMATCH"),
+    ]:
+        with pytest.raises(p.PolicyError, match=code):
+            cli.bind_plan_selection(plan, cli.parser().parse_args(base + flags))
+    with pytest.raises(p.PolicyError, match="P4_PRODUCER_RUN_REQUIRED"):
+        cli.bind_plan_selection(plan, cli.parser().parse_args([command, "--producer-id", PID]))

@@ -99,6 +99,24 @@ def output(value, fmt):
         print(json.dumps(value, indent=2, sort_keys=True))
 
 
+def bind_plan_selection(plan, args):
+    """An existing plan, not an optional CLI selector, owns the operation identity."""
+    if not isinstance(plan, dict):
+        raise p.PolicyError("P3_PLAN_BLOCKED")
+    producer = args.producer_id or PRODUCER
+    if plan.get("producer_id") != producer:
+        raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
+    selected_run = args.producer_run_id or args.fixture_id
+    if args.producer_id and not selected_run:
+        raise p.PolicyError("P4_PRODUCER_RUN_REQUIRED")
+    if selected_run is not None and plan.get("producer_run_id") != selected_run:
+        raise p.PolicyError("P4_PLAN_RUN_MISMATCH")
+    if args.action is not None and plan.get("action") != args.action:
+        raise p.PolicyError("P4_PLAN_ACTION_MISMATCH")
+    if args.reference is not None and (plan.get("destination") or {}).get("reference") != args.reference:
+        raise p.PolicyError("P4_PLAN_REFERENCE_MISMATCH")
+
+
 def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
@@ -202,6 +220,7 @@ def main(argv=None):
             if not args.plan or not args.digest:
                 raise p.PolicyError("P3_PLAN_AND_DIGEST_REQUIRED")
             plan = read_plan(args.plan)
+            bind_plan_selection(plan, args)
             if command == "approve":
                 if not exact or not args.intent:
                     raise p.PolicyError("P3_EXPLICIT_QUALIFICATION_AUTHORIZATION_REQUIRED")
