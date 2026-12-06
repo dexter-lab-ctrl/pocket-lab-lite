@@ -950,7 +950,7 @@ authorize execution against those producers.
 | --- | ---: | ---: | ---: | --- |
 | Existing P3 | 512 | 256 MiB | 512 MiB | Existing isolated synthetic authority |
 | P4 small completion summary | 1 | 4 KiB | 4 KiB | Two explicitly activated summary producers only |
-| P4 generated tree | 768 | 256 MiB | 2 GiB | Code-generated private fixture only |
+| P4 generated tree | 768 | 256 MiB | 2 GiB | Synthetic fixture and exact sanitized managed Playwright derivative (max 702 members, 4 KiB per file; qualification pending) |
 | P4 compressed file | 1 | 4 GiB | 4 GiB | Code-generated private fixture only |
 
 Profile selection is bound to trusted producer ownership, plan and archive
@@ -1068,21 +1068,66 @@ inputs and fixed sibling-import resolution for developer storage modules.
 
 | Increment | Source disposition | Outstanding implementation |
 | --- | --- | --- |
-| P4.0 | Partial | Full source-grounded consumer/writer/reference ledger |
-| P4.1 | Partial | Signed renewable summary generations; per-capability activation and evidence-chain/trust rotation hardening |
-| P4.2 | Partial | New copy-only deterministic summaries; retained docs/browser report and reader/child closure |
-| P4.3 | Partial | Protected controller root metadata; independently eligible component authority |
+| P4.0 | Partial | Registry expanded; full source-grounded consumer/writer/reference ledger |
+| P4.1 | Partial | Per-capability/class generations and dual-signed trust rotation authored; independent receipt chain and external anti-rollback remain open |
+| P4.2 | Partial | Copy-only summaries and sanitized test-report trees authored; raw retained report and reader/child closure remain open |
+| P4.3 | Partial | Protected controller root metadata and cleanup identity guard; independently eligible component authority remains open |
 | P4.4 | Partial | Per-run runtime provenance; complete component/child/recovery coordination |
 | P4.5 | Partial | Fresh managed source package and SBOM binding; sensitive class, consumer/promotion closure and real compressed archive/restore |
 | P4.6 | Partial | Protected bounded validation receipts; complete sanitized assurance producer contract |
-| P4.7 | Missing execution authority | Managed cache writer/reader protocol, regeneration proof, exact retirement |
+| P4.7 | Partial; no retirement authority | Cooperative installer cache lock and bounded fresh GitHub generation evidence; complete readers, PyPI regeneration and exact retirement remain open |
 | P4.8 | Partial | Broader protected-domain cross-producer closure |
-| P4.9 | Partial | Real tree/compressed profiles beyond synthetic fixtures |
+| P4.9 | Partial | Exact sanitized real report-tree profile authored; real compressed profile and qualification remain open |
 | P4.10 | Partial | Full reader/writer and consumer closure beyond fixed summary; end-to-end recovery and concurrency tests |
 | P4.11 | Partial | Expanded CLI, contracts, tasks and canonical docs; remaining producer integration and generated projections |
-| P4-Q | Authored subset only | Complete adversarial and real-producer scenarios and independent execution |
+| P4-Q | Authored subset only | Correct Q0–Q12 grouping and additional regressions; complete adversarial and real-producer scenarios and independent execution |
 
 Rollback is source-only through normal revert commits on the feature branch
 after operator review. Do not delete the storage evidence domain, activation
 history, hold records, runtime roots, historical packages or protected receipts.
 No historical or production mutation, NAS activation, release or merge is authorized.
+
+
+### R1–R4 continuation source additions
+
+No real activation, tool download, archive, restore, runtime operation, test,
+documentation generation or CI investigation was performed in this source
+continuation. The disposition remains **partial source implementation**.
+
+- R1: archive and restore capability histories are separately bound to producer
+  and artifact class; recovery retains the exact historical grant. Dual-signed
+  qualifier rotation preserves the genesis and ordered key history. Local
+  append-only evidence is not an external anti-rollback ledger. Real-producer
+  planning and apply use domain then producer namespace locks; namespace identity
+  is rechecked. Installer cache access uses a separate bounded cooperative lock.
+- R2: the managed Playwright reporter emits allowlisted project, outcome, retry
+  and opaque test identifiers. A new private report derivative contains only
+  deterministic JSON members, never raw traces, screenshots, logs, titles or
+  credentials. Actual controller and runtime roots, source package bytes,
+  raw security evidence and legacy cache payloads are still protected. A fresh
+  managed GitHub tool-cache generation verifies upstream digest and offline
+  readback at completion; this is not proof of current regeneration, PyPI
+  dependency closure, all readers or permission to retire.
+- R3: exact artifact-class plan/restore selection binds the real report-tree
+  profile. Local archive provider admission rejects workspace aliases using
+  mount-device and mount-root coordinates. No real quarantine, retirement or
+  NAS authority is introduced.
+- R4: canonical scenario IDs Q0–Q12 retain their requirement mapping, scope,
+  command, expected evidence, safety, cleanup and recovery. These are authored
+  cases, not execution receipts. Q11 actual Dev-PC qualification remains
+  missing; other groups retain explicit gaps.
+
+Read-only inspection after separate synchronization:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-status --producer-id browser-tests --artifact-class sanitized-test-report-tree --capability archive
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace browser-report-trees
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs-report-trees
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace cache-generations
+```
+
+A separately approved future bounded cache-generation run uses
+`lite:dev:storage:p4:cache:regenerate` with exact tool ID and intent
+`regenerate:managed-tool-cache:TOOL_ID`. It is not a retirement task, is
+GitHub-release-only, and must not run on Termux. Do not use it as proof of
+qualification until actual evidence is reviewed.

@@ -194,7 +194,7 @@ tasks:
     desc: Independent P4 static and schema-definition qualification; no real producer operations
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py'
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py scripts/dev/lite/documentation_security_tools.py scripts/dev/lite/qualification_controller.py scripts/dev/lite/run-docs-tests.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_qualification.py'
 
   lite:dev:storage:p4:regression:

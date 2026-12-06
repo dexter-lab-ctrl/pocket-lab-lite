@@ -169,3 +169,37 @@ def test_real_provider_rejects_bind_alias_coordinates(tmp_path, monkeypatch):
             archive.assert_disjoint_local(dst, dest, src, source)
         mappings[dst]["mount_root"] = Path("/home/dev/independent")
         archive.assert_disjoint_local(dst, dest, src, source)
+
+
+def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch):
+    import hashlib
+    import dev_storage_cache_generation as generation
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    monkeypatch.setattr(generation, "reject_tracked", lambda path: None)
+    monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
+    monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
+    monkeypatch.setattr(generation.tools, "load_meta", lambda: {"tools": [
+        {"id": "fixture", "version": "1", "install": {"method": "github-release"}}]})
+    data = b"isolated synthetic cache"
+    expected = hashlib.sha256(data).hexdigest()
+    calls = []
+    def fetch(tool, root, arch, offline, *, managed=False):
+        assert managed
+        calls.append(offline)
+        path = root / tool["id"] / tool["version"] / arch / "asset"
+        if not offline:
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
+        assert path.read_bytes() == data
+        return path, expected
+    monkeypatch.setattr(generation.tools, "github_release", fetch)
+    with pytest.raises(p.PolicyError, match="P4_EXPLICIT_CACHE_REGENERATION_REQUIRED"):
+        generation.regenerate(tmp_path, "fixture", intent="wrong")
+    result = generation.regenerate(tmp_path, "fixture", intent=generation.INTENT + "fixture")
+    assert calls == [False, True]
+    assert result["regeneration_verified_at_completion"] and not result["retirement_authorization"]
+    relative = generation.NAMESPACE + "/" + result["run_id"] + "/owner.json"
+    monkeypatch.setattr(a, "mounts", lambda: [(Path("/"), "ext4")])
+    rows = a.observe_selected(tmp_path, [relative], AT)["artifacts"]
+    assert len(rows) == 3 and all(not row["reference_complete"] for row in rows)
+    assert all(not row["regeneration_verified"] for row in rows)

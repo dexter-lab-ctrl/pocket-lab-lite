@@ -15,6 +15,7 @@ NAMESPACES = {
     "docs-summaries": (adapters.DOCS + "/p4-summaries", r"[a-f0-9]{32}", "/owner.json"),
     "browser-summaries": (".pocketlab-dev/browser-summaries", r"[a-f0-9]{32}", "/owner.json"),
     "validation-receipts": (".pocketlab-dev/validation/p4-receipts", r"[a-f0-9]{32}\.json", ""),
+    "cache-generations": (".pocketlab-dev/tools/p4-cache-generations", r"[a-f0-9]{32}", "/owner.json"),
     "tool-receipts": (".pocketlab-dev/tools/documentation-security/receipts", r"[A-Za-z0-9_.-]+\.json", ""),
     "browser": (".pocketlab-dev/browser-runs", r"[a-f0-9]{32}", "/owner.json"),
     "docs": (adapters.DOCS + "/manifests", r"[a-f0-9]{32}\.json", ""),

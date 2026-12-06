@@ -562,6 +562,43 @@ def validation_rows(obs, relative, at):
         signals={"audit_hold": True, "reference_incomplete": True, "investigation_hold": outcome == "failure"})]
 
 
+def cache_generation_rows(obs, relative, at):
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-cache-generation", owner)
+    root = str(Path(relative).parent)
+    run = Path(relative).parent.name
+    if owner["record_type"] != "owner" or owner["run_id"] != run:
+        raise PolicyError("P4_CACHE_GENERATION_OWNER_MISMATCH")
+    terminal = None
+    evidence = [oh]
+    try:
+        terminal, th = obs.read(root + "/terminal.json", 16 * 1024)
+        validate_schema("p4-cache-generation", terminal)
+        if (terminal["record_type"] != "terminal" or terminal["run_id"] != run
+                or terminal["owner_digest"] != digest(owner)
+                or instant(terminal["completed_at"]) < instant(owner["created_at"])
+                or terminal["upstream_and_offline_verified"] != (terminal["outcome"] == "verified")
+                or (terminal["outcome"] == "verified" and (not terminal["artifact_sha256"] or not terminal["artifact_bytes"]))):
+            raise PolicyError("P4_CACHE_GENERATION_TERMINAL_CONFLICT")
+        evidence.append(th)
+    except FileNotFoundError:
+        pass
+    rows = []
+    for logical, kind in [(root, "reusable_cache"), (relative, "lifecycle_metadata")] + ([(root + "/terminal.json", "lifecycle_metadata")] if terminal else []):
+        present, containment = obs.existence(logical)
+        rows.append(facts_row("developer-tool-cache", run, logical, kind, at,
+            schema=owner["schema_version"], source=owner["tool_contract_digest"],
+            state="owner_review_required", outcome="unknown",
+            original=terminal["outcome"] if terminal else "owner-only",
+            existence=present, containment=containment, ownership="partial",
+            sensitivity="potentially_sensitive", anchor=owner["created_at"], evidence=evidence,
+            signals={"reference_incomplete": True, "process_identity_uncertain": True,
+                     "receipt_missing": terminal is None, "audit_hold": kind == "lifecycle_metadata"}))
+    # Historical proof of upstream and offline verification is not current
+    # regeneration authority, and does not establish external reader closure.
+    return rows
+
+
 def tool_receipt_rows(obs, relative, at):
     value, rh = obs.read(relative, 16 * 1024)
     tool = Path(relative).stem
@@ -612,6 +649,8 @@ def observe_selected(root, relatives, at):
             adapter = report_rows
         elif re.fullmatch(r"\.pocketlab-dev/validation/p4-receipts/[a-f0-9]{32}\.json", relative):
             adapter = validation_rows
+        elif re.fullmatch(r"\.pocketlab-dev/tools/p4-cache-generations/[a-f0-9]{32}/owner\.json", relative):
+            adapter = cache_generation_rows
         elif re.fullmatch(r"\.pocketlab-dev/tools/documentation-security/receipts/[A-Za-z0-9_.-]+\.json", relative):
             adapter = tool_receipt_rows
         if obs is None or adapter is None:
