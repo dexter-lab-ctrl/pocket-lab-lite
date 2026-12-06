@@ -24,6 +24,26 @@ def check_id(value):
     return value
 
 
+def restore_target(producer, run, *, version, profile=None):
+    """New P4 restore names are producer/run scoped; historical names remain."""
+    if version == PLAN_VERSION.replace("/v1", "/v3"):
+        key = [producer, run]
+        if profile not in {None, "p4-small-completion-summary/v1"}:
+            key.append(profile)
+        return "p4-" + policy.digest(key) + ".payload"
+    return run + ".payload"
+
+
+def authority_binding(producer, run, activation_id, *, profile=None):
+    return {"activation_id": check_id(activation_id),
+            "restore_target": restore_target(producer, run, version=PLAN_VERSION.replace("/v1", "/v3"), profile=profile)}
+
+
+def plan_restore_target(plan):
+    return restore_target(plan["producer_id"], plan["producer_run_id"], version=plan["schema_version"],
+                          profile=(plan.get("details", {}).get("profile") or {}).get("profile_id"))
+
+
 def make_plan(*, artifact, source, metadata, observation_id, policy_digest, registry_digest,
               decision_digest, action, destination, created_at, reasons, estimate, details=None):
     if action not in ACTIONS:
@@ -40,7 +60,7 @@ def make_plan(*, artifact, source, metadata, observation_id, policy_digest, regi
             "reasons": sorted(set(reasons)), "estimate": estimate,
             "execution_authorization": False}
     if details is not None:
-        body["schema_version"] = PLAN_VERSION.replace("/v1", "/v2")
+        body["schema_version"] = PLAN_VERSION.replace("/v1", "/v3" if "authority" in details else "/v2")
         body["details"] = details
     body["plan_id"] = policy.digest(body)
     admit_plan(body)
@@ -60,14 +80,27 @@ def admit_plan(plan, *, at=None, expected=None):
         raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
     if "details" in plan:
         import dev_storage_tree as tree
-        tree.validate_members(plan["details"]["members"])
+        import dev_storage_profiles as profiles
         details = plan["details"]
+        if plan["schema_version"] == PLAN_VERSION.replace("/v1", "/v3"):
+            if (plan["producer_id"] not in profiles.SUMMARY_PRODUCERS
+                    or plan["action"] not in {"archive", "restore", "recover"}
+                    or details["authority"] != authority_binding(plan["producer_id"], plan["producer_run_id"], details["authority"]["activation_id"], profile=profiles.plan_profile(plan))):
+                raise policy.PolicyError("P4_PLAN_AUTHORITY_BINDING_INVALID")
+        with profiles.scope(profiles.plan_profile(plan)):
+            tree.validate_members(details["members"])
+        if "profile" in details:
+            import dev_storage_profiles as profiles
+            profiles.admit(plan["producer_id"], details["members"], details["profile"])
+        elif plan["producer_id"] in {"pocketlab-lite.docs-playwright", "browser-tests"}:
+            raise policy.PolicyError("P4_PROFILE_BINDING_REQUIRED")
         if (plan["action"] == "recover") != (details["recovery"] is not None):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
         if details["recovery"] is not None and (plan["destination"] is None or plan["destination"]["reference"] != details["recovery"]["original_id"]):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
-        if (plan["action"] == "archive" and details["format"] != tree.format_for(details["members"])) or (plan["action"] != "archive" and details["format"] is not None):
-            raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
+        with profiles.scope(profiles.plan_profile(plan)):
+            if (plan["action"] == "archive" and details["format"] != tree.format_for(details["members"])) or (plan["action"] != "archive" and details["format"] is not None):
+                raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
         if details["member_digest"] != policy.digest(details["members"]):
             raise policy.PolicyError("P3_MEMBER_DIGEST_MISMATCH")
     created, expires = policy.instant(plan["created_at"]), policy.instant(plan["expires_at"])

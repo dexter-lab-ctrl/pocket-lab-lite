@@ -164,14 +164,14 @@ def read_bounded(parent, name, limit=MAX_METADATA, *, private=True):
         return raw
 
 
-def hash_fd(fd, limit=MAX_PAYLOAD):
+def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     before = os.fstat(fd)
     if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > limit:
         raise PolicyError("P3_PAYLOAD_LIMIT_OR_LINK")
     os.lseek(fd, 0, os.SEEK_SET)
     total = 0
     h = hashlib.sha256()
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + seconds
     while True:
         data = os.read(fd, 1024 * 1024)
         if not data:

@@ -24,12 +24,18 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import venv
 import zipfile
 from pathlib import Path
 from typing import Any
+
+try:
+    from .dev_storage_cache_coordination import coordinated_install
+except ImportError:
+    from dev_storage_cache_coordination import coordinated_install
 
 ROOT = Path(__file__).resolve().parents[3]
 META = ROOT / "contracts/metadata/documentation-security-tools.json"
@@ -159,23 +165,29 @@ def request_headers(url: str) -> dict[str, str]:
     return headers
 
 
-def request(url: str, *, offline: bool = False) -> bytes:
+def request(url: str, *, offline: bool = False, max_bytes: int | None = None) -> bytes:
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=request_headers(url)), timeout=45) as response:
-            return response.read()
+            data = response.read() if max_bytes is None else response.read(max_bytes + 1)
+            if max_bytes is not None and len(data) > max_bytes:
+                raise ValueError("P4_CACHE_METADATA_LIMIT")
+            return data
     except urllib.error.URLError as exc:
         fail(f"download failed safely for {url}: {type(exc).__name__}", 4)
 
 
-def download_file(url: str, target: Path, *, offline: bool = False) -> None:
+def download_file(url: str, target: Path, *, offline: bool = False, max_bytes: int | None = None, max_seconds: int | None = None) -> None:
     """Download to a cache file with safe best-effort HTTP Range resume."""
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
     start = partial.stat().st_size if partial.exists() else 0
+    if max_bytes is not None and start > max_bytes:
+        raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+    deadline = time.monotonic() + max_seconds if max_seconds is not None else None
     headers = request_headers(url)
     if start:
         headers["Range"] = f"bytes={start}-"
@@ -191,7 +203,10 @@ def download_file(url: str, target: Path, *, offline: bool = False) -> None:
                     chunk = response.read(1024 * 1024)
                     if not chunk:
                         break
+                    if (max_bytes is not None and start + len(chunk) > max_bytes) or (deadline is not None and time.monotonic() > deadline):
+                        raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
                     fh.write(chunk)
+                    start += len(chunk)
                 fh.flush()
                 os.fsync(fh.fileno())
         os.replace(partial, target)
@@ -269,7 +284,7 @@ def version_matches(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
     return code == 0 and expected in output, first[:180]
 
 
-def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool) -> tuple[Path, str]:
+def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool, *, managed: bool = False) -> tuple[Path, str]:
     spec = tool["install"]
     supported = spec.get("supported_arches")
     if supported and arch not in supported:
@@ -290,15 +305,23 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
         fail(f"no verified offline cache for {tool['id']} {tool['version']} {arch}", 4)
 
     api = f"https://api.github.com/repos/{spec['repository']}/releases/tags/{spec['tag']}"
-    release = json.loads(request(api).decode("utf-8"))
+    fetch = (lambda url: request(url, max_bytes=2 * 1024 * 1024)) if managed else request
+    release = json.loads(fetch(api).decode("utf-8"))
     assets = release.get("assets") or []
     matches = [a for a in assets if re.fullmatch(pattern, str(a.get("name", "")))]
     if len(matches) != 1:
         fail(f"{tool['id']}: expected exactly one release asset matching {pattern!r}; found {len(matches)}", 5)
     asset = matches[0]
     asset_name = asset["name"]
+    if not isinstance(asset_name, str) or Path(asset_name).name != asset_name or asset_name in {"", ".", ".."}:
+        raise ValueError("P4_CACHE_ASSET_NAME_INVALID")
     artifact = cache_dir / asset_name
-    download_file(asset["browser_download_url"], artifact)
+    if managed:
+        if type(asset.get("size")) is not int or not 0 < asset["size"] <= 256 * 1024 * 1024:
+            raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+        download_file(asset["browser_download_url"], artifact, max_bytes=256 * 1024 * 1024, max_seconds=300)
+    else:
+        download_file(asset["browser_download_url"], artifact)
 
     expected = ""
     digest = str(asset.get("digest") or "")
@@ -307,7 +330,7 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     if not expected:
         checksum_assets = [a for a in assets if re.search(r"(?i)(sha256|checksums?)", str(a.get("name", "")))]
         for checksum_asset in checksum_assets:
-            text = request(checksum_asset["browser_download_url"]).decode("utf-8", errors="replace")
+            text = fetch(checksum_asset["browser_download_url"]).decode("utf-8", errors="replace")
             for line in text.splitlines():
                 stripped = line.strip()
                 m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$", stripped)
@@ -335,6 +358,7 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     return artifact, expected
 
 
+@coordinated_install
 def install_github(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     artifact, digest = github_release(tool, cache_root, arch, offline)
     spec = tool["install"]
@@ -382,6 +406,7 @@ def _verify_wheelhouse(wheelhouse: Path, expected: list[dict[str, str]]) -> bool
     return all(actual.get(row.get("name", "")) == row.get("sha256") for row in expected)
 
 
+@coordinated_install
 def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     """Install a pinned PyPI tool from a content-verified local wheelhouse.
 

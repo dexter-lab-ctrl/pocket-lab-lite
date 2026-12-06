@@ -181,6 +181,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             exit_code=status,
             signal_number=interrupted_signal,
         )
+        if receipt.get("lifecycle_state") == "completed" and (receipt.get("cleanup") or {}).get("removed_owned_scratch") is True:
+            try:
+                from dev_storage_summary_authority import publish_completion_summary
+                publish_completion_summary(REPO_ROOT, lifecycle.PRODUCER, receipt["run_id"])
+            except (OSError, ValueError, KeyError, TypeError):
+                print("WARNING P4 completion summary not published; original evidence preserved", file=sys.stderr)
+            try:
+                from dev_storage_report_authority import publish_report_tree
+                publish_report_tree(REPO_ROOT, lifecycle.PRODUCER, receipt["run_id"])
+            except (OSError, ValueError, KeyError, TypeError):
+                print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(

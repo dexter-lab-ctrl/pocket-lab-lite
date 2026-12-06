@@ -1,0 +1,386 @@
+"""P4 signed qualification evidence and append-only activation generations.
+
+Trust is provisioned separately from activation. The qualification signer must
+be controlled outside the lifecycle manager; no private key is stored here.
+The local private evidence domain is the trust boundary (not a remote ledger).
+All writes require the caller to hold the existing store domain lock.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+import hashlib
+import os
+import re
+
+import dev_storage_policy as p
+import dev_storage_profiles as profiles
+from dev_storage_authority import workspace_identity
+from dev_storage_fs import relative_dir
+from dev_storage_planning import check_id
+from dev_storage_receipts import atomic_record, exists, record
+
+VERSION = "pocketlab-lite.p4-activation-event/v2"
+EVIDENCE_VERSION = "pocketlab-lite.p4-qualification-evidence/v1"
+TRUST = "p4-qualification-trust.json"
+TRUST_EVENTS = "p4-qualification-trust-events"
+MAX_TRUST_EVENTS = 32
+MAX_EVENTS = 128
+MAX_EVIDENCE = 32 * 1024
+MAX_VALIDITY = timedelta(days=7)
+SCENARIOS = tuple("Q" + str(i) for i in range(13))
+
+
+def _hex(value, size):
+    if not isinstance(value, str) or not re.fullmatch("[a-f0-9]{" + str(size) + "}", value):
+        raise p.PolicyError("P4_QUALIFICATION_KEY_OR_SIGNATURE_INVALID")
+    return bytes.fromhex(value)
+
+
+def _initial_trust(store, root):
+    if not exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+    body = store.unseal(record(store.domain, TRUST))
+    if (set(body) != {"schema_version", "workspace", "key", "key_id"}
+            or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
+            or body["workspace"] != workspace_identity(root, store.root)
+            or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
+    return body
+
+
+def _verify_signature(key, signature, body, *, failure="P4_QUALIFICATION_SIGNATURE_INVALID"):
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError as exc:
+        raise p.PolicyError("P4_QUALIFICATION_VERIFIER_UNAVAILABLE") from exc
+    try:
+        Ed25519PublicKey.from_public_bytes(_hex(key, 64)).verify(
+            _hex(signature, 128), p.canonical(body))
+    except (InvalidSignature, ValueError) as exc:
+        raise p.PolicyError(failure) from exc
+
+
+def _trust_history(store, root):
+    initial = _initial_trust(store, root)
+    if not exists(store.domain, TRUST_EVENTS):
+        return initial, []
+    events = []
+    previous = initial
+    key_ids = {initial["key_id"]}
+    with store.directory(TRUST_EVENTS) as fd:
+        names = []
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if (len(names) >= MAX_TRUST_EVENTS or not re.fullmatch(r"[0-9]{3}\.json", entry.name)
+                        or not entry.is_file(follow_symlinks=False)):
+                    raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+                names.append(entry.name)
+        for sequence, name in enumerate(sorted(names), 1):
+            if name != f"{sequence:03d}.json":
+                raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+            event = store.unseal(record(fd, name))
+            p.validate_schema("p4-qualifier-rotation", event)
+            body = event["body"]
+            if (body["sequence"] != sequence or body["workspace"] != initial["workspace"]
+                    or body["previous"] != (p.digest(events[-1]) if events else p.digest(initial))
+                    or body["old_key_id"] != previous["key_id"]
+                    or body["new_key_id"] != hashlib.sha256(_hex(body["new_key"], 64)).hexdigest()
+                    or body["new_key_id"] in key_ids
+                    or (events and p.instant(body["at"]) <= p.instant(events[-1]["body"]["at"]))):
+                raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+            _verify_signature(previous["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+            _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+            key_ids.add(body["new_key_id"])
+            previous = {**initial, "key": body["new_key"], "key_id": body["new_key_id"]}
+            events.append(event)
+    return initial, events
+
+
+def _trust(store, root, at=None):
+    initial, events = _trust_history(store, root)
+    for event in events:
+        body = event["body"]
+        if at is not None and p.instant(body["at"]) > p.instant(at):
+            break
+        initial = {**initial, "key": body["new_key"], "key_id": body["new_key_id"]}
+    return initial
+
+
+def rotation_binding(store, root, public_key, at):
+    initial, events = _trust_history(store, root)
+    current = _trust(store, root)
+    raw = _hex(public_key, 64)
+    if len(events) >= MAX_TRUST_EVENTS:
+        raise p.PolicyError("P4_TRUST_HISTORY_LIMIT")
+    key_id = hashlib.sha256(raw).hexdigest()
+    if (key_id == initial["key_id"] or any(event["body"]["new_key_id"] == key_id for event in events)
+            or (events and p.instant(at) <= p.instant(events[-1]["body"]["at"]))):
+        raise p.PolicyError("P4_TRUST_ROTATION_REPLAY_OR_CLOCK")
+    return {"schema_version": "pocketlab-lite.p4-qualifier-rotation/v1",
+            "workspace": initial["workspace"], "sequence": len(events) + 1,
+            "previous": p.digest(events[-1]) if events else p.digest(initial),
+            "old_key_id": current["key_id"], "new_key_id": key_id,
+            "new_key": public_key, "at": p.utc(at)}
+
+
+def rotate_trust(store, root, event, intent, at):
+    """Dual-signed, explicit rotation; never replace or delete historical keys."""
+    store.require_clear()
+    p.validate_schema("p4-qualifier-rotation", event)
+    body = event["body"]
+    # The externally signed time must be recent, never in the future. The
+    # domain lock and immutable predecessor bind the review to current state.
+    issued, now = p.instant(body["at"]), p.instant(at)
+    if not issued <= now or now - issued > timedelta(minutes=5):
+        raise p.PolicyError("P4_TRUST_ROTATION_STALE_OR_FUTURE")
+    expected = rotation_binding(store, root, body["new_key"], body["at"])
+    if (body != expected or intent != "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(event)):
+        raise p.PolicyError("P4_EXPLICIT_TRUST_ROTATION_REQUIRED")
+    current = _trust(store, root)
+    _verify_signature(current["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    with relative_dir(store.domain, TRUST_EVENTS, create=True, private=True) as fd:
+        atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(event))
+    return {"key_id": body["new_key_id"], "rotation_id": p.digest(event),
+            "execution_authorization": False}
+
+
+def trust_status(store, root):
+    initial, events = _trust_history(store, root)
+    return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
+            "history_digest": p.digest(events[-1]) if events else p.digest(initial),
+            "execution_authorization": False}
+
+
+def provision_trust(store, root, public_key, intent):
+    store.require_clear()
+    raw = _hex(public_key, 64)
+    key_id = hashlib.sha256(raw).hexdigest()
+    if intent != "trust-qualifier:" + key_id:
+        raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
+    if exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_ALREADY_RECORDED")
+    body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
+            "workspace": workspace_identity(root, store.root),
+            "key": public_key, "key_id": key_id}
+    atomic_record(store.domain, TRUST, store.seal(body))
+    return {"key_id": key_id, "execution_authorization": False}
+
+
+SUMMARY_CLASS = "deterministic-completion-summary"
+REPORT_CLASS = "sanitized-test-report-tree"
+CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE}
+
+
+def binding(store, root, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
+    if artifact_class not in CLASS_PROFILES:
+        raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+    return {"repository": "dexter-lab-ctrl/pocket-lab-lite",
+            "workspace": workspace_identity(root, store.root),
+            "producer_id": producer, "artifact_class": artifact_class,
+            "capabilities": sorted(capabilities), **profiles.binding(CLASS_PROFILES[artifact_class]),
+            "integration_digest": integration_digest,
+            "policy_digest": p.digest(p.load_json(p.CONTRACT / "policy.json")),
+            "registry_digest": p.digest(p.load_json(p.CONTRACT / "producer-registry.json")),
+            "contract_digest": p.digest([(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+                                          for path in sorted(p.CONTRACT.glob("*.schema.json"))])}
+
+
+def verify(store, root, evidence, expected, at, *, historical=False):
+    if not isinstance(evidence, dict) or len(p.canonical(evidence)) > MAX_EVIDENCE:
+        raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_LIMIT")
+    p.validate_schema("p4-qualification-evidence", evidence)
+    body = evidence["body"]
+    trust = _trust(store, root, at)
+    if not historical and trust["key_id"] != _trust(store, root)["key_id"]:
+        raise p.PolicyError("P4_TRUST_CLOCK_REGRESSED")
+    if body["key_id"] != trust["key_id"] or body["binding"] != expected:
+        raise p.PolicyError("P4_QUALIFICATION_BINDING_CHANGED")
+    issued, expires, now = map(p.instant, (body["issued_at"], body["expires_at"], at))
+    if not issued <= now < expires or expires - issued > MAX_VALIDITY:
+        raise p.PolicyError("P4_QUALIFICATION_EXPIRED_OR_FUTURE")
+    rows = body["scenarios"]
+    if tuple(row["scenario_id"] for row in rows) != SCENARIOS:
+        raise p.PolicyError("P4_QUALIFICATION_SCENARIOS_INCOMPLETE")
+    if body["manifest_digest"] != p.digest(rows):
+        raise p.PolicyError("P4_QUALIFICATION_MANIFEST_CHANGED")
+    _verify_signature(trust["key"], evidence["signature"], body)
+    return p.digest(evidence)
+
+
+SCOPES = frozenset({"archive", "restore"})
+
+
+def scope_label(producer, capability, artifact_class=SUMMARY_CLASS):
+    if artifact_class not in CLASS_PROFILES:
+        raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+    label = producer if artifact_class == SUMMARY_CLASS else producer + ":" + artifact_class
+    if capability is None:
+        return label
+    if capability not in SCOPES:
+        raise p.PolicyError("P4_CAPABILITY_SCOPE_UNSUPPORTED")
+    return label + ":" + capability
+
+
+def _namespace(producer, capability=None, artifact_class=SUMMARY_CLASS):
+    return "p4-activation-events-" + p.digest(scope_label(producer, capability, artifact_class))[:24]
+
+
+def scoped_mode(store, producer, artifact_class=SUMMARY_CLASS):
+    return artifact_class != SUMMARY_CLASS or any(exists(store.domain, _namespace(producer, capability, artifact_class)) for capability in SCOPES)
+
+
+def expected_scope(capability):
+    return ["archive", "recover", "restore"] if capability is None else sorted((capability, "recover"))
+
+
+def _events(store, producer, capability=None, artifact_class=SUMMARY_CLASS):
+    namespace = _namespace(producer, capability, artifact_class)
+    if not exists(store.domain, namespace):
+        return []
+    with store.directory(namespace) as fd:
+        names = []
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if len(names) >= MAX_EVENTS or not re.fullmatch(r"[0-9]{3}\.json", entry.name) or not entry.is_file(follow_symlinks=False):
+                    raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+                names.append(entry.name)
+        events = []
+        for index, name in enumerate(sorted(names), 1):
+            if name != f"{index:03d}.json":
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            event = store.unseal(record(fd, name, limit=MAX_EVIDENCE + 4096))
+            p.validate_schema("p4-activation-event", event)
+            if (event["sequence"] != index or event["producer_id"] != producer
+                    or event["previous"] != (p.digest(events[-1]) if events else None)
+                    or (events and p.instant(event["at"]) < p.instant(events[-1]["at"]))):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            if (index == 1) != (event["transition"] == "activated"):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            if event["transition"] == "revoked":
+                if not events or events[-1]["transition"] == "revoked" or event["target"] != p.digest(events[-1]):
+                    raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            elif event["target"] != (p.digest(events[-1]) if events else None):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            if event["evidence"] is not None:
+                binding = event["evidence"]["body"]["binding"]
+                if (binding["producer_id"] != producer or binding["artifact_class"] != artifact_class
+                        or binding["profile_id"] != CLASS_PROFILES[artifact_class]
+                        or binding["capabilities"] != expected_scope(capability)):
+                    raise p.PolicyError("P4_ACTIVATION_SCOPE_CHANGED")
+            events.append(event)
+        return events
+
+
+def _append(store, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
+    if len(events) >= MAX_EVENTS:
+        raise p.PolicyError("P4_ACTIVATION_HISTORY_LIMIT")
+    if events and p.instant(at) < p.instant(events[-1]["at"]):
+        raise p.PolicyError("P4_ACTIVATION_CLOCK_REGRESSED")
+    body = {"schema_version": VERSION, "producer_id": producer,
+            "sequence": len(events) + 1, "transition": transition,
+            "previous": p.digest(events[-1]) if events else None,
+            "target": target, "at": p.utc(at), "evidence": evidence}
+    p.validate_schema("p4-activation-event", body)
+    with relative_dir(store.domain, _namespace(producer, capability, artifact_class), create=True, private=True) as fd:
+        atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(body), limit=MAX_EVIDENCE + 4096)
+    return p.digest(body)
+
+
+def activate(store, root, producer, evidence, expected, intent, at, *, previous=None, capability=None):
+    store.require_clear()
+    artifact_class = expected["artifact_class"]
+    label = scope_label(producer, capability, artifact_class)
+    if expected["capabilities"] != expected_scope(capability):
+        raise p.PolicyError("P4_ACTIVATION_SCOPE_CHANGED")
+    # A scoped ledger must never fall back to an older broad grant. Migration
+    # requires explicit revocation of the legacy bundle before scoped activation.
+    if capability is None and scoped_mode(store, producer, artifact_class):
+        raise p.PolicyError("P4_SCOPED_ACTIVATION_REQUIRED")
+    if capability is not None:
+        legacy = _events(store, producer, artifact_class=artifact_class)
+        if legacy and legacy[-1]["transition"] != "revoked":
+            raise p.PolicyError("P4_LEGACY_ACTIVATION_REVOCATION_REQUIRED")
+    evidence_id = verify(store, root, evidence, expected, at)
+    events = _events(store, producer, capability, artifact_class)
+    latest = p.digest(events[-1]) if events else None
+    if previous is None:
+        if events or intent != "activate:" + label + ":" + evidence_id:
+            raise p.PolicyError("P4_EXPLICIT_ACTIVATION_REQUIRED")
+        transition = "activated"
+    else:
+        if check_id(previous) != latest or intent != "renew:" + label + ":" + previous + ":" + evidence_id:
+            raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
+        transition = "renewed"
+    for event in events:
+        old = event["evidence"]
+        if old and (p.digest(old) == evidence_id
+                    or old["body"]["manifest_digest"] == evidence["body"]["manifest_digest"]):
+            raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_REPLAY")
+    if events and p.instant(evidence["body"]["issued_at"]) <= p.instant(events[-1]["at"]):
+        raise p.PolicyError("P4_REQUALIFICATION_REQUIRED")
+    with relative_dir(store.domain, "restores", create=True, private=True):
+        pass
+    return {"activation_id": _append(store, producer, events, transition, at, evidence, latest, capability=capability, artifact_class=artifact_class),
+            "qualification": "signature_verified", "execution_authorization": False}
+
+
+def revoke(store, producer, activation_id, intent, at, *, capability=None, artifact_class=SUMMARY_CLASS):
+    # Preserve any unresolved fence; revocation forbids new work, not recovery.
+    events = _events(store, producer, capability, artifact_class)
+    if (not events or events[-1]["transition"] == "revoked"
+            or check_id(activation_id) != p.digest(events[-1])
+            or intent != "revoke:" + scope_label(producer, capability, artifact_class) + ":" + activation_id):
+        raise p.PolicyError("P4_EXPLICIT_REVOCATION_REQUIRED")
+    event_id = _append(store, producer, events, "revoked", at, None, activation_id, capability=capability, artifact_class=artifact_class)
+    return {"revoked": True, "event_id": event_id, "execution_authorization": False}
+
+
+def admit(store, root, producer, expected, at, *, capability=None):
+    artifact_class = expected["artifact_class"]
+    if capability is None and scoped_mode(store, producer, artifact_class):
+        raise p.PolicyError("P4_SCOPED_ACTIVATION_REQUIRED")
+    events = _events(store, producer, capability, artifact_class)
+    if not events or events[-1]["transition"] == "revoked":
+        raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
+    event = events[-1]
+    if p.instant(at) < p.instant(event["at"]):
+        raise p.PolicyError("P4_ACTIVATION_FUTURE")
+    verify(store, root, event["evidence"], expected, at)
+    return p.digest(event)
+
+
+def historical_admission(store, root, producer, expected, activation_id, approved_at, *, capability=None):
+    """Verify the historical generation at the original authenticated approval."""
+    events = _events(store, producer, capability, expected["artifact_class"])
+    for index, event in enumerate(events):
+        if p.digest(event) != activation_id:
+            continue
+        if event["transition"] not in {"activated", "renewed"} or p.instant(approved_at) < p.instant(event["at"]):
+            raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+        if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
+            raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+        verify(store, root, event["evidence"], expected, approved_at, historical=True)
+        return activation_id
+    raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+
+
+def status(store, root, producer, expected, at, *, capability=None):
+    events = _events(store, producer, capability, expected["artifact_class"])
+    result = {"producer_id": producer, "state": "inactive", "latest_event_id": None,
+              "event_count": len(events), "capability": capability, "execution_authorization": False}
+    if not events:
+        return result
+    result["latest_event_id"] = p.digest(events[-1])
+    if events[-1]["transition"] == "revoked":
+        result["state"] = "revoked"
+        return result
+    try:
+        admit(store, root, producer, expected, at, capability=capability)
+    except p.PolicyError as exc:
+        result["state"] = "invalid_or_expired"
+        result["reason"] = str(exc)
+    else:
+        result["state"] = "active"
+    return result

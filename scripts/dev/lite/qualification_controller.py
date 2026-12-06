@@ -1461,6 +1461,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if _git(repo, "status", "--porcelain"):
         raise QualificationControllerError("candidate_checkout_dirty", "The candidate checkout is not clean.")
     root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / _run_id())).expanduser().resolve()
+    newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
@@ -1470,6 +1471,13 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
     # accepted process identity.
     run_id = _run_id()
+    storage_owner = None
+    if newly_allocated and root.parent == ROOT / ".pocketlab-dev/qualification-runs":
+        from scripts.dev.lite.dev_storage_protected import publish_root_owner
+        try:
+            storage_owner = publish_root_owner(root, "qualification-controller", run_id, candidate)
+        except (OSError, ValueError):
+            pass  # legacy observation only; never grants storage authority
     evidence = (evidence_dir or root / "evidence").expanduser().resolve()
     try:
         evidence.relative_to(root)
@@ -1556,6 +1564,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "production_execution": False,
         "sanitized": True,
     }
+    if storage_owner is not None:
+        run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
     _atomic_json(path, run)
     run["manifest"] = str(path)
@@ -3240,9 +3250,16 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
     _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
     if remove_root and cleanup_ok:
-        root = Path(str(updated["run_root"])).resolve()
-        if root == ROOT or root == Path("/") or root.is_symlink():
+        root = Path(str(updated["run_root"]))
+        if not root.is_absolute() or root.resolve() != root or root == ROOT or root == Path("/") or root.is_symlink():
             raise QualificationControllerError("run_root_cleanup_invalid", "The requested cleanup root is not a safe run-owned directory.")
+        marker_digest = updated.get("p4_storage_owner_digest")
+        if marker_digest is not None:
+            from scripts.dev.lite.dev_storage_protected import require_root_owner
+            try:
+                require_root_owner(root, "qualification-controller", updated["run_id"], updated["candidate_sha"], marker_digest)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
         shutil.rmtree(root)
         updated["cleanup"]["root_removed"] = True
     return updated

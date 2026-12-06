@@ -315,6 +315,7 @@ def create_run(
     owner = _process_identity(os.getpid())
     manifest: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
+        "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
         "producer": PRODUCER,
         "run_id": run_id,
         "created_at": utc_now(),

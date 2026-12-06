@@ -6,7 +6,7 @@ remain read-only until P4 supplies complete authority.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import os
 from pathlib import Path
 
@@ -16,10 +16,12 @@ import dev_storage_capacity as capacity
 import dev_storage_provider as providers
 import dev_storage_recovery as recovery
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
                                    run_id, PRODUCER, EFFECTS)
 from dev_storage_fs import (identity, open_member, rename_noreplace, same_mount)
-from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now_utc
+from dev_storage_planning import (MUTATIONS, admit_plan, authority_binding, check_id, make_plan,
+                                  now_utc, plan_restore_target, restore_target, PLAN_VERSION)
 from dev_storage_receipts import (DOMAIN, atomic_record, exists, lock, open_store, reason, record)
 
 
@@ -54,17 +56,40 @@ def eligible(decision, action):
 
 
 class Manager:
-    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc):
+    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc, producer_id=PRODUCER, artifact_class=None):
         self.root = Path(root)
         self.archive_root = Path(archive_root) if archive_root else None
         self.provider = provider
         self.expected_mount = expected_mount
         self.clock = clock
 
-        self.authority = registered_authority(self.root)
+        self.authority = registered_authority(self.root, producer_id, artifact_class=artifact_class)
+        if producer_id != PRODUCER and provider != "local":
+            raise p.PolicyError("P4_LOCAL_DESTINATION_REQUIRED")
+
+    def _check_class(self, plan):
+        if self.authority.producer_id != PRODUCER and profiles.plan_profile(plan) != self.authority.profile:
+            raise p.PolicyError("P4_PLAN_ARTIFACT_CLASS_MISMATCH")
+
+    def _action_scope(self, action):
+        return (nullcontext() if self.authority.producer_id == PRODUCER
+                else self.authority.operation(action))
+
+    def _read_coordinate(self, stack, store, action, *, run=None, reference=None):
+        stack.enter_context(self._action_scope(action))
+        if self.authority.producer_id != PRODUCER:
+            stack.enter_context(lock(store.domain))
+        if action == "recover":
+            self._recovery_scope(stack, store, run, reference)
+        if self.authority.producer_id != PRODUCER:
+            self.authority.coordinate(stack, store)
 
     def _authority(self, store):
         return self.authority.admit(store)
+
+    def _recovery_scope(self, stack, store, run, original_id):
+        if self.authority.producer_id != PRODUCER:
+            stack.enter_context(self.authority.recovering(store, original_id, run))
 
     def _owner(self, store, run):
         return self.authority.owner(store, run)
@@ -91,6 +116,7 @@ class Manager:
                 or receipt["effects"] != [EFFECTS[receipt["action"]]]
                 or plan["producer_id"] != self.authority.producer_id or plan["producer_run_id"] != run):
             raise p.PolicyError("P3_REFERENCE_NOT_VERIFIED")
+        self._check_class(plan)
         return receipt, plan
 
     def _archive_reference(self, stack, store, owner, ref, *, mutate, at=None):
@@ -108,6 +134,8 @@ class Manager:
         fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
                     self.provider, self.expected_mount, mutate=mutate, at=at))
         reject_tracked(self.archive_root)
+        if self.authority.producer_id != PRODUCER:
+            archive.assert_disjoint_local(fd, self.archive_root, store.root, self.root)
         return fd, dest_id
 
     def _policy(self, owner, source, at):
@@ -128,11 +156,15 @@ class Manager:
         return config, registry, report, decision, p.digest(material)
 
     def _prepare(self, stack, store, run, action, reference, *, at, created_at, mutate=False, exclude=None):
+        if action not in self.authority.capabilities:
+            raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         if action == "recover":
             return recovery.prepare(self, stack, store, run, reference, at=at, created_at=created_at, mutate=mutate)
         if action not in MUTATIONS or action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         owner = self._owner(store, run)
+        if profiles.owner_profile(self.authority.producer_id, owner) != profiles.active():
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
         self._unresolved(store, run, exclude=exclude)
         reasons = []
         # Retirement always acts on the previously quarantined exact file;
@@ -199,7 +231,9 @@ class Manager:
             source_fingerprint = restore_fingerprint
             dest_fd = stack.enter_context(store.directory("restores"))
             dest = {"provider": "restore", "identity": p.digest(identity(dest_fd)), "reference": reference}
-            if exists(dest_fd, run + ".payload"):
+            target = restore_target(self.authority.producer_id, run,
+                                    version=PLAN_VERSION.replace("/v1", "/v3") if self.authority.producer_id != PRODUCER else PLAN_VERSION, profile=profiles.active())
+            if exists(dest_fd, target):
                 reasons.append("P3_DESTINATION_CONFLICT")
         req = capacity.requirements(config, action, peak if action in {"archive", "restore"} else 0,
                                     self.authority.producer_id == PRODUCER)
@@ -212,6 +246,13 @@ class Manager:
                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                    "format": tree.format_for(members) if action == "archive" else None,
                    "sensitivity": decision["sensitivity"], "capacity": req, "recovery": None}
+        selected = profiles.owner_profile(self.authority.producer_id, owner)
+        if selected != profiles.active():
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
+        if selected is not None:
+            details["profile"] = profiles.select(self.authority.producer_id, members, selected)
+        if self.authority.producer_id != PRODUCER:
+            details["authority"] = authority_binding(self.authority.producer_id, run, owner["activation"], profile=selected)
         # Source fingerprints and destination identity bind the exact plan;
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
@@ -229,6 +270,8 @@ class Manager:
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
                     "execution_authorization": False}
@@ -236,7 +279,9 @@ class Manager:
     def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, None)
             owner = self._owner(store, run)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, owner)))
             if location not in {"original", "quarantine"}:
                 raise p.PolicyError("P3_LOCATION_INVALID")
             source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
@@ -246,7 +291,7 @@ class Manager:
             result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v2",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
                     "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
-                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
+                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY" if self.authority.producer_id == PRODUCER else ("P4_SANITIZED_REPORT_TREE_ONLY" if self.authority.profile == profiles.TREE else "P4_COMPLETION_SUMMARY_ONLY")], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
                     "execution_authorization": False,
@@ -261,18 +306,24 @@ class Manager:
     def plan(self, run, action, *, reference=None, at=None, artifact_id=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, _ = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             if artifact_id is not None and check_id(artifact_id) != plan["artifact_id"]:
                 raise p.PolicyError("P3_ARTIFACT_NOT_SELECTED")
             return plan
 
     def _readmit(self, stack, store, plan, *, at, mutate=False):
-        self._authority(store)
+        self._check_class(plan)
         admit_plan(plan, at=at, expected=plan["plan_id"])
         if plan["producer_id"] != self.authority.producer_id or plan["action"] not in MUTATIONS or plan["reasons"]:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         reference = plan["destination"]["reference"] if plan["destination"] else None
-        if mutate:
+        stack.enter_context(self._action_scope(plan["action"]))
+        if plan["action"] == "recover":
+            self._recovery_scope(stack, store, plan["producer_run_id"], reference)
+        self._authority(store)
+        if mutate or self.authority.producer_id != PRODUCER:
             self.authority.coordinate(stack, store)
         current, context = self._prepare(stack, store, plan["producer_run_id"], plan["action"], reference,
                        at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
@@ -286,10 +337,11 @@ class Manager:
 
     def approve(self, plan, *, digest, intent):
         at = self.clock()
+        self._check_class(plan)
         admit_plan(plan, at=at, expected=digest)
-        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
-        with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
+        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
             return store.issue_approval(plan, at, intent)
 
@@ -322,6 +374,10 @@ class Manager:
                 archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
             elif reference and "quarantined" in reference:
                 self._source_stable(store, owner, reference["quarantined"])
+            if self.authority.producer_id != PRODUCER:
+                provider_fd = dest if action == "archive" else (reference.get("fd") if reference else None)
+                if provider_fd is not None:
+                    archive.assert_disjoint_local(provider_fd, self.archive_root, store.root, self.root)
             if dest is not None and action in {"quarantine", "restore"}:
                 with store.directory("quarantine" if action == "quarantine" else "restores") as check:
                     if identity(check) != identity(dest) or p.digest(identity(dest)) != plan["destination"]["identity"]:
@@ -380,7 +436,7 @@ class Manager:
                 raise p.PolicyError("P3_RETIREMENT_UNCERTAIN")
             return None, reference["receipt"]["archive_digest"]
         if action == "restore":
-            target, staging = run + ".payload", ".partial-" + oid
+            target, staging = plan_restore_target(plan), ".partial-" + oid
             if exists(dest, target) or exists(dest, staging):
                 raise p.PolicyError("P3_DESTINATION_CONFLICT")
             reject_tracked(self.root / DOMAIN / "restores" / target)
@@ -419,23 +475,26 @@ class Manager:
 
     def preview(self, plan, *, digest):
         at = self.clock()
+        self._check_class(plan)
         admit_plan(plan, at=at, expected=digest)
         if plan["reasons"]:
             return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
                     "execution_authorization": False}
-        with open_store(self.root) as store, ExitStack() as stack:
+        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, ExitStack() as stack:
+            if self.authority.producer_id != PRODUCER:
+                stack.enter_context(lock(store.domain))
             self._readmit(stack, store, plan, at=at)
         return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
                 "approval_required": True}
 
     def apply(self, plan, *, digest, approval_id):
         check_id(approval_id)
+        self._check_class(plan)
         admit_plan(plan, expected=digest)
-        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
-        with open_store(self.root) as store, lock(store.domain):
-            self._authority(store)
+        with self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")
@@ -465,6 +524,7 @@ class Manager:
                     return receipt  # immutable outcome; no repeat mutation
                 return {"operation_id": oid, "outcome": "recovery_required",
                         "reason_codes": ["P3_FINAL_RECEIPT_MISSING"], "recovery_required": True}
+            self._authority(store)
             at = self.clock()
             store.load_approval(oid, at=at, approval_id=approval_id)
             store.begin(plan, approval)
@@ -533,10 +593,19 @@ class Manager:
                         "execution_authorization": False}
             return store.history(**kwargs)
 
-    def reconcile(self, operation_id):
+    def reconcile(self, operation_id, *, selected_run=None):
         oid = check_id(operation_id)
-        with open_store(self.root) as store:
+        with open_store(self.root) as store, ExitStack() as profile_stack:
+            if self.authority.producer_id != PRODUCER:
+                profile_stack.enter_context(lock(store.domain))
             approval, plan = store.load_approval(oid)
+            self._check_class(plan)
+            if plan["producer_id"] != self.authority.producer_id:
+                raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
+            if selected_run is not None and selected_run != plan["producer_run_id"]:
+                raise p.PolicyError("P4_PLAN_RUN_MISMATCH")
+            profile_stack.enter_context(profiles.scope(profiles.plan_profile(plan)))
+            profile_stack.enter_context(self._action_scope(plan["action"]))
             if plan["action"] == "recover":
                 original_id = plan["details"]["recovery"]["original_id"]
                 linked = recovery.linked_record(store, original_id) if store.operation_exists(original_id) else None
@@ -554,7 +623,24 @@ class Manager:
                 receipt, states, evidence_uncertain = None, [], True
             run = run_id(plan["producer_run_id"])
             observed = {}
-            owner = self._owner(store, run)
+            try:
+                if self.authority.producer_id != PRODUCER and store.active()["operation_id"] == oid:
+                    self._recovery_scope(profile_stack, store, run, oid)
+                if self.authority.producer_id != PRODUCER:
+                    self.authority.coordinate(profile_stack, store)
+                owner = self._owner(store, run)
+            except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+                # No active capability is needed to inspect immutable evidence.
+                active_pending = store.active()["operation_id"] == oid
+                return {"operation_id": oid, "plan": plan, "approval": approval,
+                        "journal": states, "receipt": receipt, "effective_receipt": effective,
+                        "linked_recovery": linked, "observed": {},
+                        "outcome": effective["outcome"] if effective and not active_pending and not evidence_uncertain else "recovery_required",
+                        "recovery_required": effective is None or effective["recovery_required"] or active_pending or evidence_uncertain,
+                        "evidence_uncertain": evidence_uncertain,
+                        "recovery_actions": ["owner_review", "preserve_partial_evidence"],
+                        "observation_reason": "P4_SOURCE_AUTHORITY_UNAVAILABLE",
+                        "execution_authorization": False}
             member = self._known_member(owner)
             members = member if isinstance(member, list) else [{**member, "type": "file"}]
             def presence(fd, name, *, payload=False):
@@ -567,11 +653,20 @@ class Manager:
                     return "present"
                 except (OSError, p.PolicyError):
                     return "unknown"
+            if self.authority.producer_id != PRODUCER:
+                try:
+                    with ExitStack() as stack:
+                        self._source(stack, store, owner)
+                    observed["original"] = "verified-present"
+                except (OSError, p.PolicyError):
+                    observed["original"] = "unknown"
             for key, directory, name in (
                 ("original", "fixtures/" + run, self.authority.original_name(owner)),
                 ("quarantine", "quarantine", run + ".payload"),
-                ("restore", "restores", run + ".payload"),
+                ("restore", "restores", plan_restore_target(plan)),
                 ("restore_partial", "restores", ".partial-" + oid)):
+                if key == "original" and self.authority.producer_id != PRODUCER:
+                    continue
                 try:
                     with store.directory(directory) as fd:
                         observed[key] = presence(fd, name, payload=key != "restore_partial")

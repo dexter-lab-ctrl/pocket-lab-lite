@@ -812,6 +812,7 @@ def main(argv: list[str] | None = None) -> int:
     run_id = secrets.token_hex(12)
     env: dict[str, str] | None = None
     cleanup_ok = False
+    storage_run_digest = None
     payload: dict = {
         "schema_version": 1,
         "status": "BLOCKED",
@@ -822,6 +823,24 @@ def main(argv: list[str] | None = None) -> int:
         "sanitized": True,
     }
     try:
+        # Root-local marker is for protected provenance, not runtime admission.
+        try:
+            from scripts.dev.lite.dev_storage_protected import publish_root_owner
+        except ModuleNotFoundError:
+            from dev_storage_protected import publish_root_owner
+        try:
+            payload["p4_storage_owner_digest"] = publish_root_owner(root, "coordinated-runtime", run_id, candidate, keep_root=args.keep_root)
+        except (OSError, ValueError):
+            pass
+        payload["p4_keep_root"] = args.keep_root
+        from dev_storage_runtime_provenance import publish_start, publish_terminal, require_owned_root
+        if "p4_storage_owner_digest" in payload:
+            try:
+                storage_run_digest = publish_start(repo, root, run_id, candidate,
+                    _git(repo, "rev-parse", candidate + "^{tree}"), payload["p4_storage_owner_digest"], args.keep_root)
+                payload["p4_run_owner_digest"] = storage_run_digest
+            except (OSError, ValueError, KeyError, TypeError):
+                payload["p4_provenance_status"] = "unresolved"
         binaries = {
             "nats": _find_binary(args.nats_server_bin or os.environ.get("NATS_SERVER_BIN"), "nats-server"),
             "caddy": _find_binary(args.caddy_bin or os.environ.get("CADDY_BIN"), "caddy"),
@@ -918,14 +937,30 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if env is not None:
             cleanup_ok = _cleanup(env)
+        payload["p4_root_disposition"] = "operator-retained" if args.keep_root else "cleanup-pending" if cleanup_ok else "shutdown-unresolved"
         payload["cleanup"] = {"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "root_removed": False}
         evidence_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         report = evidence_dir / "coordinated-runtime-preflight.json"
         _json_write(report, payload)
         if cleanup_ok and not args.keep_root:
-            shutil.rmtree(root, ignore_errors=False)
-            payload["cleanup"]["root_removed"] = True
+            try:
+                if storage_run_digest is None:
+                    raise ValueError("runtime storage provenance unavailable")
+                require_owned_root(repo, root, run_id, storage_run_digest)
+            except (OSError, ValueError, KeyError, TypeError):
+                payload["cleanup"]["status"] = "BLOCKED"
+                payload["p4_root_disposition"] = "ownership-unresolved"
+            else:
+                shutil.rmtree(root, ignore_errors=False)
+                payload["cleanup"]["root_removed"] = True
+                payload["p4_root_disposition"] = "removed"
             _json_write(report, payload)
+        if storage_run_digest is not None:
+            try:
+                publish_terminal(repo, run_id, storage_run_digest, payload,
+                    root_removed=payload["cleanup"]["root_removed"])
+            except (OSError, ValueError, KeyError, TypeError):
+                print("WARNING P4 runtime terminal provenance unavailable; no lifecycle authority", file=sys.stderr)
     print(json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2))
     return 0 if payload["status"] in {"PASS", "BLOCKED"} and payload.get("cleanup", {}).get("status") == "PASS" else 2
 

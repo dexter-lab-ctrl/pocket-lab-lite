@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "source_commit",
+        "workspace_digest",
+        "root_identity_digest",
+        "created_at",
+        "pid",
+        "process_start_identity"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.managed-browser-run/v1"
+        },
+        "producer_id": {
+          "const": "browser-tests"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "owner"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "workspace_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_identity_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "process_start_identity": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^proc-start:[0-9]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p4_summary_contract": {
+          "const": "pocketlab-lite.p4-completion-summary/v1"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "owner_digest",
+        "completed_at",
+        "outcome",
+        "exit_code"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.managed-browser-run/v1"
+        },
+        "producer_id": {
+          "const": "browser-tests"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "terminal"
+        },
+        "owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  ]
+}

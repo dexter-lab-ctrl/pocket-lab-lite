@@ -1,0 +1,49 @@
+"""Managed browser producer records and protected P2 observations; no browser launch."""
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+import dev_storage_browser as browser
+import dev_storage_adapters as adapters
+import dev_storage_policy as p
+
+
+def test_managed_browser_runs_are_distinct_and_protected(tmp_path, monkeypatch):
+    monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "a" * 40})
+    monkeypatch.setattr(adapters, "mounts", lambda: [(Path("/"), "ext4")])
+    with browser.managed_run(tmp_path) as (first, result):
+        result["exit_code"] = 0
+    with browser.managed_run(tmp_path) as (second, result):
+        result["exit_code"] = 1
+    assert first != second
+    for root, state in ((first, "completed"), (second, "failed")):
+        relative = (root / "owner.json").relative_to(tmp_path).as_posix()
+        facts = adapters.observe_selected(tmp_path, [relative], browser.now_utc())
+        assert len(facts["artifacts"]) == 4
+        for item in facts["artifacts"]:
+            assert item["producer_id"] == "browser-tests"
+            assert item["lifecycle_state"] == state
+            assert item["reference_complete"] is False
+            assert item["ownership"] == "partial"
+            assert item["signals"]["audit_hold"] is True
+        decision = p.evaluate(p.load_json(p.CONTRACT / "policy.json"),
+                              p.load_json(p.CONTRACT / "producer-registry.json"),
+                              facts, browser.now_utc())
+        assert decision["execution_authorization"] is False
+        assert all(item["execution_authorization"] is False for item in decision["decisions"])
+    assert (first / "terminal.json").is_file()
+    assert (second / "terminal.json").is_file()
+
+
+def test_interrupted_run_preserves_owner_and_terminal(tmp_path, monkeypatch):
+    monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "b" * 40})
+    with pytest.raises(KeyboardInterrupt):
+        with browser.managed_run(tmp_path) as (owned, result):
+            raise KeyboardInterrupt
+    receipt = p.load_json(owned / "terminal.json")
+    assert receipt["outcome"] == "interrupted"
+    assert receipt["exit_code"] is None
+    assert receipt["execution_authorization"] is False
