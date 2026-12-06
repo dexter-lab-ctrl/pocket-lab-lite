@@ -105,7 +105,7 @@
       "cleanup": "Producer-owned cleanup only.",
       "recovery": "Retain failure evidence; missing authority is a source blocker.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Actual docs/browser/validation observation cases authored. Complete controller/runtime/package/cache and real operation cases before qualification.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -145,7 +145,7 @@
       "cleanup": "Reap test-owned children only.",
       "recovery": "Preserve fence and uncertain lease; never guess quiescence.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Actual cross-process ordinary cache lock case authored; complete broader reader/writer and lease races.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -241,14 +241,14 @@
       ],
       "producer": "all",
       "command": "task lite:dev:storage:p4:qualification:preflight && task lite:dev:storage:p4:regression",
-      "scope": "Actual managed producer qualification; complete per-producer commands still missing.",
+      "scope": "Explicit isolated actual docs/browser/validation producer observation and separate signed case collection; controller/runtime/package/cache operational lanes remain absent.",
       "preconditions": "Source implementation complete and separately reviewed exact HEAD; approved local sandbox and resource budget.",
       "fixture": "Actual managed producer qualification; complete per-producer commands still missing.",
       "expected_evidence": "Independent per-case evidence and resource observations; no unsupported capability marked passed.",
       "safety": "No Server Phone, NAS, production services or release promotion.",
       "cleanup": "Producer-owned cleanup only; retain qualification records.",
       "recovery": "Do not issue signed qualification until all required cases exist and pass.",
-      "source_coverage": "missing",
+      "source_coverage": "partial",
       "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
       "execution_status": "NOT_EXECUTED"
     },
@@ -268,7 +268,7 @@
       "cleanup": "Keep final evidence and generated review artifacts.",
       "recovery": "Resolve failures separately; no qualification claim until complete.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Canonical ledger/catalog consistency case authored; independent generated-document and exact-head CI reconciliation remains pending.",
       "execution_status": "NOT_EXECUTED"
     }
   ]

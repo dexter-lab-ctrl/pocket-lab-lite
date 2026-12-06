@@ -333,6 +333,191 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-001",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "pocketlab-lite.docs-playwright",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed docs producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "docs"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-002",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "browser-tests",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed browser producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "browser"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-003",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.6"
+      ],
+      "producer": "security-assurance",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed validation producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "validation"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exactly one new producer derivative per required namespace, immutable owner and reference digests, bounded output digest.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q6-001",
+      "scenario_id": "Q6",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Actual cross-process cache lock and unexpected wheelhouse members",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q11-001",
+      "scenario_id": "Q11",
+      "requirements": [
+        "P4.2",
+        "P4.6"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated real producer observation opt-in and output boundaries",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_real_case.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q12-001",
+      "scenario_id": "Q12",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Canonical source reconciliation and case catalog consistency",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "-k",
+        "reconciliation"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -356,7 +541,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -379,7 +568,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -402,7 +595,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -425,7 +622,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -448,7 +649,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -471,7 +676,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -494,7 +703,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -517,7 +730,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -540,7 +757,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-003",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -563,7 +784,11 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q4-003",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -586,7 +811,10 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -609,7 +837,10 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -632,7 +863,10 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     },
     {
@@ -655,7 +889,10 @@
         "Q8-001",
         "Q9-001",
         "Q10-001",
-        "Q3-002"
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001"
       ]
     }
   ]

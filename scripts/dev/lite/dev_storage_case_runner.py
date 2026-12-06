@@ -134,20 +134,28 @@ def _case(catalog, scope, case_id):
     return matching[0]
 
 
-def collect(root, review, case_id, output, *, intent, previous=None):
+def collect(root, review, case_id, output, *, intent, previous=None, real_producer=False):
     if intent != "collect-case:" + review["qualification_run_id"] + ":" + case_id:
         raise p.PolicyError("P4_CASE_EXPLICIT_COLLECTION_REQUIRED")
     _, binding, catalog, scope = reviewed(root, review)
     case = _case(catalog, scope, case_id)
-    # This is deliberately not the Q4/Q11 real-producer execution lane.
     argv = case["command"]
+    lane = None
     if argv[0] == "python" and argv[1:4] == ["-m", "pytest", "-q"]:
+        argv = [sys.executable, *argv[1:]]
+    elif len(argv) == 3 and argv[:2] == ["python", "scripts/dev/lite/dev_storage_real_case.py"]:
+        from dev_storage_real_case import LANES
+        lane = argv[2]
+        if not real_producer or LANES.get(lane) != binding["producer_id"]:
+            raise p.PolicyError("P4_REAL_CASE_EXPLICIT_ISOLATION_REQUIRED")
         argv = [sys.executable, *argv[1:]]
     elif argv[0] != "task" or len(argv) != 2 or argv[1] not in {
             "lite:dev:storage:p4:qualification:preflight",
             "lite:dev:storage:p4:qualification:static",
             "lite:dev:storage:policy:regression"}:
         raise p.PolicyError("P4_CASE_COMMAND_UNSUPPORTED")
+    if real_producer and lane is None:
+        raise p.PolicyError("P4_REAL_CASE_SELECTOR_REQUIRED")
     if previous is not None:
         p.validate_schema("p4-qualification-case-receipt", previous)
         old = previous["body"]
@@ -170,6 +178,8 @@ def collect(root, review, case_id, output, *, intent, previous=None):
                    POCKETLAB_P4_EXPECTED_TREE=review["source_tree"],
                    POCKETLAB_P4_EXPECTED_WORKSPACE=review["workspace"],
                    POCKETLAB_P4_EXPECTED_CONTRACTS=review["contracts_digest"])
+        if lane is not None:
+            env["POCKETLAB_P4_REAL_CASE"] = lane
         began = now_utc()
         result, observed = capture(argv, cwd=root, env=env,
                                    seconds=case["resource_budget"]["seconds"],
@@ -292,6 +302,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--intent", required=True)
     parser.add_argument("--case-id")
+    parser.add_argument("--real-producer", action="store_true")
     parser.add_argument("--previous-receipt", type=Path)
     parser.add_argument("--draft", type=Path)
     parser.add_argument("--key", type=Path)
@@ -303,14 +314,14 @@ def main():
             if not args.case_id or args.draft or args.key or args.signed_dir:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
             previous = p.load_json(args.previous_receipt, limit=16 * 1024) if args.previous_receipt else None
-            result = collect(p.ROOT, review, args.case_id, args.output, intent=args.intent, previous=previous)
+            result = collect(p.ROOT, review, args.case_id, args.output, intent=args.intent, previous=previous, real_producer=args.real_producer)
         elif args.command == "sign-case":
-            if not args.draft or not args.key or args.case_id or args.previous_receipt or args.signed_dir:
+            if args.real_producer or not args.draft or not args.key or args.case_id or args.previous_receipt or args.signed_dir:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
             result = sign_case(p.ROOT, review, p.load_json(args.draft, limit=16 * 1024), args.key,
                                args.output, intent=args.intent)
         else:
-            if not args.signed_dir or not args.key or args.case_id or args.previous_receipt or args.draft:
+            if args.real_producer or not args.signed_dir or not args.key or args.case_id or args.previous_receipt or args.draft:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
             result = assemble(p.ROOT, review, args.signed_dir, args.key, args.output, intent=args.intent)
         print(p.canonical(result).decode())
