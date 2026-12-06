@@ -32,7 +32,7 @@ def name(run):
 
 def context(review):
     return {key: review[key] for key in ("qualification_run_id", "source_head", "source_tree", "workspace",
-        "executor_id", "producer_id", "artifact_class", "capabilities", "profile_id")} | {"case_id": CASE}
+        "executor_id", "producer_id", "artifact_class", "capabilities", "profile_id")} | {"case_id": review.get("case_id", CASE)}
 
 
 def _names(fd, expected):
@@ -99,7 +99,7 @@ def _input(directory, expected=None):
         value = record(fd, INPUT, limit=64 * 1024)
         if (value["scope_identity"] != p.digest(identity(fd))
                 or directory.name != name(value["context"]["qualification_run_id"])
-                or value["context"]["case_id"] != CASE
+                or value["context"]["case_id"] not in {CASE, "Q8-003"}
                 or (expected is not None and value != expected)):
             raise p.PolicyError("P4_SYNTHETIC_FIXTURE_CHANGED")
         _names(fd, {INPUT, "archives", "workspace"})

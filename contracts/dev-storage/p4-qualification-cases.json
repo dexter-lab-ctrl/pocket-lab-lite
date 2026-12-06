@@ -735,6 +735,37 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-003",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.1",
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; dedicated Linux Dev-PC, reviewed separate-UID fixed-block allocation filesystem and cgroup delegation; fresh mount and separate retained receipt directory.",
+      "fixture": "Fresh synthetic P3 file in independently managed single-case allocation filesystem; separate signed baseline and frozen terminal observation.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "copy"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "P3 source preservation, archive and restore member verification plus independently signed exact virtual fixed-block temporary, staging, archive/restore and aggregate peaks; host backing allocation not measured.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152,
+        "exact_storage_required": true
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Retain frozen filesystem and private independent ledger for signing readback; administrator alone controls teardown.",
+      "recovery": "Preserve any incomplete or uncertain scope; do not reuse or remount to fabricate evidence.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -764,7 +795,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -793,7 +825,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -822,7 +855,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -851,7 +885,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -880,7 +915,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -909,7 +945,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -938,7 +975,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -967,7 +1005,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -996,7 +1035,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1025,7 +1065,8 @@
         "Q11-001",
         "Q12-001",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1054,7 +1095,8 @@
         "Q12-001",
         "Q4-007",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1083,7 +1125,8 @@
         "Q12-001",
         "Q4-007",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1112,7 +1155,8 @@
         "Q12-001",
         "Q4-008",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1141,7 +1185,8 @@
         "Q12-001",
         "Q4-008",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1170,7 +1215,8 @@
         "Q12-001",
         "Q4-004",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1199,7 +1245,8 @@
         "Q12-001",
         "Q4-004",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1229,7 +1276,8 @@
         "Q4-005",
         "Q4-006",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1259,7 +1307,8 @@
         "Q4-005",
         "Q4-006",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1289,7 +1338,8 @@
         "Q4-005",
         "Q4-006",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     },
     {
@@ -1319,7 +1369,8 @@
         "Q4-005",
         "Q4-006",
         "Q8-002",
-        "Q11-002"
+        "Q11-002",
+        "Q8-003"
       ]
     }
   ]

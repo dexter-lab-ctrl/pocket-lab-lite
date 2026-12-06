@@ -98,7 +98,8 @@ def initialize_qualification(root, *, at, kind="file"):
         os.fsync(parent)
         with open_member(parent, root.name, directory=True, private=True) as repo:
             if archive.mount_details(repo)["filesystem"] not in archive.LOCAL_DURABLE_FS:
-                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+                from dev_storage_allocation import require_active_mount
+                require_active_mount(repo)
             with relative_dir(repo, DOMAIN, create=True, private=True) as domain:
                 marker = {"schema_version": FIXTURE_VERSION, "workspace": workspace_identity(root, repo),
                           "nonce": uuid.uuid4().hex}
@@ -215,6 +216,9 @@ class QualificationAuthority:
     def admit(self, store):
         require_private(store.root)
         store.stable()
+        if archive.mount_details(store.root)["filesystem"] not in archive.LOCAL_DURABLE_FS:
+            from dev_storage_allocation import require_active_mount
+            require_active_mount(store.root)
         if exists(store.root, ".git"):
             raise p.PolicyError("P3_REAL_PRODUCER_AUTHORITY_REQUIRED")
         with absolute_dir(self.root) as current:

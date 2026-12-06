@@ -160,7 +160,8 @@ def _integration_digest():
     # Bind activation to implementation and canonical policy/registry, not the
     # mutable branch name. Subsequent implementation changes require review.
     base = Path(__file__).resolve().parent
-    names = ("dev_storage_summary_authority.py", "dev_storage_authority.py",
+    names = ("dev_storage_allocation.py", "dev_storage_allocation_fs.py",
+             "dev_storage_summary_authority.py", "dev_storage_authority.py",
              "dev_storage_execution.py", "dev_storage_recovery.py", "dev_storage_tree.py", "dev_storage_profiles.py", "docs_scratch_lifecycle.py",
              "dev_storage_archive.py", "dev_storage_manager.py", "dev_storage_planning.py",
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",

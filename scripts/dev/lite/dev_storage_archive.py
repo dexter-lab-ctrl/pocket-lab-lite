@@ -120,7 +120,7 @@ def nas_observation(root=None, expected_mount=None):
 
 
 @contextmanager
-def local_provider(root, workspace):
+def local_provider(root, workspace, *, qualification=False):
     if not root:
         raise p.PolicyError("P3_ARCHIVE_ROOT_REQUIRED")
     path, workspace = Path(root), Path(workspace)
@@ -131,7 +131,10 @@ def local_provider(root, workspace):
         require_private(fd)
         details = mount_details(fd)
         if details["filesystem"] not in LOCAL_DURABLE_FS:
-            raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+            if not qualification:
+                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+            from dev_storage_allocation import require_active_mount
+            require_active_mount(fd)
         yield fd, provider_identity(fd, path)
 
 

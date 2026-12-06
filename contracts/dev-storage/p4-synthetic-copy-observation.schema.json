@@ -51,7 +51,10 @@
           "pattern": "^[a-f0-9]{32}$"
         },
         "case_id": {
-          "const": "Q8-002"
+          "enum": [
+            "Q8-002",
+            "Q8-003"
+          ]
         },
         "source_head": {
           "type": "string",

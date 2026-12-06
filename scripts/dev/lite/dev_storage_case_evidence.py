@@ -97,11 +97,23 @@ def resource_limits(case):
             "exact_storage_required": case["resource_budget"].get("exact_storage_required", False)}
 
 
-def verify_resources(value, budget):
-    # V1 accounts cgroup resources and sampled capacity only. A future exact
-    # storage case cannot be satisfied by this collector, even with zero peaks.
+def verify_resources(value, budget, *, context=None, allocation_key=None):
     if budget.get("exact_storage_required", False):
-        raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
+        from dev_storage_allocation import verify_proof
+        if (not isinstance(value, dict) or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v2"
+                or context is None or value.get("filesystem_peak_status") != "exact_virtual_fixed_block"):
+            raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
+        peaks = verify_proof(value["allocation_evidence"], context, allocation_key)
+        if any(value[name + "_peak_bytes"] != peaks[name]
+               for name in ("temporary", "staging", "archive_restore", "aggregate")):
+            raise p.PolicyError("P4_ALLOCATION_EVIDENCE_INVALID")
+        value = {k: v for k, v in value.items()
+                 if k not in {"allocation_evidence", "staging_peak_bytes", "aggregate_peak_bytes"}}
+        value.update(schema_version="pocketlab-lite.p4-case-resources/v1",
+                     temporary_peak_bytes=None, archive_restore_peak_bytes=None,
+                     filesystem_peak_status="unavailable_shared_filesystem")
+    # V1 remains sampled capacity only; exact evidence cannot be fabricated
+    # from free-space samples or a caller-provided scalar.
     if (not isinstance(value, dict)
             or value["schema_version"] != "pocketlab-lite.p4-case-resources/v1"
             or value["memory_limit_bytes"] != budget["memory_bytes"]
@@ -133,7 +145,7 @@ def real_lane(case):
 
 
 def synthetic_lane(case):
-    return case["case_id"] == "Q8-002" and case["command"] == [
+    return case["case_id"] in {"Q8-002", "Q8-003"} and case["command"] == [
         "python", "scripts/dev/lite/dev_storage_synthetic_case.py", "copy"]
 
 
@@ -267,7 +279,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         if row["evidence_payload_digest"] != p.digest(observation):
             raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_CHANGED")
         if not historical or row["schema_version"] in {CASE_V3, CASE_V4}:
-            verify_resources(observation.get("resources"), resource_limits(case))
+            verify_resources(observation.get("resources"), resource_limits(case),
+                             context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0
                 or not observation["output_complete"]

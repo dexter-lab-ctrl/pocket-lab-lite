@@ -318,10 +318,10 @@ def renew_nas(store, root, workspace, expected_mount, activation_id, qualificati
 
 
 @contextmanager
-def provider(store, root, workspace, kind, expected_mount, *, mutate=False, at=None):
+def provider(store, root, workspace, kind, expected_mount, *, mutate=False, at=None, qualification=False):
     with ExitStack() as stack:
         if kind == "local":
-            fd, destination = stack.enter_context(archive.local_provider(root, workspace))
+            fd, destination = stack.enter_context(archive.local_provider(root, workspace, qualification=qualification))
         elif kind == "nas":
             if not expected_mount:
                 raise p.PolicyError("P3_NAS_AUTHORIZATION_BLOCKED")

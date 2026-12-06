@@ -21,6 +21,7 @@ import sys
 import time
 
 import dev_storage_case_evidence as cases
+import dev_storage_allocation as allocation
 import dev_storage_case_resources as resources
 import dev_storage_policy as p
 from dev_storage_activation import binding_for_workspace
@@ -37,7 +38,7 @@ SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
 
 
 def reviewed(root, review):
-    if (not isinstance(review, dict) or set(review) != REVIEW_FIELDS
+    if (not isinstance(review, dict) or set(review) not in (REVIEW_FIELDS, REVIEW_FIELDS | {"allocation"})
             or review["repository"] != "dexter-lab-ctrl/pocket-lab-lite"
             or not re.fullmatch(r"[a-f0-9]{32}", review["qualification_run_id"])
             or not re.fullmatch(r"[a-f0-9]{64}", review["executor_id"])
@@ -282,20 +283,33 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         from dev_storage_archive import assert_disjoint_local
         with absolute_dir(root) as repo_fd:
             assert_disjoint_local(fd, output, repo_fd, root)
-        if synthetic:
-            from dev_storage_synthetic_case import name
-            env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(output / name(review["qualification_run_id"]))
-            env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(review).decode()
         began = now_utc()
         budget = cases.resource_limits(case)
-        # Never execute a case that needs an unsupported measurement.
-        if budget.get("exact_storage_required", False):
-            raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
+        exact = budget.get("exact_storage_required", False)
+        case_review = {**review, "case_id": case_id}
+        fixture_output = output
+        initial = None
+        if exact:
+            if not synthetic or case_id != allocation.CASE:
+                raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
+            cfg = allocation.config(review)
+            mount = Path(cfg["mount"])
+            with absolute_dir(mount) as mounted:
+                assert_disjoint_local(mounted, mount, fd, output)
+            initial = allocation.begin(root, review)
+            fixture_output = mount / "output"
+            env.update(HOME=str(mount / "temporary"), TMPDIR=str(mount / "temporary"),
+                       PYTHONDONTWRITEBYTECODE="1",
+                       POCKETLAB_P4_ALLOCATION_BINDING=p.canonical([cfg, allocation.scope(review), initial]).decode())
+        if synthetic:
+            from dev_storage_synthetic_case import name
+            env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(fixture_output / name(review["qualification_run_id"]))
+            env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(case_review).decode()
         parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
         expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
         if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
-        with resources.scope(parent, expected_parent, budget, root, output) as resource_scope:
+        with resources.scope(parent, expected_parent, {**budget, "exact_storage_required": False}, root, fixture_output) as resource_scope:
             if synthetic or lane is not None:
                 script = argv[1]
                 before = [sys.executable, script, "--observe-before"] + ([] if synthetic else [lane])
@@ -317,6 +331,19 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                            seconds=case["resource_budget"]["seconds"],
                                            output_limit=case["resource_budget"]["output_bytes"],
                                            resource_scope=resource_scope)
+        if exact:
+            proof = allocation.finish(root, review, initial)
+            peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
+            if "resources" in observed:
+                observed["resources"].update(
+                    schema_version="pocketlab-lite.p4-case-resources/v2",
+                    filesystem_peak_status="exact_virtual_fixed_block",
+                    allocation_evidence=proof,
+                    **{name + "_peak_bytes": peak for name, peak in peaks.items()})
+                cases.verify_resources(observed["resources"], budget,
+                                       context=allocation.scope(review), allocation_key=cfg["public_key"])
+            else:
+                result = "incomplete"
         try:
             reviewed(root, review)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
@@ -385,7 +412,13 @@ def sign_case(root, review, draft, key_path, output, *, intent):
     cases.verify_fixture(draft, case, binding)
     if draft["result"] != "passed":
         raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
-    cases.verify_resources(draft["evidence_payload"].get("resources"), cases.resource_limits(case))
+    budget = cases.resource_limits(case)
+    exact = budget.get("exact_storage_required", False)
+    measured = draft["evidence_payload"].get("resources")
+    cfg = allocation.config(review) if exact else None
+    cases.verify_resources(measured, budget,
+        context=draft.get("synthetic_observation", {}).get("context"),
+        allocation_key=cfg["public_key"] if exact else None)
     if cases.synthetic_lane(case):
         from dev_storage_synthetic_case import readback
         from dev_storage_archive import assert_disjoint_local
@@ -395,7 +428,18 @@ def sign_case(root, review, draft, key_path, output, *, intent):
         with absolute_dir(output) as evidence_fd, absolute_dir(root) as repo_fd:
             require_private(evidence_fd)
             assert_disjoint_local(evidence_fd, output, repo_fd, root)
-        if readback(output, review) != draft["synthetic_observation"]:
+        case_review = {**review, "case_id": case["case_id"]}
+        if exact:
+            proof = measured["allocation_evidence"]
+            terminal = allocation.request(root, cfg, allocation.scope(review), "read-terminal")
+            if (terminal["body"]["value"] != proof["finish"]["body"]["value"]
+                    or terminal["body"]["mount_identity"] != proof["finish"]["body"]["mount_identity"]):
+                raise p.PolicyError("P4_ALLOCATION_RESPONSE_CHANGED")
+            with allocation.binding(cfg, allocation.scope(review), proof["begin"]):
+                observation = readback(Path(cfg["mount"]) / "output", case_review)
+        else:
+            observation = readback(output, case_review)
+        if observation != draft["synthetic_observation"]:
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
     lane = cases.real_lane(case)
     if lane is not None:

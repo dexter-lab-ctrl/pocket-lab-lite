@@ -125,7 +125,7 @@
               },
               "exact_storage_required": {
                 "type": "boolean",
-                "description": "Mandatory exact attributable allocation high-water evidence; current v1 resource collector cannot satisfy this."
+                "description": "Requires independently signed exact virtual fixed-block allocation high-water proof; v1 sampled resource evidence is insufficient."
               }
             }
           },

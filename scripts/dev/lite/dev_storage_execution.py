@@ -130,7 +130,7 @@ class Manager:
 
     def _provider(self, stack, store, *, mutate, at=None):
         fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
-                    self.provider, self.expected_mount, mutate=mutate, at=at))
+                    self.provider, self.expected_mount, mutate=mutate, at=at, qualification=self.authority.producer_id == PRODUCER))
         reject_tracked(self.archive_root)
         if self.authority.producer_id != PRODUCER:
             archive.assert_disjoint_local(fd, self.archive_root, store.root, self.root)
