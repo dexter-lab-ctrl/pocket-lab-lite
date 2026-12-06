@@ -1,0 +1,171 @@
+"""P4 external, independently administered Unix-socket trust anchor client.
+
+No local fallback. The independent service key and endpoint are provisioned
+outside the mutable evidence domain. Only signed challenge responses are used.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import stat
+import struct
+
+import dev_storage_policy as p
+from dev_storage_fs import absolute_dir
+
+VERSION = "pocketlab-lite.p4-trust-anchor-checkpoint/v1"
+MAX_MESSAGE = 32 * 1024
+SOCKET_TIMEOUT = 3
+
+
+def _hex(value, length):
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{%d}" % length, value) is not None
+
+
+def receive(stream):
+    # One length-delimited canonical JSON frame, no arbitrary request streams.
+    def exact(n):
+        data = bytearray()
+        while len(data) < n:
+            chunk = stream.recv(n - len(data))
+            if not chunk:
+                raise p.PolicyError("P4_ANCHOR_TRUNCATED_MESSAGE")
+            data.extend(chunk)
+        return bytes(data)
+    size = struct.unpack("!I", exact(4))[0]
+    if not 0 < size <= MAX_MESSAGE:
+        raise p.PolicyError("P4_ANCHOR_MESSAGE_LIMIT")
+    return p.decode(exact(size))
+
+
+def send(stream, value):
+    raw = p.canonical(value)
+    if not 0 < len(raw) <= MAX_MESSAGE:
+        raise p.PolicyError("P4_ANCHOR_MESSAGE_LIMIT")
+    stream.sendall(struct.pack("!I", len(raw)) + raw)
+
+
+def _socket_exchange(root, path, request):
+    if (not path.is_absolute() or ".." in path.parts or path.is_relative_to(root)
+            or len(os.fsencode(path)) > 100):
+        raise p.PolicyError("P4_ANCHOR_ENDPOINT_INVALID")
+    try:
+        with absolute_dir(path.parent) as parent:
+            parent_info = os.fstat(parent)
+            info = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+            if (not stat.S_ISSOCK(info.st_mode) or info.st_uid == os.geteuid()
+                    or parent_info.st_uid != info.st_uid or parent_info.st_mode & 0o022):
+                raise p.PolicyError("P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
+                stream.settimeout(SOCKET_TIMEOUT)
+                stream.connect(str(path))
+                _, uid, _ = struct.unpack("3i", stream.getsockopt(
+                    socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+                current = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+                if uid != info.st_uid or (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
+                    raise p.PolicyError("P4_ANCHOR_ENDPOINT_CHANGED")
+                send(stream, request)
+                return receive(stream)
+    except OSError as exc:
+        raise p.PolicyError("P4_ANCHOR_UNAVAILABLE") from exc
+
+
+class Client:
+    def __init__(self, key, exchange):
+        if not _hex(key, 64):
+            raise p.PolicyError("P4_ANCHOR_KEY_REQUIRED")
+        self.key = key
+        self.exchange = exchange
+
+    def request(self, workspace, action, *, expected=None, checkpoint=None):
+        nonce = secrets.token_hex(32)
+        request = {"workspace": workspace, "nonce": nonce, "action": action,
+                   "expected": expected, "checkpoint": checkpoint}
+        response = self.exchange(request)
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        except ImportError as exc:
+            raise p.PolicyError("P4_ANCHOR_VERIFIER_UNAVAILABLE") from exc
+        try:
+            if (set(response) != {"body", "signature"} or not _hex(response["signature"], 128)):
+                raise ValueError
+            body = response["body"]
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(self.key)).verify(
+                bytes.fromhex(response["signature"]), p.canonical(body))
+            if (set(body) != {"workspace", "nonce", "current", "pending", "status", "reason"}
+                    or body["nonce"] != nonce or body["workspace"] != workspace):
+                raise ValueError
+            for value in (body["current"], body["pending"]):
+                if value is not None:
+                    p.validate_schema("p4-trust-anchor-checkpoint", value)
+                    if value["workspace"] != workspace:
+                        raise ValueError
+        except (InvalidSignature, ValueError, TypeError, KeyError) as exc:
+            raise p.PolicyError("P4_ANCHOR_RESPONSE_INVALID") from exc
+        if body["status"] != "ok":
+            raise p.PolicyError("P4_ANCHOR_TRANSITION_REJECTED")
+        return {"current": body["current"], "pending": body["pending"]}
+
+    def current(self, state, at=None, *, bootstrap=False):
+        view = self.request(state["workspace"], "read")
+        if view["pending"] is not None:
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        current = view["current"]
+        if current is None:
+            if bootstrap and not state["trust"] and not state["scopes"]:
+                return None
+            raise p.PolicyError("P4_ANCHOR_CHECKPOINT_REQUIRED")
+        if (current["state_digest"] != p.digest(state)
+                or current["trust_generation"] != len(state["trust"])):
+            raise p.PolicyError("P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT")
+        if at is not None and p.instant(at) < p.instant(current["at"]):
+            raise p.PolicyError("P4_ANCHOR_CLOCK_REGRESSED")
+        return current
+
+    def prepare(self, state, next_state, *, scope, generation, transition, at):
+        current = self.current(state, at, bootstrap=transition == "bootstrap")
+        previous = p.digest(current) if current is not None else None
+        candidate = {"schema_version": VERSION, "workspace": state["workspace"],
+                     "sequence": 1 if current is None else current["sequence"] + 1,
+                     "previous": previous, "state_digest": p.digest(next_state),
+                     "trust_generation": len(next_state["trust"]), "scope": scope,
+                     "activation_generation": generation, "revoked": transition == "revoked",
+                     "transition": transition, "at": p.utc(at)}
+        p.validate_schema("p4-trust-anchor-checkpoint", candidate)
+        view = self.request(state["workspace"], "prepare", expected=previous, checkpoint=candidate)
+        if view["current"] != current or view["pending"] != candidate:
+            raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+        return candidate
+
+    def commit(self, state, candidate):
+        if candidate["state_digest"] != p.digest(state):
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        view = self.request(state["workspace"], "commit",
+                            expected=p.digest(candidate), checkpoint=candidate)
+        if view["pending"] is not None or view["current"] != candidate:
+            raise p.PolicyError("P4_ANCHOR_COMMIT_CONFLICT")
+        return p.digest(candidate)
+
+    def reconcile(self, state, intent):
+        view = self.request(state["workspace"], "read")
+        candidate = view["pending"]
+        if (candidate is None or intent != "reconcile-anchor:" + p.digest(candidate)
+                or candidate["state_digest"] != p.digest(state)):
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        # No abort or local rollback path. A missing local transition remains
+        # pending for independent administrator review and record restoration.
+        return self.commit(state, candidate)
+
+
+def client_for(root):
+    value = os.environ.get("POCKETLAB_P4_ANCHOR_SOCKET")
+    key = os.environ.get("POCKETLAB_P4_ANCHOR_PUBLIC_KEY")
+    if not value or not key:
+        raise p.PolicyError("P4_EXTERNAL_ANCHOR_REQUIRED")
+    path = Path(value)
+    return Client(key, lambda request: _socket_exchange(Path(root), path, request))
