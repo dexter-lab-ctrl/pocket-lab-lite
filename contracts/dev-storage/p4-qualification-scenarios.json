@@ -81,7 +81,7 @@
       "cleanup": "Delete only isolated test domain.",
       "recovery": "Keep fenced evidence; no new activation during unresolved work.",
       "source_coverage": "partial",
-      "remaining": "Signed migration checkpoint and historical Git-contract binding authored; complete migration, rotation and interrupted transition qualification remain.",
+      "remaining": "C3: exact current checkpoint retry; bounded source-bound history manifest and v2 independently reviewed migration input; interrupted dual-signed rotation replay. Legacy unbound history, ordered migration per historical transition and exhaustive fault cases remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -125,7 +125,7 @@
       "cleanup": "Do not clear holds or protected evidence.",
       "recovery": "Investigate incomplete closure without mutation.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "C1: profile-specific closure plus shared descriptor-root view; no global reader proof; unresolved managed cache references protect all applicable scopes. Additional alias, protected-domain and recovery cases remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -145,7 +145,7 @@
       "cleanup": "Reap test-owned children only.",
       "recovery": "Preserve fence and uncertain lease; never guess quiescence.",
       "source_coverage": "partial",
-      "remaining": "Actual cross-process ordinary cache lock case authored; complete broader reader/writer and lease races.",
+      "remaining": "C1: kernel descriptor reader/writer leases, bounded cancellation, sibling ordering, actual observation reader and cache replacement hooks. Complete supported consumers, destination/recovery hierarchy and cross-producer integration remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -164,7 +164,7 @@
       "cleanup": "Retain exact source; clean test-owned destinations.",
       "recovery": "Block on capacity, changed payload or incomplete verification.",
       "source_coverage": "partial",
-      "remaining": "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete.",
+      "remaining": "C2: cgroup memory/pid event and peak rejection, capacity samples and explicit exact-accounting rejection. Genuine independent temporary, staging, archive/restore and aggregate allocation high-water still missing.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -185,7 +185,7 @@
       "cleanup": "Remove test-owned copies only.",
       "recovery": "Retain ambiguous partial publication and fence.",
       "source_coverage": "partial",
-      "remaining": "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant. Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete.",
+      "remaining": "C2: Q8-002 parent-observed invocation-owned P3 synthetic copy lifecycle; v4 receipt, independent readback before signing. Actual producer lifecycle effects, mutation/recovery and exact peaks remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -204,7 +204,7 @@
       "cleanup": "Retain evidence; clean only verified isolated outputs.",
       "recovery": "Use original authenticated recovery; stop on conflict.",
       "source_coverage": "partial",
-      "remaining": "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant. Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete.",
+      "remaining": "C3: exact pending and already committed rotation retries; no duplicate anchor advancement. Complete historical ordered migration checkpoint/reconciliation and every fault boundary remain; C7 fenced execution still pending.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -224,7 +224,7 @@
       "cleanup": "Test-owned fixtures only.",
       "recovery": "Retain failures; do not regenerate evidence in place.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "C3: original Git schema-set digest and existing historical envelope verification; unbound legacy history blocked from new migration. Full original implementation/profile reconstruction and compatibility coverage remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -249,7 +249,7 @@
       "cleanup": "Producer-owned cleanup only; retain qualification records.",
       "recovery": "Do not issue signed qualification until all required cases exist and pass.",
       "source_coverage": "partial",
-      "remaining": "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete.",
+      "remaining": "C2: Q11-002 resource verifier regression source; eight Q4 actual producer observation lanes retained. Independently provisioned delegated cgroup, exact storage-accounting mechanism, full fixture/effect cases and signer remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -268,7 +268,7 @@
       "cleanup": "Keep final evidence and generated review artifacts.",
       "recovery": "Resolve failures separately; no qualification claim until complete.",
       "source_coverage": "partial",
-      "remaining": "Canonical ledger/catalog consistency case authored; independent generated-document and exact-head CI reconciliation remains pending.",
+      "remaining": "Session 1 partial source reconciliation; 24 authored subordinate cases, 20 partial real operation scopes, 0 qualified or activated. Generated documentation reconciliation and CI deferred.",
       "execution_status": "NOT_EXECUTED"
     }
   ]

@@ -4,7 +4,7 @@
   "qualification_status": "INDEPENDENT QUALIFICATION PENDING",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
-  "reviewed_predecessor": "24f7f8b06501d7b3b132ab65e8e617c7d2281728",
+  "reviewed_predecessor": "5008ace2146594106dfd3b089381c80a04528938",
   "authority": "Source reconciliation only; no functional validation or qualification; not an activation input.",
   "requirements": [
     {
@@ -24,28 +24,58 @@
         "scripts/dev/lite/dev_storage_cache_generation.py",
         "scripts/dev/lite/documentation_security_tools.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "producer_catalog",
         "explain_path",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "producer_catalog",
         "explain_path",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
-        "contracts/dev-storage/producer-registry.json"
+        "contracts/dev-storage/producer-registry.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
-      "test_files": [],
+      "test_files": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
       "qualification_case_ids": [
-        "Q0-001"
+        "Q0-001",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "controller-cleanup-summary",
@@ -54,7 +84,7 @@
       ],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ],
       "operational_prerequisites": []
     },
@@ -72,7 +102,9 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml"
       ],
       "functions_or_classes": [
         "verify_bundle",
@@ -89,7 +121,19 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "prepare",
+        "execute",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "verify_bundle",
@@ -106,7 +150,11 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-evidence.schema.json",
@@ -115,14 +163,18 @@
         "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json",
-        "contracts/dev-storage/p4-activation-event.schema.json"
+        "contracts/dev-storage/p4-activation-event.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
         "tests/dev/test_dev_storage_p4_trust_anchor.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
         "tests/dev/test_dev_storage_p4_qualification.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
       ],
       "qualification_case_ids": [
         "Q3-001",
@@ -133,7 +185,9 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-004"
+        "Q4-004",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [
         "deterministic-completion-summary",
@@ -148,11 +202,13 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete.",
-        "Signed externally reviewed initial migration checkpoint and original Git-contract recovery binding are authored; full historical activation migration, interrupted migration/recovery and independently reviewed history collection and trust-rotation qualification remain incomplete."
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending.",
+        "C3 PARTIAL: bounded canonical historical_manifest, original Git schema/policy/registry binding, signed v2 review history digest and external checkpoint structural reconciliation, exact-current retry and dual-signed interrupted rotation retry are authored. Legacy source-unbound evidence fails closed for new migration, historical recovery remains separate. Full historical contract/integration reconstruction, ordered per-event external migration and durable local migration progress/terminal receipt, independently approved rotation policy and exhaustive interruption scenarios remain C3 source blockers. Independent external signer/service/review and execution pending."
       ],
       "operational_prerequisites": [
-        "Independently controlled signer and externally administered anchor UID, reviewed service copy, private durable storage and pinned public key; operator review of existing history."
+        "Independently controlled signer and externally administered anchor UID, reviewed service copy, private durable storage and pinned public key; operator review of existing history.",
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback.",
+        "Separately administered trust-service UID, reviewed source, pinned public key and protected durable storage; independent historical review and explicit migration/rotation approval."
       ]
     },
     {
@@ -167,7 +223,14 @@
         "scripts/dev/lite/dev_storage_report_authority.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
         "scripts/dev/lite/dev_storage_child_session.py",
-        "scripts/dev/lite/dev_storage_retained_reports.py"
+        "scripts/dev/lite/dev_storage_retained_reports.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "managed_run",
@@ -178,7 +241,19 @@
         "observe_session",
         "_supervise",
         "finalize_run",
-        "_source_record"
+        "_source_record",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "managed_run",
@@ -189,25 +264,35 @@
         "observe_session",
         "_supervise",
         "finalize_run",
-        "_source_record"
+        "_source_record",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-browser-run.schema.json",
         "contracts/dev-storage/p4-summary-owner.schema.json",
         "contracts/dev-storage/p4-summary-reference-closure.schema.json",
         "contracts/dev-storage/p4-child-session.schema.json",
-        "contracts/dev-storage/p4-retained-report-observation.schema.json"
+        "contracts/dev-storage/p4-retained-report-observation.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
         "tests/dev/test_dev_storage_p4_retained_reports.py",
         "tests/dev/test_dev_storage_p4_real_case.py",
-        "tests/dev/test_docs_scratch_lifecycle.py"
+        "tests/dev/test_docs_scratch_lifecycle.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py"
       ],
       "qualification_case_ids": [
         "Q2-001",
         "Q4-001",
-        "Q4-002"
+        "Q4-002",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "deterministic-completion-summary",
@@ -219,7 +304,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Managed browser and docs wrappers use gated Linux subreaper drain proof for new derivatives. Reused external servers and unresolved descendants remain protected. Complete eligible retained-component inventories, reader/writer holds, lifecycle recovery and interruption cases remain incomplete."
+        "C1/C5: existing managed docs/browser gated drain and copy-only derivative publication retained; shared readback/hold and reference-view hooks authored. Actual retained component inventories, supported docs/browser readers and writers, lifecycle recovery and interruption cases remain; unresolved external sessions stay protected."
       ],
       "operational_prerequisites": []
     },
@@ -233,25 +318,56 @@
         "scripts/dev/lite/dev_storage_protected.py",
         "scripts/dev/lite/dev_storage_component_authority.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "publish_controller",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "publish_controller",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-component-owner.schema.json",
-        "contracts/dev-storage/p4-controller-cleanup-source.schema.json"
+        "contracts/dev-storage/p4-controller-cleanup-source.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_components.py"
+        "tests/dev/test_dev_storage_p4_components.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
       ],
       "qualification_case_ids": [
-        "Q4-007"
+        "Q4-007",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "controller-cleanup-summary"
@@ -262,7 +378,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Actual controller prepare and retained-cleanup observation (Q4-007), exact candidate/first-parent baseline and extra fail-closed process-reference guard are authored. Eligible actual controller component inventory, independent component authority, complete consumer leases, descriptor-bound component effects and recovery remain incomplete; cleanup summaries do not substitute."
+        "C1/C4: Q4-007 retained-root observation and existing controller component summary use common reference view/readback. Actual component inventory/authority, complete controller readers/writers, independent component effects and recovery remain C4; C1 complete consumer coordination still pending."
       ],
       "operational_prerequisites": []
     },
@@ -276,25 +392,56 @@
         "scripts/dev/lite/dev_storage_runtime_provenance.py",
         "scripts/dev/lite/dev_storage_protected.py",
         "scripts/dev/lite/dev_storage_component_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "publish_terminal",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "publish_terminal",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-coordinated-run.schema.json",
-        "contracts/dev-storage/p4-component-owner.schema.json"
+        "contracts/dev-storage/p4-component-owner.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_components.py"
+        "tests/dev/test_dev_storage_p4_components.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
       ],
       "qualification_case_ids": [
-        "Q4-008"
+        "Q4-008",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "runtime-cleanup-summary"
@@ -305,7 +452,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Actual isolated coordinated-runtime retained-root observation (Q4-008) and additional fail-closed process-reference guard are authored. Eligible actual runtime component ownership, service/consumer and keep-root closure, descriptor-bound effects and interrupted recovery remain incomplete; cleanup summaries do not substitute."
+        "C1/C4: Q4-008 retained-root observation and existing runtime component summary use common reference view/readback. Actual runtime component, services, keep-root and recovery references, descriptor-bound effects and interruption remain C4; no global reader closure."
       ],
       "operational_prerequisites": []
     },
@@ -322,7 +469,15 @@
         "scripts/dev/lite/dev_storage_package_authority.py",
         "scripts/dev/lite/dev_storage_profiles.py",
         "scripts/dev/lite/dev_storage_manager.py",
-        "scripts/dev/lite/dev_storage_execution.py"
+        "scripts/dev/lite/dev_storage_execution.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "verify_archive",
@@ -330,7 +485,19 @@
         "observe_package",
         "verify_classification",
         "publish_classification",
-        "registered_authority"
+        "registered_authority",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "verify_archive",
@@ -338,21 +505,32 @@
         "observe_package",
         "verify_classification",
         "publish_classification",
-        "registered_authority"
+        "registered_authority",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-developer-package.schema.json",
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
-        "contracts/dev-storage/p4-qualification-cases.json"
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_package_integrity.py"
+        "tests/dev/test_dev_storage_p4_package_integrity.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
       ],
       "qualification_case_ids": [
         "Q7-002",
-        "Q4-004"
+        "Q4-004",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "managed developer source package (protected)",
@@ -364,7 +542,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete."
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations."
       ],
       "operational_prerequisites": []
     },
@@ -378,26 +556,57 @@
         "scripts/dev/lite/security_assurance_report.py",
         "scripts/dev/lite/validation_evidence.py",
         "scripts/dev/lite/dev_storage_protected.py",
-        "scripts/dev/lite/dev_storage_component_authority.py"
+        "scripts/dev/lite/dev_storage_component_authority.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "publish",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "publish",
-        "ComponentAuthority"
+        "ComponentAuthority",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-component-owner.schema.json",
-        "contracts/dev-storage/p4-validation-receipt.schema.json"
+        "contracts/dev-storage/p4-validation-receipt.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_components.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
       ],
       "qualification_case_ids": [
-        "Q4-003"
+        "Q4-003",
+        "Q6-001"
       ],
       "supported_artifact_classes": [
         "sanitized-validation-summary"
@@ -408,7 +617,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Successful validation-summary copy-only authority and actual fixture observation are authored; other eligible sanitized assurance derivatives, audit/investigation readers, source association and interrupted publication recovery remain incomplete."
+        "C1/C5: existing sanitized validation summary inherits common reference projection/readback. Complete audit/investigation and publication readers, eligible assurance derivatives and interrupted publication recovery remain C5; raw evidence protected."
       ],
       "operational_prerequisites": []
     },
@@ -428,7 +637,16 @@
         "scripts/dev/lite/dev_storage_execution.py",
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_profiles.py",
-        "scripts/dev/lite/dev_storage_activation.py"
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml"
       ],
       "functions_or_classes": [
         "regenerate",
@@ -436,7 +654,27 @@
         "reject_managed_installer_root",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "collect",
+        "sign_case"
       ],
       "integration_entry_points": [
         "regenerate",
@@ -444,23 +682,43 @@
         "reject_managed_installer_root",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "lock",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-pypi-wheelhouse.schema.json",
         "contracts/dev-storage/p4-cache-generation.schema.json",
         "contracts/dev-storage/p4-cache-payload-owner.schema.json",
-        "contracts/dev-storage/p3-plan.schema.json"
+        "contracts/dev-storage/p3-plan.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-qualification-cases.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_pypi_generation.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
-        "tests/dev/test_dev_storage_p4_protected.py"
+        "tests/dev/test_dev_storage_p4_protected.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "qualification_case_ids": [
         "Q6-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [
         "managed-cache-generation-payload"
@@ -473,8 +731,8 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant."
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant."
       ],
       "operational_prerequisites": []
     },
@@ -492,19 +750,45 @@
         "scripts/dev/lite/dev_storage_cache_generation.py",
         "scripts/dev/lite/documentation_security_tools.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
-      "contract_files": [],
+      "contract_files": [
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
+      ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py"
@@ -526,7 +810,7 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ],
       "operational_prerequisites": []
     },
@@ -554,7 +838,17 @@
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_cache_payload.py",
         "scripts/dev/lite/dev_storage_real_case.py",
-        "scripts/dev/lite/dev_storage_cache_authority.py"
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "verify_archive",
@@ -569,7 +863,36 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "collect",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "verify_archive",
@@ -584,27 +907,57 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
-        "contracts/dev-storage/p4-qualification-cases.json"
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_package_integrity.py",
         "tests/dev/test_dev_storage_p4_components.py",
         "tests/dev/test_dev_storage_p4_pypi_generation.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
-        "tests/dev/test_dev_storage_p4_protected.py"
+        "tests/dev/test_dev_storage_p4_protected.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "qualification_case_ids": [
         "Q7-001",
         "Q7-002",
         "Q4-004",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "supported_artifact_classes": [
         "deterministic-completion-summary",
@@ -621,9 +974,9 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ],
       "operational_prerequisites": []
     },
@@ -646,7 +999,17 @@
         "scripts/dev/lite/dev_storage_cache_authority.py",
         "scripts/dev/lite/dev_storage_run_quiescence.py",
         "scripts/dev/lite/dev_storage_manager.py",
-        "scripts/dev/lite/dev_storage_profiles.py"
+        "scripts/dev/lite/dev_storage_profiles.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "managed_generation",
@@ -655,7 +1018,36 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "collect",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "managed_generation",
@@ -664,23 +1056,52 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-cache-payload-owner.schema.json",
-        "contracts/dev-storage/p3-plan.schema.json"
+        "contracts/dev-storage/p3-plan.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
         "tests/dev/test_dev_storage_p4_components.py",
-        "tests/dev/test_dev_storage_p4_cache_coordination.py"
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "qualification_case_ids": [
         "Q8-001",
         "Q9-001",
         "Q6-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "supported_artifact_classes": [
         "deterministic-completion-summary",
@@ -698,9 +1119,9 @@
         "retire"
       ],
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant.",
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ],
       "operational_prerequisites": []
     },
@@ -719,7 +1140,18 @@
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "contracts",
@@ -729,7 +1161,33 @@
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "contracts",
@@ -739,16 +1197,39 @@
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "sign_case",
+        "verify_bundle",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
-        "contracts/dev-storage/p4-qualification-scenarios.json"
+        "contracts/dev-storage/p4-qualification-scenarios.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_qualification.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "qualification_case_ids": [
         "Q0-001",
@@ -764,12 +1245,16 @@
         "Q4-005",
         "Q4-006",
         "Q4-007",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ],
       "operational_prerequisites": []
     },
@@ -789,7 +1274,13 @@
         "scripts/dev/lite/dev_storage_case_resources.py",
         "scripts/dev/lite/dev_storage_cache_coordination.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml"
       ],
       "functions_or_classes": [
         "verify_bundle",
@@ -803,7 +1294,30 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "prepare",
+        "execute",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "verify_bundle",
@@ -817,24 +1331,44 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json",
         "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
         "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
-        "contracts/dev-storage/p4-qualification-cases.json"
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_trust_anchor.py",
         "tests/dev/test_dev_storage_p4_real_case.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
-        "tests/dev/test_dev_storage_p4_authority.py"
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
       ],
       "qualification_case_ids": [
         "Q3-001",
         "Q3-002",
-        "Q4-004"
+        "Q4-004",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [
         "controller-cleanup-summary",
@@ -843,11 +1377,14 @@
       ],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete.",
-        "Signed externally reviewed initial migration checkpoint and original Git-contract recovery binding are authored; full historical activation migration, interrupted migration/recovery and independently reviewed history collection and trust-rotation qualification remain incomplete.",
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending.",
+        "C3 PARTIAL: bounded canonical historical_manifest, original Git schema/policy/registry binding, signed v2 review history digest and external checkpoint structural reconciliation, exact-current retry and dual-signed interrupted rotation retry are authored. Legacy source-unbound evidence fails closed for new migration, historical recovery remains separate. Full historical contract/integration reconstruction, ordered per-event external migration and durable local migration progress/terminal receipt, independently approved rotation policy and exhaustive interruption scenarios remain C3 source blockers. Independent external signer/service/review and execution pending.",
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ],
-      "operational_prerequisites": []
+      "operational_prerequisites": [
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback.",
+        "Separately administered trust-service UID, reviewed source, pinned public key and protected durable storage; independent historical review and explicit migration/rotation approval."
+      ]
     },
     {
       "requirement_id": "P4-R2",
@@ -879,7 +1416,15 @@
         "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/dev_storage_cache_payload.py",
-        "scripts/dev/lite/dev_storage_real_case.py"
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml"
       ],
       "functions_or_classes": [
         "verify_archive",
@@ -894,7 +1439,28 @@
         "registered_authority",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "collect",
+        "sign_case"
       ],
       "integration_entry_points": [
         "verify_archive",
@@ -909,20 +1475,38 @@
         "registered_authority",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
-        "contracts/dev-storage/p4-qualification-cases.json"
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
         "tests/dev/test_docs_scratch_lifecycle.py",
         "tests/dev/test_dev_storage_p4_retained_reports.py",
         "tests/dev/test_dev_storage_p4_package_integrity.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
-        "tests/dev/test_dev_storage_p4_protected.py"
+        "tests/dev/test_dev_storage_p4_protected.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "qualification_case_ids": [
         "Q2-001",
@@ -931,7 +1515,10 @@
         "Q4-007",
         "Q4-008",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [
         "controller-cleanup-summary",
@@ -945,14 +1532,14 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "Managed browser and docs wrappers use gated Linux subreaper drain proof for new derivatives. Reused external servers and unresolved descendants remain protected. Complete eligible retained-component inventories, reader/writer holds, lifecycle recovery and interruption cases remain incomplete.",
-        "Actual controller prepare and retained-cleanup observation (Q4-007), exact candidate/first-parent baseline and extra fail-closed process-reference guard are authored. Eligible actual controller component inventory, independent component authority, complete consumer leases, descriptor-bound component effects and recovery remain incomplete; cleanup summaries do not substitute.",
-        "Actual isolated coordinated-runtime retained-root observation (Q4-008) and additional fail-closed process-reference guard are authored. Eligible actual runtime component ownership, service/consumer and keep-root closure, descriptor-bound effects and interrupted recovery remain incomplete; cleanup summaries do not substitute.",
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete.",
-        "Successful validation-summary copy-only authority and actual fixture observation are authored; other eligible sanitized assurance derivatives, audit/investigation readers, source association and interrupted publication recovery remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant.",
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C1/C5: existing managed docs/browser gated drain and copy-only derivative publication retained; shared readback/hold and reference-view hooks authored. Actual retained component inventories, supported docs/browser readers and writers, lifecycle recovery and interruption cases remain; unresolved external sessions stay protected.",
+        "C1/C4: Q4-007 retained-root observation and existing controller component summary use common reference view/readback. Actual component inventory/authority, complete controller readers/writers, independent component effects and recovery remain C4; C1 complete consumer coordination still pending.",
+        "C1/C4: Q4-008 retained-root observation and existing runtime component summary use common reference view/readback. Actual runtime component, services, keep-root and recovery references, descriptor-bound effects and interruption remain C4; no global reader closure.",
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations.",
+        "C1/C5: existing sanitized validation summary inherits common reference projection/readback. Complete audit/investigation and publication readers, eligible assurance derivatives and interrupted publication recovery remain C5; raw evidence protected.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant.",
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ],
       "operational_prerequisites": []
     },
@@ -974,7 +1561,18 @@
         "scripts/dev/lite/dev_storage_summary_authority.py",
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_activation.py"
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "PackageAuthority",
@@ -985,7 +1583,36 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "collect",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "PackageAuthority",
@@ -996,17 +1623,43 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-cache-payload-owner.schema.json"
+        "contracts/dev-storage/p4-cache-payload-owner.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_package_integrity.py"
+        "tests/dev/test_dev_storage_p4_package_integrity.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "qualification_case_ids": [
         "Q7-001",
@@ -1014,7 +1667,12 @@
         "Q9-001",
         "Q4-004",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "supported_artifact_classes": [
         "controller-cleanup-summary",
@@ -1031,9 +1689,9 @@
         "retire"
       ],
       "remaining_source_blockers": [
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant.",
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ],
       "operational_prerequisites": []
     },
@@ -1051,7 +1709,8 @@
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1060,7 +1719,13 @@
         "preflight",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute"
       ],
       "integration_entry_points": [
         "collect",
@@ -1069,16 +1734,22 @@
         "preflight",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-scenarios.json"
+        "contracts/dev-storage/p4-qualification-scenarios.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_qualification.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
       ],
       "qualification_case_ids": [
         "Q0-001",
@@ -1094,12 +1765,14 @@
         "Q4-005",
         "Q4-006",
         "Q4-007",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ],
       "operational_prerequisites": []
     },
@@ -1114,7 +1787,18 @@
         "Taskfile.yml",
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_case_resources.py",
-        "scripts/dev/lite/dev_storage_controller_case.py"
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1123,7 +1807,31 @@
         "verify_bundle",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "prepare",
+        "execute",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "collect",
@@ -1132,16 +1840,37 @@
         "verify_bundle",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-scenarios.json",
-        "contracts/dev-storage/p4-qualification-cases.json"
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_qualification.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "qualification_case_ids": [
         "Q0-001",
@@ -1165,15 +1894,19 @@
         "Q4-005",
         "Q4-006",
         "Q4-007",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002",
+        "Q11-002"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete.",
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain.",
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending."
       ],
-      "operational_prerequisites": []
+      "operational_prerequisites": [
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback."
+      ]
     },
     {
       "requirement_id": "Q0",
@@ -1245,26 +1978,56 @@
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "qualification_status": "AUTHORED — NOT EXECUTED",
       "qualification_case_ids": [
-        "Q2-001"
+        "Q2-001",
+        "Q6-001"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
         "Taskfile.yml",
         "scripts/dev/lite/dev_storage_cache_coordination.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
       ],
       "functions_or_classes": [
-        "collect"
+        "collect",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "integration_entry_points": [
-        "lite:dev:storage:p4:qualification:case"
+        "lite:dev:storage:p4:qualification:case",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-case-receipt.schema.json"
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json"
       ],
-      "test_files": [],
+      "test_files": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "operational_prerequisites": [
@@ -1272,7 +2035,7 @@
       ],
       "remaining_source_blockers": [
         "Executable subset only; full parent-group coverage not established.",
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ]
     },
     {
@@ -1283,7 +2046,9 @@
       "qualification_case_ids": [
         "Q3-001",
         "Q3-002",
-        "Q4-004"
+        "Q4-004",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1294,7 +2059,8 @@
         "scripts/dev/lite/dev_storage_trust_anchor.py",
         "scripts/dev/lite/dev_storage_activation.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1305,7 +2071,20 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1317,27 +2096,39 @@
         "Ledger.establish_reviewed_checkpoint",
         "historical_contract",
         "historical_plan_binding",
-        "SummaryAuthority._historical"
+        "SummaryAuthority._historical",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
-        "contracts/dev-storage/p4-qualification-case-bundle.schema.json"
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_real_case.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
         "tests/dev/test_dev_storage_p4_trust_anchor.py",
-        "tests/dev/test_dev_storage_p4_authority.py"
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "operational_prerequisites": [
-        "Independent exact reviewed Dev-PC workspace"
+        "Independent exact reviewed Dev-PC workspace",
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback.",
+        "Separately administered trust-service UID, reviewed source, pinned public key and protected durable storage; independent historical review and explicit migration/rotation approval."
       ],
       "remaining_source_blockers": [
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete.",
-        "Signed externally reviewed initial migration checkpoint and original Git-contract recovery binding are authored; full historical activation migration, interrupted migration/recovery and independently reviewed history collection and trust-rotation qualification remain incomplete."
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending.",
+        "C3 PARTIAL: bounded canonical historical_manifest, original Git schema/policy/registry binding, signed v2 review history digest and external checkpoint structural reconciliation, exact-current retry and dual-signed interrupted rotation retry are authored. Legacy source-unbound evidence fails closed for new migration, historical recovery remains separate. Full historical contract/integration reconstruction, ordered per-event external migration and durable local migration progress/terminal receipt, independently approved rotation policy and exhaustive interruption scenarios remain C3 source blockers. Independent external signer/service/review and execution pending."
       ]
     },
     {
@@ -1353,7 +2144,10 @@
         "Q4-007",
         "Q4-008",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1374,7 +2168,13 @@
         "scripts/dev/lite/dev_storage_run_quiescence.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/dev_storage_cache_payload.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1388,7 +2188,25 @@
         "github_payload",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1403,7 +2221,15 @@
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
@@ -1411,13 +2237,20 @@
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
-        "contracts/dev-storage/p4-qualification-scenarios.json"
+        "contracts/dev-storage/p4-qualification-scenarios.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_real_case.py",
         "tests/dev/test_dev_storage_p4_package_integrity.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
-        "tests/dev/test_dev_storage_p4_protected.py"
+        "tests/dev/test_dev_storage_p4_protected.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "supported_artifact_classes": [
         "developer-source-package"
@@ -1431,12 +2264,12 @@
         "Independent exact reviewed Dev-PC workspace"
       ],
       "remaining_source_blockers": [
-        "Actual controller prepare and retained-cleanup observation (Q4-007), exact candidate/first-parent baseline and extra fail-closed process-reference guard are authored. Eligible actual controller component inventory, independent component authority, complete consumer leases, descriptor-bound component effects and recovery remain incomplete; cleanup summaries do not substitute.",
-        "Actual isolated coordinated-runtime retained-root observation (Q4-008) and additional fail-closed process-reference guard are authored. Eligible actual runtime component ownership, service/consumer and keep-root closure, descriptor-bound effects and interrupted recovery remain incomplete; cleanup summaries do not substitute.",
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete.",
-        "Successful validation-summary copy-only authority and actual fixture observation are authored; other eligible sanitized assurance derivatives, audit/investigation readers, source association and interrupted publication recovery remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "C1/C4: Q4-007 retained-root observation and existing controller component summary use common reference view/readback. Actual component inventory/authority, complete controller readers/writers, independent component effects and recovery remain C4; C1 complete consumer coordination still pending.",
+        "C1/C4: Q4-008 retained-root observation and existing runtime component summary use common reference view/readback. Actual runtime component, services, keep-root and recovery references, descriptor-bound effects and interruption remain C4; no global reader closure.",
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations.",
+        "C1/C5: existing sanitized validation summary inherits common reference projection/readback. Complete audit/investigation and publication readers, eligible assurance derivatives and interrupted publication recovery remain C5; raw evidence protected.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ]
     },
     {
@@ -1447,7 +2280,10 @@
       "qualification_case_ids": [
         "Q5-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1458,33 +2294,79 @@
         "scripts/dev/lite/dev_storage_cache_authority.py",
         "scripts/dev/lite/dev_storage_run_quiescence.py",
         "scripts/dev/lite/dev_storage_cache_payload.py",
-        "scripts/dev/lite/dev_storage_real_case.py"
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
         "managed_generation",
         "require_managed_generation",
-        "github_payload"
+        "github_payload",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-case-receipt.schema.json"
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
-      "test_files": [],
+      "test_files": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
+      ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "operational_prerequisites": [
         "Independent exact reviewed Dev-PC workspace"
       ],
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6."
       ]
     },
     {
@@ -1493,7 +2375,9 @@
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "qualification_status": "AUTHORED — NOT EXECUTED",
       "qualification_case_ids": [
-        "Q6-001"
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1507,7 +2391,14 @@
         "scripts/dev/lite/run-docs-tests.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
-        "scripts/dev/lite/dev_storage_run_quiescence.py"
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1517,7 +2408,27 @@
         "run_child",
         "_supervise",
         "finalize_run",
-        "_source_record"
+        "_source_record",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1527,17 +2438,34 @@
         "run_child",
         "_supervise",
         "finalize_run",
-        "_source_record"
+        "_source_record",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-case-receipt.schema.json"
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
         "tests/dev/test_docs_scratch_lifecycle.py",
         "tests/dev/test_dev_storage_p4_retained_reports.py",
-        "tests/dev/test_dev_storage_p4_protected.py"
+        "tests/dev/test_dev_storage_p4_protected.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
@@ -1545,9 +2473,9 @@
         "Independent exact reviewed Dev-PC workspace"
       ],
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete.",
-        "Managed browser and docs wrappers use gated Linux subreaper drain proof for new derivatives. Reused external servers and unresolved descendants remain protected. Complete eligible retained-component inventories, reader/writer holds, lifecycle recovery and interruption cases remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies.",
+        "C1/C5: existing managed docs/browser gated drain and copy-only derivative publication retained; shared readback/hold and reference-view hooks authored. Actual retained component inventories, supported docs/browser readers and writers, lifecycle recovery and interruption cases remain; unresolved external sessions stay protected.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6."
       ]
     },
     {
@@ -1560,7 +2488,10 @@
         "Q7-002",
         "Q4-004",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1577,7 +2508,13 @@
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_case_resources.py",
-        "scripts/dev/lite/dev_storage_cache_payload.py"
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1591,7 +2528,25 @@
         "github_payload",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1606,7 +2561,15 @@
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
@@ -1614,13 +2577,20 @@
         "contracts/dev-storage/p4-package-classification.schema.json",
         "contracts/dev-storage/p3-plan.schema.json",
         "contracts/dev-storage/p3-archive.schema.json",
-        "contracts/dev-storage/p4-qualification-scenarios.json"
+        "contracts/dev-storage/p4-qualification-scenarios.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_package_integrity.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
         "tests/dev/test_dev_storage_p4_protected.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "supported_artifact_classes": [
         "developer-source-package"
@@ -1631,13 +2601,14 @@
         "recover"
       ],
       "operational_prerequisites": [
-        "Independent exact reviewed Dev-PC workspace"
+        "Independent exact reviewed Dev-PC workspace",
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback."
       ],
       "remaining_source_blockers": [
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete.",
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete."
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain.",
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending."
       ]
     },
     {
@@ -1649,7 +2620,12 @@
         "Q8-001",
         "Q4-004",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1662,7 +2638,16 @@
         "scripts/dev/lite/dev_storage_cache_authority.py",
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_profiles.py",
-        "scripts/dev/lite/dev_storage_activation.py"
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1672,7 +2657,33 @@
         "Manager._readmit",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1683,17 +2694,40 @@
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
         "contracts/dev-storage/p4-qualification-scenarios.json",
         "contracts/dev-storage/p4-cache-payload-owner.schema.json",
-        "contracts/dev-storage/p3-plan.schema.json"
+        "contracts/dev-storage/p3-plan.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "supported_artifact_classes": [
         "managed-cache-generation-payload"
@@ -1709,9 +2743,9 @@
         "Independent exact reviewed Dev-PC workspace"
       ],
       "remaining_source_blockers": [
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete.",
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant.",
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending.",
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ]
     },
     {
@@ -1722,7 +2756,12 @@
       "qualification_case_ids": [
         "Q9-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1736,7 +2775,15 @@
         "scripts/dev/lite/dev_storage_recovery.py",
         "scripts/dev/lite/dev_storage_cache_authority.py",
         "scripts/dev/lite/dev_storage_manager.py",
-        "scripts/dev/lite/dev_storage_profiles.py"
+        "scripts/dev/lite/dev_storage_profiles.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
@@ -1744,7 +2791,34 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
@@ -1752,17 +2826,40 @@
         "historical_contract",
         "historical_plan_binding",
         "SummaryAuthority._historical",
-        "Manager._readmit"
+        "Manager._readmit",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
         "contracts/dev-storage/p4-cache-payload-owner.schema.json",
-        "contracts/dev-storage/p3-plan.schema.json"
+        "contracts/dev-storage/p3-plan.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_trust_anchor.py",
-        "tests/dev/test_dev_storage_p4_authority.py"
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "supported_artifact_classes": [
         "managed-cache-generation-payload"
@@ -1775,12 +2872,13 @@
         "recover"
       ],
       "operational_prerequisites": [
-        "Independent exact reviewed Dev-PC workspace"
+        "Independent exact reviewed Dev-PC workspace",
+        "Separately administered trust-service UID, reviewed source, pinned public key and protected durable storage; independent historical review and explicit migration/rotation approval."
       ],
       "remaining_source_blockers": [
-        "Signed externally reviewed initial migration checkpoint and original Git-contract recovery binding are authored; full historical activation migration, interrupted migration/recovery and independently reviewed history collection and trust-rotation qualification remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C3 PARTIAL: bounded canonical historical_manifest, original Git schema/policy/registry binding, signed v2 review history digest and external checkpoint structural reconciliation, exact-current retry and dual-signed interrupted rotation retry are authored. Legacy source-unbound evidence fails closed for new migration, historical recovery remains separate. Full historical contract/integration reconstruction, ordered per-event external migration and durable local migration progress/terminal receipt, independently approved rotation policy and exhaustive interruption scenarios remain C3 source blockers. Independent external signer/service/review and execution pending.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant.",
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ]
     },
     {
@@ -1789,26 +2887,98 @@
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "qualification_status": "AUTHORED — NOT EXECUTED",
       "qualification_case_ids": [
-        "Q10-001"
+        "Q10-001",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002",
+        "Q3-001",
+        "Q3-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
         "Taskfile.yml",
         "scripts/dev/lite/dev_storage_cache_authority.py",
         "scripts/dev/lite/dev_storage_execution.py",
-        "scripts/dev/lite/dev_storage_recovery.py"
+        "scripts/dev/lite/dev_storage_recovery.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
-        "collect"
+        "collect",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
-        "lite:dev:storage:p4:qualification:case"
+        "lite:dev:storage:p4:qualification:case",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "readback",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-case-receipt.schema.json"
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
-      "test_files": [],
+      "test_files": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
       "operational_prerequisites": [
@@ -1816,7 +2986,7 @@
       ],
       "remaining_source_blockers": [
         "Executable subset only; full parent-group coverage not established.",
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ]
     },
     {
@@ -1830,7 +3000,10 @@
         "Q4-007",
         "Q4-008",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q6-001",
+        "Q8-002",
+        "Q11-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
@@ -1848,30 +3021,70 @@
         "scripts/dev/lite/dev_storage_execution.py",
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_profiles.py",
-        "scripts/dev/lite/dev_storage_activation.py"
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
       ],
       "functions_or_classes": [
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "sign_case"
       ],
       "integration_entry_points": [
         "lite:dev:storage:p4:qualification:case",
         "collect",
         "observe_delta",
         "readback",
-        "verify_fixture"
+        "verify_fixture",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "sign_case",
+        "verify_bundle"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
         "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
         "contracts/dev-storage/p4-qualification-scenarios.json",
         "contracts/dev-storage/p4-cache-payload-owner.schema.json",
-        "contracts/dev-storage/p3-plan.schema.json"
+        "contracts/dev-storage/p3-plan.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "supported_artifact_classes": [
         "managed-cache-generation-payload"
@@ -1884,15 +3097,16 @@
         "recover"
       ],
       "operational_prerequisites": [
-        "Independent exact reviewed Dev-PC workspace"
+        "Independent exact reviewed Dev-PC workspace",
+        "Reviewed isolated Dev-PC Linux cgroup delegation and independently attributable exact storage-accounting mechanism; no privileged fallback. Independent signer and retained private fixture readback."
       ],
       "remaining_source_blockers": [
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete.",
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete.",
-        "Actual controller prepare and retained-cleanup observation (Q4-007), exact candidate/first-parent baseline and extra fail-closed process-reference guard are authored. Eligible actual controller component inventory, independent component authority, complete consumer leases, descriptor-bound component effects and recovery remain incomplete; cleanup summaries do not substitute.",
-        "Actual isolated coordinated-runtime retained-root observation (Q4-008) and additional fail-closed process-reference guard are authored. Eligible actual runtime component ownership, service/consumer and keep-root closure, descriptor-bound effects and interrupted recovery remain incomplete; cleanup summaries do not substitute.",
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete.",
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain.",
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending.",
+        "C1/C4: Q4-007 retained-root observation and existing controller component summary use common reference view/readback. Actual component inventory/authority, complete controller readers/writers, independent component effects and recovery remain C4; C1 complete consumer coordination still pending.",
+        "C1/C4: Q4-008 retained-root observation and existing runtime component summary use common reference view/readback. Actual runtime component, services, keep-root and recovery references, descriptor-bound effects and interruption remain C4; no global reader closure.",
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6.",
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant."
       ]
     },
     {
@@ -1905,27 +3119,97 @@
         "Q4-005",
         "Q4-006",
         "Q4-007",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002",
+        "Q11-002",
+        "Q6-001",
+        "Q3-001",
+        "Q3-002"
       ],
       "source_files": [
         "scripts/dev/lite/dev_storage_case_runner.py",
         "Taskfile.yml",
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
-        "scripts/dev/lite/dev_storage_case_resources.py"
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "scripts/dev/lite/dev_storage_fs.py",
+        "scripts/dev/lite/dev_storage_receipts.py",
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_references.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py",
+        "scripts/dev/lite/dev_storage_cache_authority.py",
+        "scripts/dev/lite/dev_storage_cache_payload.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py"
       ],
       "functions_or_classes": [
-        "collect"
+        "collect",
+        "Scope.sample",
+        "verify_resources",
+        "synthetic_lane",
+        "verify_fixture",
+        "verify_bundle",
+        "prepare",
+        "execute",
+        "readback",
+        "sign_case",
+        "descriptor_lease",
+        "ordered_artifact_leases",
+        "lock",
+        "cache_scope",
+        "shared_view",
+        "SummaryAuthority.reference_status",
+        "SummaryAuthority.facts",
+        "CacheAuthority.reference_status",
+        "CacheAuthority.facts",
+        "bind_replacement",
+        "compare_runs",
+        "historical_manifest",
+        "historical_schema_digest",
+        "migration_candidate",
+        "verify_migration_history",
+        "Ledger.establish_reviewed_checkpoint",
+        "Ledger.dispatch",
+        "Client.reconcile",
+        "rotate_trust"
       ],
       "integration_entry_points": [
-        "lite:dev:storage:p4:qualification:case"
+        "lite:dev:storage:p4:qualification:case",
+        "collect",
+        "sign_case",
+        "verify_bundle",
+        "readback",
+        "lock",
+        "cache_scope",
+        "reference_status",
+        "facts",
+        "bind_replacement",
+        "compare_runs",
+        "migration_candidate",
+        "establish_reviewed_checkpoint",
+        "reconcile_anchor",
+        "rotate_trust"
       ],
       "contract_files": [
         "contracts/dev-storage/p4-qualification-cases.json",
-        "contracts/dev-storage/p4-qualification-case-receipt.schema.json"
+        "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+        "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+        "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+        "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-migration-history.schema.json",
+        "contracts/dev-storage/p4-anchor-migration-review.schema.json"
       ],
       "test_files": [
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "supported_artifact_classes": [],
       "supported_operation_capabilities": [],
@@ -1934,7 +3218,7 @@
       ],
       "remaining_source_blockers": [
         "Source reconciliation consistency case; generated documentation and exact-head CI reconciliation pending.",
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ]
     }
   ],
@@ -1945,7 +3229,7 @@
       "requirement_id": "P4.1",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Descriptor-bound observations now cover eight producer lanes; v3 binds actual real fixture identity and delegated cgroup CPU, peak memory, process limits and sampled filesystem capacity. Exact temporary/archive/restore peak allocation, independently observed operation effects, synthetic fixture identity, and exact-scope qualification remain incomplete."
+        "C2 PARTIAL: preserve existing cgroup-v2 aggregate CPU/memory/process counters and sampled reserves; v1 resource verifier rejects unsupported exact measurement claims and explicit exact-required budgets. Q8-002 adds v4 synthetic copy lifecycle source/readback bound to run, candidate, scope and signer. Actual producer effects, exact temporary/staging/archive/restore/aggregate allocation high-water, full admission/enforcement and fixture coverage remain C2 source blockers; C8 additional cases and independent resource infrastructure execution pending."
       ]
     },
     {
@@ -1954,7 +3238,7 @@
       "requirement_id": "P4.1",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Signed externally reviewed initial migration checkpoint and original Git-contract recovery binding are authored; full historical activation migration, interrupted migration/recovery and independently reviewed history collection and trust-rotation qualification remain incomplete."
+        "C3 PARTIAL: bounded canonical historical_manifest, original Git schema/policy/registry binding, signed v2 review history digest and external checkpoint structural reconciliation, exact-current retry and dual-signed interrupted rotation retry are authored. Legacy source-unbound evidence fails closed for new migration, historical recovery remains separate. Full historical contract/integration reconstruction, ordered per-event external migration and durable local migration progress/terminal receipt, independently approved rotation policy and exhaustive interruption scenarios remain C3 source blockers. Independent external signer/service/review and execution pending."
       ]
     },
     {
@@ -1963,7 +3247,7 @@
       "requirement_id": "P4.8",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Managed cache namespace/generation locks, actual payload readback, replacement reverse holds and installer alias exclusion are authored. Controller/runtime have bounded same-UID process-reference observations; this is not global reader closure. Shared cross-producer reader/writer leases, complete consumer hooks and destination alias/mount coverage remain incomplete."
+        "C1 PARTIAL: descriptor_lease and ordered_artifact_leases reuse receipt/cache lock domains; shared_view adds root/workspace/producer/profile identity and existing holds/digests; SummaryAuthority.facts binds reference projection to exact plan, real-case readback shares locks, cache replacement orders siblings. External reader closure unproven; cache mutation protected. Full participant hooks, durable dependency coverage, namespace/destination/recovery ordering and alias/mount cases remain C1/C4-C7 source dependencies."
       ]
     },
     {
@@ -1972,7 +3256,7 @@
       "requirement_id": "P4.2",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Managed browser and docs wrappers use gated Linux subreaper drain proof for new derivatives. Reused external servers and unresolved descendants remain protected. Complete eligible retained-component inventories, reader/writer holds, lifecycle recovery and interruption cases remain incomplete."
+        "C1/C5: existing managed docs/browser gated drain and copy-only derivative publication retained; shared readback/hold and reference-view hooks authored. Actual retained component inventories, supported docs/browser readers and writers, lifecycle recovery and interruption cases remain; unresolved external sessions stay protected."
       ]
     },
     {
@@ -1981,7 +3265,7 @@
       "requirement_id": "P4.3",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Actual controller prepare and retained-cleanup observation (Q4-007), exact candidate/first-parent baseline and extra fail-closed process-reference guard are authored. Eligible actual controller component inventory, independent component authority, complete consumer leases, descriptor-bound component effects and recovery remain incomplete; cleanup summaries do not substitute."
+        "C1/C4: Q4-007 retained-root observation and existing controller component summary use common reference view/readback. Actual component inventory/authority, complete controller readers/writers, independent component effects and recovery remain C4; C1 complete consumer coordination still pending."
       ]
     },
     {
@@ -1990,7 +3274,7 @@
       "requirement_id": "P4.4",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Actual isolated coordinated-runtime retained-root observation (Q4-008) and additional fail-closed process-reference guard are authored. Eligible actual runtime component ownership, service/consumer and keep-root closure, descriptor-bound effects and interrupted recovery remain incomplete; cleanup summaries do not substitute."
+        "C1/C4: Q4-008 retained-root observation and existing runtime component summary use common reference view/readback. Actual runtime component, services, keep-root and recovery references, descriptor-bound effects and interruption remain C4; no global reader closure."
       ]
     },
     {
@@ -1999,7 +3283,7 @@
       "requirement_id": "P4.5",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Distinct developer-source-package profile, registered copy-only authority, exact independent classification, SBOM/provenance/content checks, shared archive/restore/recover path and actual producer observation source are authored. Full promotion/consumer closure, resource admission, historical review binding and actual archive/restore/recovery qualification cases remain incomplete."
+        "C1/C6: existing compressed package copy-only profile now inherits common reference view and shared qualification readback. Promotion/release consumer closure, complete resource admission, actual package lifecycle and recovery cases remain C6 plus C1/C2 foundations."
       ]
     },
     {
@@ -2008,7 +3292,7 @@
       "requirement_id": "P4.6",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Successful validation-summary copy-only authority and actual fixture observation are authored; other eligible sanitized assurance derivatives, audit/investigation readers, source association and interrupted publication recovery remain incomplete."
+        "C1/C5: existing sanitized validation summary inherits common reference projection/readback. Complete audit/investigation and publication readers, eligible assurance derivatives and interrupted publication recovery remain C5; raw evidence protected."
       ]
     },
     {
@@ -2017,7 +3301,7 @@
       "requirement_id": "P4.7",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "GitHub and wheel-only PyPI generation, exact reusable payload identity, source/tree/tool/platform binding, descriptor readback and exact replacement comparison are authored (Q4-005/006). Complete external/active consumer closure, full resource admission and interruption qualification remain incomplete."
+        "C1/C2/C6: GitHub/PyPI generation namespace and sibling lease interfaces shared; exact replacement/reverse holds preserved, unresolved external consumer closure explicitly incomplete. Actual cache consumers, alias/mount coverage, resource measurement/admission and recovery remain C1/C2/C6."
       ]
     },
     {
@@ -2026,7 +3310,7 @@
       "requirement_id": "P4.7",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "A registered managed-cache-generation-payload class and exact replacement-bound archive/quarantine/retire/restore/recover source now reuse the P3 manager. Separate capability scopes, permanent reverse hold, protected metadata, exact quarantine lineage and seven-day retirement grace are authored. Complete reader/writer closure, actual lifecycle-effect and interrupted-recovery cases and independent qualification remain mandatory; no new execution grant."
+        "C1/C2/C6/C7: existing exact managed cache lifecycle source retained; new shared view keeps all scopes protected without consumer closure. Permanent replacement reverse hold and existing limits/grace preserved. Complete active consumer closure, actual independently observed mutation effects, exact resource peaks and interrupted recovery remain; no new execution grant."
       ]
     },
     {
@@ -2035,7 +3319,7 @@
       "requirement_id": "P4.10",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "Package copy-only and exact managed cache payload shared manager paths, capability-specific quarantine/retirement, replacement holds, lineage and historical recovery are authored. Complete cross-producer coordination, real operation/recovery/adversarial cases, historical trust/source evolution and full fault injection remain incomplete."
+        "C1/C2/C3/C7: existing manager/lineage remain authoritative; common descriptor lease/reference digest integration, synthetic copy observation, history-bound review and exact anchor/rotation retries authored. Complete cross-producer coordinated admission, recovery under changed references, full resource/effect evidence, migration progress and fault injection remain; C7 shared execution and recovery pending."
       ]
     },
     {
@@ -2044,7 +3328,7 @@
       "requirement_id": "P4-Q",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
       "remaining_source_blockers": [
-        "22 authored subordinate cases span Q0–Q12; 20 real operation scopes remain partial. Eight actual producer observation lanes are authored, including GitHub and PyPI caches and controller/runtime retained cleanup. Actual lifecycle-effect, complete resource, adversarial and interrupted-recovery cases and final qualification orchestration remain incomplete."
+        "24 authored cases span Q0-Q12, eight actual producer observation lanes retained, 20 real operation scopes partial. Q8-002 synthetic copy readback and Q11-002 resource verifier regressions added; Q3-001/002 and Q6-001 extended. Actual scope-specific effects, genuine exact storage peaks, full trust transition, adversarial and interrupted recovery cases, C8 executable source and independent qualification remain."
       ]
     }
   ],
@@ -2082,7 +3366,7 @@
       ],
       "inventory": "existing recognition; no new execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "fixed derivative only; broader closure incomplete",
+      "reference_closure": "fixed derivative only; broader closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2112,7 +3396,7 @@
       ],
       "inventory": "new component summary adapter authored; no execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "fixed sanitized summary only; broader source closure incomplete",
+      "reference_closure": "fixed sanitized summary only; broader source closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2144,7 +3428,7 @@
       ],
       "inventory": "new component summary adapter authored; no execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "fixed sanitized summary only; broader source closure incomplete",
+      "reference_closure": "fixed sanitized summary only; broader source closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2190,7 +3474,7 @@
       ],
       "inventory": "existing recognition; no new execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "fixed derivative only; broader closure incomplete",
+      "reference_closure": "fixed derivative only; broader closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2220,7 +3504,7 @@
       ],
       "inventory": "Registered exact managed package authority authored; no qualification or activation",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "Fixed managed package closure and independent classification authored; promotion/consumer closure incomplete",
+      "reference_closure": "Fixed managed package closure and independent classification authored; promotion/consumer closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2292,7 +3576,7 @@
       ],
       "inventory": "new component summary adapter authored; no execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "fixed sanitized summary only; broader source closure incomplete",
+      "reference_closure": "fixed sanitized summary only; broader source closure incomplete C1 shared copy-only derivative projection and supported readback coordination authored; no global closure; actual component-specific hooks pending.",
       "operation_capabilities": [
         "archive",
         "restore",
@@ -2327,7 +3611,7 @@
       ],
       "inventory": "existing recognition; no new execution grant",
       "source_disposition": "PARTIAL SOURCE IMPLEMENTATION",
-      "reference_closure": "Exact payload ownership, replacement comparison and durable reverse hold; managed locks and installer exclusion. Full active/external reader and lease closure still incomplete.",
+      "reference_closure": "Exact payload ownership, replacement comparison and durable reverse hold; managed locks and installer exclusion. Full active/external reader and lease closure still incomplete. C1 shared view remains incomplete for unresolved external readers; all cache operation scopes protected pending C1/C6 closure.",
       "operation_capabilities": [
         "archive",
         "quarantine",
