@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 import dev_storage_policy as p
@@ -23,3 +25,34 @@ def test_p4_source_schema_definitions_and_registry():
     assert "p4-summary-reference-closure.schema.json" in result["schema_digests"]
     assert "p4-coordinated-run.schema.json" in result["schema_digests"]
     assert "p4-developer-package.schema.json" in result["schema_digests"]
+
+
+def test_q0_requires_independently_reviewed_tree_workspace_and_contracts(tmp_path, monkeypatch):
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    from dev_storage_fs import absolute_dir
+    with absolute_dir(tmp_path) as fd:
+        workspace = preflight.workspace_identity(tmp_path, fd)
+    values = {
+        ("rev-parse", "--show-toplevel"): str(tmp_path),
+        ("rev-parse", "HEAD"): "a" * 40,
+        ("rev-parse", "HEAD^{tree}"): "b" * 40,
+        ("symbolic-ref", "--short", "HEAD"): "reviewed",
+        ("remote", "get-url", "origin"): "https://github.com/dexter-lab-ctrl/pocket-lab-lite.git",
+        ("status", "--porcelain", "--untracked-files=normal"): "",
+    }
+    monkeypatch.setattr(preflight, "git", lambda root, *args: values[args])
+    contracts = {"catalog_digest": "c" * 64}
+    monkeypatch.setattr(preflight, "contracts", lambda: contracts)
+    expected = {"expected_tree": "b" * 40, "expected_workspace": workspace,
+                "expected_contracts": p.digest(contracts)}
+    result = preflight.preflight(tmp_path, "a" * 40, "reviewed", **expected)
+    assert result["qualification_granted"] is False
+    assert result["source_tree"] == "b" * 40
+    for field, value, error in [
+        ("expected_tree", "c" * 40, "P4_PREFLIGHT_IDENTITY_OR_CLEANLINESS_MISMATCH"),
+        ("expected_workspace", "0" * 64, "P4_PREFLIGHT_WORKSPACE_MISMATCH"),
+        ("expected_contracts", "0" * 64, "P4_PREFLIGHT_CONTRACT_FINGERPRINT_MISMATCH"),
+        ("expected_tree", "", "P4_PREFLIGHT_EXACT_IDENTITY_REQUIRED"),
+    ]:
+        with pytest.raises(p.PolicyError, match=error):
+            preflight.preflight(tmp_path, "a" * 40, "reviewed", **{**expected, field: value})

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Future independent Q0/Q1 preflight; read-only, never issues qualification.
 
-The operator supplies an exact independently reviewed Git HEAD and branch.
+The operator supplies an independently reviewed HEAD, tree, branch, workspace
+and contract fingerprint. Observations from this command are not review inputs.
 No producer is run, activated, archived, restored or retired by this tool.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ CATALOG = "p4-qualification-scenarios.json"
 
 def git(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
     result = subprocess.run(["git", "-C", str(root), *args], env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             timeout=10, check=False)
@@ -60,23 +61,46 @@ def contracts():
             "integration_digest": _integration_digest(), "profile_bindings": profile_bindings}
 
 
-def preflight(root, expected_head, expected_branch):
+def preflight(root, expected_head, expected_branch, *, expected_tree,
+              expected_workspace, expected_contracts):
     root = Path(root)
-    if (root != p.ROOT or not re.fullmatch(r"[a-f0-9]{40,64}", expected_head)
-            or not re.fullmatch(r"[A-Za-z0-9_./-]{1,160}", expected_branch)):
+    def matches(value, pattern):
+        return isinstance(value, str) and re.fullmatch(pattern, value) is not None
+    if (root != p.ROOT or not matches(expected_head, r"[a-f0-9]{40}|[a-f0-9]{64}")
+            or not matches(expected_tree, r"[a-f0-9]{40}|[a-f0-9]{64}")
+            or len(expected_tree) != len(expected_head)
+            or not matches(expected_branch, r"[A-Za-z0-9_./-]{1,160}")
+            or not matches(expected_workspace, r"[a-f0-9]{64}")
+            or not matches(expected_contracts, r"[a-f0-9]{64}")):
         raise p.PolicyError("P4_PREFLIGHT_EXACT_IDENTITY_REQUIRED")
-    if (Path(git(root, "rev-parse", "--show-toplevel")) != root
-            or git(root, "rev-parse", "HEAD") != expected_head
-            or git(root, "symbolic-ref", "--short", "HEAD") != expected_branch
-            or git(root, "remote", "get-url", "origin").removesuffix(".git") not in ORIGINS
-            or git(root, "status", "--porcelain", "--untracked-files=normal")):
-        raise p.PolicyError("P4_PREFLIGHT_IDENTITY_OR_CLEANLINESS_MISMATCH")
+
+    def check_git():
+        if (Path(git(root, "rev-parse", "--show-toplevel")) != root
+                or git(root, "rev-parse", "HEAD") != expected_head
+                or git(root, "rev-parse", "HEAD^{tree}") != expected_tree
+                or git(root, "symbolic-ref", "--short", "HEAD") != expected_branch
+                or git(root, "remote", "get-url", "origin").removesuffix(".git") not in ORIGINS
+                or git(root, "status", "--porcelain", "--untracked-files=normal")):
+            raise p.PolicyError("P4_PREFLIGHT_IDENTITY_OR_CLEANLINESS_MISMATCH")
+
     with absolute_dir(root) as fd:
         workspace = workspace_identity(root, fd)
-    return {"schema_version": "pocketlab-lite.p4-qualification-preflight/v1",
+        if workspace != expected_workspace:
+            raise p.PolicyError("P4_PREFLIGHT_WORKSPACE_MISMATCH")
+        check_git()
+        observed = contracts()
+        fingerprint = p.digest(observed)
+        if fingerprint != expected_contracts:
+            raise p.PolicyError("P4_PREFLIGHT_CONTRACT_FINGERPRINT_MISMATCH")
+        check_git()
+        with absolute_dir(root) as current:
+            if workspace_identity(root, current) != workspace:
+                raise p.PolicyError("P4_PREFLIGHT_WORKSPACE_MISMATCH")
+    return {"schema_version": "pocketlab-lite.p4-qualification-preflight/v2",
             "source_head": expected_head, "branch": expected_branch,
-            "source_tree": git(root, "rev-parse", "HEAD^{tree}"), "workspace": workspace,
-            **contracts(), "scope": "Q0-Q1-preflight-only",
+            "source_tree": expected_tree, "workspace": workspace,
+            "reviewed_contracts_digest": fingerprint,
+            **observed, "scope": "Q0-Q1-preflight-only",
             "qualification_granted": False, "execution_authorization": False}
 
 
@@ -84,9 +108,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-head", required=True)
     parser.add_argument("--expected-branch", required=True)
+    parser.add_argument("--expected-tree", required=True)
+    parser.add_argument("--expected-workspace", required=True)
+    parser.add_argument("--expected-contracts", required=True)
     args = parser.parse_args()
     try:
-        print(p.canonical(preflight(p.ROOT, args.expected_head, args.expected_branch)).decode())
+        print(p.canonical(preflight(p.ROOT, args.expected_head, args.expected_branch,
+            expected_tree=args.expected_tree, expected_workspace=args.expected_workspace,
+            expected_contracts=args.expected_contracts)).decode())
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         # Do not print absolute paths, raw Git output or schema payloads.
         print("P4 preflight blocked:", type(exc).__name__, file=sys.stderr)
