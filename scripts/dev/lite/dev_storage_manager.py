@@ -38,7 +38,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"))
     cli.add_argument("--producer-id", choices=sorted(summaries.PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
     cli.add_argument("--producer-path", help="Lexical producer recognition only; never opens the selected path")
@@ -60,6 +60,8 @@ def parser():
     cli.add_argument("--fixture-id", help="Exact generated qualification run identity; no existing artifact import")
     cli.add_argument("--location", choices=("original", "quarantine"), default="original")
     cli.add_argument("--reference", help="Exact archive/quarantine lineage or unresolved original operation ID for recovery")
+    cli.add_argument("--qualification-evidence", type=Path, help="Independently signed P4 evidence JSON")
+    cli.add_argument("--qualification-public-key", help="Pinned independent Ed25519 public key (hex)")
     cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure evidence")
     cli.add_argument("--qualification-id", help="Exact manager-issued NAS qualification record identity")
     cli.add_argument("--activation-id", help="Exact manager-issued NAS activation identity")
@@ -132,7 +134,7 @@ def main(argv=None):
             output(result, args.format)
             return 0
         if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
-                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke"}:
+                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
         if args.preview and command != "apply":
             raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
@@ -149,13 +151,33 @@ def main(argv=None):
         root = args.qualification_root.absolute() if args.qualification_root else p.ROOT
         manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER)
         at = args.at or now_utc()
-        if command in {"producer-activate", "producer-revoke"}:
-            if not args.producer_id or args.producer_run_id or not args.intent:
+        if command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
+            if args.qualification_root or args.producer_run_id or args.manifest or args.namespace or args.measure or args.plan or args.approval or args.action or args.preview or args.provider != "local":
+                raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")
+            if command == "producer-trust-qualifier":
+                if args.producer_id or not args.qualification_public_key or not args.intent:
+                    raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
+                with open_store(root) as store, lock(store.domain):
+                    result = summaries.trust_qualifier(root, store, args.qualification_public_key, args.intent)
+            elif not args.producer_id:
                 raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
-            with open_store(root) as store, lock(store.domain):
-                result = (summaries.activate(root, store, args.producer_id, args.qualification_digest, args.intent, at)
-                          if command == "producer-activate" else
-                          summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at))
+            elif command == "producer-status":
+                with open_store(root) as store:
+                    result = summaries.activation_status(root, store, args.producer_id, at)
+            else:
+                if not args.intent:
+                    raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
+                with open_store(root) as store, lock(store.domain):
+                    if command == "producer-revoke":
+                        result = summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at)
+                    else:
+                        if args.qualification_digest or not args.qualification_evidence:
+                            raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
+                        path = args.qualification_evidence.absolute()
+                        with absolute_dir(path.parent) as parent:
+                            evidence = p.decode(read_bounded(parent, path.name, 32 * 1024, private=False))
+                        result = summaries.activate(root, store, args.producer_id, evidence, args.intent, at,
+                            previous=args.activation_id if command == "producer-renew" else None)
         elif command == "init-evidence":
             if args.qualification_root:
                 raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")

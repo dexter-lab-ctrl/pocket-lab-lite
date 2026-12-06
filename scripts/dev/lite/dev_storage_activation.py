@@ -1,0 +1,217 @@
+"""P4 signed qualification evidence and append-only activation generations.
+
+Trust is provisioned separately from activation. The qualification signer must
+be controlled outside the lifecycle manager; no private key is stored here.
+The local private evidence domain is the trust boundary (not a remote ledger).
+All writes require the caller to hold the existing store domain lock.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+import hashlib
+import os
+import re
+
+import dev_storage_policy as p
+import dev_storage_profiles as profiles
+from dev_storage_authority import workspace_identity
+from dev_storage_fs import relative_dir
+from dev_storage_planning import check_id
+from dev_storage_receipts import atomic_record, exists, record
+
+VERSION = "pocketlab-lite.p4-activation-event/v2"
+EVIDENCE_VERSION = "pocketlab-lite.p4-qualification-evidence/v1"
+TRUST = "p4-qualification-trust.json"
+MAX_EVENTS = 128
+MAX_EVIDENCE = 32 * 1024
+MAX_VALIDITY = timedelta(days=7)
+SCENARIOS = tuple("Q" + str(i) for i in range(13))
+
+
+def _hex(value, size):
+    if not isinstance(value, str) or not re.fullmatch("[a-f0-9]{" + str(size) + "}", value):
+        raise p.PolicyError("P4_QUALIFICATION_KEY_OR_SIGNATURE_INVALID")
+    return bytes.fromhex(value)
+
+
+def _trust(store, root):
+    if not exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+    body = store.unseal(record(store.domain, TRUST))
+    if (set(body) != {"schema_version", "workspace", "key", "key_id"}
+            or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
+            or body["workspace"] != workspace_identity(root, store.root)
+            or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
+    return body
+
+
+def provision_trust(store, root, public_key, intent):
+    store.require_clear()
+    raw = _hex(public_key, 64)
+    key_id = hashlib.sha256(raw).hexdigest()
+    if intent != "trust-qualifier:" + key_id:
+        raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
+    if exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_ALREADY_RECORDED")
+    body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
+            "workspace": workspace_identity(root, store.root),
+            "key": public_key, "key_id": key_id}
+    atomic_record(store.domain, TRUST, store.seal(body))
+    return {"key_id": key_id, "execution_authorization": False}
+
+
+def binding(store, root, producer, integration_digest, capabilities):
+    return {"repository": "dexter-lab-ctrl/pocket-lab-lite",
+            "workspace": workspace_identity(root, store.root),
+            "producer_id": producer, "artifact_class": "deterministic-completion-summary",
+            "capabilities": sorted(capabilities), **profiles.binding(profiles.SMALL),
+            "integration_digest": integration_digest,
+            "policy_digest": p.digest(p.load_json(p.CONTRACT / "policy.json")),
+            "registry_digest": p.digest(p.load_json(p.CONTRACT / "producer-registry.json")),
+            "contract_digest": p.digest([(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+                                          for path in sorted(p.CONTRACT.glob("*.schema.json"))])}
+
+
+def verify(store, root, evidence, expected, at):
+    if not isinstance(evidence, dict) or len(p.canonical(evidence)) > MAX_EVIDENCE:
+        raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_LIMIT")
+    p.validate_schema("p4-qualification-evidence", evidence)
+    body = evidence["body"]
+    trust = _trust(store, root)
+    if body["key_id"] != trust["key_id"] or body["binding"] != expected:
+        raise p.PolicyError("P4_QUALIFICATION_BINDING_CHANGED")
+    issued, expires, now = map(p.instant, (body["issued_at"], body["expires_at"], at))
+    if not issued <= now < expires or expires - issued > MAX_VALIDITY:
+        raise p.PolicyError("P4_QUALIFICATION_EXPIRED_OR_FUTURE")
+    rows = body["scenarios"]
+    if tuple(row["scenario_id"] for row in rows) != SCENARIOS:
+        raise p.PolicyError("P4_QUALIFICATION_SCENARIOS_INCOMPLETE")
+    if body["manifest_digest"] != p.digest(rows):
+        raise p.PolicyError("P4_QUALIFICATION_MANIFEST_CHANGED")
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError as exc:
+        raise p.PolicyError("P4_QUALIFICATION_VERIFIER_UNAVAILABLE") from exc
+    try:
+        Ed25519PublicKey.from_public_bytes(_hex(trust["key"], 64)).verify(
+            _hex(evidence["signature"], 128), p.canonical(body))
+    except (InvalidSignature, ValueError) as exc:
+        raise p.PolicyError("P4_QUALIFICATION_SIGNATURE_INVALID") from exc
+    return p.digest(evidence)
+
+
+def _namespace(producer):
+    return "p4-activation-events-" + p.digest(producer)[:24]
+
+
+def _events(store, producer):
+    namespace = _namespace(producer)
+    if not exists(store.domain, namespace):
+        return []
+    with store.directory(namespace) as fd:
+        names = []
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if len(names) >= MAX_EVENTS or not re.fullmatch(r"[0-9]{3}\.json", entry.name) or not entry.is_file(follow_symlinks=False):
+                    raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+                names.append(entry.name)
+        events = []
+        for index, name in enumerate(sorted(names), 1):
+            if name != f"{index:03d}.json":
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            event = store.unseal(record(fd, name, limit=MAX_EVIDENCE + 4096))
+            p.validate_schema("p4-activation-event", event)
+            if (event["sequence"] != index or event["producer_id"] != producer
+                    or event["previous"] != (p.digest(events[-1]) if events else None)
+                    or (events and p.instant(event["at"]) < p.instant(events[-1]["at"]))):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            if event["transition"] == "revoked":
+                if not events or events[-1]["transition"] == "revoked" or event["target"] != p.digest(events[-1]):
+                    raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            elif event["target"] != (p.digest(events[-1]) if events else None):
+                raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
+            events.append(event)
+        return events
+
+
+def _append(store, producer, events, transition, at, evidence, target):
+    if len(events) >= MAX_EVENTS:
+        raise p.PolicyError("P4_ACTIVATION_HISTORY_LIMIT")
+    if events and p.instant(at) < p.instant(events[-1]["at"]):
+        raise p.PolicyError("P4_ACTIVATION_CLOCK_REGRESSED")
+    body = {"schema_version": VERSION, "producer_id": producer,
+            "sequence": len(events) + 1, "transition": transition,
+            "previous": p.digest(events[-1]) if events else None,
+            "target": target, "at": p.utc(at), "evidence": evidence}
+    p.validate_schema("p4-activation-event", body)
+    with relative_dir(store.domain, _namespace(producer), create=True, private=True) as fd:
+        atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(body), limit=MAX_EVIDENCE + 4096)
+    return p.digest(body)
+
+
+def activate(store, root, producer, evidence, expected, intent, at, *, previous=None):
+    store.require_clear()
+    evidence_id = verify(store, root, evidence, expected, at)
+    events = _events(store, producer)
+    latest = p.digest(events[-1]) if events else None
+    if previous is None:
+        if events or intent != "activate:" + producer + ":" + evidence_id:
+            raise p.PolicyError("P4_EXPLICIT_ACTIVATION_REQUIRED")
+        transition = "activated"
+    else:
+        if check_id(previous) != latest or intent != "renew:" + producer + ":" + previous + ":" + evidence_id:
+            raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
+        transition = "renewed"
+    for event in events:
+        old = event["evidence"]
+        if old and (p.digest(old) == evidence_id
+                    or old["body"]["manifest_digest"] == evidence["body"]["manifest_digest"]):
+            raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_REPLAY")
+    if events and p.instant(evidence["body"]["issued_at"]) <= p.instant(events[-1]["at"]):
+        raise p.PolicyError("P4_REQUALIFICATION_REQUIRED")
+    return {"activation_id": _append(store, producer, events, transition, at, evidence, latest),
+            "qualification": "signature_verified", "execution_authorization": False}
+
+
+def revoke(store, producer, activation_id, intent, at):
+    store.require_clear()
+    events = _events(store, producer)
+    if (not events or events[-1]["transition"] == "revoked"
+            or check_id(activation_id) != p.digest(events[-1])
+            or intent != "revoke:" + producer + ":" + activation_id):
+        raise p.PolicyError("P4_EXPLICIT_REVOCATION_REQUIRED")
+    event_id = _append(store, producer, events, "revoked", at, None, activation_id)
+    return {"revoked": True, "event_id": event_id, "execution_authorization": False}
+
+
+def admit(store, root, producer, expected, at):
+    events = _events(store, producer)
+    if not events or events[-1]["transition"] == "revoked":
+        raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
+    event = events[-1]
+    if p.instant(at) < p.instant(event["at"]):
+        raise p.PolicyError("P4_ACTIVATION_FUTURE")
+    verify(store, root, event["evidence"], expected, at)
+    return p.digest(event)
+
+
+def status(store, root, producer, expected, at):
+    events = _events(store, producer)
+    result = {"producer_id": producer, "state": "inactive", "latest_event_id": None,
+              "event_count": len(events), "execution_authorization": False}
+    if not events:
+        return result
+    result["latest_event_id"] = p.digest(events[-1])
+    if events[-1]["transition"] == "revoked":
+        result["state"] = "revoked"
+        return result
+    try:
+        admit(store, root, producer, expected, at)
+    except p.PolicyError as exc:
+        result["state"] = "invalid_or_expired"
+        result["reason"] = str(exc)
+    else:
+        result["state"] = "active"
+    return result

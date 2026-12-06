@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "sequence",
+    "transition",
+    "previous",
+    "target",
+    "at",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-activation-event/v2"
+    },
+    "producer_id": {
+      "enum": [
+        "pocketlab-lite.docs-playwright",
+        "browser-tests"
+      ]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "transition": {
+      "enum": [
+        "activated",
+        "renewed",
+        "revoked"
+      ]
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "body",
+            "signature"
+          ],
+          "properties": {
+            "body": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "schema_version",
+                "key_id",
+                "binding",
+                "issued_at",
+                "expires_at",
+                "origin",
+                "scenarios",
+                "manifest_digest"
+              ],
+              "properties": {
+                "schema_version": {
+                  "const": "pocketlab-lite.p4-qualification-evidence/v1"
+                },
+                "key_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "binding": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "repository",
+                    "workspace",
+                    "producer_id",
+                    "artifact_class",
+                    "capabilities",
+                    "profile_id",
+                    "profile_digest",
+                    "integration_digest",
+                    "policy_digest",
+                    "registry_digest",
+                    "contract_digest"
+                  ],
+                  "properties": {
+                    "repository": {
+                      "const": "dexter-lab-ctrl/pocket-lab-lite"
+                    },
+                    "workspace": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "producer_id": {
+                      "enum": [
+                        "pocketlab-lite.docs-playwright",
+                        "browser-tests"
+                      ]
+                    },
+                    "artifact_class": {
+                      "const": "deterministic-completion-summary"
+                    },
+                    "capabilities": {
+                      "const": [
+                        "archive",
+                        "recover",
+                        "restore"
+                      ]
+                    },
+                    "profile_id": {
+                      "const": "p4-small-completion-summary/v1"
+                    },
+                    "profile_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "integration_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "policy_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "registry_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "contract_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  }
+                },
+                "issued_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "origin": {
+                  "const": "independent-qualification"
+                },
+                "scenarios": {
+                  "type": "array",
+                  "minItems": 13,
+                  "maxItems": 13,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scenario_id",
+                      "result",
+                      "evidence_digest"
+                    ],
+                    "properties": {
+                      "scenario_id": {
+                        "enum": [
+                          "Q0",
+                          "Q1",
+                          "Q2",
+                          "Q3",
+                          "Q4",
+                          "Q5",
+                          "Q6",
+                          "Q7",
+                          "Q8",
+                          "Q9",
+                          "Q10",
+                          "Q11",
+                          "Q12"
+                        ]
+                      },
+                      "result": {
+                        "const": "passed"
+                      },
+                      "evidence_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  }
+                },
+                "manifest_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "signature": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{128}$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "transition": {
+            "const": "revoked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "type": "null"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "body",
+              "signature"
+            ],
+            "properties": {
+              "body": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "schema_version",
+                  "key_id",
+                  "binding",
+                  "issued_at",
+                  "expires_at",
+                  "origin",
+                  "scenarios",
+                  "manifest_digest"
+                ],
+                "properties": {
+                  "schema_version": {
+                    "const": "pocketlab-lite.p4-qualification-evidence/v1"
+                  },
+                  "key_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "binding": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "repository",
+                      "workspace",
+                      "producer_id",
+                      "artifact_class",
+                      "capabilities",
+                      "profile_id",
+                      "profile_digest",
+                      "integration_digest",
+                      "policy_digest",
+                      "registry_digest",
+                      "contract_digest"
+                    ],
+                    "properties": {
+                      "repository": {
+                        "const": "dexter-lab-ctrl/pocket-lab-lite"
+                      },
+                      "workspace": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "producer_id": {
+                        "enum": [
+                          "pocketlab-lite.docs-playwright",
+                          "browser-tests"
+                        ]
+                      },
+                      "artifact_class": {
+                        "const": "deterministic-completion-summary"
+                      },
+                      "capabilities": {
+                        "const": [
+                          "archive",
+                          "recover",
+                          "restore"
+                        ]
+                      },
+                      "profile_id": {
+                        "const": "p4-small-completion-summary/v1"
+                      },
+                      "profile_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "integration_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "policy_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "registry_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "contract_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "issued_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "origin": {
+                    "const": "independent-qualification"
+                  },
+                  "scenarios": {
+                    "type": "array",
+                    "minItems": 13,
+                    "maxItems": 13,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "scenario_id",
+                        "result",
+                        "evidence_digest"
+                      ],
+                      "properties": {
+                        "scenario_id": {
+                          "enum": [
+                            "Q0",
+                            "Q1",
+                            "Q2",
+                            "Q3",
+                            "Q4",
+                            "Q5",
+                            "Q6",
+                            "Q7",
+                            "Q8",
+                            "Q9",
+                            "Q10",
+                            "Q11",
+                            "Q12"
+                          ]
+                        },
+                        "result": {
+                          "const": "passed"
+                        },
+                        "evidence_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        }
+                      }
+                    }
+                  },
+                  "manifest_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "signature": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{128}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

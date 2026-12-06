@@ -12,6 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
+import dev_storage_activation as activation
 import dev_storage_adapters as a
 import dev_storage_policy as p
 import dev_storage_tree as tree
@@ -135,7 +136,7 @@ def _integration_digest():
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
-             "dev_storage_protected.py")
+             "dev_storage_protected.py", "dev_storage_activation.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
@@ -163,39 +164,39 @@ def _activation_name(producer):
     return "p4-activation-" + p.digest(producer)[:24] + ".json"
 
 
-def activate(root, store, producer, qualification_digest, intent, at):
-    """Explicit operator attestation of independent qualification; not proof of it."""
+def _binding(root, store, producer):
     _repository(root, store)
-    store.require_clear()
-    check_id(qualification_digest)
-    if intent != "activate:" + producer + ":" + qualification_digest:
-        raise p.PolicyError("P4_EXPLICIT_ACTIVATION_REQUIRED")
-    name = _activation_name(producer)
-    if exists(store.domain, name):
-        raise p.PolicyError("P4_ACTIVATION_ALREADY_RECORDED")
-    # Existing stores may not have controlled restore space. Never adopt an
-    # unsafe directory; all new restores remain outside producer roots.
+    _activation_name(producer)
+    return activation.binding(store, root, producer, _integration_digest(), CAPABILITIES)
+
+
+def trust_qualifier(root, store, public_key, intent):
+    _repository(root, store)
+    return activation.provision_trust(store, root, public_key, intent)
+
+
+def activate(root, store, producer, evidence, intent, at, *, previous=None):
+    expected = _binding(root, store, producer)
+    # The former v1 attested-digest activation is intentionally not admitted.
+    # Existing v1 evidence is preserved; v2 requires independently signed evidence.
+    if not isinstance(evidence, dict):
+        raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
     with relative_dir(store.domain, "restores", create=True, private=True):
         pass
-    body = {"schema_version": "pocketlab-lite.p4-activation/v1",
-            "producer_id": producer, "profile": PROFILE, "capabilities": sorted(CAPABILITIES),
-            "qualification_digest": qualification_digest, "integration_digest": _integration_digest(),
-            "workspace": workspace_identity(root, store.root), "activated_at": p.utc(at)}
-    atomic_record(store.domain, name, store.seal(body))
-    return {"activation_id": p.digest(body), "qualification": "operator_attested",
-            "execution_authorization": False}
+    return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous)
 
 
 def revoke(root, store, producer, activation_id, intent, at):
-    _repository(root, store)
-    store.require_clear()
-    name = _activation_name(producer)
-    body = store.unseal(record(store.domain, name))
-    if check_id(activation_id) != p.digest(body) or intent != "revoke:" + producer + ":" + activation_id:
-        raise p.PolicyError("P4_EXPLICIT_REVOCATION_REQUIRED")
-    atomic_record(store.domain, name + ".revoked", store.seal({
-        "activation_id": activation_id, "revoked_at": p.utc(at)}))
-    return {"revoked": True, "execution_authorization": False}
+    _binding(root, store, producer)
+    return activation.revoke(store, producer, activation_id, intent, at)
+
+
+def activation_status(root, store, producer, at):
+    expected = _binding(root, store, producer)
+    result = activation.status(store, root, producer, expected, at)
+    result["qualification_binding"] = expected
+    result["legacy_attestation_present"] = exists(store.domain, _activation_name(producer))
+    return result
 
 
 class SummaryAuthority:
@@ -208,20 +209,8 @@ class SummaryAuthority:
         self.base = PRODUCERS[producer]
 
     def admit(self, store):
-        _repository(self.root, store)
-        name = _activation_name(self.producer_id)
-        if not exists(store.domain, name) or exists(store.domain, name + ".revoked"):
-            raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
-        body = store.unseal(record(store.domain, name))
-        if (body.get("schema_version") != "pocketlab-lite.p4-activation/v1"
-                or body.get("producer_id") != self.producer_id or body.get("profile") != PROFILE
-                or body.get("capabilities") != sorted(CAPABILITIES)
-                or body.get("workspace") != workspace_identity(self.root, store.root)
-                or body.get("integration_digest") != _integration_digest()):
-            raise p.PolicyError("P4_ACTIVATION_CHANGED")
-        check_id(body.get("qualification_digest"))
-        p.instant(body["activated_at"])
-        return p.digest(body)
+        expected = _binding(self.root, store, self.producer_id)
+        return activation.admit(store, self.root, self.producer_id, expected, now_utc())
 
     def coordinate(self, stack, store):
         self.admit(store)

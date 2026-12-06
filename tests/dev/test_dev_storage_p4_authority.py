@@ -31,17 +31,43 @@ def repository(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_new_summary_default_disabled_and_activation_is_specific(repository):
+def signed_evidence(repository, store, *, at=AT, nonce="a", private=None):
+    from datetime import timedelta
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    import hashlib
+
+    if private is None:
+        private = Ed25519PrivateKey.generate()
+        key = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        key_id = hashlib.sha256(key).hexdigest()
+        summary.trust_qualifier(repository, store, key.hex(), "trust-qualifier:" + key_id)
+    else:
+        key = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        key_id = hashlib.sha256(key).hexdigest()
+    rows = [{"scenario_id": "Q" + str(i), "result": "passed", "evidence_digest": p.digest([nonce, i])} for i in range(13)]
+    body = {"schema_version": "pocketlab-lite.p4-qualification-evidence/v1",
+            "key_id": key_id, "binding": summary._binding(repository, store, PID),
+            "issued_at": at, "expires_at": p.utc((p.instant(at) + timedelta(days=1)).isoformat()),
+            "origin": "independent-qualification", "scenarios": rows, "manifest_digest": p.digest(rows)}
+    return {"body": body, "signature": private.sign(p.canonical(body)).hex()}, private
+
+
+def test_new_summary_default_disabled_and_activation_is_specific(repository, monkeypatch):
+    monkeypatch.setattr(summary, 'now_utc', lambda: AT)
     with browser.managed_run(repository) as (run, result):
         result["exit_code"] = 0
     authority = registered_authority(repository, PID)
     with open_store(repository) as store, lock(store.domain):
         with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
             authority.owner(store, run.name)
-        with pytest.raises(p.PolicyError, match="P4_EXPLICIT_ACTIVATION_REQUIRED"):
+        with pytest.raises(p.PolicyError, match="P4_SIGNED_QUALIFICATION_REQUIRED"):
             summary.activate(repository, store, PID, "a" * 64, "wrong", AT)
-        activation = summary.activate(repository, store, PID, "a" * 64,
-                                      "activate:" + PID + ":" + "a" * 64, AT)
+        evidence, _ = signed_evidence(repository, store)
+        with pytest.raises(p.PolicyError, match="P4_EXPLICIT_ACTIVATION_REQUIRED"):
+            summary.activate(repository, store, PID, evidence, "wrong", AT)
+        activation = summary.activate(repository, store, PID, evidence,
+                                      "activate:" + PID + ":" + p.digest(evidence), AT)
         with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
             registered_authority(repository, "pocketlab-lite.docs-playwright").admit(store)
         owner = authority.owner(store, run.name)
@@ -60,12 +86,14 @@ def test_new_summary_default_disabled_and_activation_is_specific(repository):
             authority.admit(store)
 
 
-def test_changed_summary_and_copied_owner_fail_closed(repository):
+def test_changed_summary_and_copied_owner_fail_closed(repository, monkeypatch):
+    monkeypatch.setattr(summary, 'now_utc', lambda: AT)
     with browser.managed_run(repository) as (run, result):
         result["exit_code"] = 0
     with open_store(repository) as store, lock(store.domain):
-        summary.activate(repository, store, PID, "a" * 64,
-                         "activate:" + PID + ":" + "a" * 64, AT)
+        evidence, _ = signed_evidence(repository, store)
+        summary.activate(repository, store, PID, evidence,
+                         "activate:" + PID + ":" + p.digest(evidence), AT)
         authority = registered_authority(repository, PID)
         owner = authority.owner(store, run.name)
         path = repository / authority.base / run.name / "summary.json"
@@ -111,3 +139,29 @@ def test_cli_binds_existing_plan_to_exact_producer_run_action(command):
             cli.bind_plan_selection(plan, cli.parser().parse_args(base + flags))
     with pytest.raises(p.PolicyError, match="P4_PRODUCER_RUN_REQUIRED"):
         cli.bind_plan_selection(plan, cli.parser().parse_args([command, "--producer-id", PID]))
+
+
+def test_signed_evidence_expiry_renewal_and_replay(repository, monkeypatch):
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    with open_store(repository) as store, lock(store.domain):
+        evidence, private = signed_evidence(repository, store)
+        bad = {**evidence, "signature": "0" * 128}
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_SIGNATURE_INVALID"):
+            summary.activate(repository, store, PID, bad, "activate:" + PID + ":" + p.digest(bad), AT)
+        first = summary.activate(repository, store, PID, evidence, "activate:" + PID + ":" + p.digest(evidence), AT)
+        authority = registered_authority(repository, PID)
+        assert authority.admit(store) == first["activation_id"]
+        later = "2026-12-06T01:00:00Z"
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_EVIDENCE_REPLAY"):
+            summary.activate(repository, store, PID, evidence,
+                "renew:" + PID + ":" + first["activation_id"] + ":" + p.digest(evidence), later,
+                previous=first["activation_id"])
+        fresh, _ = signed_evidence(repository, store, at=later, nonce="b", private=private)
+        renewed = summary.activate(repository, store, PID, fresh,
+            "renew:" + PID + ":" + first["activation_id"] + ":" + p.digest(fresh), later,
+            previous=first["activation_id"])
+        monkeypatch.setattr(summary, "now_utc", lambda: later)
+        assert authority.admit(store) == renewed["activation_id"]
+        monkeypatch.setattr(summary, "now_utc", lambda: "2026-12-08T00:00:00Z")
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_EXPIRED_OR_FUTURE"):
+            authority.admit(store)
