@@ -54,14 +54,16 @@ def eligible(decision, action):
 
 
 class Manager:
-    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc):
+    def __init__(self, root, *, archive_root=None, provider="local", expected_mount=None, clock=now_utc, producer_id=PRODUCER):
         self.root = Path(root)
         self.archive_root = Path(archive_root) if archive_root else None
         self.provider = provider
         self.expected_mount = expected_mount
         self.clock = clock
 
-        self.authority = registered_authority(self.root)
+        self.authority = registered_authority(self.root, producer_id)
+        if producer_id != PRODUCER and provider != "local":
+            raise p.PolicyError("P4_LOCAL_DESTINATION_REQUIRED")
 
     def _authority(self, store):
         return self.authority.admit(store)
@@ -128,6 +130,8 @@ class Manager:
         return config, registry, report, decision, p.digest(material)
 
     def _prepare(self, stack, store, run, action, reference, *, at, created_at, mutate=False, exclude=None):
+        if action not in self.authority.capabilities:
+            raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         if action == "recover":
             return recovery.prepare(self, stack, store, run, reference, at=at, created_at=created_at, mutate=mutate)
         if action not in MUTATIONS or action not in self.authority.capabilities:
@@ -246,7 +250,7 @@ class Manager:
             result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v2",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
                     "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
-                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY"], "inventory_complete": False,
+                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY" if self.authority.producer_id == PRODUCER else "P4_COMPLETION_SUMMARY_ONLY"], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
                     "execution_authorization": False,
@@ -287,7 +291,7 @@ class Manager:
     def approve(self, plan, *, digest, intent):
         at = self.clock()
         admit_plan(plan, at=at, expected=digest)
-        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
@@ -431,7 +435,7 @@ class Manager:
     def apply(self, plan, *, digest, approval_id):
         check_id(approval_id)
         admit_plan(plan, expected=digest)
-        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in MUTATIONS:
+        if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
         with open_store(self.root) as store, lock(store.domain):
@@ -567,11 +571,20 @@ class Manager:
                     return "present"
                 except (OSError, p.PolicyError):
                     return "unknown"
+            if self.authority.producer_id != PRODUCER:
+                try:
+                    with ExitStack() as stack:
+                        self._source(stack, store, owner)
+                    observed["original"] = "verified-present"
+                except (OSError, p.PolicyError):
+                    observed["original"] = "unknown"
             for key, directory, name in (
                 ("original", "fixtures/" + run, self.authority.original_name(owner)),
                 ("quarantine", "quarantine", run + ".payload"),
                 ("restore", "restores", run + ".payload"),
                 ("restore_partial", "restores", ".partial-" + oid)):
+                if key == "original" and self.authority.producer_id != PRODUCER:
+                    continue
                 try:
                     with store.directory(directory) as fd:
                         observed[key] = presence(fd, name, payload=key != "restore_partial")

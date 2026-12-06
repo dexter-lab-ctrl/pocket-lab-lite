@@ -67,6 +67,12 @@ def managed_run(root):
                     "reference_complete": False, "execution_authorization": False,
                 }
                 atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
+                if status == "success" and root == p.ROOT:
+                    try:
+                        from dev_storage_summary_authority import publish_completion_summary
+                        publish_completion_summary(root, "browser-tests", run)
+                    except (OSError, ValueError, KeyError, TypeError):
+                        print("WARNING P4 completion summary not published; original evidence preserved", file=sys.stderr)
 
 
 def main():

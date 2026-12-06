@@ -63,7 +63,7 @@ def test_invalid_selection_rejected(path):
 
 def test_real_producers_remain_rejected_by_executor(tmp_path):
     for row in producers.producer_catalog()["producers"]:
-        if row["producer_id"] == producers.SYNTHETIC:
+        if row["producer_id"] in {producers.SYNTHETIC, "pocketlab-lite.docs-playwright", "browser-tests"}:
             continue
         with pytest.raises(p.PolicyError, match="P3_PRODUCER_AUTHORITY_UNSUPPORTED"):
             authority.registered_authority(tmp_path, row["producer_id"])

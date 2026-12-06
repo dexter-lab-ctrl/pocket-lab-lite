@@ -15,7 +15,7 @@ PROTECTED = frozenset({
     "p3-lifecycle-evidence", "unknown",
 })
 BLOCKERS = {
-    "pocketlab-lite.docs-playwright": "P4_RETAINED_REPORT_AUTHORITY_INCOMPLETE",
+    "pocketlab-lite.docs-playwright": "P4_RAW_RETAINED_REPORT_AUTHORITY_INCOMPLETE",
     "qualification-controller": "P4_CONTROLLER_COORDINATION_UNPROVEN",
     "coordinated-runtime": "P4_RUNTIME_ROOT_PROVENANCE_INCOMPLETE",
     "browser-tests": "P4_BROWSER_REFERENCE_AND_QUIESCENCE_UNPROVEN",
@@ -69,6 +69,7 @@ def _capability(producer):
         "real_execution_enabled": False,
         "execution_authorization": False,
         "real_operation_capabilities": [],
+        "implemented_summary_capabilities": ["archive", "recover", "restore"] if pid in {"pocketlab-lite.docs-playwright", "browser-tests"} else [],
         "synthetic_operation_capabilities": sorted(MUTATIONS) if synthetic else [],
         "reference_complete": None,
         "ownership_verified": False,

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "run_id",
+    "completed_at",
+    "source_digest",
+    "workspace",
+    "root_identity",
+    "payload_digest",
+    "profile"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-completion-summary/v1"
+    },
+    "producer_id": {
+      "enum": [
+        "pocketlab-lite.docs-playwright",
+        "browser-tests"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "root_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profile": {
+      "const": "p4-small-completion-summary/v1"
+    }
+  }
+}

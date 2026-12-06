@@ -301,9 +301,12 @@ class QualificationAuthority:
 
 def registered_authority(root, producer_id=PRODUCER):
     # No dynamic import, caller-supplied class or manifest permission flag.
-    if producer_id != PRODUCER:
-        raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
-    return QualificationAuthority(root)
+    if producer_id == PRODUCER:
+        return QualificationAuthority(root)
+    from dev_storage_summary_authority import PRODUCERS, SummaryAuthority
+    if producer_id in PRODUCERS:
+        return SummaryAuthority(root, producer_id)
+    raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
 
 
 def initialize_repository_evidence(root, *, intent):

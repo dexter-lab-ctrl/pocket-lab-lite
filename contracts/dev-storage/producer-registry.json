@@ -9,14 +9,16 @@
       "source_contract": [
         "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/run-docs-tests.py",
-        "scripts/dev/lite/docs_mkdocs_server.py"
+        "scripts/dev/lite/docs_mkdocs_server.py",
+        "scripts/dev/lite/dev_storage_summary_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/docs-scratch",
         ".pocketlab-dev/tmp/playwright"
       ],
       "schema_versions": [
-        "2"
+        "2",
+        "pocketlab-lite.p4-completion-summary/v1"
       ],
       "artifact_types": [
         "successful_managed_scratch",
@@ -24,12 +26,14 @@
         "failed_diagnostics",
         "routine_report",
         "lifecycle_metadata",
-        "interrupted"
+        "interrupted",
+        "regenerable_scratch"
       ],
       "sensitivity": "potentially_sensitive",
       "capability": "supported",
       "manifest_types": [
-        "docs manifest v2"
+        "docs manifest v2",
+        "p4-summary-owner"
       ],
       "receipt_types": [
         "docs receipt v2"
@@ -61,7 +65,7 @@
         "independent_backup"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "Only newly produced deterministic completion summaries may use the separately activated P4 archive/restore authority; retained reports, raw diagnostics and legacy metadata remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
@@ -175,28 +179,33 @@
         "playwright.config.ts",
         "playwright.docs.config.ts",
         "scripts/dev/lite/dev_storage_browser.py",
-        "playwright.managed.config.ts"
+        "playwright.managed.config.ts",
+        "scripts/dev/lite/dev_storage_summary_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/test-results",
         ".pocketlab-dev/playwright-report",
         ".pocketlab-dev/raw-har",
         ".pocketlab-dev/validation/docs-scratch/unmanaged",
-        ".pocketlab-dev/browser-runs"
+        ".pocketlab-dev/browser-runs",
+        ".pocketlab-dev/browser-summaries"
       ],
       "schema_versions": [
-        "pocketlab-lite.managed-browser-run/v1"
+        "pocketlab-lite.managed-browser-run/v1",
+        "pocketlab-lite.p4-completion-summary/v1"
       ],
       "artifact_types": [
         "unmanaged",
         "routine_report",
         "failed_diagnostics",
-        "lifecycle_metadata"
+        "lifecycle_metadata",
+        "regenerable_scratch"
       ],
       "sensitivity": "potentially_sensitive",
-      "capability": "recognized_unvalidated",
+      "capability": "partial",
       "manifest_types": [
-        "managed-browser-owner"
+        "managed-browser-owner",
+        "p4-summary-owner"
       ],
       "receipt_types": [
         "managed-browser-terminal"
@@ -223,7 +232,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Managed records remain observation-only: reference completeness, child quiescence and operational profiles are not established",
+      "limitations": "Only newly produced deterministic completion summaries may use the separately activated P4 archive/restore authority; retained reports, raw diagnostics and legacy metadata remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {
