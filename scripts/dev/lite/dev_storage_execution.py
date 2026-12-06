@@ -134,6 +134,8 @@ class Manager:
         fd, dest_id = stack.enter_context(providers.provider(store, self.archive_root, self.root,
                     self.provider, self.expected_mount, mutate=mutate, at=at))
         reject_tracked(self.archive_root)
+        if self.authority.producer_id != PRODUCER:
+            archive.assert_disjoint_local(fd, self.archive_root, store.root, self.root)
         return fd, dest_id
 
     def _policy(self, owner, source, at):
@@ -372,6 +374,10 @@ class Manager:
                 archive.provider_stable(reference["fd"], self.archive_root, reference["identity"])
             elif reference and "quarantined" in reference:
                 self._source_stable(store, owner, reference["quarantined"])
+            if self.authority.producer_id != PRODUCER:
+                provider_fd = dest if action == "archive" else (reference.get("fd") if reference else None)
+                if provider_fd is not None:
+                    archive.assert_disjoint_local(provider_fd, self.archive_root, store.root, self.root)
             if dest is not None and action in {"quarantine", "restore"}:
                 with store.directory("quarantine" if action == "quarantine" else "restores") as check:
                     if identity(check) != identity(dest) or p.digest(identity(dest)) != plan["destination"]["identity"]:

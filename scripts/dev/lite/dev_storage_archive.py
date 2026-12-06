@@ -43,11 +43,35 @@ def mount_details(fd):
             if int(fields[0]) != wanted:
                 continue
             mountpoint = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[4])
+            mount_root = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[3])
             return {"filesystem": tail[0], "mountpoint": Path(mountpoint),
+                    "mount_root": Path(mount_root), "device": fields[2],
                     "mount_identity": p.digest([fields[0], fields[2], fields[3], fields[4], tail[0], tail[1]])}
     except (OSError, ValueError, IndexError, UnicodeError) as exc:
         raise p.PolicyError("P3_MOUNT_OBSERVATION_UNAVAILABLE") from exc
     raise p.PolicyError("P3_MOUNT_OBSERVATION_UNAVAILABLE")
+
+
+def assert_disjoint_local(fd, path, workspace_fd, workspace):
+    """Detect a lexical or bind-mount alias into the protected workspace.
+
+    Mount roots and device coordinates are inspected only, not emitted.
+    The caller supplies already-open descriptors. Missing coordinates block
+    rather than treating a different mount ID as independent storage.
+    """
+    left, right = mount_details(fd), mount_details(workspace_fd)
+    try:
+        def coordinate(details, location):
+            return details["mount_root"] / Path(location).relative_to(details["mountpoint"])
+        a, b = coordinate(left, path), coordinate(right, workspace)
+        if left["device"] == right["device"] and (a == b or a.is_relative_to(b) or b.is_relative_to(a)):
+            raise p.PolicyError("P4_ARCHIVE_WORKSPACE_ALIAS")
+        if os.fstat(fd).st_dev == os.fstat(workspace_fd).st_dev and left["device"] != right["device"]:
+            raise p.PolicyError("P4_ARCHIVE_WORKSPACE_IDENTITY_UNCERTAIN")
+    except (KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, p.PolicyError):
+            raise
+        raise p.PolicyError("P4_ARCHIVE_WORKSPACE_IDENTITY_UNCERTAIN") from exc
 
 
 def provider_identity(fd, path):

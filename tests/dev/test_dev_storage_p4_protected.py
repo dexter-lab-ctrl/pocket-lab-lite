@@ -150,3 +150,22 @@ def test_cache_reader_writer_lock_is_bounded_and_released(tmp_path):
     with pytest.raises(ValueError, match="P4_CACHE_ROOT_INVALID"):
         with cache_scope(alias):
             pass
+
+
+def test_real_provider_rejects_bind_alias_coordinates(tmp_path, monkeypatch):
+    import os
+    import dev_storage_archive as archive
+    from dev_storage_fs import absolute_dir
+    source, dest = tmp_path / "workspace", tmp_path / "archive"
+    source.mkdir(mode=0o700)
+    dest.mkdir(mode=0o700)
+    with absolute_dir(source) as src, absolute_dir(dest) as dst:
+        mappings = {
+            src: {"mount_root": Path("/home/dev/workspace"), "mountpoint": source, "device": "8:1"},
+            dst: {"mount_root": Path("/home/dev/workspace/state"), "mountpoint": dest, "device": "8:1"},
+        }
+        monkeypatch.setattr(archive, "mount_details", lambda fd: mappings[fd])
+        with pytest.raises(p.PolicyError, match="P4_ARCHIVE_WORKSPACE_ALIAS"):
+            archive.assert_disjoint_local(dst, dest, src, source)
+        mappings[dst]["mount_root"] = Path("/home/dev/independent")
+        archive.assert_disjoint_local(dst, dest, src, source)
