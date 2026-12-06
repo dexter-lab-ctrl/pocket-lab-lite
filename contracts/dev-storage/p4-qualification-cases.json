@@ -302,6 +302,37 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q3-002",
+      "scenario_id": "Q3",
+      "requirements": [
+        "P4.1"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Independent in-memory anchor service and nonce/rollback fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -324,7 +355,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -346,7 +378,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -368,7 +401,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -390,7 +424,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -412,7 +447,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -434,7 +470,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -456,7 +493,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     },
     {
@@ -478,7 +516,8 @@
         "Q7-002",
         "Q8-001",
         "Q9-001",
-        "Q10-001"
+        "Q10-001",
+        "Q3-002"
       ]
     }
   ]

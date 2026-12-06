@@ -190,6 +190,11 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_qualification_preflight.py --expected-head "$POCKETLAB_P4_EXPECTED_HEAD" --expected-branch "$POCKETLAB_P4_EXPECTED_BRANCH" --expected-tree "$POCKETLAB_P4_EXPECTED_TREE" --expected-workspace "$POCKETLAB_P4_EXPECTED_WORKSPACE" --expected-contracts "$POCKETLAB_P4_EXPECTED_CONTRACTS"'
 
+  lite:dev:storage:p4:qualification:case:
+    desc: Explicit isolated Dev-PC source-owned case collection (unsigned receipt draft only)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+
   lite:dev:storage:p4:qualification:static:
     desc: Independent P4 static and schema-definition qualification; no real producer operations
     deps: [lite:dev:scratch:prepare]
@@ -201,7 +206,7 @@ tasks:
     desc: Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_case_runner.py'
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)

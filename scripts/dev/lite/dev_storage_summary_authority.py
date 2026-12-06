@@ -156,7 +156,8 @@ def _integration_digest():
              "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
              "dev_storage_report_authority.py", "p4-playwright-report.ts",
              "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",
-             "dev_storage_trust_anchor.py", "dev_storage_anchor_service.py")
+             "dev_storage_trust_anchor.py", "dev_storage_anchor_service.py",
+             "dev_storage_case_runner.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),

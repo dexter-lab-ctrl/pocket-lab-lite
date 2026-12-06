@@ -181,10 +181,15 @@ CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE}
 
 
 def binding(store, root, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
+    return binding_for_workspace(workspace_identity(root, store.root), producer,
+                                 integration_digest, capabilities, artifact_class=artifact_class)
+
+
+def binding_for_workspace(workspace, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
     if artifact_class not in CLASS_PROFILES:
         raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
     return {"repository": "dexter-lab-ctrl/pocket-lab-lite",
-            "workspace": workspace_identity(root, store.root),
+            "workspace": workspace,
             "producer_id": producer, "artifact_class": artifact_class,
             "capabilities": sorted(capabilities), **profiles.binding(CLASS_PROFILES[artifact_class]),
             "integration_digest": integration_digest,

@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Independent P4 case collection and review-controlled signing source.
+
+Only exact source-owned case commands are executed. The canonical catalog
+currently has incomplete real-producer scopes; no passing manifest can be
+issued for them. Collection does not provision trust, activate, or mutate
+real producer payloads.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import timedelta
+import hashlib
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import subprocess
+import sys
+import time
+
+import dev_storage_case_evidence as cases
+import dev_storage_policy as p
+from dev_storage_activation import binding_for_workspace
+from dev_storage_fs import absolute_dir, read_bounded, require_private
+from dev_storage_planning import now_utc
+from dev_storage_qualification_preflight import preflight
+from dev_storage_receipts import atomic_record, record, reason
+from dev_storage_summary_authority import _integration_digest
+
+REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspace",
+                 "contracts_digest", "qualification_run_id", "executor_id",
+                 "producer_id", "artifact_class", "capabilities", "profile_id"}
+SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
+
+
+def reviewed(root, review):
+    if (not isinstance(review, dict) or set(review) != REVIEW_FIELDS
+            or review["repository"] != "dexter-lab-ctrl/pocket-lab-lite"
+            or not re.fullmatch(r"[a-f0-9]{32}", review["qualification_run_id"])
+            or not re.fullmatch(r"[a-f0-9]{64}", review["executor_id"])
+            or review["capabilities"] not in (["archive", "recover"], ["recover", "restore"])):
+        raise p.PolicyError("P4_CASE_REVIEW_INVALID")
+    root = Path(root)
+    if (sys.platform != "linux" or os.environ.get("TERMUX_VERSION")
+            or not root.name.startswith("pocketlab-p4-qualification-")
+            or root.is_relative_to(Path("/data")) or root.is_relative_to(Path("/mnt"))):
+        raise p.PolicyError("P4_CASE_ISOLATED_DEV_PC_REQUIRED")
+    with absolute_dir(root) as fd:
+        require_private(fd)
+    result = preflight(root, review["source_head"], review["branch"],
+                       expected_tree=review["source_tree"],
+                       expected_workspace=review["workspace"],
+                       expected_contracts=review["contracts_digest"])
+    binding = binding_for_workspace(review["workspace"], review["producer_id"],
+                                    _integration_digest(), review["capabilities"],
+                                    artifact_class=review["artifact_class"])
+    if binding["profile_id"] != review["profile_id"]:
+        raise p.PolicyError("P4_CASE_PROFILE_CHANGED")
+    catalog = cases.load_catalog()
+    scopes = [scope for scope in catalog["scopes"] if all(
+        scope[key] == binding[key] for key in
+        ("producer_id", "artifact_class", "capabilities", "profile_id"))]
+    if len(scopes) != 1:
+        raise p.PolicyError("P4_CASE_SCOPE_UNSUPPORTED")
+    return result, binding, catalog, scopes[0]
+
+
+def capture(argv, *, cwd, env, seconds, output_limit):
+    """Bounded subprocess observation; do not retain arbitrary subprocess output."""
+    started = time.monotonic()
+    digest = hashlib.sha256()
+    count = 0
+    complete = True
+    code = None
+    disposition = "incomplete"
+    process = None
+    try:
+        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   start_new_session=True)
+        with selectors.DefaultSelector() as ready:
+            ready.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = seconds - (time.monotonic() - started)
+                if remaining <= 0:
+                    disposition, complete = "interrupted", False
+                    break
+                if not ready.select(min(remaining, 0.25)):
+                    continue
+                chunk = os.read(process.stdout.fileno(), min(65536, output_limit - count + 1))
+                if not chunk:
+                    code = process.wait(timeout=max(0.01, remaining))
+                    disposition = "passed" if code == 0 else "failed"
+                    break
+                allowed = min(len(chunk), output_limit - count)
+                digest.update(chunk[:allowed])
+                count += allowed
+                if allowed != len(chunk):
+                    disposition, complete = "blocked", False
+                    break
+    except KeyboardInterrupt:
+        disposition, complete = "interrupted", False
+    except subprocess.TimeoutExpired:
+        disposition, complete = "interrupted", False
+    except (OSError, ValueError):
+        disposition, complete = "blocked", False
+    finally:
+        if process is not None:
+            # Signal only the group of a still-live child that this collector
+            # created. Never signal an unknown group after parent exit.
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait(timeout=3)
+                except (OSError, subprocess.TimeoutExpired):
+                    disposition, complete = "incomplete", False
+            code = process.poll()
+            if process.stdout is not None:
+                process.stdout.close()
+    elapsed = max(0, int((time.monotonic() - started) * 1000))
+    if elapsed > seconds * 1000 and disposition == "passed":
+        disposition = "incomplete"
+    return disposition, {"exit_code": code if code is not None and -255 <= code <= 255 else None,
+                         "elapsed_ms": min(elapsed, 3600000), "output_bytes": count,
+                         "output_digest": digest.hexdigest(), "output_complete": complete}
+
+
+def _case(catalog, scope, case_id):
+    matching = [row for row in catalog["cases"] if row["case_id"] == case_id]
+    if len(matching) != 1 or case_id not in scope["case_ids"]:
+        raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
+    return matching[0]
+
+
+def collect(root, review, case_id, output, *, intent, previous=None):
+    if intent != "collect-case:" + review["qualification_run_id"] + ":" + case_id:
+        raise p.PolicyError("P4_CASE_EXPLICIT_COLLECTION_REQUIRED")
+    _, binding, catalog, scope = reviewed(root, review)
+    case = _case(catalog, scope, case_id)
+    # This is deliberately not the Q4/Q11 real-producer execution lane.
+    argv = case["command"]
+    if argv[0] == "python" and argv[1:4] == ["-m", "pytest", "-q"]:
+        argv = [sys.executable, *argv[1:]]
+    elif argv[0] != "task" or len(argv) != 2 or argv[1] not in {
+            "lite:dev:storage:p4:qualification:preflight",
+            "lite:dev:storage:p4:qualification:static",
+            "lite:dev:storage:policy:regression"}:
+        raise p.PolicyError("P4_CASE_COMMAND_UNSUPPORTED")
+    if previous is not None:
+        p.validate_schema("p4-qualification-case-receipt", previous)
+        old = previous["body"]
+        if (old["qualification_run_id"] != review["qualification_run_id"] or old["binding"] != binding
+                or old["source_head"] != review["source_head"] or old["source_tree"] != review["source_tree"]
+                or old["executor_id"] != review["executor_id"] or old["case_id"] == case_id):
+            raise p.PolicyError("P4_CASE_PREDECESSOR_CHANGED")
+    # A separate private evidence directory is required. No raw output or
+    # environment values are stored; the observed output digest is attested.
+    output = Path(output)
+    if not output.is_absolute() or output.is_relative_to(root):
+        raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+    with absolute_dir(output) as fd:
+        require_private(fd)
+        env = {name: os.environ[name] for name in SAFE_ENV if name in os.environ}
+        env.update(HOME=str(output), TMPDIR=str(output), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
+                   GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
+                   POCKETLAB_P4_EXPECTED_HEAD=review["source_head"],
+                   POCKETLAB_P4_EXPECTED_BRANCH=review["branch"],
+                   POCKETLAB_P4_EXPECTED_TREE=review["source_tree"],
+                   POCKETLAB_P4_EXPECTED_WORKSPACE=review["workspace"],
+                   POCKETLAB_P4_EXPECTED_CONTRACTS=review["contracts_digest"])
+        began = now_utc()
+        result, observed = capture(argv, cwd=root, env=env,
+                                   seconds=case["resource_budget"]["seconds"],
+                                   output_limit=case["resource_budget"]["output_bytes"])
+        try:
+            reviewed(root, review)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            result = "incomplete"
+        ended = now_utc()
+        if p.instant(ended) < p.instant(began):
+            raise p.PolicyError("P4_CASE_CLOCK_REGRESSED")
+        body = {"schema_version": "pocketlab-lite.p4-qualification-case-receipt/v1",
+                "binding": binding, "source_head": review["source_head"],
+                "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
+                "scenario_id": case["scenario_id"], "case_id": case_id,
+                "definition_digest": p.digest(case), "fixture_digest": p.digest(case["fixture"]),
+                "executor_id": review["executor_id"], "started_at": began, "completed_at": ended,
+                "result": result, "expected_outcome": case["expected_outcome"],
+                "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
+                "previous_receipt": p.digest(previous) if previous is not None else None}
+        p.validate_schema("p4-qualification-case-receipt", {"body": body, "signature": "0" * 128})
+        atomic_record(fd, case_id + ".draft.json", body, limit=16 * 1024)
+    return {"case_id": case_id, "disposition": result, "draft_digest": p.digest(body),
+            "qualification_granted": False, "execution_authorization": False}
+
+
+def independent_key(root, path, executor_id):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    path = Path(path)
+    if not path.is_absolute() or path.is_relative_to(root):
+        raise p.PolicyError("P4_CASE_INDEPENDENT_SIGNER_REQUIRED")
+    with absolute_dir(path.parent) as fd:
+        require_private(fd)
+        raw = read_bounded(fd, path.name, 32)
+    if len(raw) != 32:
+        raise p.PolicyError("P4_CASE_INDEPENDENT_SIGNER_REQUIRED")
+    key = Ed25519PrivateKey.from_private_bytes(raw)
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    if hashlib.sha256(public).hexdigest() != executor_id:
+        raise p.PolicyError("P4_CASE_EXECUTOR_UNTRUSTED")
+    return key, public.hex()
+
+
+def sign_case(root, review, draft, key_path, output, *, intent):
+    _, binding, catalog, scope = reviewed(root, review)
+    p.validate_schema("p4-qualification-case-receipt", {"body": draft, "signature": "0" * 128})
+    case = _case(catalog, scope, draft["case_id"])
+    if (intent != "sign-case:" + p.digest(draft) or draft["binding"] != binding
+            or draft["qualification_run_id"] != review["qualification_run_id"]
+            or draft["source_head"] != review["source_head"] or draft["source_tree"] != review["source_tree"]
+            or draft["executor_id"] != review["executor_id"]
+            or draft["definition_digest"] != p.digest(case)
+            or draft["fixture_digest"] != p.digest(case["fixture"])
+            or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
+        raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
+    key, _ = independent_key(root, key_path, review["executor_id"])
+    signed = {"body": draft, "signature": key.sign(p.canonical(draft)).hex()}
+    output = Path(output)
+    if not output.is_absolute() or output.is_relative_to(root):
+        raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+    with absolute_dir(output) as fd:
+        require_private(fd)
+        atomic_record(fd, draft["case_id"] + ".signed.json", signed,
+                      schema="p4-qualification-case-receipt", limit=16 * 1024)
+    return {"receipt_digest": p.digest(signed), "qualification_granted": False}
+
+
+def assemble(root, review, signed_dir, key_path, output, *, intent):
+    _, binding, catalog, _ = reviewed(root, review)
+    required = cases.required_cases(binding, catalog)
+    signed_dir = Path(signed_dir)
+    output = Path(output)
+    if (not signed_dir.is_absolute() or signed_dir.is_relative_to(root)
+            or not output.is_absolute() or output.is_relative_to(root)):
+        raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+    with absolute_dir(signed_dir) as fd:
+        require_private(fd)
+        receipts = [record(fd, case_id + ".signed.json", "p4-qualification-case-receipt",
+                           limit=16 * 1024) for case_id in required]
+    ordered, previous = [], None
+    while receipts:
+        found = [item for item in receipts if item["body"]["previous_receipt"] == previous]
+        if len(found) != 1:
+            raise p.PolicyError("P4_CASE_RECEIPT_CHAIN_CONFLICT")
+        item = found[0]
+        receipts.remove(item)
+        ordered.append(item)
+        previous = p.digest(item)
+    bundle = {"schema_version": "pocketlab-lite.p4-qualification-case-bundle/v1",
+              "qualification_run_id": review["qualification_run_id"], "receipts": ordered}
+    if intent != "sign-manifest:" + p.digest(bundle):
+        raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
+    key, public = independent_key(root, key_path, review["executor_id"])
+    rows = cases.group_rows(ordered)
+    at = now_utc()
+    body = {"schema_version": cases.VERSION, "key_id": review["executor_id"], "binding": binding,
+            "source_head": review["source_head"], "source_tree": review["source_tree"],
+            "qualification_run_id": review["qualification_run_id"], "case_catalog_digest": p.digest(catalog),
+            "executor_id": review["executor_id"], "issued_at": at,
+            "expires_at": p.utc((p.instant(at) + timedelta(days=1)).isoformat()),
+            "origin": "independent-qualification", "scenarios": rows, "manifest_digest": p.digest(rows)}
+    envelope = {"body": body, "signature": "0" * 128}
+    cases.verify_bundle(root, envelope, bundle, binding, {"key_id": review["executor_id"], "key": public}, at)
+    envelope["signature"] = key.sign(p.canonical(body)).hex()
+    with absolute_dir(output) as fd:
+        require_private(fd)
+        atomic_record(fd, "case-bundle.json", bundle, schema="p4-qualification-case-bundle",
+                      limit=cases.MAX_BUNDLE)
+        atomic_record(fd, "qualification-envelope.json", envelope,
+                      schema="p4-qualification-evidence", limit=32 * 1024)
+    return {"manifest_digest": p.digest(envelope), "qualification_granted": False,
+            "execution_authorization": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("collect", "sign-case", "assemble"))
+    parser.add_argument("--review", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--intent", required=True)
+    parser.add_argument("--case-id")
+    parser.add_argument("--previous-receipt", type=Path)
+    parser.add_argument("--draft", type=Path)
+    parser.add_argument("--key", type=Path)
+    parser.add_argument("--signed-dir", type=Path)
+    args = parser.parse_args()
+    try:
+        review = p.load_json(args.review, limit=16 * 1024)
+        if args.command == "collect":
+            if not args.case_id or args.draft or args.key or args.signed_dir:
+                raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
+            previous = p.load_json(args.previous_receipt, limit=16 * 1024) if args.previous_receipt else None
+            result = collect(p.ROOT, review, args.case_id, args.output, intent=args.intent, previous=previous)
+        elif args.command == "sign-case":
+            if not args.draft or not args.key or args.case_id or args.previous_receipt or args.signed_dir:
+                raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
+            result = sign_case(p.ROOT, review, p.load_json(args.draft, limit=16 * 1024), args.key,
+                               args.output, intent=args.intent)
+        else:
+            if not args.signed_dir or not args.key or args.case_id or args.previous_receipt or args.draft:
+                raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
+            result = assemble(p.ROOT, review, args.signed_dir, args.key, args.output, intent=args.intent)
+        print(p.canonical(result).decode())
+        return 0 if result.get("disposition", "passed") == "passed" else 2
+    except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        print("P4 case workflow blocked:", reason(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
