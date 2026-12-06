@@ -32,7 +32,15 @@
           "scope",
           "source_coverage",
           "remaining",
-          "execution_status"
+          "execution_status",
+          "producer",
+          "preconditions",
+          "fixture",
+          "expected_evidence",
+          "safety",
+          "cleanup",
+          "recovery",
+          "requirements"
         ],
         "properties": {
           "id": {
@@ -81,6 +89,51 @@
           },
           "execution_status": {
             "const": "NOT_EXECUTED"
+          },
+          "producer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "preconditions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "fixture": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "expected_evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "safety": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "cleanup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "recovery": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^P4\\.(?:[0-9]|10|11)$"
+            }
           }
         }
       }

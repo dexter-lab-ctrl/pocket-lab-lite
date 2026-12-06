@@ -157,6 +157,7 @@ def _integration_digest():
              "dev_storage_report_authority.py", "p4-playwright-report.ts")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
+                     p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
                      [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())

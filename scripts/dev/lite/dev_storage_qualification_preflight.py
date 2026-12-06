@@ -40,6 +40,9 @@ def contracts():
     p.validate_schema("p4-qualification-catalog", catalog)
     if [row["id"] for row in catalog["scenarios"]] != ["Q" + str(i) for i in range(13)]:
         raise p.PolicyError("P4_QUALIFICATION_CATALOG_IDENTITY_INVALID")
+    from dev_storage_profiles import PROFILES, binding
+    from dev_storage_summary_authority import _integration_digest
+    profile_bindings = [binding(profile) for profile in sorted(PROFILES)]
     files = sorted(p.CONTRACT.glob("*.schema.json"))
     if not files or len(files) > 128:
         raise p.PolicyError("P4_CONTRACT_SCOPE_INVALID")
@@ -53,7 +56,8 @@ def contracts():
     p.validate_registry(registry)
     p.validate_policy(policy, registry)
     return {"schema_digests": schemas, "registry_digest": p.digest(registry),
-            "policy_digest": p.digest(policy), "catalog_digest": p.digest(catalog)}
+            "policy_digest": p.digest(policy), "catalog_digest": p.digest(catalog),
+            "integration_digest": _integration_digest(), "profile_bindings": profile_bindings}
 
 
 def preflight(root, expected_head, expected_branch):
