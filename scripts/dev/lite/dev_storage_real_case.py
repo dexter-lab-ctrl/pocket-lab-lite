@@ -89,7 +89,7 @@ def readback(root, lane, runs, expected_head):
             if not re.fullmatch(r"[a-f0-9]{32}", run):
                 raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
             reject_tracked(root / base / run)
-            with relative_dir(repo, base) as namespace, lock(namespace):
+            with relative_dir(repo, base) as namespace, lock(namespace, shared=True):
                 require_private(namespace)
                 namespace_identity = identity(namespace)
                 with relative_dir(namespace, run, private=True) as fd:

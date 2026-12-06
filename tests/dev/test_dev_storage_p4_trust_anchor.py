@@ -30,6 +30,8 @@ def test_independent_checkpoint_detects_whole_domain_rollback_and_pending():
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_OWNER_REVIEW_REQUIRED"):
         client.reconcile(empty, "reconcile-anchor:" + p.digest(pending))
     client.reconcile(first, "reconcile-anchor:" + p.digest(pending))
+    assert client.reconcile(first, "reconcile-anchor:" + p.digest(pending)) == p.digest(pending)
+    assert client.commit(first, pending) == p.digest(pending)
     assert client.current(first, AT)["state"] == first
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
         client.current(empty, AT, bootstrap=True)
@@ -38,6 +40,11 @@ def test_independent_checkpoint_detects_whole_domain_rollback_and_pending():
     candidate = client.prepare(first, second, scope=scope, generation=1,
                                transition="activated", at=AT, previous_record=None)
     client.commit(second, candidate)
+    assert client.commit(second, candidate) == p.digest(candidate)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_TRANSITION_REJECTED"):
+        client.commit(first, pending)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_OWNER_REVIEW_REQUIRED"):
+        client.reconcile(first, "reconcile-anchor:" + p.digest(pending))
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
         client.current(first, AT)
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_CLOCK_REGRESSED"):
@@ -78,7 +85,10 @@ def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
         client.request(WORKSPACE, "prepare", checkpoint={"transition": "migrated"})
     checkpoint = ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
     assert p.digest(client.current(state, AT)) == checkpoint
+    assert ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review)) == checkpoint
+    other_body = {**body, "history_digest": "f" * 64}
+    other = {"body": other_body, "signature": key.sign(p.canonical(other_body)).hex()}
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_NONEMPTY"):
-        ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
+        ledger.establish_reviewed_checkpoint(other, key, "migrate-reviewed-anchor:" + p.digest(other))
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
         client.current({**state, "trust": {"generation": 1, "head": "a" * 64}}, AT)

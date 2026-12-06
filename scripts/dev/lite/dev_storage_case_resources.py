@@ -109,6 +109,14 @@ class Scope:
         cpu = counters(read(self.fd, "cpu.stat"))["usage_usec"] - self.cpu_start
         if cpu < 0 or cpu > self.budget["cpu_usec"]:
             raise p.PolicyError("P4_CASE_CPU_BUDGET_EXCEEDED")
+        memory = counters(read(self.fd, "memory.events"))
+        pids = counters(read(self.fd, "pids.events"))
+        if (memory["oom_kill"] != self.memory_start["oom_kill"]
+                or memory["oom"] != self.memory_start["oom"]
+                or pids["max"] != self.pids_start["max"]
+                or integer(read(self.fd, "memory.peak")) > self.budget["memory_bytes"]
+                or integer(read(self.fd, "pids.peak")) > self.budget["processes"]):
+            raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_EVENT")
         if any(row["free_bytes"] < self.budget["free_bytes_reserve"]
                or row["free_inodes"] < self.budget["free_inode_reserve"] for row in self.minima):
             raise p.PolicyError("P4_CASE_CAPACITY_RESERVE_EXCEEDED")

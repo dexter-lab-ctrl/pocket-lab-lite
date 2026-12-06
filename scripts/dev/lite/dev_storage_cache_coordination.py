@@ -9,12 +9,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import re
 from functools import wraps
-import errno
-import fcntl
 import os
 from pathlib import Path
 import stat
-import time
 
 
 MANAGED_GENERATIONS = Path(__file__).resolve().parents[3] / ".pocketlab-dev/tools/p4-cache-generations"
@@ -99,31 +96,31 @@ def cache_scope(root, *, timeout=10):
     if not root.is_absolute() or root.resolve() != root or root == Path("/"):
         raise ValueError("P4_CACHE_ROOT_INVALID")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-    try:
+    from dev_storage_fs import absolute_dir, descriptor_lease, identity
+    import dev_storage_policy as p
+    with absolute_dir(root) as fd:
         st = os.fstat(fd)
         if st.st_uid != os.geteuid() or stat.S_IMODE(st.st_mode) & 0o022:
             raise ValueError("P4_CACHE_ROOT_OWNERSHIP_UNCERTAIN")
-        end = time.monotonic() + timeout
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except OSError as exc:
-                if exc.errno not in (errno.EAGAIN, errno.EACCES):
-                    raise
-                if time.monotonic() >= end:
-                    raise TimeoutError("P4_CACHE_BUSY") from None
-                time.sleep(0.05)
+        bound = identity(fd)
+
         def stable():
-            current = os.stat(root, follow_symlinks=False)
-            if (current.st_dev, current.st_ino, current.st_uid) != (st.st_dev, st.st_ino, st.st_uid) or not stat.S_ISDIR(current.st_mode):
-                raise ValueError("P4_CACHE_ROOT_CHANGED")
-        stable()
-        yield
-        stable()
-    finally:
-        os.close(fd)
+            with absolute_dir(root) as current:
+                if identity(current) != bound:
+                    raise ValueError("P4_CACHE_ROOT_CHANGED")
+                info = os.fstat(current)
+                if info.st_uid != st.st_uid or stat.S_IMODE(info.st_mode) & 0o022:
+                    raise ValueError("P4_CACHE_ROOT_OWNERSHIP_UNCERTAIN")
+
+        try:
+            with descriptor_lease(fd, timeout=timeout, busy="P4_CACHE_BUSY"):
+                stable()
+                yield
+                stable()
+        except p.PolicyError as exc:
+            if str(exc) == "P4_CACHE_BUSY":
+                raise TimeoutError("P4_CACHE_BUSY") from None
+            raise
 
 
 def coordinated_install(function):

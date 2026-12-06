@@ -36,10 +36,14 @@ def test_resource_observation_rejects_unavailable_and_limit_events():
                 "memory_limit_bytes": budget["memory_bytes"], "process_limit": budget["processes"],
                 "population_drained": True, "oom_kills": 0, "process_limit_events": 0,
                 "capacity_samples": 2, "cpu_usec": 1000, "peak_memory_bytes": 4096, "peak_processes": 1,
-                "capacity_before": [row, row], "capacity_minimum_sampled": [row, row]}
+                "capacity_before": [row, row], "capacity_minimum_sampled": [row, row],
+                "temporary_peak_bytes": None, "archive_restore_peak_bytes": None,
+                "filesystem_peak_status": "unavailable_shared_filesystem"}
     cases.verify_resources(observed, budget)
     for patch in ({"population_drained": False}, {"oom_kills": 1},
-                  {"cpu_usec": budget["cpu_usec"] + 1}, {"peak_processes": 0}):
+                  {"cpu_usec": budget["cpu_usec"] + 1}, {"peak_processes": 0},
+                  {"temporary_peak_bytes": 0}, {"archive_restore_peak_bytes": 0},
+                  {"filesystem_peak_status": "exact"}):
         with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE"):
             cases.verify_resources({**observed, **patch}, budget)
     with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE"):

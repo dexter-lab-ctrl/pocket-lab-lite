@@ -125,3 +125,56 @@ def test_cache_namespace_rejects_unregistered_top_level(tmp_path):
         (tmp_path / "unreviewed-consumer.json").write_text("{}")
         with pytest.raises(p.PolicyError, match="P4_CACHE_REFERENCE_SCOPE_UNCERTAIN"):
             namespace_entries(fd, original)
+
+
+def test_shared_descriptor_leases_coordinate_existing_writer(tmp_path):
+    from dev_storage_fs import absolute_dir, descriptor_lease
+    from dev_storage_receipts import lock
+    from dev_storage_policy import PolicyError
+    with absolute_dir(tmp_path) as fd:
+        with lock(fd, shared=True), descriptor_lease(fd, shared=True):
+            with pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
+                with lock(fd, timeout=0):
+                    pytest.fail("conflicting writer entered")
+        with lock(fd):
+            with pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
+                with descriptor_lease(fd, shared=True, timeout=0):
+                    pytest.fail("conflicting reader entered")
+
+
+def test_shared_lease_blocks_cross_process_cache_writer(tmp_path):
+    from dev_storage_fs import absolute_dir
+    from dev_storage_receipts import lock
+    root = tmp_path / "cache"
+    root.mkdir(mode=0o700)
+    argv = [sys.executable, "-c",
+            "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+            "from dev_storage_cache_coordination import cache_scope; "
+            "lease=cache_scope(Path(sys.argv[2]), timeout=0.1); "
+            "lease.__enter__(); lease.__exit__(None,None,None)",
+            str(ROOT / "scripts/dev/lite"), str(root)]
+    with absolute_dir(root) as fd, lock(fd, shared=True):
+        result = subprocess.run(argv, capture_output=True, timeout=5, check=False)
+        assert result.returncode != 0 and b"P4_CACHE_BUSY" in result.stderr
+    assert subprocess.run(argv, capture_output=True, timeout=5, check=False).returncode == 0
+
+
+def test_ordered_leases_reject_alias_and_release_on_cancellation(tmp_path):
+    from dev_storage_fs import absolute_dir, ordered_artifact_leases, descriptor_lease
+    from dev_storage_policy import PolicyError
+    left, right = tmp_path / "left", tmp_path / "right"
+    left.mkdir()
+    right.mkdir()
+    with absolute_dir(left) as a, absolute_dir(right) as b:
+        with pytest.raises(PolicyError, match="P4_LEASE_ALIAS"):
+            with ordered_artifact_leases((a, a)):
+                pytest.fail("alias entered")
+        calls = iter((False, False, True))
+        with pytest.raises(PolicyError, match="P4_LEASE_CANCELLED"):
+            with ordered_artifact_leases((b, a), cancelled=lambda: next(calls)):
+                pytest.fail("cancelled scope entered")
+        with descriptor_lease(a, timeout=0), descriptor_lease(b, timeout=0):
+            pass
+        with ordered_artifact_leases((b, a)), pytest.raises(PolicyError, match="P3_LOCK_BUSY"):
+            with descriptor_lease(a, timeout=0):
+                pytest.fail("conflicting writer entered")

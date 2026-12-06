@@ -102,6 +102,9 @@ def verify_resources(value, budget):
             or value["process_limit"] != budget["processes"]
             or not value["population_drained"] or value["oom_kills"] != 0
             or value["process_limit_events"] != 0 or value["capacity_samples"] < 2
+            or value.get("filesystem_peak_status") != "unavailable_shared_filesystem"
+            or "temporary_peak_bytes" not in value or value["temporary_peak_bytes"] is not None
+            or "archive_restore_peak_bytes" not in value or value["archive_restore_peak_bytes"] is not None
             or not 0 <= value["cpu_usec"] <= budget["cpu_usec"]
             or not 0 < value["peak_memory_bytes"] <= budget["memory_bytes"]
             or not 0 < value["peak_processes"] <= budget["processes"]):

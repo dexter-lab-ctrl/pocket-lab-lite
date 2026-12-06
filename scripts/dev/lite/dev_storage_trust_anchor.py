@@ -156,8 +156,16 @@ class Client:
     def reconcile(self, state, intent):
         view = self.request(state["workspace"], "read")
         candidate = view["pending"]
-        if (candidate is None or intent != "reconcile-anchor:" + p.digest(candidate)
-                or candidate["state_digest"] != p.digest(state)):
+        if candidate is None:
+            # Lost commit response: only the exact current checkpoint and exact
+            # local state may acknowledge completion. Never accept an ancestor.
+            current = view["current"]
+            if (current is not None and intent == "reconcile-anchor:" + p.digest(current)
+                    and current["state_digest"] == p.digest(state) and current["state"] == state):
+                return p.digest(current)
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        if (intent != "reconcile-anchor:" + p.digest(candidate)
+                or candidate["state_digest"] != p.digest(state) or candidate["state"] != state):
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         # No abort or local rollback path. A missing local transition remains
         # pending for independent administrator review and record restoration.

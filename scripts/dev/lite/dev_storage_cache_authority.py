@@ -17,7 +17,7 @@ import dev_storage_profiles as profiles
 import dev_storage_references as references
 import dev_storage_tree as tree
 from dev_storage_authority import reject_tracked, run_id
-from dev_storage_fs import identity, open_member, relative_dir, require_private
+from dev_storage_fs import identity, open_member, relative_dir, require_private, ordered_artifact_leases
 from dev_storage_receipts import DOMAIN, atomic_record, exists, lock, record
 from dev_storage_summary_authority import SummaryAuthority, _repository, _RECOVERY
 
@@ -107,7 +107,7 @@ def bind_replacement(store, root, old, replacement, *, intent, at):
     if old == replacement:
         raise p.PolicyError("P4_CACHE_REPLACEMENT_UNSUITABLE")
     with relative_dir(store.root, payload.NAMESPACE, private=True) as namespace, lock(namespace):
-        with relative_dir(namespace, old, private=True) as first, relative_dir(namespace, replacement, private=True) as second:
+        with relative_dir(namespace, old, private=True) as first, relative_dir(namespace, replacement, private=True) as second, ordered_artifact_leases((first, second)):
             left = payload.readback(root, store.root, first, old)
             right = payload.readback(root, store.root, second, replacement)
             comparison = payload.compare(left, right)

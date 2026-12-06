@@ -2,19 +2,17 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import hmac
 import os
 import re
 import secrets
 import stat
-import time
 import uuid
 
 import dev_storage_policy as p
 from dev_storage_fs import (absolute_dir, component, identity, open_member, read_bounded,
-                            relative_dir, rename_noreplace, require_private, same_mount)
+                            relative_dir, rename_noreplace, require_private, same_mount, descriptor_lease)
 from dev_storage_planning import admit_plan, check_id
 
 DOMAIN = ".pocketlab-dev/storage-p3"
@@ -67,21 +65,10 @@ def record(fd, name, schema=None, *, limit=MAX_RECORD):
 
 
 @contextmanager
-def lock(fd):
-    """Lock an already-open private directory; never expire another owner's lock."""
-    deadline = time.monotonic() + LOCK_SECONDS
-    while True:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            break
-        except BlockingIOError:
-            if time.monotonic() >= deadline:
-                raise p.PolicyError("P3_LOCK_BUSY")
-            time.sleep(0.025)
-    try:
+def lock(fd, *, shared=False, timeout=LOCK_SECONDS, cancelled=None):
+    """Existing receipt/producer lock domain; optionally coordinate readers."""
+    with descriptor_lease(fd, shared=shared, timeout=timeout, cancelled=cancelled):
         yield
-    finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 def exists(fd, name):

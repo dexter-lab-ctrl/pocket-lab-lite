@@ -65,6 +65,12 @@ class Ledger:
         try:
             current, pending, _ = self.state()
             if current is not None or pending is not None:
+                if (pending is None and current is not None and current["sequence"] == 1
+                        and current["transition"] == "migrated"
+                        and current["migration_review_digest"] == p.digest(review)
+                        and current["state"] == body["state"]):
+                    self.db.commit()
+                    return p.digest(current)
                 raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
             candidate = {"schema_version": "pocketlab-lite.p4-trust-anchor-checkpoint/v2",
                          "workspace": self.workspace, "sequence": 1, "previous": None,
@@ -194,12 +200,17 @@ class Ledger:
                 self.db.execute("INSERT INTO pending VALUES (1, ?)", (p.canonical(checkpoint),))
                 pending = checkpoint
             elif action == "commit":
-                if pending is None or checkpoint != pending or expected != p.digest(pending):
-                    raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
-                self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
-                                (pending["sequence"], p.digest(pending), p.canonical(pending)))
-                self.db.execute("DELETE FROM pending WHERE id=1")
-                current, pending = pending, None
+                if pending is None:
+                    if current is None or checkpoint != current or expected != p.digest(current):
+                        raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+                    # The exact current commit may be retried after response loss.
+                else:
+                    if checkpoint != pending or expected != p.digest(pending):
+                        raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+                    self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
+                                    (pending["sequence"], p.digest(pending), p.canonical(pending)))
+                    self.db.execute("DELETE FROM pending WHERE id=1")
+                    current, pending = pending, None
             else:
                 raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
             self.db.commit()
