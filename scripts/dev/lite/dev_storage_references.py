@@ -17,12 +17,16 @@ VERSION = "pocketlab-lite.p4-summary-reference-closure/v1"
 NAME = "reference-closure.json"
 HOLDS = {"pin": "operator_pin", "audit": "audit_hold", "investigation": "investigation_hold"}
 BOUNDARY = "isolated-summary-copy-only-v1"
+REPORT_BOUNDARY = "isolated-report-tree-copy-only-v1"
+REPORT_VERSION = "pocketlab-lite.p4-report-reference-closure/v1"
+REPORT_PROFILE = "p4-generated-tree/v1"
 
 
 def expected(owner):
-    return {"schema_version": VERSION, "producer_id": owner["producer_id"],
+    report = owner["profile"] == REPORT_PROFILE
+    return {"schema_version": REPORT_VERSION if report else VERSION, "producer_id": owner["producer_id"],
             "run_id": owner["run_id"], "owner_digest": p.digest(owner),
-            "boundary": BOUNDARY, "registered_sources": [
+            "boundary": REPORT_BOUNDARY if report else BOUNDARY, "registered_sources": [
                 "producer-terminal-provenance", "summary-namespace-lock",
                 "manager-exact-plan-lineage", "operator-hold-records"],
             "source_mutation_supported": False}
@@ -38,12 +42,14 @@ def inspect(store, fd, owner):
     closure = record(fd, NAME, "p4-summary-reference-closure")
     if closure != expected(owner):
         raise p.PolicyError("P4_REFERENCE_CLOSURE_CHANGED")
-    base = {"owner.json", "summary.json", NAME}
+    report = owner["profile"] == REPORT_PROFILE
+    payload = "report" if report else "summary.json"
+    base = {"owner.json", payload, NAME}
     allowed = base | {"hold-" + kind + ".json" for kind in HOLDS}
     seen = set()
     with os.scandir(fd) as entries:
         for entry in entries:
-            if entry.name not in allowed or not entry.is_file(follow_symlinks=False):
+            if entry.name not in allowed or not (entry.is_dir(follow_symlinks=False) if report and entry.name == payload else entry.is_file(follow_symlinks=False)):
                 raise p.PolicyError("P4_REFERENCE_SCOPE_UNCERTAIN")
             seen.add(entry.name)
     if not base <= seen:
@@ -64,7 +70,8 @@ def inspect(store, fd, owner):
 
 
 def hold(store, fd, owner, kind, intent, at):
-    if kind not in HOLDS or intent != "hold:" + owner["producer_id"] + ":" + owner["run_id"] + ":" + kind:
+    label = owner["producer_id"] + (":sanitized-test-report-tree" if owner["profile"] == REPORT_PROFILE else "")
+    if kind not in HOLDS or intent != "hold:" + label + ":" + owner["run_id"] + ":" + kind:
         raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
     current = inspect(store, fd, owner)
     if kind not in current["holds"]:

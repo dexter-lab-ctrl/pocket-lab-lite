@@ -78,6 +78,11 @@ def managed_run(root):
                         publish_completion_summary(root, "browser-tests", run)
                     except (OSError, ValueError, KeyError, TypeError):
                         print("WARNING P4 completion summary not published; original evidence preserved", file=sys.stderr)
+                    try:
+                        from dev_storage_report_authority import publish_report_tree
+                        publish_report_tree(root, "browser-tests", run)
+                    except (OSError, ValueError, KeyError, TypeError):
+                        print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
 
 
 def main():

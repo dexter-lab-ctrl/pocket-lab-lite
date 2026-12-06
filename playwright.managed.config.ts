@@ -39,6 +39,8 @@ export default defineConfig({
     ['html', { outputFolder: resolve(owned, 'reports/html'), open: 'never' }],
     ['json', { outputFile: resolve(owned, 'reports/results.json') }],
     ['junit', { outputFile: resolve(owned, 'reports/junit.xml') }],
+    ['./scripts/dev/lite/p4-playwright-report.ts', { outputFile: resolve(owned, 'reports/p4-projection.json'),
+      producer: 'browser-tests', runId: run, projects: ['mocked-desktop', 'mocked-mobile'] }],
   ],
   webServer: {
     command: 'npm run dev:mock -- --host 127.0.0.1',
