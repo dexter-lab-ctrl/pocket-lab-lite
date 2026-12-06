@@ -476,7 +476,8 @@
         "scripts/dev/lite/documentation_security_tools.py",
         "scripts/dev/lite/dev-scratch.sh",
         "scripts/dev/lite/dev_storage_protected.py",
-        "scripts/dev/lite/dev_storage_cache_coordination.py"
+        "scripts/dev/lite/dev_storage_cache_coordination.py",
+        "scripts/dev/lite/dev_storage_cache_generation.py"
       ],
       "namespaces": [
         ".pocketlab-dev/tools",
@@ -485,7 +486,8 @@
         "node_modules"
       ],
       "schema_versions": [
-        "p4-tool-receipt/v1"
+        "p4-tool-receipt/v1",
+        "pocketlab-lite.p4-cache-generation/v1"
       ],
       "artifact_types": [
         "reusable_cache",
@@ -495,9 +497,12 @@
       ],
       "sensitivity": "potentially_sensitive",
       "capability": "metadata_incomplete",
-      "manifest_types": [],
+      "manifest_types": [
+        "managed-cache-generation-owner"
+      ],
       "receipt_types": [
-        "tool-installation-receipt"
+        "tool-installation-receipt",
+        "managed-cache-generation-terminal"
       ],
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "incomplete evidence protected",
@@ -524,7 +529,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Install receipts and cooperative cache-root locking do not prove upstream regeneration, external reader closure or retirement authority; tool and cache payloads remain protected",
+      "limitations": "New GitHub-release tool generations record bounded upstream and offline digest verification; PyPI dependency regeneration, external reader closure and cache retirement remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

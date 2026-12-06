@@ -180,6 +180,11 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
 
+  lite:dev:storage:p4:cache:regenerate:
+    desc: Explicit fresh bounded GitHub tool-cache generation (no retirement)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"'
+
   lite:dev:storage:p4:qualification:preflight:
     desc: Read-only P4 exact-head and contract preflight (POCKETLAB_P4_EXPECTED_HEAD and POCKETLAB_P4_EXPECTED_BRANCH)
     cmds:
