@@ -86,10 +86,10 @@ def _source_record(repo, producer, run):
         p.validate_schema("p4-browser-run", value)
         with relative_dir(repo, ".pocketlab-dev/browser-runs/" + run) as fd:
             owner = record(fd, "owner.json", "p4-browser-run")
-            if owner.get("child_session_contract") == children.VERSION:
-                if not value.get("child_terminal_digest"):
-                    raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
-                children.verified_terminal(fd, run, value["child_terminal_digest"])
+            if (owner.get("child_session_contract") != children.VERSION
+                    or not value.get("child_terminal_digest")):
+                raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
+            children.verified_terminal(fd, run, value["child_terminal_digest"])
         if (value["record_type"] != "terminal" or value["outcome"] != "success"
                 or value["exit_code"] != 0 or owner["record_type"] != "owner"
                 or owner.get("p4_summary_contract") != VERSION

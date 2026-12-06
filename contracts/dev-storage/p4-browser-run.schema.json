@@ -73,7 +73,10 @@
           "const": "pocketlab-lite.p4-completion-summary/v1"
         },
         "child_session_contract": {
-          "const": "pocketlab-lite.p4-child-session/v1"
+          "enum": [
+            "pocketlab-lite.p4-child-session/v1",
+            "pocketlab-lite.p4-child-session/v2"
+          ]
         }
       }
     },

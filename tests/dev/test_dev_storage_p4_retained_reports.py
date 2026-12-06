@@ -40,3 +40,37 @@ def test_retained_report_observation_never_emits_raw_names_or_contents(tmp_path)
         os.link(reports / "trace.zip", reports / "second.zip")
         with pytest.raises(p.PolicyError, match="P4_RETAINED_REPORT_MEMBER_UNCERTAIN"):
             retained.observe(fd)
+
+
+def test_detached_descendant_must_exit_before_browser_terminal(tmp_path, monkeypatch):
+    monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "a" * 40})
+    monkeypatch.setattr(browser, "reject_tracked", lambda path: None)
+    marker = tmp_path / "descendant-exited"
+    detached = "import pathlib,sys,time; time.sleep(0.2); pathlib.Path(sys.argv[1]).write_text('done')"
+    launch = "import subprocess,sys; subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]],start_new_session=True)"
+    with browser.managed_run(tmp_path) as (owned, result):
+        assert children.run_child(owned, result,
+            [sys.executable, "-c", launch, detached, str(marker)], cwd=tmp_path, env={}) == 0
+        assert marker.read_text() == "done"
+        with absolute_dir(owned) as fd:
+            terminal = children.verified_terminal(fd, owned.name, result["child_terminal_digest"])
+            assert terminal["state"] == "contained_quiescent"
+            assert terminal["schema_version"] == children.VERSION
+
+
+def test_legacy_session_receipt_does_not_prove_containment(tmp_path, monkeypatch):
+    from dev_storage_receipts import atomic_record
+    owned = tmp_path / ("a" * 32)
+    owned.mkdir(mode=0o700)
+    start = {"schema_version": children.LEGACY_VERSION, "record_type": "start",
+             "run_id": owned.name, "pid": 1, "start_ticks": 0, "boot": "a" * 64,
+             "at": "2026-12-06T00:00:00Z"}
+    terminal = {"schema_version": children.LEGACY_VERSION, "record_type": "terminal",
+                "run_id": owned.name, "start_digest": p.digest(start),
+                "at": start["at"], "exit_code": 0, "state": "session_quiescent",
+                "remaining": 0, "reference_complete": False}
+    with absolute_dir(owned) as fd:
+        atomic_record(fd, children.START, start, schema="p4-child-session")
+        atomic_record(fd, children.END, terminal, schema="p4-child-session")
+        with pytest.raises(p.PolicyError, match="P4_CHILD_SESSION_NOT_QUIESCENT"):
+            children.verified_terminal(fd, owned.name, p.digest(terminal))
