@@ -1,0 +1,45 @@
+"""Source-authored cache consumer contention and scope regressions."""
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+import dev_storage_cache_coordination as coordination
+import documentation_security_tools as tools
+
+
+def test_actual_cross_process_cache_lock(tmp_path):
+    root = tmp_path / "cache"
+    argv = [sys.executable, "-c",
+            "import sys; from pathlib import Path; "
+            "sys.path.insert(0, sys.argv[1]); "
+            "from dev_storage_cache_coordination import cache_scope; "
+            "with_source = cache_scope(Path(sys.argv[2]), timeout=0.1); "
+            "with_source.__enter__(); with_source.__exit__(None,None,None)",
+            str(ROOT / "scripts/dev/lite"), str(root)]
+    with coordination.cache_scope(root):
+        blocked = subprocess.run(argv, capture_output=True, timeout=5, check=False)
+        assert blocked.returncode != 0
+        assert b"P4_CACHE_BUSY" in blocked.stderr
+    assert subprocess.run(argv, capture_output=True, timeout=5, check=False).returncode == 0
+
+
+def test_installer_cannot_adopt_managed_generation(tmp_path, monkeypatch):
+    managed = tmp_path / "generations"
+    monkeypatch.setattr(coordination, "MANAGED_GENERATIONS", managed)
+    for target in (managed, managed / "run", tmp_path):
+        with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+            coordination.reject_managed_installer_root(target)
+    coordination.reject_managed_installer_root(tmp_path / "normal-cache")
+
+
+def test_offline_wheelhouse_rejects_extra_members(tmp_path):
+    wheel = tmp_path / "a.whl"
+    wheel.write_bytes(b"fixture")
+    expected = [{"name": wheel.name, "sha256": tools.sha256(wheel)}]
+    assert tools._verify_wheelhouse(tmp_path, expected)
+    (tmp_path / "extra.whl").write_bytes(b"unexpected")
+    assert not tools._verify_wheelhouse(tmp_path, expected)

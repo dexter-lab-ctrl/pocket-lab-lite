@@ -33,9 +33,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .dev_storage_cache_coordination import coordinated_install
+    from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root
 except ImportError:
-    from dev_storage_cache_coordination import coordinated_install
+    from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root
 
 ROOT = Path(__file__).resolve().parents[3]
 META = ROOT / "contracts/metadata/documentation-security-tools.json"
@@ -285,6 +285,8 @@ def version_matches(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
 
 
 def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool, *, managed: bool = False) -> tuple[Path, str]:
+    if not managed:
+        reject_managed_installer_root(cache_root)
     spec = tool["install"]
     supported = spec.get("supported_arches")
     if supported and arch not in supported:
@@ -402,8 +404,22 @@ def _wheelhouse_manifest(wheelhouse: Path) -> list[dict[str, str]]:
 def _verify_wheelhouse(wheelhouse: Path, expected: list[dict[str, str]]) -> bool:
     if not wheelhouse.is_dir() or not expected:
         return False
-    actual = {p.name: sha256(p) for p in wheelhouse.iterdir() if p.is_file()}
-    return all(actual.get(row.get("name", "")) == row.get("sha256") for row in expected)
+    if wheelhouse.is_symlink() or len(expected) > 2048:
+        return False
+    wanted = {row.get("name"): row.get("sha256") for row in expected}
+    if len(wanted) != len(expected) or any(not isinstance(name, str) or Path(name).name != name
+            or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+            for name, digest in wanted.items()):
+        return False
+    actual = {}
+    for item in wheelhouse.iterdir():
+        if len(actual) >= len(wanted) or item.name not in wanted or item.is_symlink():
+            return False
+        info = item.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return False
+        actual[item.name] = sha256(item)
+    return actual == wanted
 
 
 @coordinated_install
@@ -634,6 +650,12 @@ def main() -> int:
         fail("heavy Documentation Platform tooling belongs on WSL2/CI; Termux remains lightweight", 3)
     install_root = Path(args.install_root).expanduser().resolve()
     cache_root = Path(args.cache_root).expanduser().resolve()
+    if args.mode == "install":
+        try:
+            reject_managed_installer_root(install_root)
+            reject_managed_installer_root(cache_root)
+        except ValueError as exc:
+            fail(str(exc), 4)
     arch = arch_id()
     meta = load_meta()
     selected = [x for x in meta["tools"] if x.get("required") or args.include_optional]

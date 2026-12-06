@@ -15,6 +15,21 @@ import stat
 import time
 
 
+MANAGED_GENERATIONS = Path(__file__).resolve().parents[3] / ".pocketlab-dev/tools/p4-cache-generations"
+
+
+def reject_managed_installer_root(root):
+    """Ordinary installer must not read or replace producer-owned generations.
+
+    This is a cooperative lexical/canonical boundary, not evidence about
+    arbitrary external readers or bind mounts.
+    """
+    root = Path(root).absolute().resolve()
+    managed = MANAGED_GENERATIONS.resolve()
+    if root == managed or root.is_relative_to(managed) or managed.is_relative_to(root):
+        raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN")
+
+
 @contextmanager
 def cache_scope(root, *, timeout=10):
     root = Path(root)
@@ -51,6 +66,8 @@ def cache_scope(root, *, timeout=10):
 def coordinated_install(function):
     @wraps(function)
     def wrapped(tool, install_root, cache_root, arch, offline):
+        reject_managed_installer_root(install_root)
+        reject_managed_installer_root(cache_root)
         with cache_scope(Path(cache_root).absolute()):
             return function(tool, install_root, cache_root, arch, offline)
     return wrapped
