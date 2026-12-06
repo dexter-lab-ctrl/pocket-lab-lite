@@ -12,6 +12,8 @@ import argparse
 import os
 from pathlib import Path
 import sys
+import tarfile
+import subprocess
 import uuid
 
 import dev_storage_policy as p
@@ -21,6 +23,7 @@ from dev_storage_receipts import atomic_record, lock, record, reason
 from dev_storage_planning import now_utc
 import release_source_package as package
 import release_source_sbom as sbom
+from dev_storage_package_integrity import verify_archive
 
 NAMESPACE = ".pocketlab-dev/releases/p4-developer-packages"
 VERSION = "pocketlab-lite.p4-developer-package/v1"
@@ -70,6 +73,7 @@ def create(repo, *, intent):
                     provenance = record(fd, PROVENANCE)
                     if provenance != result:
                         raise p.PolicyError("P4_PACKAGE_PROVENANCE_CHANGED")
+                    verify_archive(repo, fd, ARCHIVE, provenance)
                     archive_digest = result["archive_sha256"]
                     provenance_digest = p.digest(provenance)
                     selection_digest = result["selection"]["selection_sha256"]
@@ -80,12 +84,13 @@ def create(repo, *, intent):
                             or association_record["source_commit"] != source_identity[0]
                             or association_record["source_tree"] != source_identity[1]):
                         raise p.PolicyError("P4_PACKAGE_ASSOCIATION_CHANGED")
+                    verify_archive(repo, fd, ARCHIVE, provenance)
                     association_digest = p.digest(association_record)
                     with relative_dir(namespace, run, private=True) as current:
                         if identity(current) != identity(fd):
                             raise p.PolicyError("P4_PACKAGE_ROOT_CHANGED")
                     outcome = "completed" if association == "validated" else "protected_incomplete"
-                except (OSError, ValueError, TypeError, KeyError, package.SourcePackageError):
+                except (OSError, ValueError, TypeError, KeyError, package.SourcePackageError, p.PolicyError, tarfile.TarError, subprocess.SubprocessError):
                     outcome = "failed"
                     raise
                 finally:
@@ -110,7 +115,7 @@ def main():
         result = create(p.ROOT, intent=args.intent)
         print(p.canonical(result).decode())
         return 0 if result["outcome"] == "completed" else 2
-    except (OSError, ValueError, TypeError, KeyError, package.SourcePackageError, KeyboardInterrupt) as exc:
+    except (OSError, ValueError, TypeError, KeyError, package.SourcePackageError, p.PolicyError, tarfile.TarError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         print("Managed developer package blocked:", reason(exc), file=sys.stderr)
         return 2
 

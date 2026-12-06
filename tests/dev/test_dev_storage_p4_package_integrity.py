@@ -1,0 +1,43 @@
+"""P4.5 pinned-tree archive checks — authored, not executed."""
+import hashlib
+import io
+import os
+from pathlib import Path
+import sys
+import tarfile
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
+import dev_storage_package_integrity as integrity
+import dev_storage_policy as p
+
+
+@pytest.mark.parametrize("payload,expected_error", [(b"reviewed", None), (b"modified", "P4_PACKAGE_GIT_BLOB_CHANGED")])
+def test_managed_package_verifies_actual_archive_bytes(tmp_path, monkeypatch, payload, expected_error):
+    reviewed = b"reviewed"
+    oid = hashlib.sha1(b"blob 8\0" + reviewed).hexdigest()
+    monkeypatch.setattr(integrity, "expected_members",
+                        lambda *args: ({"source.txt": ("100644", oid)}, set(), 0))
+    path = tmp_path / "developer-source.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        item = tarfile.TarInfo("source.txt")
+        item.size = len(payload)
+        item.mode = 0o644
+        archive.addfile(item, io.BytesIO(payload))
+    selection = hashlib.sha256(b"source.txt\0" + hashlib.sha256(reviewed).digest() + b"\n")
+    provenance = {"source_commit": "a" * 40, "source_tree": "b" * 40,
+                  "archive_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "selection": {"prefixes": ["."], "selected_file_count": 1,
+                                "selected_byte_count": 8, "excluded_tracked_count": 0,
+                                "missing_deleted_tracked_count": 0,
+                                "selection_sha256": selection.hexdigest()}}
+    fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        if expected_error:
+            with pytest.raises(p.PolicyError, match=expected_error):
+                integrity.verify_archive(tmp_path, fd, path.name, provenance)
+        else:
+            integrity.verify_archive(tmp_path, fd, path.name, provenance)
+    finally:
+        os.close(fd)
