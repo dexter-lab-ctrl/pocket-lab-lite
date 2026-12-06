@@ -19,7 +19,7 @@ import sys
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, read_bounded, require_private
-from dev_storage_trust_anchor import receive, send, SOCKET_TIMEOUT
+from dev_storage_trust_anchor import receive, send, SOCKET_TIMEOUT, verify_migration_history
 from dev_storage_planning import now_utc
 
 DB = "anchor.sqlite3"
@@ -72,6 +72,11 @@ class Ledger:
                     self.db.commit()
                     return p.digest(current)
                 raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+            if body["schema_version"] != "pocketlab-lite.p4-anchor-migration-review/v2":
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_REQUIRED")
+            verify_migration_history(body["history"], body["state"])
+            if body["history_digest"] != p.digest(body["history"]):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
             candidate = {"schema_version": "pocketlab-lite.p4-trust-anchor-checkpoint/v2",
                          "workspace": self.workspace, "sequence": 1, "previous": None,
                          "state_digest": body["state_digest"], "state": body["state"],
@@ -107,6 +112,10 @@ class Ledger:
                 or body["workspace"] != self.workspace
                 or p.instant(body["reviewed_at"]) > p.instant(candidate["at"])):
             raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+        if body["schema_version"] == "pocketlab-lite.p4-anchor-migration-review/v2":
+            verify_migration_history(body["history"], body["state"])
+            if body["history_digest"] != p.digest(body["history"]):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
 
     def state(self):
         if self.db.execute("SELECT workspace FROM identity").fetchall() != [(self.workspace,)]:

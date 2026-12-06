@@ -73,9 +73,15 @@ def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
     client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
                     lambda request: signed_response(ledger, key, request))
     state = {"workspace": WORKSPACE, "trust": {"generation": 2, "head": "b" * 64}, "scopes": {}}
-    body = {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v1",
+    history = {"schema_version": "pocketlab-lite.p4-migration-history/v1",
+               "workspace": WORKSPACE, "initial_trust_digest": "c" * 64,
+               "initial_key_id": "d" * 64, "rotations": [{"sequence": 1,
+               "previous": "c" * 64, "old_key_id": "d" * 64, "new_key_id": "e" * 64,
+               "at": AT, "digest": "b" * 64}], "scopes": []}
+    body = {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v2",
             "workspace": WORKSPACE, "state": state, "state_digest": p.digest(state),
-            "history_digest": "c" * 64, "source_head": "d" * 40, "source_tree": "e" * 40,
+            "history": history, "history_digest": p.digest(history),
+            "source_head": "d" * 40, "source_tree": "e" * 40,
             "reviewed_at": AT}
     review = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
     bad = {**review, "signature": "0" * 128}
@@ -92,3 +98,16 @@ def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
         ledger.establish_reviewed_checkpoint(other, key, "migrate-reviewed-anchor:" + p.digest(other))
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
         client.current({**state, "trust": {"generation": 1, "head": "a" * 64}}, AT)
+
+
+def test_migration_history_rejects_missing_rotation_and_scope():
+    from dev_storage_trust_anchor import verify_migration_history
+    history = {"schema_version": "pocketlab-lite.p4-migration-history/v1",
+               "workspace": WORKSPACE, "initial_trust_digest": "b" * 64,
+               "initial_key_id": "c" * 64, "rotations": [], "scopes": []}
+    state = {"workspace": WORKSPACE, "trust": {"generation": 1, "head": "b" * 64}, "scopes": {}}
+    verify_migration_history(history, state)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_HISTORY_INVALID"):
+        verify_migration_history(history, {**state, "trust": {"generation": 2, "head": "d" * 64}})
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_HISTORY_INVALID"):
+        verify_migration_history(history, {**state, "scopes": {"scope": {"generation": 1, "head": "e" * 64, "revoked": False}}})

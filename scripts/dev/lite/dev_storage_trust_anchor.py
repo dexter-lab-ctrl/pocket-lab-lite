@@ -74,6 +74,57 @@ def _socket_exchange(root, path, request):
         raise p.PolicyError("P4_ANCHOR_UNAVAILABLE") from exc
 
 
+def verify_migration_history(history, state):
+    """Check canonical review chain against the exact externally anchored state.
+
+    The independent administrator still reviews original signed records and
+    Git objects. This structural proof cannot substitute for that review.
+    """
+    p.validate_schema("p4-migration-history", history)
+    if history["workspace"] != state["workspace"]:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+    previous = history["initial_trust_digest"]
+    key_id = history["initial_key_id"]
+    keys = [(None, key_id)]
+    for sequence, event in enumerate(history["rotations"], 1):
+        if (event["sequence"] != sequence or event["previous"] != previous
+                or event["old_key_id"] != key_id or event["new_key_id"] in {key for _, key in keys}
+                or (keys[-1][0] is not None and p.instant(event["at"]) <= keys[-1][0])):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+        previous, key_id = event["digest"], event["new_key_id"]
+        keys.append((p.instant(event["at"]), key_id))
+    if state["trust"] != {"generation": len(keys), "head": previous}:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+    scopes = {}
+    total = 0
+    for item in history["scopes"]:
+        scope = item["scope"]
+        if scope in scopes or (scopes and scope <= next(reversed(scopes))):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+        previous, last_at, revoked = None, None, False
+        for sequence, event in enumerate(item["events"], 1):
+            total += 1
+            timestamp = p.instant(event["at"])
+            transition = event["transition"]
+            if (total > 64 or event["sequence"] != sequence or event["previous"] != previous
+                    or (last_at is not None and timestamp < last_at)
+                    or (sequence == 1) != (transition == "activated")
+                    or (transition == "revoked" and revoked)):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+            evidence = event["evidence"]
+            if transition == "revoked":
+                if evidence is not None:
+                    raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+            else:
+                signer = next(key for at, key in reversed(keys) if at is None or at <= timestamp)
+                if evidence is None or evidence["key_id"] != signer or len(evidence["source_head"]) != len(evidence["source_tree"]):
+                    raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+            previous, last_at, revoked = event["digest"], timestamp, transition == "revoked"
+        scopes[scope] = {"generation": sequence, "head": previous, "revoked": revoked}
+    if scopes != state["scopes"]:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+
+
 class Client:
     def __init__(self, key, exchange):
         if not _hex(key, 64):

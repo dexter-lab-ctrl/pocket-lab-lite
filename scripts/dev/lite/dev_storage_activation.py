@@ -127,27 +127,63 @@ def rotation_binding(store, root, public_key, at):
 
 
 def rotate_trust(store, root, event, intent, at):
-    """Dual-signed, explicit rotation; never replace or delete historical keys."""
+    """Explicit dual-signed transition; resume only an identical external prepare."""
     store.require_clear()
     p.validate_schema("p4-qualifier-rotation", event)
     body = event["body"]
-    # The externally signed time must be recent, never in the future. The
-    # domain lock and immutable predecessor bind the review to current state.
-    issued, now = p.instant(body["at"]), p.instant(at)
-    if not issued <= now or now - issued > timedelta(minutes=5):
-        raise p.PolicyError("P4_TRUST_ROTATION_STALE_OR_FUTURE")
-    expected = rotation_binding(store, root, body["new_key"], body["at"])
-    if (body != expected or intent != "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(event)):
+    event_id = p.digest(event)
+    if intent != "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + event_id:
         raise p.PolicyError("P4_EXPLICIT_TRUST_ROTATION_REQUIRED")
-    current = _trust(store, root)
-    _verify_signature(current["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    state = _anchor_state(store, root)
+    client = anchor.client_for(root)
+    view = client.request(state["workspace"], "read")
+    current, pending = view["current"], view["pending"]
+    initial, events = _trust_history(store, root)
+
+    def exact(candidate):
+        return (candidate is not None and candidate["scope"] == "trust"
+                and candidate["transition"] == "rotate"
+                and candidate["previous_record"] == body["previous"]
+                and candidate["state"]["trust"] == {"generation": body["sequence"] + 1, "head": event_id}
+                and candidate["state"]["scopes"] == state["scopes"]
+                and p.instant(body["at"]) <= p.instant(candidate["at"]) <= p.instant(at)
+                and p.instant(candidate["at"]) - p.instant(body["at"]) <= timedelta(minutes=5))
+
+    result = {"key_id": body["new_key_id"], "rotation_id": event_id,
+              "execution_authorization": False}
+    if events and events[-1] == event:
+        # Local record already fsynced. The historical verifier above checked
+        # both signatures and predecessor. Only the exact external transition
+        # may be acknowledged; an older rotation cannot become current again.
+        candidate = pending if pending is not None else current
+        if not exact(candidate) or candidate["state"] != state:
+            raise p.PolicyError("P4_TRUST_ROTATION_REPLAY_OR_CLOCK")
+        client.reconcile(state, "reconcile-anchor:" + p.digest(candidate))
+        return result
+
+    expected = rotation_binding(store, root, body["new_key"], body["at"])
+    if body != expected:
+        raise p.PolicyError("P4_EXPLICIT_TRUST_ROTATION_REQUIRED")
+    old = _trust(store, root)
+    _verify_signature(old["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
     _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
-    client, candidate = _prepare_anchor(store, root, "trust", p.digest(event), body["previous"], "rotate", at)
+    if pending is not None:
+        next_state = {**state, "trust": {"generation": body["sequence"] + 1, "head": event_id}}
+        if (not exact(pending) or pending["state"] != next_state
+                or current is None or current["state"] != state
+                or pending["previous"] != p.digest(current)
+                or pending["sequence"] != current["sequence"] + 1):
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        candidate = pending
+    else:
+        issued, now = p.instant(body["at"]), p.instant(at)
+        if not issued <= now or now - issued > timedelta(minutes=5):
+            raise p.PolicyError("P4_TRUST_ROTATION_STALE_OR_FUTURE")
+        client, candidate = _prepare_anchor(store, root, "trust", event_id, body["previous"], "rotate", at)
     with relative_dir(store.domain, TRUST_EVENTS, create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(event))
     client.commit(_anchor_state(store, root), candidate)
-    return {"key_id": body["new_key_id"], "rotation_id": p.digest(event),
-            "execution_authorization": False}
+    return result
 
 
 def trust_status(store, root):
@@ -375,16 +411,73 @@ def anchor_status(store, root):
             "execution_authorization": False}
 
 
-def migration_candidate(store, root):
-    """Read-only local observation; not a migration review or authority."""
+def historical_manifest(store, root):
+    """Collect exact historical identities, verifying source-bound evidence.
+
+    Legacy digest-only evidence cannot prove its original Git source. It is
+    retained for already-anchored historical recovery but is not silently
+    adopted into a new migration checkpoint.
+    """
     state = _anchor_state(store, root)
     if state["trust"] is None:
         raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_REQUIRED")
+    initial, rotations = _trust_history(store, root)
+    history = {"schema_version": "pocketlab-lite.p4-migration-history/v1",
+               "workspace": state["workspace"], "initial_trust_digest": p.digest(initial),
+               "initial_key_id": initial["key_id"], "rotations": [], "scopes": []}
+    for event in rotations:
+        body = event["body"]
+        history["rotations"].append({**{key: body[key] for key in
+            ("sequence", "previous", "old_key_id", "new_key_id", "at")}, "digest": p.digest(event)})
+    total = 0
+    for producer in sorted(profiles.REAL_PRODUCERS):
+        for artifact_class in sorted(profiles.classes_for(producer)):
+            for capability in (None, *sorted(scopes_for(artifact_class))):
+                events = _events(store, producer, capability, artifact_class)
+                if not events:
+                    continue
+                rows = []
+                for event in events:
+                    total += 1
+                    if total > 64:
+                        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_LIMIT")
+                    row = {**{key: event[key] for key in ("sequence", "previous", "transition", "at")},
+                           "digest": p.digest(event), "evidence": None}
+                    if event["evidence"] is not None:
+                        evidence = event["evidence"]
+                        body = evidence["body"]
+                        expected = body["binding"]
+                        if body["schema_version"] != case_evidence.VERSION:
+                            raise p.PolicyError("P4_ANCHOR_LEGACY_SOURCE_REVIEW_REQUIRED")
+                        if (expected["workspace"] != state["workspace"]
+                                or p.digest(case_evidence.historical_contract(root, body, "policy.json")) != expected["policy_digest"]
+                                or p.digest(case_evidence.historical_contract(root, body, "producer-registry.json")) != expected["registry_digest"]
+                                or case_evidence.historical_schema_digest(root, body) != expected["contract_digest"]):
+                            raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+                        verify(store, root, evidence, expected, event["at"], historical=True)
+                        row["evidence"] = {**{key: body[key] for key in
+                            ("source_head", "source_tree", "key_id")}, "digest": p.digest(evidence),
+                            "binding_digest": p.digest(expected), "contract_digest": expected["contract_digest"]}
+                    rows.append(row)
+                history["scopes"].append({"scope": _anchor_scope(producer, artifact_class, capability),
+                                          "events": rows})
+    history["scopes"].sort(key=lambda row: row["scope"])
+    anchor.verify_migration_history(history, state)
+    if len(p.canonical(history)) > 48 * 1024 or _anchor_state(store, root) != state:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_CHANGED_OR_LIMIT")
+    return state, history
+
+
+def migration_candidate(store, root):
+    """Read-only exact historical review input, never an activation grant."""
+    state, history = historical_manifest(store, root)
     view = anchor.client_for(root).request(state["workspace"], "read")
     if view["current"] is not None or view["pending"] is not None:
         raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
     head, tree = case_evidence.source_identity(root)
-    return {"workspace": state["workspace"], "state": state, "state_digest": p.digest(state),
+    return {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v2",
+            "workspace": state["workspace"], "state": state, "state_digest": p.digest(state),
+            "history": history, "history_digest": p.digest(history),
             "source_head": head, "source_tree": tree,
             "independent_history_review_required": True, "execution_authorization": False}
 

@@ -386,8 +386,9 @@ def test_dual_signed_rotation_retains_historical_generation(repository):
         assert lifecycle.historical_admission(store, repository, PID, binding, first["activation_id"], AT, capability="archive") == first["activation_id"]
         with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_BINDING_CHANGED"):
             lifecycle.admit(store, repository, PID, binding, later, capability="archive")
-        with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_REPLAY_OR_CLOCK"):
-            summary.rotate_qualifier(repository, store, event, intent(event), later)
+        retry = summary.rotate_qualifier(repository, store, event, intent(event), later)
+        assert retry["rotation_id"] == p.digest(event)
+        assert lifecycle.trust_status(store, repository)["generation"] == 2
 
 
 def test_report_derivative_requires_separate_activation_and_exact_tree(repository, monkeypatch):

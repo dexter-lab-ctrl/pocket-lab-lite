@@ -188,6 +188,21 @@ def historical_contract(root, body, name):
     return p.decode(raw)
 
 
+def historical_schema_digest(root, body):
+    """Reconstruct the original schema-set digest from bounded Git objects."""
+    from dev_storage_package_integrity import _git
+    historical_contract(root, body, "policy.json")
+    head = body["source_head"]
+    names = _git(root, "ls-tree", "-z", "--name-only",
+                 head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\\0")
+    schemas = sorted(name for name in names if name.endswith(".schema.json"))
+    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\\.schema\\.json", name) for name in schemas):
+        raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
+    return p.digest([(name, hashlib.sha256(_git(root, "cat-file", "blob",
+                     head + ":contracts/dev-storage/" + name, limit=MAX_BUNDLE)).hexdigest())
+                     for name in schemas])
+
+
 def historical_plan_binding(root, evidence, plan):
     body = evidence["body"]
     binding = body["binding"]
