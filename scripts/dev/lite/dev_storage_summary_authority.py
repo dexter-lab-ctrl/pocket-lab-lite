@@ -76,6 +76,7 @@ def _source_record(repo, producer, run):
                 or value["exit_code"] != 0 or owner["record_type"] != "owner"
                 or owner.get("p4_summary_contract") != VERSION
                 or owner["run_id"] != run or value["owner_digest"] != p.digest(owner)
+                or owner["workspace_digest"] != workspace_identity(p.ROOT, repo)
                 or owner["root_identity_digest"] != _directory_identity(repo, ".pocketlab-dev/browser-runs/" + run)):
             raise p.PolicyError("P4_SUMMARY_SOURCE_CONFLICT")
         evidence = p.digest([owner, value])
@@ -132,11 +133,14 @@ def _integration_digest():
              "dev_storage_execution.py", "dev_storage_recovery.py", "dev_storage_tree.py", "dev_storage_profiles.py", "docs_scratch_lifecycle.py",
              "dev_storage_archive.py", "dev_storage_manager.py", "dev_storage_planning.py",
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
-             "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py")
+             "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
+             "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
+             "dev_storage_protected.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
-                     p.load_json(p.CONTRACT / "p4-summary-owner.schema.json")])
+                     [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+                      for path in sorted(p.CONTRACT.glob("*.schema.json"))]])
 
 
 def _repository(root, store):

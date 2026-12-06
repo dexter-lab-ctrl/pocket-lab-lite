@@ -104,6 +104,9 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             or "details" not in original):
         raise p.PolicyError("P3_RECOVERY_ORIGINAL_CONFLICT")
     owner = manager._owner(store, run)
+    selected = profiles.owner_profile(manager.authority.producer_id, owner)
+    if selected != profiles.active() or selected != profiles.plan_profile(original):
+        raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
     member = manager._known_member(owner)
     members = normalized(member)
     if original["details"]["members"] != members:

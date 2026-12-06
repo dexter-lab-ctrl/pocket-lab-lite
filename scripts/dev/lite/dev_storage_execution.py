@@ -138,6 +138,8 @@ class Manager:
         if action not in MUTATIONS or action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         owner = self._owner(store, run)
+        if profiles.owner_profile(self.authority.producer_id, owner) != profiles.active():
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
         self._unresolved(store, run, exclude=exclude)
         reasons = []
         # Retirement always acts on the previously quarantined exact file;

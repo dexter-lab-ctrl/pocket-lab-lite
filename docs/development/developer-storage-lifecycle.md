@@ -880,10 +880,11 @@ flowchart LR
   E[P3 synthetic qualification] --> F[Existing execution authority]
 ```
 
-No real producer authority, activation or operational archive profiles have been
-implemented by this increment. Retained documentation/browser reports, controller
-and coordinated runtime components, source packages, assurance reports and caches
-still need producer-owned provenance, complete references and shared coordination.
+The initial recognition increment did not grant real producer authority. The
+continuation below adds narrowly scoped completion-summary authority, protected
+producer observations, and isolated qualification profiles. Retained reports,
+controller/runtime components, source packages, assurance payloads and caches
+still require complete reference and producer coordination contracts.
 Do not enable mutation based on this view. Existing producer cleanup is unchanged.
 The focused P4 regression task is authored but not executed. Independent Codex
 qualification must include existing P1A/P2/P3 compatibility and canonical docs
@@ -903,3 +904,61 @@ alone is not process quiescence or complete reference evidence. No report,
 trace or temporary file is automatically removed, archived, or retired by P4.
 Existing browser consumers are not migrated to this opt-in lane. The new schema,
 producer observation and synthetic regressions require independent qualification.
+
+
+### P4 continuation — implemented source, independent qualification pending
+
+The two fixed completion-summary producers can emit a newly generated, bounded
+`summary.json` only after a matching successful terminal record. A private
+owner record binds the new run, workspace, root identity, digest and profile.
+The producer and lifecycle manager share a namespace lock. Source terminal
+receipts and all raw reports remain protected; existing runs cannot be adopted
+without the new producer contract and owner record.
+
+The summary authority supports archive, controlled restore and recovery only.
+It does not support quarantine or retirement. Local archive destination and
+existing exact-plan approval, fresh capacity admission, immutable journal and
+receipt requirements apply. No automatic operation or real producer activation
+is part of this implementation session. Activation is explicit and separately
+attested; the qualification digest is not independently verified by the manager.
+Revocation is permanent for that activation record; renewal/requalification is
+not yet implemented. A changed integration digest invalidates activation.
+
+The following are reference commands, not authorization or qualification results:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producers
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace browser-summaries
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs-summaries
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace validation-receipts
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace tool-receipts
+task lite:dev:storage:p4:regression
+```
+
+New controller root ownership and coordinated preflight dispositions, bounded
+validation receipts, source-package SBOM association and tool installation
+receipts improve observation. They do not prove all consumer dependencies or
+authorize execution against those producers.
+
+| Profile | Members | Maximum file | Maximum expanded | Scope |
+| --- | ---: | ---: | ---: | --- |
+| Existing P3 | 512 | 256 MiB | 512 MiB | Existing isolated synthetic authority |
+| P4 small completion summary | 1 | 4 KiB | 4 KiB | Two explicitly activated summary producers only |
+| P4 generated tree | 768 | 256 MiB | 2 GiB | Code-generated private fixture only |
+| P4 compressed file | 1 | 4 GiB | 4 GiB | Code-generated private fixture only |
+
+Profile selection is bound to trusted producer ownership, plan and archive
+manifest digests; widened limits are scoped to that operation. The tree
+checkpoint represents larger identity sets using a bounded list. The
+compressed profile preserves original compressed bytes rather than
+recompressing them. Arithmetic preflight is not throughput or capacity proof.
+Regression fixtures use small bytes, including a 600-file generated tree; no
+multi-GiB payload is required by those fixtures.
+
+**Remaining implementation gaps:** actual retained report coordination;
+controller/runtime component authority; real package archive/restore authority;
+cache regeneration and reader lease enforcement; complete cross-producer
+reference closure; renewable producer activation; real larger-profile
+admission; independent full P4 regression and generated-doc reconciliation.
+No historical or production mutation is authorized. Do not merge or activate
+based on this source-only status.

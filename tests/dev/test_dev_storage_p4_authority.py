@@ -78,12 +78,16 @@ def test_profiles_bind_exact_small_shape_and_deny_larger_execution():
     members = [{"name": "summary.json", "type": "file", "size": 256, "sha256": "a" * 64}]
     value = profiles.select(PID, members)
     profiles.admit(PID, members, value)
-    with pytest.raises(p.PolicyError, match="P4_PROFILE_CHANGED"):
+    with pytest.raises(p.PolicyError, match="P4_PROFILE_AUTHORITY_UNSUPPORTED"):
         profiles.admit(PID, members, profiles.binding(profiles.COMPRESSED))
     with pytest.raises(p.PolicyError, match="P4_PROFILE_SHAPE_UNSUPPORTED"):
         profiles.select(PID, [{**members[0], "size": 4097}])
     large = profiles.preflight(profiles.COMPRESSED, member_count=1,
-        largest_file=12 * profiles.GIB, total_bytes=12 * profiles.GIB,
+        largest_file=3 * profiles.GIB, total_bytes=3 * profiles.GIB,
         inventory_bytes=256, depth=0, path_length=30)
     assert large["execution_authorization"] is False
-    assert "P4_PROFILE_EXECUTOR_INTEGRATION_REQUIRED" in large["reasons"]
+    assert large["reasons"] == ["P4_PROFILE_SYNTHETIC_SCOPE_ONLY"]
+    oversized = profiles.preflight(profiles.COMPRESSED, member_count=1,
+        largest_file=5 * profiles.GIB, total_bytes=5 * profiles.GIB,
+        inventory_bytes=256, depth=0, path_length=30)
+    assert "P4_PROFILE_MAX_FILE_BYTES" in oversized["reasons"]
