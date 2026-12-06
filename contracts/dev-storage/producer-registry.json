@@ -524,7 +524,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility; installer reads/writes share a cooperative root lock, not proof of external reader closure or regeneration",
+      "limitations": "Install receipts and cooperative cache-root locking do not prove upstream regeneration, external reader closure or retirement authority; tool and cache payloads remain protected",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

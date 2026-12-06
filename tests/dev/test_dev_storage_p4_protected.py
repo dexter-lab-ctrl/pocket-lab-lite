@@ -121,3 +121,32 @@ def test_managed_package_owner_only_is_protected(tmp_path, monkeypatch):
     assert len(rows) == 2
     assert all(row["reference_complete"] is False and row["signals"]["receipt_missing"] is True for row in rows)
     assert all(row["producer_id"] == "source-packaging" for row in rows)
+
+
+def test_controller_cleanup_refuses_replaced_provenance(tmp_path):
+    root = tmp_path / "run"
+    root.mkdir(mode=0o700)
+    run, commit = "a" * 24, "b" * 40
+    marker = protected.publish_root_owner(root, "qualification-controller", run, commit)
+    protected.require_root_owner(root, "qualification-controller", run, commit, marker)
+    root.rename(tmp_path / "prior")
+    root.mkdir(mode=0o700)
+    protected.publish_root_owner(root, "qualification-controller", run, commit)
+    with pytest.raises(ValueError, match="P4_PROTECTED_ROOT_PROVENANCE_CHANGED"):
+        protected.require_root_owner(root, "qualification-controller", run, commit, marker)
+
+
+def test_cache_reader_writer_lock_is_bounded_and_released(tmp_path):
+    from dev_storage_cache_coordination import cache_scope
+    root = tmp_path / "cache"
+    with cache_scope(root, timeout=0.1):
+        with pytest.raises(TimeoutError, match="P4_CACHE_BUSY"):
+            with cache_scope(root, timeout=0):
+                pass
+    with cache_scope(root, timeout=0.1):
+        assert root.is_dir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(root, target_is_directory=True)
+    with pytest.raises(ValueError, match="P4_CACHE_ROOT_INVALID"):
+        with cache_scope(alias):
+            pass

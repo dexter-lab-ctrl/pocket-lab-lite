@@ -31,7 +31,7 @@ def repository(tmp_path, monkeypatch):
     return tmp_path
 
 
-def signed_evidence(repository, store, *, at=AT, nonce="a", private=None):
+def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capability=None, artifact_class="deterministic-completion-summary"):
     from datetime import timedelta
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -47,7 +47,7 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None):
         key_id = hashlib.sha256(key).hexdigest()
     rows = [{"scenario_id": "Q" + str(i), "result": "passed", "evidence_digest": p.digest([nonce, i])} for i in range(13)]
     body = {"schema_version": "pocketlab-lite.p4-qualification-evidence/v1",
-            "key_id": key_id, "binding": summary._binding(repository, store, PID),
+            "key_id": key_id, "binding": summary._binding(repository, store, PID, capability, artifact_class),
             "issued_at": at, "expires_at": p.utc((p.instant(at) + timedelta(days=1)).isoformat()),
             "origin": "independent-qualification", "scenarios": rows, "manifest_digest": p.digest(rows)}
     return {"body": body, "signature": private.sign(p.canonical(body)).hex()}, private
@@ -237,3 +237,100 @@ def test_browser_exception_after_success_does_not_publish_summary(repository):
             result["exit_code"] = 0
             raise RuntimeError("synthetic interruption")
     assert not (repository / summary.PRODUCERS[PID] / run.name).exists()
+
+
+def test_independent_capability_and_class_admission(repository, monkeypatch):
+    import dev_storage_activation as lifecycle
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    with open_store(repository) as store, lock(store.domain):
+        evidence, private = signed_evidence(repository, store, capability="archive")
+        first = summary.activate(repository, store, PID, evidence,
+            "activate:" + PID + ":archive:" + p.digest(evidence), AT, capability="archive")
+        authority = registered_authority(repository, PID)
+        with authority.operation("archive"):
+            assert authority.admit(store) == first["activation_id"]
+        with authority.operation("restore"), pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            authority.admit(store)
+        report = registered_authority(repository, PID, artifact_class=lifecycle.REPORT_CLASS)
+        with report.operation("archive"), pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            report.admit(store)
+        restore, _ = signed_evidence(repository, store, private=private, capability="restore", nonce="r")
+        second = summary.activate(repository, store, PID, restore,
+            "activate:" + PID + ":restore:" + p.digest(restore), AT, capability="restore")
+        summary.revoke(repository, store, PID, first["activation_id"],
+            "revoke:" + PID + ":archive:" + first["activation_id"], AT, capability="archive")
+        with authority.operation("restore"):
+            assert authority.admit(store) == second["activation_id"]
+        with authority.operation("archive"), pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            authority.admit(store)
+
+
+def test_dual_signed_rotation_retains_historical_generation(repository):
+    import dev_storage_activation as lifecycle
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    with open_store(repository) as store, lock(store.domain):
+        evidence, private = signed_evidence(repository, store, capability="archive")
+        first = summary.activate(repository, store, PID, evidence,
+            "activate:" + PID + ":archive:" + p.digest(evidence), AT, capability="archive")
+        replacement = Ed25519PrivateKey.generate()
+        later = "2026-12-06T01:00:00Z"
+        key = replacement.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        body = lifecycle.rotation_binding(store, repository, key, later)
+        event = {"body": body, "old_signature": private.sign(p.canonical(body)).hex(),
+                 "new_signature": replacement.sign(p.canonical(body)).hex()}
+        bad = {**event, "new_signature": "0" * 128}
+        def intent(item):
+            return "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(item)
+        with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_SIGNATURE_INVALID"):
+            summary.rotate_qualifier(repository, store, bad, intent(bad), later)
+        summary.rotate_qualifier(repository, store, event, intent(event), later)
+        assert lifecycle.trust_status(store, repository)["generation"] == 2
+        binding = summary._binding(repository, store, PID, "archive")
+        assert lifecycle.historical_admission(store, repository, PID, binding, first["activation_id"], AT, capability="archive") == first["activation_id"]
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_BINDING_CHANGED"):
+            lifecycle.admit(store, repository, PID, binding, later, capability="archive")
+        with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_REPLAY_OR_CLOCK"):
+            summary.rotate_qualifier(repository, store, event, intent(event), later)
+
+
+def test_report_derivative_requires_separate_activation_and_exact_tree(repository, monkeypatch):
+    import json
+    import dev_storage_report_authority as report
+    import dev_storage_activation as lifecycle
+    import dev_storage_planning as planning
+    monkeypatch.setattr(report, "reject_tracked", lambda path: None)
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    with browser.managed_run(repository) as (run, result):
+        projection = {"schema_version": report.PROJECTION, "producer_id": PID,
+                      "run_id": run.name, "outcome": "passed",
+                      "rows": [{"test_id": "a" * 64, "project": "mocked-desktop", "status": "passed", "retry": 0}]}
+        path = run / "reports" / report.PROJECTION_NAME
+        path.write_text(json.dumps(projection))
+        path.chmod(0o600)
+        result["exit_code"] = 0
+    authority = registered_authority(repository, PID, artifact_class=lifecycle.REPORT_CLASS)
+    with open_store(repository) as store, lock(store.domain):
+        assert authority.reference_status(store, run.name)["state"] == "complete_empty"
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            authority.admit(store)
+        evidence, _ = signed_evidence(repository, store, capability="archive", artifact_class=lifecycle.REPORT_CLASS)
+        label = PID + ":" + lifecycle.REPORT_CLASS + ":archive"
+        summary.activate(repository, store, PID, evidence, "activate:" + label + ":" + p.digest(evidence), AT,
+                         capability="archive", artifact_class=lifecycle.REPORT_CLASS)
+        with authority.operation("archive"), ExitStack() as stack:
+            authority.coordinate(stack, store)
+            owner = authority.owner(store, run.name)
+            source = authority.source(stack, store, owner)
+            assert profiles.select(PID, source["snapshot"]["members"], profiles.TREE) == profiles.binding(profiles.TREE)
+            assert len(source["snapshot"]["members"]) == 3
+            assert authority.facts(owner, source, AT)[0]["measurement"]["measured_scope"] == "subtree"
+            version = "pocketlab-lite.dev-storage-plan/v3"
+            assert planning.restore_target(PID, run.name, version=version, profile=profiles.TREE) != planning.restore_target(PID, run.name, version=version)
+        payload = repository / authority.base / run.name / "report" / ("test-" + "a" * 64 + "-0.json")
+        payload.write_text("changed")
+        with authority.operation("archive"), ExitStack() as stack:
+            owner = authority.owner(store, run.name)
+            with pytest.raises(p.PolicyError, match="P4_REPORT_PAYLOAD_CHANGED"):
+                authority.source(stack, store, owner)
