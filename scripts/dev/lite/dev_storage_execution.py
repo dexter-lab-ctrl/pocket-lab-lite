@@ -201,10 +201,14 @@ class Manager:
             archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
             # Require exactly one completed quarantine matching the live inode
             # and bytes. A mere file in quarantine is not provenance.
-            lineage = store.lineage(run, "quarantine")
+            lineage = store.lineage(run, "quarantine", producer=self.authority.producer_id, profile=profiles.active())
             if (lineage is None or lineage[1]["source_after"] != source_fingerprint
                     or lineage[1]["source_before"] != archive_ref["plan"]["source"]["fingerprint"]):
                 raise p.PolicyError("P3_QUARANTINE_REFERENCE_REQUIRED")
+            if self.authority.producer_id == "developer-tool-cache":
+                from dev_storage_cache_authority import GRACE
+                if p.instant(at) < p.instant(lineage[1]["recorded_at"]) + GRACE:
+                    raise p.PolicyError("P4_CACHE_QUARANTINE_GRACE_REQUIRED")
             source_identity = p.digest([source_identity, lineage[0], p.digest(archive_ref["receipt"])])
             dest = {"provider": self.provider, "identity": archive_ref["identity"], "reference": reference}
         elif action == "restore":
@@ -223,7 +227,7 @@ class Manager:
             if source["fd"] is None:
                 # Absence must be explained by an immutable completed move or
                 # retirement, not merely by a missing path.
-                lineage = store.lineage(run, "quarantine")
+                lineage = store.lineage(run, "quarantine", producer=self.authority.producer_id, profile=profiles.active())
                 if lineage is None:
                     raise p.PolicyError("P3_ABSENCE_LINEAGE_REQUIRED")
                 source_identity = p.digest([source_identity, lineage[0]])

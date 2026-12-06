@@ -41,7 +41,7 @@ def reviewed(root, review):
             or review["repository"] != "dexter-lab-ctrl/pocket-lab-lite"
             or not re.fullmatch(r"[a-f0-9]{32}", review["qualification_run_id"])
             or not re.fullmatch(r"[a-f0-9]{64}", review["executor_id"])
-            or review["capabilities"] not in (["archive", "recover"], ["recover", "restore"])):
+            or review["capabilities"] not in (["archive", "recover"], ["recover", "restore"], ["quarantine", "recover"], ["recover", "retire"])):
         raise p.PolicyError("P4_CASE_REVIEW_INVALID")
     root = Path(root)
     if (sys.platform != "linux" or os.environ.get("TERMUX_VERSION")

@@ -39,7 +39,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-package-review"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-package-review", "producer-cache-replacement"))
     cli.add_argument("--producer-id", choices=sorted(summaries.profiles.REAL_PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--artifact-class", choices=sorted(summaries.activation.CLASS_PROFILES), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
@@ -70,7 +70,8 @@ def parser():
     cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure evidence")
     cli.add_argument("--qualification-id", help="Exact manager-issued NAS qualification record identity")
     cli.add_argument("--activation-id", help="Exact manager-issued activation identity")
-    cli.add_argument("--capability", choices=("archive", "restore"), help="Independent P4 producer activation scope; recovery is tied to original operation")
+    cli.add_argument("--replacement-run-id", help="Exact verified managed cache replacement")
+    cli.add_argument("--capability", choices=("archive", "restore", "quarantine", "retire"), help="Independent P4 producer activation scope; recovery is tied to original operation")
     cli.add_argument("--operation-id")
     cli.add_argument("--limit", type=int, default=20)
     cli.add_argument("--cursor")
@@ -138,6 +139,10 @@ def main(argv=None):
             raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
         if args.producer_id == "source-packaging" and args.artifact_class != summaries.profiles.PACKAGE_CLASS:
             raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+        if args.producer_id == "developer-tool-cache" and args.artifact_class != summaries.profiles.CACHE_CLASS:
+            raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+        if args.replacement_run_id is not None and command != "producer-cache-replacement":
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.package_review is not None and command != "producer-package-review":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.artifact_class and not args.producer_id:
@@ -180,7 +185,15 @@ def main(argv=None):
         manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER, artifact_class=args.artifact_class)
         artifact_class = args.artifact_class or "deterministic-completion-summary"
         at = args.at or now_utc()
-        if command == "producer-package-review":
+        if command == "producer-cache-replacement":
+            if (args.producer_id != "developer-tool-cache" or not exact_run or not args.replacement_run_id
+                    or not args.intent or args.at or args.plan or args.action or args.approval or args.reference
+                    or args.operation_id or args.artifact_id or args.preview):
+                raise p.PolicyError("P4_CACHE_EXPLICIT_REPLACEMENT_REQUIRED")
+            from dev_storage_cache_authority import bind_replacement
+            with open_store(root) as store, lock(store.domain):
+                result = bind_replacement(store, root, exact_run, args.replacement_run_id, intent=args.intent, at=at)
+        elif command == "producer-package-review":
             if (args.producer_id != "source-packaging" or not exact_run or not args.package_review
                     or not args.intent or args.at or args.plan or args.action or args.approval
                     or args.reference or args.operation_id or args.artifact_id or args.preview):

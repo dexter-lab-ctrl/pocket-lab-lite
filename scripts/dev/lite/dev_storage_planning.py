@@ -84,7 +84,9 @@ def admit_plan(plan, *, at=None, expected=None):
         details = plan["details"]
         if plan["schema_version"] == PLAN_VERSION.replace("/v1", "/v3"):
             if (plan["producer_id"] not in profiles.REAL_PRODUCERS
-                    or plan["action"] not in {"archive", "restore", "recover"}
+                    or (plan["action"] not in {"archive", "restore", "recover"}
+                        and not (plan["producer_id"] == "developer-tool-cache"
+                                 and plan["action"] in {"quarantine", "retire"}))
                     or details["authority"] != authority_binding(plan["producer_id"], plan["producer_run_id"], details["authority"]["activation_id"], profile=profiles.plan_profile(plan))):
                 raise policy.PolicyError("P4_PLAN_AUTHORITY_BINDING_INVALID")
         with profiles.scope(profiles.plan_profile(plan)):

@@ -173,7 +173,7 @@ def _integration_digest():
              "dev_storage_case_runner.py", "dev_storage_case_resources.py", "dev_storage_child_session.py",
              "dev_storage_retained_reports.py", "dev_storage_component_authority.py",
              "validation_evidence.py", "qualification_controller.py", "dev_storage_runtime_provenance.py",
-             "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py", "dev_storage_cache_payload.py",
+             "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py", "dev_storage_cache_payload.py", "dev_storage_cache_authority.py",
              "dev_storage_real_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
              "release_source_package.py", "release_source_sbom.py")
@@ -266,7 +266,7 @@ def activation_status(root, store, producer, at, *, capability=None, artifact_cl
     result = activation.status(store, root, producer, expected, at, capability=capability)
     if capability is None:
         result["scoped_mode"] = activation.scoped_mode(store, producer, artifact_class)
-        result["capability_status"] = {action: activation_status(root, store, producer, at, capability=action, artifact_class=artifact_class) for action in sorted(activation.SCOPES)}
+        result["capability_status"] = {action: activation_status(root, store, producer, at, capability=action, artifact_class=artifact_class) for action in sorted(activation.scopes_for(artifact_class))}
         if result["scoped_mode"]:
             result["state"] = "scoped"
             result["active_capabilities"] = [action for action, status in result["capability_status"].items() if status["state"] == "active"]
@@ -333,7 +333,7 @@ class SummaryAuthority:
         if (active["operation_id"] != original_id or active["run"] != run
                 or active["approval_id"] != approval["approval_id"]
                 or plan["producer_id"] != self.producer_id or plan["producer_run_id"] != run
-                or plan["action"] not in {"archive", "restore"}
+                or plan["action"] not in self.capabilities - {"recover"}
                 or profiles.plan_profile(plan) != self.profile
                 or plan["schema_version"] != "pocketlab-lite.dev-storage-plan/v3"
                 or not binding):
@@ -368,7 +368,7 @@ class SummaryAuthority:
                     _binding(self.root, store, self.producer_id, action, self.artifact_class), now_utc(), capability=action)
             # Inventory may observe a source under any live scope, but never
             # supplies a plan or grants an operation under that other scope.
-            for capability in sorted(activation.SCOPES):
+            for capability in sorted(activation.scopes_for(self.artifact_class)):
                 try:
                     return activation.admit(store, self.root, self.producer_id,
                         _binding(self.root, store, self.producer_id, capability, self.artifact_class), now_utc(), capability=capability)

@@ -178,7 +178,7 @@ def provision_trust(store, root, public_key, intent, *, at=None):
 SUMMARY_CLASS = "deterministic-completion-summary"
 REPORT_CLASS = "sanitized-test-report-tree"
 CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE,
-                  profiles.PACKAGE_CLASS: profiles.PACKAGE,
+                  profiles.PACKAGE_CLASS: profiles.PACKAGE, profiles.CACHE_CLASS: profiles.CACHE,
                   **{value[0]: profiles.SMALL for value in profiles.COMPONENTS.values()}}
 
 
@@ -233,13 +233,17 @@ def verify(store, root, evidence, expected, at, *, historical=False, case_bundle
 SCOPES = frozenset({"archive", "restore"})
 
 
+def scopes_for(artifact_class):
+    return SCOPES | {"quarantine", "retire"} if artifact_class == profiles.CACHE_CLASS else SCOPES
+
+
 def scope_label(producer, capability, artifact_class=SUMMARY_CLASS):
     if artifact_class not in profiles.classes_for(producer):
         raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
     label = producer if artifact_class == SUMMARY_CLASS else producer + ":" + artifact_class
     if capability is None:
         return label
-    if capability not in SCOPES:
+    if capability not in scopes_for(artifact_class):
         raise p.PolicyError("P4_CAPABILITY_SCOPE_UNSUPPORTED")
     return label + ":" + capability
 
@@ -324,7 +328,7 @@ def _anchor_state(store, root):
     scopes, known = {}, set()
     for producer in sorted(profiles.REAL_PRODUCERS):
         for artifact_class in sorted(profiles.classes_for(producer)):
-            for capability in (None, *sorted(SCOPES)):
+            for capability in (None, *sorted(scopes_for(artifact_class))):
                 known.add(_namespace(producer, capability, artifact_class))
                 events = _events(store, producer, capability, artifact_class)
                 if events:

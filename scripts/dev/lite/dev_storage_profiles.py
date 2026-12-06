@@ -23,7 +23,7 @@ PROFILES = {
     CACHE: {"max_members": 513, "max_depth": 1, "max_path": 200,
             "max_file_bytes": 256 * MIB, "max_total_bytes": 2 * GIB,
             "max_inventory_bytes": 128 * 1024, "max_archive_bytes": 2 * GIB + 16 * MIB,
-            "work_seconds": 900, "hash_seconds": 120, "execution_integrated": False},
+            "work_seconds": 900, "hash_seconds": 120, "execution_integrated": True},
     PACKAGE: {"max_members": 1, "max_depth": 0, "max_path": 200,
               "max_file_bytes": 4 * GIB, "max_total_bytes": 4 * GIB,
               "max_inventory_bytes": 1024, "max_archive_bytes": 4 * GIB + 16 * MIB,
@@ -49,10 +49,12 @@ COMPONENTS = {
 }
 
 
-REAL_PRODUCERS = SUMMARY_PRODUCERS | frozenset(COMPONENTS) | {"source-packaging"}
+REAL_PRODUCERS = SUMMARY_PRODUCERS | frozenset(COMPONENTS) | {"source-packaging", "developer-tool-cache"}
 
 
 def classes_for(producer):
+    if producer == "developer-tool-cache":
+        return {CACHE_CLASS}
     if producer == "source-packaging":
         return {PACKAGE_CLASS}
     if producer in SUMMARY_PRODUCERS:
@@ -82,6 +84,10 @@ def active():
 
 
 def owner_profile(producer, owner):
+    if producer == "developer-tool-cache":
+        if owner.get("artifact_class") != CACHE_CLASS or owner.get("profile") != CACHE:
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+        return CACHE
     if producer == "source-packaging":
         if owner.get("artifact_class") != PACKAGE_CLASS or owner.get("profile") != PACKAGE:
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
@@ -127,6 +133,18 @@ def select(producer, members, profile_id=None):
                 and members[0]["type"] == "file" and members[0]["name"] == "payload.gz"):
             return binding(COMPRESSED)
         raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
+    if producer == "developer-tool-cache":
+        if (profile_id != CACHE or not isinstance(members, list) or not 2 <= len(members) <= 513
+                or members[0] != {"name": "payload", "type": "directory", "size": 0, "sha256": None}
+                or len({m["name"] for m in members}) != len(members)
+                or any(not re.fullmatch(r"payload/[A-Za-z0-9_.-]{1,128}", m["name"])
+                       or m["type"] != "file" or type(m["size"]) is not int
+                       or not 0 < m["size"] <= PROFILES[CACHE]["max_file_bytes"]
+                       or not re.fullmatch(r"[a-f0-9]{64}", str(m["sha256"])) for m in members[1:])
+                or sum(m["size"] for m in members) > PROFILES[CACHE]["max_total_bytes"]
+                or len(p.canonical(members)) > PROFILES[CACHE]["max_inventory_bytes"]):
+            raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
+        return binding(CACHE)
     if producer == "source-packaging":
         if (profile_id != PACKAGE or not isinstance(members, list) or len(members) != 1
                 or members[0]["name"] != "developer-source.tar.gz" or members[0]["type"] != "file"
