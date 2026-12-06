@@ -415,7 +415,9 @@
                       "browser-tests",
                       "security-assurance",
                       "source-packaging",
-                      "developer-tool-cache"
+                      "developer-tool-cache",
+                      "qualification-controller",
+                      "coordinated-runtime"
                     ]
                   },
                   "workspace": {
@@ -440,7 +442,9 @@
                             "sanitized-test-report-tree",
                             "sanitized-validation-summary",
                             "developer-source-package",
-                            "managed-cache-generation-payload"
+                            "managed-cache-generation-payload",
+                            "controller-cleanup-summary",
+                            "runtime-cleanup-summary"
                           ]
                         },
                         "profile_id": {

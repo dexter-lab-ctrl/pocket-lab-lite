@@ -613,6 +613,64 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-007",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.3"
+      ],
+      "producer": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capability": "all",
+      "profile": "p4-small-completion-summary/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Actual controller prepare and retained cleanup, exact reviewed candidate and first-parent baseline; fresh run only.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "controller"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Actual protected producer run and terminal derivative, exact source and ownership, descriptor-bound content and measured resources; no lifecycle operation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-008",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.4"
+      ],
+      "producer": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capability": "all",
+      "profile": "p4-small-completion-summary/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Actual isolated runtime preflight and retained root, service shutdown and exact terminal derivative; no cutover.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "runtime"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Actual protected producer run and terminal derivative, exact source and ownership, descriptor-bound content and measured resources; no lifecycle operation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -909,7 +967,8 @@
         "Q3-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q4-007"
       ]
     },
     {
@@ -935,7 +994,8 @@
         "Q3-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q4-007"
       ]
     },
     {
@@ -961,7 +1021,8 @@
         "Q3-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q4-008"
       ]
     },
     {
@@ -987,7 +1048,8 @@
         "Q3-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q4-008"
       ]
     },
     {

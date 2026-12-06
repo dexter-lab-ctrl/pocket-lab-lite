@@ -138,6 +138,7 @@ def select(producer, members, profile_id=None):
                 or members[0] != {"name": "payload", "type": "directory", "size": 0, "sha256": None}
                 or len({m["name"] for m in members}) != len(members)
                 or any(not re.fullmatch(r"payload/[A-Za-z0-9_.-]{1,128}", m["name"])
+                       or m["name"] in {"payload/.", "payload/.."}
                        or m["type"] != "file" or type(m["size"]) is not int
                        or not 0 < m["size"] <= PROFILES[CACHE]["max_file_bytes"]
                        or not re.fullmatch(r"[a-f0-9]{64}", str(m["sha256"])) for m in members[1:])

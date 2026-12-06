@@ -35,6 +35,8 @@ LANES = {
     "package": "source-packaging",
     "cache-github": "developer-tool-cache",
     "cache-pypi": "developer-tool-cache",
+    "controller": "qualification-controller",
+    "runtime": "coordinated-runtime",
 }
 
 
@@ -64,7 +66,7 @@ def namespaces_for(lane):
     if lane == "package":
         from dev_storage_package_producer import NAMESPACE
         return [(NAMESPACE, "p4-developer-package", profiles.PACKAGE_CLASS, profiles.PACKAGE)]
-    if lane == "validation":
+    if lane in {"validation", "controller", "runtime"}:
         return [(profiles.COMPONENTS[producer][1], "p4-component-owner",
                  profiles.COMPONENTS[producer][0], profiles.SMALL)]
     return [(PRODUCERS[producer], "p4-summary-owner", "deterministic-completion-summary", profiles.SMALL),
@@ -148,6 +150,20 @@ def readback(root, lane, runs, expected_head):
                         expected = components.expected(repo, root, fd, producer, owner["upstream_run_id"])
                         members = components.ComponentAuthority(root, producer).members(expected)
                         source_head = expected["source_commit"]
+                        if lane == "controller":
+                            parent, name = components.source_path(producer, owner["upstream_run_id"]).rsplit("/", 1)
+                            with relative_dir(repo, parent) as source_fd:
+                                value = record(source_fd, name, "p4-controller-cleanup-source")
+                            if value["baseline_commit"] != controller_baseline(root, expected_head):
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        if lane == "runtime":
+                            from dev_storage_runtime_provenance import NAMESPACE
+                            with relative_dir(repo, NAMESPACE + "/" + owner["upstream_run_id"]) as source_fd:
+                                original = record(source_fd, "owner.json", "p4-coordinated-run")
+                                terminal = record(source_fd, "terminal.json", "p4-coordinated-run")
+                            if (original["keep_root"] is not True or terminal["root_removed_at_completion"] is not False
+                                    or terminal["services_stopped"] is not True):
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
                     elif schema == "p4-report-owner":
                         expected, _ = reports.expected_owner(repo, producer, run, fd)
                         members = expected["members"]
@@ -207,6 +223,18 @@ def observe_delta(root, lane, before, expected_head):
     return readback(root, lane, runs, expected_head)
 
 
+def controller_baseline(root, head):
+    # Fixed source-owned baseline selection: the exact first parent of the
+    # independently reviewed candidate, not an arbitrary caller Git ref.
+    from dev_storage_package_integrity import _git
+    if not re.fullmatch(r"[a-f0-9]{40}", head):
+        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+    result = _git(root, "rev-parse", head + "^1", limit=4096).decode().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", result) or result == head:
+        raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+    return result
+
+
 def observe(root, lane):
     if (lane not in LANES or root != p.ROOT or sys.platform != "linux"
             or os.environ.get("TERMUX_VERSION")
@@ -230,6 +258,12 @@ def observe(root, lane):
     elif lane == "package":
         command = [sys.executable, "scripts/dev/lite/dev_storage_package_producer.py",
                    "--intent", "create:managed-developer-source-package"]
+    elif lane == "controller":
+        command = [sys.executable, "scripts/dev/lite/dev_storage_controller_case.py"]
+    elif lane == "runtime":
+        command = [sys.executable, "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+                   "--candidate-sha", os.environ["POCKETLAB_P4_EXPECTED_HEAD"], "--keep-root",
+                   "--evidence-dir", str(root / ".pocketlab-dev/validation" / ("p4-runtime-" + uuid.uuid4().hex))]
     elif lane == "validation":
         command = [sys.executable, "scripts/dev/lite/validation_evidence.py", "run",
                    "--name", "p4-qualification-" + uuid.uuid4().hex,
