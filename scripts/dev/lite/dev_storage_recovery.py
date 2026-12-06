@@ -10,6 +10,7 @@ import os
 import dev_storage_archive as archive
 import dev_storage_capacity as capacity
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 import dev_storage_tree as tree
 from dev_storage_fs import identity, open_member, rename_noreplace, stat_key, measure
 from dev_storage_planning import check_id, make_plan, admit_plan
@@ -28,7 +29,13 @@ def checkpoint(store, fd, plan, approval, phase, data):
         raise p.PolicyError("P3_CHECKPOINT_INVALID")
     body = {"operation_id": plan["plan_id"], "approval_id": approval["approval_id"],
             "phase": phase, "data": data}
-    atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body))
+    if phase == "admitted" and profiles.plan_profile(plan) == profiles.TREE:
+        snapshot = data["source"]
+        if snapshot is not None:
+            body = {**body, "data": {**data, "source": {**snapshot, "identities": sorted(snapshot["identities"].items())}}}
+        atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body), limit=1024 * 1024)
+    else:
+        atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body))
 
 
 def read_checkpoint(store, fd, plan, approval, phase, *, required=False):
@@ -37,12 +44,23 @@ def read_checkpoint(store, fd, plan, approval, phase, *, required=False):
         if required:
             raise p.PolicyError("P3_RECOVERY_CHECKPOINT_MISSING")
         return None
-    body = store.unseal(record(fd, name))
+    large = phase == "admitted" and profiles.plan_profile(plan) == profiles.TREE
+    body = store.unseal(record(fd, name, limit=1024 * 1024) if large else record(fd, name))
     if (set(body) != {"operation_id", "approval_id", "phase", "data"}
             or body["operation_id"] != plan["plan_id"] or body["approval_id"] != approval["approval_id"]
             or body["phase"] != phase or not isinstance(body["data"], dict)):
         raise p.PolicyError("P3_RECOVERY_CHECKPOINT_CONFLICT")
-    return body["data"]
+    data = body["data"]
+    if large and data.get("source") is not None:
+        source = data["source"]
+        rows = source.get("identities")
+        if not isinstance(rows, list) or len(rows) > 768 or any(not isinstance(row, list) or len(row) != 2 for row in rows):
+            raise p.PolicyError("P4_CHECKPOINT_INVENTORY_INVALID")
+        identities = dict(rows)
+        if len(identities) != len(rows):
+            raise p.PolicyError("P4_CHECKPOINT_INVENTORY_INVALID")
+        data = {**data, "source": {**source, "identities": identities}}
+    return data
 
 
 def normalized(member):
@@ -299,9 +317,11 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                "format": None, "sensitivity": decision["sensitivity"], "capacity": req,
                "recovery": recovery_detail}
-    if manager.authority.producer_id != "p3-qualification-fixture":
-        import dev_storage_profiles as profiles
-        details["profile"] = profiles.select(manager.authority.producer_id, members)
+    selected = profiles.owner_profile(manager.authority.producer_id, owner)
+    if selected != profiles.active() or selected != profiles.plan_profile(original):
+        raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
+    if selected is not None:
+        details["profile"] = profiles.select(manager.authority.producer_id, members, selected)
     plan = make_plan(artifact=decision, source={"identity": p.digest(owner), "fingerprint": source["fingerprint"]},
                      metadata=manager.authority.metadata(owner), observation_id=observation,
                      policy_digest=report["policy_digest"], registry_digest=p.digest(registry),

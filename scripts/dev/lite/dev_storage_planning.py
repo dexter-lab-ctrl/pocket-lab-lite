@@ -60,8 +60,10 @@ def admit_plan(plan, *, at=None, expected=None):
         raise policy.PolicyError("P3_PLAN_DIGEST_MISMATCH")
     if "details" in plan:
         import dev_storage_tree as tree
-        tree.validate_members(plan["details"]["members"])
+        import dev_storage_profiles as profiles
         details = plan["details"]
+        with profiles.scope(profiles.plan_profile(plan)):
+            tree.validate_members(details["members"])
         if "profile" in details:
             import dev_storage_profiles as profiles
             profiles.admit(plan["producer_id"], details["members"], details["profile"])
@@ -71,8 +73,9 @@ def admit_plan(plan, *, at=None, expected=None):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
         if details["recovery"] is not None and (plan["destination"] is None or plan["destination"]["reference"] != details["recovery"]["original_id"]):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
-        if (plan["action"] == "archive" and details["format"] != tree.format_for(details["members"])) or (plan["action"] != "archive" and details["format"] is not None):
-            raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
+        with profiles.scope(profiles.plan_profile(plan)):
+            if (plan["action"] == "archive" and details["format"] != tree.format_for(details["members"])) or (plan["action"] != "archive" and details["format"] is not None):
+                raise policy.PolicyError("P3_ARCHIVE_FORMAT_INVALID")
         if details["member_digest"] != policy.digest(details["members"]):
             raise policy.PolicyError("P3_MEMBER_DIGEST_MISMATCH")
     created, expires = policy.instant(plan["created_at"]), policy.instant(plan["expires_at"])

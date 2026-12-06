@@ -87,7 +87,7 @@ def initialize_qualification(root, *, at, kind="file"):
     """
     root = Path(root)
     p.instant(at)
-    if kind not in {"file", "tree", "compressed"}:
+    if kind not in {"file", "tree", "compressed", "profile-tree", "profile-compressed"}:
         raise p.PolicyError("P3_FIXTURE_KIND_INVALID")
     if not root.is_absolute() or root.name in {"", ".", "..", ".git", ".pocketlab-dev"}:
         raise p.PolicyError("P3_FIXTURE_ROOT_INVALID")
@@ -120,8 +120,12 @@ def initialize_qualification(root, *, at, kind="file"):
                             owner["schema_version"] = FIXTURE_VERSION.replace("/v1", "/v2")
                             expected = expected_members(run, kind)
                             owner["payload_digest"] = p.digest(expected)
-                            if kind == "compressed":
+                            if kind in {"compressed", "profile-compressed"}:
                                 atomic_bytes(owned, "payload.gz", gzip.compress(data, mtime=0))
+                            elif kind == "profile-tree":
+                                with relative_dir(owned, "artifact", create=True, private=True) as artifact:
+                                    for index in range(600):
+                                        atomic_bytes(artifact, f"item-{index:04d}.txt", data)
                             else:
                                 with relative_dir(owned, "artifact", create=True, private=True) as artifact:
                                     with relative_dir(artifact, "nested", create=True, private=True) as nested:
@@ -139,7 +143,7 @@ def fixture_kind(owner):
 
 
 def logical_name(owner):
-    return {"file": archive.MEMBER, "compressed": "payload.gz", "tree": "artifact"}[fixture_kind(owner)]
+    return {"file": archive.MEMBER, "compressed": "payload.gz", "tree": "artifact", "profile-tree": "artifact", "profile-compressed": "payload.gz"}[fixture_kind(owner)]
 
 
 def expected_members(run, kind):
@@ -152,7 +156,9 @@ def expected_members(run, kind):
     if kind == "tree":
         return [directory("artifact"), directory("artifact/empty"), directory("artifact/nested"),
                 file("artifact/nested/data.bin", bytes(range(32))), file("artifact/note.txt", data)]
-    if kind == "compressed":
+    if kind == "profile-tree":
+        return [directory("artifact")] + [file(f"artifact/item-{index:04d}.txt", data) for index in range(600)]
+    if kind in {"compressed", "profile-compressed"}:
         return [file("payload.gz", gzip.compress(data, mtime=0))]
     if kind == "file":
         return [file(archive.MEMBER, data)]
@@ -224,7 +230,7 @@ class QualificationAuthority:
             owner = record(fd, "owner.json")
         kind = fixture_kind(owner)
         keys = {"schema_version", "run_id", "created_at", "workspace", "nonce", "payload_digest"}
-        if kind not in {"file", "tree", "compressed"}:
+        if kind not in {"file", "tree", "compressed", "profile-tree", "profile-compressed"}:
             raise p.PolicyError("P3_FIXTURE_KIND_INVALID")
         version = FIXTURE_VERSION
         if kind != "file":
@@ -256,7 +262,7 @@ class QualificationAuthority:
                 return {"parent": fd, "name": name, "path": path, "fd": None,
                         "fingerprint": None, "allocated": None, "snapshot": None}
             raise p.PolicyError("P3_SOURCE_ABSENT")
-        opened = stack.enter_context(open_member(fd, name, directory=fixture_kind(owner) == "tree", private=True))
+        opened = stack.enter_context(open_member(fd, name, directory=fixture_kind(owner) in {"tree", "profile-tree"}, private=True))
         snapshot = tree.observe(opened, logical)
         if snapshot["members"] != expected_members(run, fixture_kind(owner)):
             raise p.PolicyError("P3_FIXTURE_PAYLOAD_CHANGED")
@@ -276,7 +282,7 @@ class QualificationAuthority:
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_SOURCE_CHANGED")
             return
-        with open_member(source["parent"], source["name"], directory=fixture_kind(owner) == "tree", private=True) as current:
+        with open_member(source["parent"], source["name"], directory=fixture_kind(owner) in {"tree", "profile-tree"}, private=True) as current:
             snapshot = tree.observe(current, logical_name(owner))
             if (identity(current) != identity(source["fd"]) or snapshot != source["snapshot"]
                     or p.digest([p.digest(owner), source["path"], snapshot["fingerprint"]]) != source["fingerprint"]):
@@ -293,7 +299,7 @@ class QualificationAuthority:
         row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
         if source["fd"] is not None:
             row["measurement"].update(apparent_bytes=source["snapshot"]["apparent"],
-                allocated_bytes=source["allocated"], measured_scope="subtree" if fixture_kind(owner) == "tree" else "exact",
+                allocated_bytes=source["allocated"], measured_scope="subtree" if fixture_kind(owner) in {"tree", "profile-tree"} else "exact",
                 measurement_status="current", allocation_identity=p.digest(identity(source["fd"])),
                 disjoint=True, reason=None)
         return row, []

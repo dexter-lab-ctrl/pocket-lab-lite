@@ -204,7 +204,7 @@
         "members": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 512,
+          "maxItems": 768,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -224,7 +224,7 @@
               "size": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 268435456
+                "maximum": 4294967296
               },
               "sha256": {
                 "anyOf": [
@@ -276,6 +276,27 @@
         },
         "restore_policy": {
           "const": "no-clobber-private-staging"
+        },
+        "profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "profile_digest"
+          ],
+          "properties": {
+            "profile_id": {
+              "enum": [
+                "p4-small-completion-summary/v1",
+                "p4-generated-tree/v1",
+                "p4-large-compressed-file/v1"
+              ]
+            },
+            "profile_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
         }
       }
     }

@@ -16,6 +16,7 @@ import dev_storage_capacity as capacity
 import dev_storage_provider as providers
 import dev_storage_recovery as recovery
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
                                    run_id, PRODUCER, EFFECTS)
 from dev_storage_fs import (identity, open_member, rename_noreplace, same_mount)
@@ -216,9 +217,11 @@ class Manager:
                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                    "format": tree.format_for(members) if action == "archive" else None,
                    "sensitivity": decision["sensitivity"], "capacity": req, "recovery": None}
-        if self.authority.producer_id != PRODUCER:
-            import dev_storage_profiles as profiles
-            details["profile"] = profiles.select(self.authority.producer_id, members)
+        selected = profiles.owner_profile(self.authority.producer_id, owner)
+        if selected != profiles.active():
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
+        if selected is not None:
+            details["profile"] = profiles.select(self.authority.producer_id, members, selected)
         # Source fingerprints and destination identity bind the exact plan;
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
@@ -236,6 +239,7 @@ class Manager:
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
                     "execution_authorization": False}
@@ -244,6 +248,7 @@ class Manager:
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
             owner = self._owner(store, run)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, owner)))
             if location not in {"original", "quarantine"}:
                 raise p.PolicyError("P3_LOCATION_INVALID")
             source = self._source(stack, store, owner, quarantine=location == "quarantine", allow_absent=True)
@@ -268,6 +273,7 @@ class Manager:
     def plan(self, run, action, *, reference=None, at=None, artifact_id=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, _ = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             if artifact_id is not None and check_id(artifact_id) != plan["artifact_id"]:
                 raise p.PolicyError("P3_ARTIFACT_NOT_SELECTED")
@@ -296,7 +302,7 @@ class Manager:
         admit_plan(plan, at=at, expected=digest)
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
-        with open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
+        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
             return store.issue_approval(plan, at, intent)
 
@@ -430,7 +436,7 @@ class Manager:
         if plan["reasons"]:
             return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
                     "execution_authorization": False}
-        with open_store(self.root) as store, ExitStack() as stack:
+        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, ExitStack() as stack:
             self._readmit(stack, store, plan, at=at)
         return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
                 "approval_required": True}
@@ -441,7 +447,7 @@ class Manager:
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
-        with open_store(self.root) as store, lock(store.domain):
+        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             self._authority(store)
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
@@ -542,8 +548,9 @@ class Manager:
 
     def reconcile(self, operation_id):
         oid = check_id(operation_id)
-        with open_store(self.root) as store:
+        with open_store(self.root) as store, ExitStack() as profile_stack:
             approval, plan = store.load_approval(oid)
+            profile_stack.enter_context(profiles.scope(profiles.plan_profile(plan)))
             if plan["action"] == "recover":
                 original_id = plan["details"]["recovery"]["original_id"]
                 linked = recovery.linked_record(store, original_id) if store.operation_exists(original_id) else None

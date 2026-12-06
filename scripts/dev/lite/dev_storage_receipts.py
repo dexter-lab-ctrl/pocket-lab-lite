@@ -51,14 +51,14 @@ def atomic_bytes(fd, name, raw, *, limit=MAX_RECORD):
     os.fsync(fd)
 
 
-def atomic_record(fd, name, value, *, schema=None):
+def atomic_record(fd, name, value, *, schema=None, limit=MAX_RECORD):
     if schema:
         p.validate_schema(schema, value)
-    atomic_bytes(fd, name, p.canonical(value) + b"\n")
+    atomic_bytes(fd, name, p.canonical(value) + b"\n", limit=limit)
 
 
-def record(fd, name, schema=None):
-    value = p.decode(read_bounded(fd, name, MAX_RECORD))
+def record(fd, name, schema=None, *, limit=MAX_RECORD):
+    value = p.decode(read_bounded(fd, name, limit))
     if not isinstance(value, dict):
         raise p.PolicyError("P3_RECORD_INVALID")
     if schema:
