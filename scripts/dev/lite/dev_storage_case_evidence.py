@@ -94,7 +94,7 @@ def real_lane(case):
     return None
 
 
-def verify_fixture(row, case, expected):
+def verify_fixture(row, case, expected, *, historical=False):
     lane = real_lane(case)
     if lane is None:
         if row["schema_version"] != CASE_V1 or row["fixture_digest"] != p.digest(case["fixture"]):
@@ -103,6 +103,8 @@ def verify_fixture(row, case, expected):
     # Historical v1 receipt format remains parseable, but descriptor-observed
     # real fixtures are mandatory in new bundles. No description-only fallback.
     if row["schema_version"] != CASE_V2:
+        if historical and row["schema_version"] == CASE_V1 and row["fixture_digest"] == p.digest(case["fixture"]):
+            return
         raise p.PolicyError("P4_CASE_REAL_FIXTURE_REQUIRED")
     from dev_storage_real_case import LANES, namespaces_for
     observation = row.get("fixture_observation")
@@ -121,17 +123,43 @@ def verify_fixture(row, case, expected):
         raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
 
 
+def historical_contract(root, body, name):
+    """Read the exact signed revision's Git objects; never execute historical code."""
+    from dev_storage_package_integrity import _git
+    head, tree = body["source_head"], body["source_tree"]
+    if (name not in {CATALOG, "policy.json", "producer-registry.json"}
+            or not all(isinstance(x, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", x) for x in (head, tree))
+            or len(head) != len(tree)
+            or _git(root, "rev-parse", head + "^{tree}", limit=4096).decode().strip() != tree):
+        raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
+    raw = _git(root, "cat-file", "blob", head + ":contracts/dev-storage/" + name, limit=MAX_BUNDLE)
+    return p.decode(raw)
+
+
+def historical_plan_binding(root, evidence, plan):
+    body = evidence["body"]
+    binding = body["binding"]
+    policy = historical_contract(root, body, "policy.json")
+    registry = historical_contract(root, body, "producer-registry.json")
+    if (p.digest(policy) != binding["policy_digest"] or p.digest(registry) != binding["registry_digest"]
+            or plan["policy_digest"] != p.digest({"policy": policy, "registry": registry})
+            or plan["registry_digest"] != binding["registry_digest"]
+            or plan["details"]["profile"] != {key: binding[key] for key in ("profile_id", "profile_digest")}):
+        raise p.PolicyError("P4_RECOVERY_HISTORICAL_BINDING_CHANGED")
+
+
 def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=False):
     if not isinstance(bundle, dict) or len(p.canonical(bundle)) >= MAX_BUNDLE:
         raise p.PolicyError("P4_CASE_BUNDLE_LIMIT")
     p.validate_schema("p4-qualification-case-bundle", bundle)
     body = envelope["body"]
-    catalog = load_catalog()
+    catalog = historical_contract(root, body, CATALOG) if historical else load_catalog()
+    p.validate_schema("p4-qualification-case-catalog", catalog)
     if body["schema_version"] != VERSION or body["case_catalog_digest"] != p.digest(catalog):
         raise p.PolicyError("P4_QUALIFICATION_CASE_CATALOG_CHANGED")
     if body["executor_id"] != trust["key_id"]:
         raise p.PolicyError("P4_CASE_EXECUTOR_UNTRUSTED")
-    if (body["source_head"], body["source_tree"]) != source_identity(root):
+    if not historical and (body["source_head"], body["source_tree"]) != source_identity(root):
         raise p.PolicyError("P4_CASE_SOURCE_CHANGED")
     if body["qualification_run_id"] != bundle["qualification_run_id"]:
         raise p.PolicyError("P4_CASE_RUN_CHANGED")
@@ -156,7 +184,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["definition_digest"] != p.digest(case)
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
-        verify_fixture(row, case, expected)
+        verify_fixture(row, case, expected, historical=historical)
         started, completed = p.instant(row["started_at"]), p.instant(row["completed_at"])
         if (not started <= completed <= issued <= now or issued - started > timedelta(days=7)
                 or (previous_completed is not None and started < previous_completed)):

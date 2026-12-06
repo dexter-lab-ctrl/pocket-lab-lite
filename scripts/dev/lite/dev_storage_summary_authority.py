@@ -281,13 +281,29 @@ class SummaryAuthority:
         finally:
             _ACTION.reset(token)
 
-    def _historical(self, store, original_action, activation_id, approved_at):
-        # Select only the immutable generation recorded in the original plan.
-        # A new grant cannot authorize an old interrupted operation.
+    def _historical(self, store, plan, approval):
+        # Select only the immutable generation recorded in the authenticated
+        # original plan. A new grant cannot authorize an interrupted operation.
+        original_action = plan["action"]
+        activation_id = plan["details"]["authority"]["activation_id"]
+        approved_at = approval["approved_at"]
         for capability in (original_action, None):
             events = activation._events(store, self.producer_id, capability, self.artifact_class)
-            if any(p.digest(event) == activation_id for event in events):
-                expected = _binding(self.root, store, self.producer_id, capability, self.artifact_class)
+            for event in events:
+                if p.digest(event) != activation_id or event["evidence"] is None:
+                    continue
+                current = _binding(self.root, store, self.producer_id, capability, self.artifact_class)
+                evidence = event["evidence"]
+                expected = current
+                if evidence["body"]["schema_version"] == activation.case_evidence.VERSION:
+                    # Historical implementation hashes come from the externally
+                    # anchored, signed event, not from current source. Preserve
+                    # all stable scope fields and the original plan's profile.
+                    expected = evidence["body"]["binding"]
+                    for key in ("repository", "workspace", "producer_id", "artifact_class", "capabilities", "profile_id", "profile_digest"):
+                        if expected[key] != current[key]:
+                            raise p.PolicyError("P4_RECOVERY_HISTORICAL_BINDING_CHANGED")
+                    activation.case_evidence.historical_plan_binding(self.root, evidence, plan)
                 return activation.historical_admission(store, self.root, self.producer_id,
                     expected, activation_id, approved_at, capability=capability)
         raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
@@ -307,7 +323,7 @@ class SummaryAuthority:
                 or plan["schema_version"] != "pocketlab-lite.dev-storage-plan/v3"
                 or not binding):
             raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
-        self._historical(store, plan["action"], binding["activation_id"], approval["approved_at"])
+        self._historical(store, plan, approval)
         token = _RECOVERY.set((self.producer_id, run, original_id, binding["activation_id"], approval["approved_at"], plan["action"], self.artifact_class))
         try:
             yield
@@ -321,7 +337,12 @@ class SummaryAuthority:
             active = store.active()
             if producer != self.producer_id or artifact_class != self.artifact_class or active["operation_id"] != oid or active["run"] != run:
                 raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
-            return self._historical(store, original_action, activation_id, approved_at)
+            approval, plan = store.load_approval(oid)
+            if (approval["approval_id"] != active["approval_id"] or approval["approved_at"] != approved_at
+                    or plan["action"] != original_action or plan["details"]["authority"]["activation_id"] != activation_id
+                    or plan["producer_id"] != producer or plan["producer_run_id"] != run):
+                raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+            return self._historical(store, plan, approval)
         selected = _ACTION.get()
         action = selected[2] if selected is not None and selected[:2] == (self.producer_id, self.artifact_class) else None
         if action == "recover":

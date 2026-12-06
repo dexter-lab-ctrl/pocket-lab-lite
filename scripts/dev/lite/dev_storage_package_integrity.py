@@ -24,7 +24,7 @@ MAX_BYTES = 4 * 1024**3
 SECONDS = 600
 
 
-def _git(repo, *args):
+def _git(repo, *args, limit=MAX_TREE_METADATA):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
     # Bound retained metadata during collection, not after an unbounded
@@ -41,11 +41,11 @@ def _git(repo, *args):
                     remaining = deadline - time.monotonic()
                     if remaining <= 0 or not selector.select(remaining):
                         raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
-                    block = os.read(child.stdout.fileno(), min(65536, MAX_TREE_METADATA - len(result) + 1))
+                    block = os.read(child.stdout.fileno(), min(65536, limit - len(result) + 1))
                     if not block:
                         break
                     result.extend(block)
-                    if len(result) > MAX_TREE_METADATA:
+                    if len(result) > limit:
                         raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
             if child.wait(timeout=max(0.001, deadline - time.monotonic())):
                 raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")

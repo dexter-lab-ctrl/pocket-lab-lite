@@ -16,7 +16,7 @@ import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
-from dev_storage_fs import absolute_dir, identity, open_member, relative_dir, require_private
+from dev_storage_fs import absolute_dir, identity, open_member, read_bounded, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 from dev_storage_receipts import lock, record, reason
 from dev_storage_summary_authority import PRODUCERS
@@ -107,7 +107,7 @@ def readback(root, lane, runs, expected_head):
                         if lane == "docs":
                             from dev_storage_adapters import DOCS
                             with relative_dir(repo, DOCS + "/manifests") as parent:
-                                source_head = record(parent, run + ".json")["repository"]["head_sha"]
+                                source_head = p.decode(read_bounded(parent, run + ".json", 64 * 1024, private=False))["repository"]["head_sha"]
                         else:
                             with relative_dir(repo, ".pocketlab-dev/browser-runs/" + run) as parent:
                                 source_head = record(parent, "owner.json", "p4-browser-run")["source_commit"]

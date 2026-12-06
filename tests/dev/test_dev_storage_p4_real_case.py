@@ -55,3 +55,18 @@ def test_real_fixture_binding_checks_exact_artifact_scope():
     row["fixture_digest"] = p.digest(fixture)
     with pytest.raises(p.PolicyError, match="P4_CASE_REAL_FIXTURE_CHANGED"):
         cases.verify_fixture(row, case, binding)
+
+
+def test_historical_binding_uses_original_policy_and_registry(monkeypatch):
+    policy, registry = {"mode": "historical"}, {"version": "historical"}
+    monkeypatch.setattr(cases, "historical_contract", lambda root, body, name:
+                        {"policy.json": policy, "producer-registry.json": registry}[name])
+    profile = {"profile_id": "p4-small-completion-summary/v1", "profile_digest": "d" * 64}
+    binding = {**profile, "policy_digest": p.digest(policy), "registry_digest": p.digest(registry)}
+    evidence = {"body": {"binding": binding}}
+    plan = {"policy_digest": p.digest({"policy": policy, "registry": registry}),
+            "registry_digest": p.digest(registry), "details": {"profile": profile}}
+    cases.historical_plan_binding(p.ROOT, evidence, plan)
+    plan["registry_digest"] = "0" * 64
+    with pytest.raises(p.PolicyError, match="P4_RECOVERY_HISTORICAL_BINDING_CHANGED"):
+        cases.historical_plan_binding(p.ROOT, evidence, plan)
