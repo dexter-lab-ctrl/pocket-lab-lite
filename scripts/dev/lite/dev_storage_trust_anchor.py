@@ -18,6 +18,7 @@ import dev_storage_policy as p
 from dev_storage_fs import absolute_dir
 
 VERSION = "pocketlab-lite.p4-trust-anchor-checkpoint/v1"
+MIGRATION_VERSION = "pocketlab-lite.p4-trust-anchor-checkpoint/v3"
 MAX_MESSAGE = 32 * 1024
 SOCKET_TIMEOUT = 3
 
@@ -99,7 +100,7 @@ def verify_migration_history(history, state):
     total = 0
     for item in history["scopes"]:
         scope = item["scope"]
-        if scope in scopes or (scopes and scope <= next(reversed(scopes))):
+        if scope == "trust" or scope in scopes or (scopes and scope <= next(reversed(scopes))):
             raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
         previous, last_at, revoked = None, None, False
         for sequence, event in enumerate(item["events"], 1):
@@ -123,6 +124,66 @@ def verify_migration_history(history, state):
         scopes[scope] = {"generation": sequence, "head": previous, "revoked": revoked}
     if scopes != state["scopes"]:
         raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+
+
+def migration_steps(review, at):
+    """Deterministic, complete reviewed historical replay, not live activation.
+
+    The external ledger persists the entire prefix in one transaction. All
+    checkpoint timestamps are import time; signed historical event times
+    remain in the reviewed manifest. Equal-time rotations precede activations,
+    and per-scope sequences are preserved.
+    """
+    p.validate_schema("p4-anchor-migration-review", review)
+    body = review["body"]
+    if (body["schema_version"] != "pocketlab-lite.p4-anchor-migration-review/v2"
+            or body["history_digest"] != p.digest(body["history"])
+            or body["state_digest"] != p.digest(body["state"])
+            or body["workspace"] != body["state"]["workspace"]
+            or p.instant(body["reviewed_at"]) > p.instant(at)):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+    history = body["history"]
+    verify_migration_history(history, body["state"])
+    events = [(p.instant(event["at"]), 0, "trust", event["sequence"], event)
+              for event in history["rotations"]]
+    events += [(p.instant(event["at"]), 1, item["scope"], event["sequence"], event)
+               for item in history["scopes"] for event in item["events"]]
+    if any(timestamp > p.instant(body["reviewed_at"]) for timestamp, *_ in events):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_FUTURE")
+    digests = [history["initial_trust_digest"], *[event["digest"] for *_, event in events]]
+    if len(digests) != len(set(digests)):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+    state = {"workspace": body["workspace"],
+             "trust": {"generation": 1, "head": history["initial_trust_digest"]},
+             "scopes": {}}
+    steps = []
+
+    def append(scope, transition, generation, previous_record):
+        checkpoint = {"schema_version": MIGRATION_VERSION, "workspace": body["workspace"],
+            "sequence": len(steps) + 1, "previous": p.digest(steps[-1]) if steps else None,
+            "state": state, "state_digest": p.digest(state), "scope": scope,
+            "previous_record": previous_record, "trust_generation": state["trust"]["generation"],
+            "activation_generation": generation, "revoked": transition == "revoked",
+            "transition": transition, "at": p.utc(at),
+            "migration_review_digest": p.digest(review),
+            "migration_history_digest": body["history_digest"],
+            "migration_source_head": body["source_head"], "migration_source_tree": body["source_tree"]}
+        p.validate_schema("p4-trust-anchor-checkpoint", checkpoint)
+        steps.append(checkpoint)
+
+    append("trust", "migrated", 0, None)
+    for _, kind, scope, sequence, event in sorted(events, key=lambda row: row[:4]):
+        state = {**state, "scopes": dict(state["scopes"])}
+        if kind == 0:
+            state["trust"] = {"generation": sequence + 1, "head": event["digest"]}
+            append(scope, "rotate", 0, event["previous"])
+        else:
+            state["scopes"][scope] = {"generation": sequence, "head": event["digest"],
+                                     "revoked": event["transition"] == "revoked"}
+            append(scope, event["transition"], sequence, event["previous"])
+    if state != body["state"]:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+    return steps
 
 
 class Client:

@@ -19,7 +19,7 @@ import sys
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, read_bounded, require_private
-from dev_storage_trust_anchor import receive, send, SOCKET_TIMEOUT, verify_migration_history
+from dev_storage_trust_anchor import receive, send, SOCKET_TIMEOUT, verify_migration_history, migration_steps, MIGRATION_VERSION
 from dev_storage_planning import now_utc
 
 DB = "anchor.sqlite3"
@@ -63,9 +63,8 @@ class Ledger:
         try:
             current, pending, _ = self.state()
             if current is not None or pending is not None:
-                if (pending is None and current is not None and current["sequence"] == 1
-                        and current["transition"] == "migrated"
-                        and current["migration_review_digest"] == p.digest(review)
+                if (pending is None and current is not None
+                        and current.get("migration_review_digest") == p.digest(review)
                         and current["state"] == body["state"]):
                     self.db.commit()
                     return p.digest(current)
@@ -77,26 +76,25 @@ class Ledger:
             verify_migration_history(body["history"], body["state"])
             if body["history_digest"] != p.digest(body["history"]):
                 raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
-            candidate = {"schema_version": "pocketlab-lite.p4-trust-anchor-checkpoint/v2",
-                         "workspace": self.workspace, "sequence": 1, "previous": None,
-                         "state_digest": body["state_digest"], "state": body["state"],
-                         "previous_record": None, "trust_generation": body["state"]["trust"]["generation"],
-                         "scope": "trust", "activation_generation": 0, "revoked": False,
-                         "transition": "migrated", "at": now_utc(),
-                         "migration_review_digest": p.digest(review)}
-            p.validate_schema("p4-trust-anchor-checkpoint", candidate)
+            steps = migration_steps(review, p.utc(now.isoformat()))
             self.db.execute("CREATE TABLE migration_review (id INTEGER PRIMARY KEY CHECK(id = 1), body BLOB NOT NULL)")
             self.db.execute("INSERT INTO migration_review VALUES (1, ?)", (p.canonical(review),))
-            self.check_transition(None, candidate, {})
-            self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
-                            (1, p.digest(candidate), p.canonical(candidate)))
+            # A crash before commit exposes no imported prefix; a crash after
+            # commit exposes the complete exact reviewed prefix. No partial
+            # historical grant can be observed through the service.
+            for candidate in steps:
+                self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
+                                (candidate["sequence"], p.digest(candidate), p.canonical(candidate)))
+            current, pending, _ = self.state()
+            if current != steps[-1] or pending is not None:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
             self.db.commit()
-            return p.digest(candidate)
+            return p.digest(current)
         except BaseException:
             self.db.rollback()
             raise
 
-    def _reviewed_migration(self, candidate):
+    def _migration_review(self):
         # The independently protected ledger binds the entire signed review;
         # an ordinary client cannot create this record or choose a checkpoint.
         if not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='migration_review'").fetchone():
@@ -106,6 +104,14 @@ class Ledger:
             raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_REQUIRED")
         review = p.decode(row[0])
         p.validate_schema("p4-anchor-migration-review", review)
+        return review
+
+    def _reviewed_migration(self, candidate):
+        review = self._migration_review()
+        if candidate["schema_version"] == MIGRATION_VERSION:
+            if migration_steps(review, candidate["at"])[0] != candidate:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+            return
         body = review["body"]
         if (p.digest(review) != candidate["migration_review_digest"]
                 or body["state"] != candidate["state"] or body["state_digest"] != candidate["state_digest"]
@@ -125,6 +131,13 @@ class Ledger:
             raise p.PolicyError("P4_ANCHOR_HISTORY_LIMIT")
         previous = None
         generations = {}
+        migration = []
+        if records:
+            first = p.decode(records[0][2])
+            if first.get("schema_version") == MIGRATION_VERSION:
+                migration = migration_steps(self._migration_review(), first["at"])
+                if len(records) < len(migration):
+                    raise p.PolicyError("P4_ANCHOR_MIGRATION_PREFIX_INCOMPLETE")
         for index, (sequence, digest, raw) in enumerate(records, 1):
             body = p.decode(raw)
             p.validate_schema("p4-trust-anchor-checkpoint", body)
@@ -132,6 +145,9 @@ class Ledger:
                     or body["workspace"] != self.workspace or p.digest(body) != digest
                     or body["previous"] != (p.digest(previous) if previous else None)):
                 raise p.PolicyError("P4_ANCHOR_HISTORY_CONFLICT")
+            if (index <= len(migration) and body != migration[index - 1]
+                    or index > len(migration) and body["schema_version"] == MIGRATION_VERSION):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_PREFIX_CHANGED")
             self.check_transition(previous, body, generations)
             if body["scope"] != "trust":
                 generations[body["scope"]] = body
@@ -139,6 +155,8 @@ class Ledger:
         pending = self.db.execute("SELECT body FROM pending WHERE id=1").fetchone()
         candidate = p.decode(pending[0]) if pending else None
         if candidate is not None:
+            if candidate.get("schema_version") == MIGRATION_VERSION:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_OFFLINE_ONLY")
             self.check_transition(previous, candidate, generations)
         return previous, candidate, generations
 
@@ -201,7 +219,8 @@ class Ledger:
                 if expected is not None or checkpoint is not None:
                     raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
             elif action == "prepare":
-                if not isinstance(checkpoint, dict) or checkpoint.get("transition") == "migrated":
+                if (not isinstance(checkpoint, dict) or checkpoint.get("transition") == "migrated"
+                        or checkpoint.get("schema_version") == MIGRATION_VERSION):
                     raise p.PolicyError("P4_ANCHOR_MIGRATION_OFFLINE_ONLY")
                 if pending is not None or expected != (p.digest(current) if current else None):
                     raise p.PolicyError("P4_ANCHOR_PREDECESSOR_CONFLICT")

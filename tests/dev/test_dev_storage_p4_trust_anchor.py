@@ -91,6 +91,8 @@ def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
         client.request(WORKSPACE, "prepare", checkpoint={"transition": "migrated"})
     checkpoint = ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
     assert p.digest(client.current(state, AT)) == checkpoint
+    assert client.current(state, AT)["sequence"] == 2
+    assert ledger.db.execute("SELECT count(*) FROM checkpoints").fetchone() == (2,)
     assert ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review)) == checkpoint
     other_body = {**body, "history_digest": "f" * 64}
     other = {"body": other_body, "signature": key.sign(p.canonical(other_body)).hex()}
@@ -111,3 +113,43 @@ def test_migration_history_rejects_missing_rotation_and_scope():
         verify_migration_history(history, {**state, "trust": {"generation": 2, "head": "d" * 64}})
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_HISTORY_INVALID"):
         verify_migration_history(history, {**state, "scopes": {"scope": {"generation": 1, "head": "e" * 64, "revoked": False}}})
+
+
+def test_ordered_migration_is_atomic_and_rejects_partial_prefix(monkeypatch):
+    import dev_storage_anchor_service as service
+    from dev_storage_trust_anchor import migration_steps
+    monkeypatch.setattr(service, "now_utc", lambda: AT)
+    key = Ed25519PrivateKey.generate()
+    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    scope = "browser-tests:archive"
+    history = {"schema_version": "pocketlab-lite.p4-migration-history/v1",
+               "workspace": WORKSPACE, "initial_trust_digest": "b" * 64,
+               "initial_key_id": "c" * 64, "rotations": [],
+               "scopes": [{"scope": scope, "events": [
+                   {"sequence": 1, "previous": None, "transition": "activated", "at": AT,
+                    "digest": "d" * 64, "evidence": {"source_head": "a" * 40,
+                    "source_tree": "b" * 40, "key_id": "c" * 64, "digest": "e" * 64,
+                    "binding_digest": "f" * 64, "contract_digest": "1" * 64}},
+                   {"sequence": 2, "previous": "d" * 64, "transition": "revoked", "at": AT,
+                    "digest": "2" * 64, "evidence": None}]}]}
+    state = {"workspace": WORKSPACE, "trust": {"generation": 1, "head": "b" * 64},
+             "scopes": {scope: {"generation": 2, "head": "2" * 64, "revoked": True}}}
+    body = {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v2",
+            "workspace": WORKSPACE, "state": state, "state_digest": p.digest(state),
+            "history": history, "history_digest": p.digest(history),
+            "source_head": "a" * 40, "source_tree": "b" * 40, "reviewed_at": AT}
+    review = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+    intent = "migrate-reviewed-anchor:" + p.digest(review)
+    steps = migration_steps(review, AT)
+    assert [item["transition"] for item in steps] == ["migrated", "activated", "revoked"]
+    # Transaction interruption after a prefix row must leave no imported state.
+    ledger.db.execute("CREATE TRIGGER interrupt_import BEFORE INSERT ON checkpoints WHEN NEW.sequence=2 BEGIN SELECT RAISE(ABORT, 'interruption'); END")
+    with pytest.raises(sqlite3.Error):
+        ledger.establish_reviewed_checkpoint(review, key, intent)
+    assert ledger.state()[0] is None
+    ledger.db.execute("DROP TRIGGER interrupt_import")
+    assert ledger.establish_reviewed_checkpoint(review, key, intent) == p.digest(steps[-1])
+    assert ledger.establish_reviewed_checkpoint(review, key, intent) == p.digest(steps[-1])
+    ledger.db.execute("DELETE FROM checkpoints WHERE sequence=3")
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_PREFIX_INCOMPLETE"):
+        ledger.state()

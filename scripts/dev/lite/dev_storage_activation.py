@@ -29,6 +29,7 @@ MAX_TRUST_EVENTS = 32
 MAX_EVENTS = 128
 MAX_EVIDENCE = 32 * 1024
 MAX_VALIDITY = timedelta(days=7)
+MIGRATION_RECEIPT = "p4-anchor-migration-reconciliation.json"
 SCENARIOS = tuple("Q" + str(i) for i in range(13))
 
 
@@ -138,6 +139,9 @@ def rotate_trust(store, root, event, intent, at):
     client = anchor.client_for(root)
     view = client.request(state["workspace"], "read")
     current, pending = view["current"], view["pending"]
+    if current is not None and current["schema_version"] == anchor.MIGRATION_VERSION:
+        # Rotation cannot bypass the local reconciliation gate.
+        _require_migration_receipt(store, current["state"], current)
     initial, events = _trust_history(store, root)
 
     def exact(candidate):
@@ -187,7 +191,7 @@ def rotate_trust(store, root, event, intent, at):
 
 
 def trust_status(store, root):
-    checkpoint = anchor.client_for(root).current(_anchor_state(store, root), now_utc())
+    checkpoint = _current_anchor(store, root, now_utc())
     initial, events = _trust_history(store, root)
     return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
             "history_digest": p.digest(events[-1]) if events else p.digest(initial),
@@ -393,9 +397,39 @@ def _prepare_anchor(store, root, scope, head, previous, transition, at):
         generation = old["generation"] + 1 if old else 1
         next_state["scopes"][scope] = {"generation": generation, "head": head,
                                         "revoked": transition == "revoked"}
+    _require_migration_receipt(store, state, client.current(state, at, bootstrap=transition == "bootstrap"))
     candidate = client.prepare(state, next_state, scope=scope, generation=generation,
                                transition=transition, at=at, previous_record=previous)
     return client, candidate
+
+
+def _migration_receipt_body(state, checkpoint):
+    return {"schema_version": "pocketlab-lite.p4-migration-reconciliation/v1",
+            "workspace": state["workspace"], "state_digest": p.digest(state),
+            "checkpoint_digest": p.digest(checkpoint), "sequence": checkpoint["sequence"],
+            "previous": checkpoint["previous"], "last_record": (
+                checkpoint["state"]["trust"]["head"] if checkpoint["scope"] == "trust"
+                else checkpoint["state"]["scopes"][checkpoint["scope"]]["head"]),
+            "review_digest": checkpoint["migration_review_digest"],
+            "history_digest": checkpoint["migration_history_digest"],
+            "source_head": checkpoint["migration_source_head"],
+            "source_tree": checkpoint["migration_source_tree"],
+            "disposition": "reconciled", "execution_authorization": False}
+
+
+def _require_migration_receipt(store, state, checkpoint):
+    if checkpoint is None or checkpoint["schema_version"] != anchor.MIGRATION_VERSION:
+        return
+    if (not exists(store.domain, MIGRATION_RECEIPT)
+            or store.unseal(record(store.domain, MIGRATION_RECEIPT)) != _migration_receipt_body(state, checkpoint)):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+
+
+def _current_anchor(store, root, at):
+    state = _anchor_state(store, root)
+    checkpoint = anchor.client_for(root).current(state, at)
+    _require_migration_receipt(store, state, checkpoint)
+    return checkpoint
 
 
 def anchor_status(store, root):
@@ -403,10 +437,15 @@ def anchor_status(store, root):
     client = anchor.client_for(root)
     view = client.request(state["workspace"], "read")
     current, pending = view["current"], view["pending"]
+    reconciliation_pending = False
+    try:
+        _require_migration_receipt(store, state, current)
+    except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+        reconciliation_pending = True
     return {"state_digest": p.digest(state),
             "checkpoint_digest": p.digest(current) if current else None,
             "pending_digest": p.digest(pending) if pending else None,
-            "state": ("owner_review_required" if pending or (current and current["state"] != state)
+            "state": ("owner_review_required" if pending or reconciliation_pending or (current and current["state"] != state)
                       else "anchored" if current else "bootstrap_required" if not state["trust"] else "owner_review_required"),
             "execution_authorization": False}
 
@@ -484,8 +523,32 @@ def migration_candidate(store, root):
 
 def reconcile_anchor(store, root, intent):
     state = _anchor_state(store, root)
-    return {"checkpoint_digest": anchor.client_for(root).reconcile(state, intent),
-            "execution_authorization": False}
+    client = anchor.client_for(root)
+    view = client.request(state["workspace"], "read")
+    current = view["current"]
+    if current is not None and current["schema_version"] == anchor.MIGRATION_VERSION and view["pending"] is None:
+        if (intent != "reconcile-anchor:" + p.digest(current)
+                or current["state"] != state or current["state_digest"] != p.digest(state)):
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        expected = _migration_receipt_body(state, current)
+        if exists(store.domain, MIGRATION_RECEIPT):
+            _require_migration_receipt(store, state, current)
+        else:
+            head, tree = case_evidence.source_identity(root)
+            verified, history = historical_manifest(store, root)
+            if ((head, tree) != (expected["source_head"], expected["source_tree"])
+                    or verified != state or p.digest(history) != expected["history_digest"]):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+            # Check independent state again before sealing the terminal local
+            # record. Lost responses/local writes can be retried exactly.
+            if client.current(state) != current:
+                raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+            atomic_record(store.domain, MIGRATION_RECEIPT, store.seal(expected))
+        if client.current(state) != current:
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        return {"checkpoint_digest": p.digest(current), "migration_reconciliation": p.digest(expected),
+                "execution_authorization": False}
+    return {"checkpoint_digest": client.reconcile(state, intent), "execution_authorization": False}
 
 
 def _append(store, root, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
@@ -569,7 +632,7 @@ def admit(store, root, producer, expected, at, *, capability=None):
     event = events[-1]
     if p.instant(at) < p.instant(event["at"]):
         raise p.PolicyError("P4_ACTIVATION_FUTURE")
-    anchor.client_for(root).current(_anchor_state(store, root), at)
+    _current_anchor(store, root, at)
     verify(store, root, event["evidence"], expected, at)
     return p.digest(event)
 
@@ -584,7 +647,7 @@ def historical_admission(store, root, producer, expected, activation_id, approve
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
         if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
-        anchor.client_for(root).current(_anchor_state(store, root), now_utc())
+        _current_anchor(store, root, now_utc())
         verify(store, root, event["evidence"], expected, approved_at, historical=True)
         return activation_id
     raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
