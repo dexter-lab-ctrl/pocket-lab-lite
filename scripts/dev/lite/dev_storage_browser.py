@@ -14,6 +14,8 @@ import sys
 import uuid
 
 import dev_storage_policy as p
+import dev_storage_child_session as children
+import dev_storage_retained_reports as retained
 from dev_storage_authority import reject_tracked, workspace_identity
 from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
 from dev_storage_planning import now_utc
@@ -40,6 +42,7 @@ def managed_run(root):
             owner = {
                 "schema_version": VERSION, "record_type": "owner",
                 "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
+                "child_session_contract": children.VERSION,
                 "producer_id": "browser-tests", "run_id": run,
                 "source_commit": source["head_sha"],
                 "workspace_digest": workspace_identity(root, repo),
@@ -52,7 +55,7 @@ def managed_run(root):
             for name in ("tmp", "reports"):
                 os.mkdir(name, 0o700, dir_fd=owned)
             os.fsync(owned)
-            result = {"exit_code": None}
+            result = {"exit_code": None, "child_terminal_digest": None}
             try:
                 yield root / NAMESPACE / run, result
             except BaseException:
@@ -69,10 +72,24 @@ def managed_run(root):
                     "producer_id": "browser-tests", "run_id": run,
                     "owner_digest": p.digest(owner), "completed_at": now_utc(),
                     "outcome": status, "exit_code": result["exit_code"],
+                    "child_terminal_digest": result["child_terminal_digest"],
                     "reference_complete": False, "execution_authorization": False,
                 }
                 atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
-                if status == "success" and root == p.ROOT:
+                quiescent = False
+                if status == "success" and result["child_terminal_digest"] is not None:
+                    try:
+                        children.verified_terminal(owned, run, result["child_terminal_digest"])
+                        quiescent = True
+                    except (OSError, ValueError, KeyError, TypeError):
+                        pass
+                if root == p.ROOT:
+                    try:
+                        retained.publish(root, "browser-tests", run, p.digest(receipt),
+                                         quiescence="session_observed" if quiescent else "unresolved")
+                    except (OSError, ValueError, KeyError, TypeError):
+                        print("WARNING P4 retained report observation unavailable", file=sys.stderr)
+                if quiescent and root == p.ROOT:
                     try:
                         from dev_storage_summary_authority import publish_completion_summary
                         publish_completion_summary(root, "browser-tests", run)
@@ -101,17 +118,16 @@ def main():
                 "TMPDIR": str(owned / "tmp"), "TMP": str(owned / "tmp"),
                 "TEMP": str(owned / "tmp"),
             })
-            child = subprocess.run(
+            code = children.run_child(owned, result,
                 [str(root / "node_modules/.bin/playwright"), "test",
                  "--config=playwright.managed.config.ts",
                  "tests/e2e/lite-mocked.spec.ts",
                  "--project=mocked-desktop", "--project=mocked-mobile"],
-                cwd=root, env=env, check=False,
+                cwd=root, env=env,
             )
-            result["exit_code"] = child.returncode
             print("Managed browser run:", owned.name)
-            return child.returncode if child.returncode >= 0 else 2
-    except (OSError, p.PolicyError, ValueError, KeyboardInterrupt) as exc:
+            return code if code is not None and code >= 0 else 2
+    except (OSError, p.PolicyError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         print("Managed browser blocked:", reason(exc), file=sys.stderr)
         return 2
 

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "run_id",
+        "at",
+        "record_type",
+        "pid",
+        "start_ticks",
+        "boot"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-child-session/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "record_type": {
+          "const": "start"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start_ticks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boot": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "run_id",
+        "at",
+        "record_type",
+        "start_digest",
+        "exit_code",
+        "state",
+        "remaining",
+        "reference_complete"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-child-session/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "record_type": {
+          "const": "terminal"
+        },
+        "start_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "state": {
+          "enum": [
+            "session_quiescent",
+            "session_active",
+            "unresolved"
+          ]
+        },
+        "remaining": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 32768
+        },
+        "reference_complete": {
+          "const": false
+        }
+      }
+    }
+  ]
+}

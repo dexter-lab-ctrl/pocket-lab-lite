@@ -71,6 +71,9 @@
         },
         "p4_summary_contract": {
           "const": "pocketlab-lite.p4-completion-summary/v1"
+        },
+        "child_session_contract": {
+          "const": "pocketlab-lite.p4-child-session/v1"
         }
       }
     },
@@ -128,6 +131,17 @@
           "type": [
             "integer",
             "null"
+          ]
+        },
+        "child_terminal_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }

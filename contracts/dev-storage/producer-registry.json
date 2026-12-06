@@ -18,7 +18,8 @@
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_trust_anchor.py",
         "scripts/dev/lite/dev_storage_anchor_service.py",
-        "scripts/dev/lite/dev_storage_case_runner.py"
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_retained_reports.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/docs-scratch",
@@ -212,7 +213,9 @@
         "scripts/dev/lite/dev_storage_case_evidence.py",
         "scripts/dev/lite/dev_storage_trust_anchor.py",
         "scripts/dev/lite/dev_storage_anchor_service.py",
-        "scripts/dev/lite/dev_storage_case_runner.py"
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_child_session.py",
+        "scripts/dev/lite/dev_storage_retained_reports.py"
       ],
       "namespaces": [
         ".pocketlab-dev/test-results",

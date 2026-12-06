@@ -122,7 +122,7 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capabi
 def test_new_summary_default_disabled_and_activation_is_specific(repository, monkeypatch):
     monkeypatch.setattr(summary, 'now_utc', lambda: AT)
     with browser.managed_run(repository) as (run, result):
-        result["exit_code"] = 0
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
     authority = registered_authority(repository, PID)
     with open_store(repository) as store, lock(store.domain):
         with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
@@ -155,7 +155,7 @@ def test_new_summary_default_disabled_and_activation_is_specific(repository, mon
 def test_changed_summary_and_copied_owner_fail_closed(repository, monkeypatch):
     monkeypatch.setattr(summary, 'now_utc', lambda: AT)
     with browser.managed_run(repository) as (run, result):
-        result["exit_code"] = 0
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
     with open_store(repository) as store, lock(store.domain):
         evidence, _ = signed_evidence(repository, store)
         summary.activate(repository, store, PID, evidence,
@@ -263,7 +263,7 @@ def test_historical_activation_after_revocation_only_for_original_time(repositor
 def test_summary_reference_contract_and_hold(repository, monkeypatch):
     monkeypatch.setattr(summary, "now_utc", lambda: AT)
     with browser.managed_run(repository) as (run, result):
-        result["exit_code"] = 0
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
     authority = registered_authority(repository, PID)
     with open_store(repository) as store, lock(store.domain):
         status = authority.reference_status(store, run.name)
@@ -289,7 +289,7 @@ def test_summary_reference_contract_and_hold(repository, monkeypatch):
 
 def test_missing_reference_closure_does_not_adopt_previous_summary(repository):
     with browser.managed_run(repository) as (run, result):
-        result["exit_code"] = 0
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
     authority = registered_authority(repository, PID)
     (repository / authority.base / run.name / "reference-closure.json").unlink()
     with open_store(repository) as store, lock(store.domain):
@@ -300,7 +300,7 @@ def test_missing_reference_closure_does_not_adopt_previous_summary(repository):
 def test_browser_exception_after_success_does_not_publish_summary(repository):
     with pytest.raises(RuntimeError):
         with browser.managed_run(repository) as (run, result):
-            result["exit_code"] = 0
+            browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
             raise RuntimeError("synthetic interruption")
     assert not (repository / summary.PRODUCERS[PID] / run.name).exists()
 
@@ -375,7 +375,7 @@ def test_report_derivative_requires_separate_activation_and_exact_tree(repositor
         path = run / "reports" / report.PROJECTION_NAME
         path.write_text(json.dumps(projection))
         path.chmod(0o600)
-        result["exit_code"] = 0
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"], cwd=repository, env={})
     authority = registered_authority(repository, PID, artifact_class=lifecycle.REPORT_CLASS)
     with open_store(repository) as store, lock(store.domain):
         assert authority.reference_status(store, run.name)["state"] == "complete_empty"

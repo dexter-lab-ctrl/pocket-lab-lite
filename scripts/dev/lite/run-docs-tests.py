@@ -181,6 +181,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             exit_code=status,
             signal_number=interrupted_signal,
         )
+        try:
+            import dev_storage_retained_reports as retained
+            import dev_storage_policy as storage_policy
+            retained.publish(REPO_ROOT, lifecycle.PRODUCER, receipt["run_id"],
+                             storage_policy.digest(receipt),
+                             quiescence=("docs_cleanup_observed" if (receipt.get("cleanup") or {}).get("removed_owned_scratch") is True
+                                         else "unresolved"))
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            print("WARNING P4 retained documentation report observation unavailable", file=sys.stderr)
         if receipt.get("lifecycle_state") == "completed" and (receipt.get("cleanup") or {}).get("removed_owned_scratch") is True:
             try:
                 from dev_storage_summary_authority import publish_completion_summary

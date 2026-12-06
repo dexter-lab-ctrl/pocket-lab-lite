@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "run_id",
+    "root_identity",
+    "terminal_digest",
+    "observed_at",
+    "state",
+    "quiescence",
+    "components",
+    "reference_complete",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-retained-report-observation/v1"
+    },
+    "producer_id": {
+      "enum": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "root_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "terminal_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "state": {
+      "enum": [
+        "observed",
+        "incomplete"
+      ]
+    },
+    "quiescence": {
+      "enum": [
+        "session_observed",
+        "unresolved",
+        "docs_cleanup_observed"
+      ]
+    },
+    "components": {
+      "type": "array",
+      "maxItems": 2048,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_id",
+          "classification",
+          "identity_digest",
+          "apparent_bytes",
+          "sensitivity"
+        ],
+        "properties": {
+          "component_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "classification": {
+            "enum": [
+              "failed_diagnostic",
+              "sanitized_projection_input",
+              "har",
+              "video",
+              "screenshot",
+              "potential_trace",
+              "junit_or_xml",
+              "raw_json",
+              "raw_html_component",
+              "log_or_text",
+              "unknown_retained_component"
+            ]
+          },
+          "identity_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "apparent_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sensitivity": {
+            "const": "protected"
+          }
+        }
+      }
+    },
+    "reference_complete": {
+      "const": false
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

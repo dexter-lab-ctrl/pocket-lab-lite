@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import dev_storage_activation as activation
+import dev_storage_child_session as children
 import dev_storage_references as references
 import dev_storage_profiles as profiles
 import dev_storage_adapters as a
@@ -85,6 +86,10 @@ def _source_record(repo, producer, run):
         p.validate_schema("p4-browser-run", value)
         with relative_dir(repo, ".pocketlab-dev/browser-runs/" + run) as fd:
             owner = record(fd, "owner.json", "p4-browser-run")
+            if owner.get("child_session_contract") == children.VERSION:
+                if not value.get("child_terminal_digest"):
+                    raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
+                children.verified_terminal(fd, run, value["child_terminal_digest"])
         if (value["record_type"] != "terminal" or value["outcome"] != "success"
                 or value["exit_code"] != 0 or owner["record_type"] != "owner"
                 or owner.get("p4_summary_contract") != VERSION
@@ -157,7 +162,8 @@ def _integration_digest():
              "dev_storage_report_authority.py", "p4-playwright-report.ts",
              "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",
              "dev_storage_trust_anchor.py", "dev_storage_anchor_service.py",
-             "dev_storage_case_runner.py")
+             "dev_storage_case_runner.py", "dev_storage_child_session.py",
+             "dev_storage_retained_reports.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
