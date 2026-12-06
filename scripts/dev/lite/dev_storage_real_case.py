@@ -43,7 +43,7 @@ LANES = {
 def snapshot(root, base):
     with absolute_dir(root) as repo:
         try:
-            with relative_dir(repo, base) as fd:
+            with relative_dir(repo, base) as fd, lock(fd, shared=True):
                 require_private(fd)
                 result = set()
                 with os.scandir(fd) as entries:
@@ -223,6 +223,30 @@ def observe_delta(root, lane, before, expected_head):
     return readback(root, lane, runs, expected_head)
 
 
+def observer(root, lane, command):
+    if (lane not in LANES or root != p.ROOT or sys.platform != "linux"
+            or os.environ.get("TERMUX_VERSION")
+            or not root.name.startswith("pocketlab-p4-qualification-")
+            or root.is_relative_to(Path("/data")) or root.is_relative_to(Path("/mnt"))
+            or os.environ.get("POCKETLAB_P4_REAL_CASE") != lane):
+        raise p.PolicyError("P4_REAL_CASE_EXPLICIT_ISOLATION_REQUIRED")
+    with absolute_dir(root) as fd:
+        require_private(fd)
+    if command == "--observe-before":
+        return {key: sorted(value) for key, value in namespace_snapshot(root, lane).items()}
+    if command == "--observe-after":
+        baseline = p.decode(os.environ["POCKETLAB_P4_OBSERVER_BASELINE"].encode())
+        expected = {base for base, *_ in namespaces_for(lane)}
+        if (not isinstance(baseline, dict) or set(baseline) != expected
+                or any(not isinstance(rows, list) or len(rows) > 512
+                       or any(not isinstance(run, str) or not re.fullmatch(r"[a-f0-9]{32}", run) for run in rows)
+                       or rows != sorted(set(rows)) for rows in baseline.values())):
+            raise p.PolicyError("P4_CASE_OBSERVER_BASELINE_INVALID")
+        return observe_delta(root, lane, {key: set(rows) for key, rows in baseline.items()},
+                             os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+    raise p.PolicyError("P4_CASE_OBSERVER_COMMAND_INVALID")
+
+
 def controller_baseline(root, head):
     # Fixed source-owned baseline selection: the exact first parent of the
     # independently reviewed candidate, not an arbitrary caller Git ref.
@@ -289,9 +313,13 @@ def observe(root, lane):
 
 def main():
     try:
-        if len(sys.argv) != 2:
+        if len(sys.argv) == 3 and sys.argv[1] in {"--observe-before", "--observe-after"}:
+            value = observer(p.ROOT, sys.argv[2], sys.argv[1])
+        elif len(sys.argv) == 2:
+            value = observe(p.ROOT, sys.argv[1])
+        else:
             raise p.PolicyError("P4_REAL_CASE_SELECTOR_REQUIRED")
-        print(p.canonical(observe(p.ROOT, sys.argv[1])).decode())
+        print(p.canonical(value).decode())
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         print("P4 real producer observation blocked:", reason(exc), file=sys.stderr)

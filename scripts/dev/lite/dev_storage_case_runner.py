@@ -68,7 +68,8 @@ def reviewed(root, review):
     return result, binding, catalog, scopes[0]
 
 
-def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None):
+def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
+            combined_digest=None, structured=None):
     """Bounded subprocess observation; do not retain arbitrary subprocess output."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -120,6 +121,13 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None):
                     break
                 allowed = min(len(chunk), output_limit - count)
                 digest.update(chunk[:allowed])
+                if combined_digest is not None:
+                    combined_digest.update(chunk[:allowed])
+                if structured is not None:
+                    if len(structured) + allowed > 64 * 1024:
+                        disposition, complete = "blocked", False
+                        break
+                    structured.extend(chunk[:allowed])
                 count += allowed
                 if allowed != len(chunk):
                     disposition, complete = "blocked", False
@@ -163,6 +171,54 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None):
         except (OSError, ValueError, KeyError, TypeError):
             disposition = "incomplete"
     return disposition, payload
+
+
+def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_scope,
+                          before, after):
+    """Three source-owned phases under one cgroup and one cumulative budget."""
+    started = time.monotonic()
+    digest = hashlib.sha256()
+    total = 0
+    complete = True
+    result = "incomplete"
+    baseline = observation = None
+    payload = {"exit_code": None, "output_bytes": 0, "output_complete": False}
+    phase_env = dict(env)
+    for phase, command in (("before", before), ("operation", argv), ("after", after)):
+        remaining = seconds - (time.monotonic() - started)
+        if remaining <= 0 or total >= output_limit:
+            result, complete = "interrupted", False
+            break
+        data = bytearray() if phase != "operation" else None
+        result, payload = capture(command, cwd=cwd, env=phase_env,
+            seconds=remaining, output_limit=output_limit - total,
+            resource_scope=resource_scope, combined_digest=digest, structured=data)
+        total += payload["output_bytes"]
+        complete = complete and payload["output_complete"]
+        if result != "passed":
+            break
+        if data is not None:
+            try:
+                value = p.decode(bytes(data))
+                if not isinstance(value, dict):
+                    raise p.PolicyError("P4_CASE_OBSERVER_OUTPUT_INVALID")
+                if phase == "before":
+                    baseline = value
+                    phase_env["POCKETLAB_P4_OBSERVER_BASELINE"] = p.canonical(value).decode()
+                else:
+                    observation = value
+            except (ValueError, TypeError, KeyError):
+                result, complete = "incomplete", False
+                break
+    elapsed = max(0, int((time.monotonic() - started) * 1000))
+    if result == "passed" and (baseline is None or observation is None or elapsed > seconds * 1000):
+        result, complete = "incomplete", False
+    output = {"exit_code": payload["exit_code"], "elapsed_ms": min(elapsed, 3600000),
+              "output_bytes": total, "output_digest": digest.hexdigest(),
+              "output_complete": complete}
+    if "resources" in payload:
+        output["resources"] = payload["resources"]
+    return result, output, baseline, observation
 
 
 def _case(catalog, scope, case_id):
@@ -223,37 +279,44 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             env["POCKETLAB_P4_REAL_CASE"] = lane
         fixture = None
         synthetic_observation = None
+        from dev_storage_archive import assert_disjoint_local
+        with absolute_dir(root) as repo_fd:
+            assert_disjoint_local(fd, output, repo_fd, root)
         if synthetic:
-            from dev_storage_synthetic_case import prepare, name, readback
-            from dev_storage_archive import assert_disjoint_local
-            with absolute_dir(root) as repo_fd:
-                assert_disjoint_local(fd, output, repo_fd, root)
-            synthetic_input = prepare(output, review)
+            from dev_storage_synthetic_case import name
             env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(output / name(review["qualification_run_id"]))
-        if lane is not None:
-            from dev_storage_real_case import namespace_snapshot, observe_delta
-            before = namespace_snapshot(root, lane)
+            env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(review).decode()
         began = now_utc()
         budget = cases.resource_limits(case)
+        # Never execute a case that needs an unsupported measurement.
+        if budget.get("exact_storage_required", False):
+            raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
         parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
         expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
         if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
         with resources.scope(parent, expected_parent, budget, root, output) as resource_scope:
-            result, observed = capture(argv, cwd=root, env=env,
-                                       seconds=case["resource_budget"]["seconds"],
-                                       output_limit=case["resource_budget"]["output_bytes"],
-                                       resource_scope=resource_scope)
-        if synthetic and result == "passed":
-            try:
-                synthetic_observation = readback(output, review, synthetic_input)
-            except (OSError, ValueError, KeyError, TypeError):
-                result = "incomplete"
-        if lane is not None and result == "passed":
-            try:
-                fixture = observe_delta(root, lane, before, review["source_head"])
-            except (OSError, ValueError, KeyError, TypeError):
-                result = "incomplete"
+            if synthetic or lane is not None:
+                script = argv[1]
+                before = [sys.executable, script, "--observe-before"] + ([] if synthetic else [lane])
+                after = [sys.executable, script, "--observe-after"] + ([] if synthetic else [lane])
+                result, observed, baseline, observation = capture_observed_case(
+                    argv, cwd=root, env=env, seconds=case["resource_budget"]["seconds"],
+                    output_limit=case["resource_budget"]["output_bytes"],
+                    resource_scope=resource_scope, before=before, after=after)
+                if result == "passed":
+                    if synthetic:
+                        if observation.get("input_digest") != p.digest(baseline):
+                            result = "incomplete"
+                        else:
+                            synthetic_observation = observation
+                    else:
+                        fixture = observation
+            else:
+                result, observed = capture(argv, cwd=root, env=env,
+                                           seconds=case["resource_budget"]["seconds"],
+                                           output_limit=case["resource_budget"]["output_bytes"],
+                                           resource_scope=resource_scope)
         try:
             reviewed(root, review)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):

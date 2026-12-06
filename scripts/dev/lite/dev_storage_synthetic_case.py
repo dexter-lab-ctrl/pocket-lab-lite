@@ -176,7 +176,26 @@ def readback(output, review, expected=None):
             "prohibited_effects": "absent-in-observed-fixture", "execution_authorization": False}
 
 
+def observer(command, directory, review):
+    directory = Path(directory)
+    if directory.name != name(review["qualification_run_id"]):
+        raise p.PolicyError("P4_SYNTHETIC_FIXTURE_CHANGED")
+    if command == "--observe-before":
+        return prepare(directory.parent, review)
+    if command == "--observe-after":
+        expected = p.decode(os.environ["POCKETLAB_P4_OBSERVER_BASELINE"].encode())
+        return readback(directory.parent, review, expected)
+    raise p.PolicyError("P4_CASE_OBSERVER_COMMAND_INVALID")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] != ["copy"] or "POCKETLAB_P4_SYNTHETIC_SCOPE" not in os.environ:
+    if len(sys.argv) != 2 or "POCKETLAB_P4_SYNTHETIC_SCOPE" not in os.environ:
         raise SystemExit(2)
-    execute(Path(os.environ["POCKETLAB_P4_SYNTHETIC_SCOPE"]))
+    directory = Path(os.environ["POCKETLAB_P4_SYNTHETIC_SCOPE"])
+    if sys.argv[1] == "copy":
+        execute(directory)
+    elif sys.argv[1] in {"--observe-before", "--observe-after"}:
+        review = p.decode(os.environ["POCKETLAB_P4_SYNTHETIC_REVIEW"].encode())
+        print(p.canonical(observer(sys.argv[1], directory, review)).decode())
+    else:
+        raise SystemExit(2)

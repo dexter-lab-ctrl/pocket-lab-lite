@@ -74,3 +74,37 @@ def test_historical_schema_digest_uses_original_git_objects(monkeypatch, tmp_pat
     expected = p.digest([(name + ".schema.json", hashlib.sha256(name.encode()).hexdigest())
                          for name in ("a", "z")])
     assert cases.historical_schema_digest(tmp_path, body) == expected
+
+
+def test_observer_phases_share_resource_scope_and_budgets(monkeypatch, tmp_path):
+    import hashlib
+    import dev_storage_case_runner as runner
+    import dev_storage_policy as p
+    scope = object()
+    calls = []
+    baseline = {"identity": "before"}
+    observation = {"input_digest": p.digest(baseline)}
+
+    def fake_capture(argv, *, cwd, env, seconds, output_limit, resource_scope,
+                     combined_digest, structured):
+        calls.append((argv, seconds, output_limit, resource_scope))
+        assert resource_scope is scope
+        raw = (p.canonical(baseline) if argv == ["before"] else
+               p.canonical(observation) if argv == ["after"] else b"operation")
+        if argv == ["after"]:
+            assert p.decode(env["POCKETLAB_P4_OBSERVER_BASELINE"].encode()) == baseline
+        combined_digest.update(raw)
+        if structured is not None:
+            structured.extend(raw)
+        return "passed", {"exit_code": 0, "output_bytes": len(raw), "output_complete": True,
+                          "resources": {"aggregate": True}}
+
+    monkeypatch.setattr(runner, "capture", fake_capture)
+    result, observed, first, last = runner.capture_observed_case(
+        ["operation"], cwd=tmp_path, env={}, seconds=60, output_limit=4096,
+        resource_scope=scope, before=["before"], after=["after"])
+    assert result == "passed" and first == baseline and last == observation
+    assert [row[0] for row in calls] == [["before"], ["operation"], ["after"]]
+    assert calls[1][2] < calls[0][2] and calls[2][2] < calls[1][2]
+    assert observed["output_digest"] == hashlib.sha256(
+        p.canonical(baseline) + b"operation" + p.canonical(observation)).hexdigest()
