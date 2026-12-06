@@ -1461,6 +1461,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if _git(repo, "status", "--porcelain"):
         raise QualificationControllerError("candidate_checkout_dirty", "The candidate checkout is not clean.")
     root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / _run_id())).expanduser().resolve()
+    newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
@@ -1470,6 +1471,13 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
     # accepted process identity.
     run_id = _run_id()
+    storage_owner = None
+    if newly_allocated and root.parent == ROOT / ".pocketlab-dev/qualification-runs":
+        from scripts.dev.lite.dev_storage_protected import publish_root_owner
+        try:
+            storage_owner = publish_root_owner(root, "qualification-controller", run_id, candidate)
+        except (OSError, ValueError):
+            pass  # legacy observation only; never grants storage authority
     evidence = (evidence_dir or root / "evidence").expanduser().resolve()
     try:
         evidence.relative_to(root)
@@ -1556,6 +1564,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "production_execution": False,
         "sanitized": True,
     }
+    if storage_owner is not None:
+        run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
     _atomic_json(path, run)
     run["manifest"] = str(path)

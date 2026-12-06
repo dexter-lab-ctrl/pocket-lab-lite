@@ -73,7 +73,8 @@
       "display_name": "Qualification controller",
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
-        "scripts/dev/lite/qualification_controller.py"
+        "scripts/dev/lite/qualification_controller.py",
+        "scripts/dev/lite/dev_storage_protected.py"
       ],
       "namespaces": [
         ".pocketlab-dev/qualification-runs"
@@ -89,7 +90,8 @@
       "sensitivity": "restricted",
       "capability": "partial",
       "manifest_types": [
-        "qualification-run.json"
+        "qualification-run.json",
+        "p4-protected-root"
       ],
       "receipt_types": [],
       "lifecycle_authority": "controller manifest and lease",
@@ -126,7 +128,8 @@
       "display_name": "Coordinated preflight",
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
-        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+        "scripts/dev/lite/dev_storage_protected.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/coordinated-runtime",
@@ -142,7 +145,9 @@
       ],
       "sensitivity": "restricted",
       "capability": "partial",
-      "manifest_types": [],
+      "manifest_types": [
+        "p4-protected-root"
+      ],
       "receipt_types": [
         "coordinated-runtime-preflight.json"
       ],
@@ -388,12 +393,15 @@
       "source_contract": [
         "scripts/dev/lite/security_assurance.py",
         "scripts/dev/lite/security_assurance_report.py",
-        "scripts/dev/lite/validation_evidence.py"
+        "scripts/dev/lite/validation_evidence.py",
+        "scripts/dev/lite/dev_storage_protected.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation"
       ],
-      "schema_versions": [],
+      "schema_versions": [
+        "pocketlab-lite.p4-validation-receipt/v1"
+      ],
       "artifact_types": [
         "security_evidence",
         "failed_diagnostics"
@@ -401,7 +409,9 @@
       "sensitivity": "restricted",
       "capability": "metadata_incomplete",
       "manifest_types": [],
-      "receipt_types": [],
+      "receipt_types": [
+        "p4-validation-receipt"
+      ],
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
@@ -433,7 +443,8 @@
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
         "scripts/dev/lite/documentation_security_tools.py",
-        "scripts/dev/lite/dev-scratch.sh"
+        "scripts/dev/lite/dev-scratch.sh",
+        "scripts/dev/lite/dev_storage_protected.py"
       ],
       "namespaces": [
         ".pocketlab-dev/tools",
@@ -441,16 +452,21 @@
         ".venv",
         "node_modules"
       ],
-      "schema_versions": [],
+      "schema_versions": [
+        "p4-tool-receipt/v1"
+      ],
       "artifact_types": [
         "reusable_cache",
         "regenerable_scratch",
-        "abandoned_scratch"
+        "abandoned_scratch",
+        "lifecycle_metadata"
       ],
       "sensitivity": "potentially_sensitive",
       "capability": "metadata_incomplete",
       "manifest_types": [],
-      "receipt_types": [],
+      "receipt_types": [
+        "tool-installation-receipt"
+      ],
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [

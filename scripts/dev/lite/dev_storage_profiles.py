@@ -15,15 +15,15 @@ COMPRESSED = "p4-large-compressed-file/v1"
 PROFILES = {
     SMALL: {"max_members": 1, "max_depth": 0, "max_path": 200,
             "max_file_bytes": 4096, "max_total_bytes": 4096,
-            "max_inventory_bytes": 1024, "max_archive_bytes": MIB,
-            "work_seconds": 30, "hash_seconds": 30, "execution_integrated": True},
+            "max_inventory_bytes": 1024, "max_archive_bytes": 2 * MIB,
+            "work_seconds": 120, "hash_seconds": 30, "execution_integrated": True},
     TREE: {"max_members": 1024, "max_depth": 16, "max_path": 200,
            "max_file_bytes": 256 * MIB, "max_total_bytes": 2 * GIB,
            "max_inventory_bytes": 192 * 1024, "max_archive_bytes": 2 * GIB + 16 * MIB,
            "work_seconds": 600, "hash_seconds": 120, "execution_integrated": False},
     COMPRESSED: {"max_members": 1, "max_depth": 0, "max_path": 200,
                  "max_file_bytes": 16 * GIB, "max_total_bytes": 16 * GIB,
-                 "max_inventory_bytes": 1024, "max_archive_bytes": 16 * GIB + MIB,
+                 "max_inventory_bytes": 1024, "max_archive_bytes": 16 * GIB + 16 * MIB,
                  "work_seconds": 1800, "hash_seconds": 600, "execution_integrated": False},
 }
 SUMMARY_PRODUCERS = frozenset({"pocketlab-lite.docs-playwright", "browser-tests"})

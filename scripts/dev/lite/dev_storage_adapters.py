@@ -252,9 +252,24 @@ def qualification_rows(obs, relative, at):
     manifest, mh = obs.read(relative, 256 * 1024)
     run = opaque(manifest.get("run_id"))
     root_rel = str(Path(relative).parent)
-    if (manifest.get("schema") != "pocketlab.coordinated-runtime-qualification/v2"
-            or root_rel.split("/")[-1] != run):
+    if manifest.get("schema") != "pocketlab.coordinated-runtime-qualification/v2":
         raise PolicyError("QUALIFICATION_MANIFEST_UNSUPPORTED")
+    refs = [mh]
+    if "p4_storage_owner_digest" in manifest:
+        from dev_storage_protected import ROOT_OWNER, ROOT_VERSION, root_identity
+        owner, oh = obs.read(root_rel + "/" + ROOT_OWNER, 16 * 1024)
+        info = obs._open(root_rel, metadata=False)
+        if (owner.get("schema_version") != ROOT_VERSION or owner.get("producer_id") != "qualification-controller"
+                or owner.get("run_id") != run or owner.get("source_commit") != manifest.get("candidate_sha")
+                or owner.get("root_identity") != root_identity(info)
+                or owner.get("execution_authorization") is not False or owner.get("reference_complete") is not False
+                or digest(owner) != manifest["p4_storage_owner_digest"]):
+            raise PolicyError("P4_CONTROLLER_ROOT_CONFLICT")
+        refs.append(oh)
+    elif root_rel.split("/")[-1] != run:
+        # Controller can allocate a directory name distinct from its process run ID.
+        # Without a new root marker this is a protected unresolved observation.
+        pass
     phase, status = manifest.get("phase"), manifest.get("status")
     cleanup = manifest.get("cleanup") or {}
     exists, contain = obs.existence(root_rel)
@@ -267,7 +282,7 @@ def qualification_rows(obs, relative, at):
                  "recovery_required": "recovery_required", "committed": "recovery_required",
                  "recovered": "owner_review_required"}.get(phase, "unknown")
     expiry = date(manifest.get("expires_at"))
-    identity = manifest.get("run_root") == str(obs.root / root_rel)
+    identity = manifest.get("run_root") == str(obs.root / root_rel) and (len(refs) == 2 or root_rel.split("/")[-1] == run)
     signals = {"active_lease": instant(expiry) > instant(at) if expiry else None,
                "active_process": None,
                "process_identity_uncertain": True,
@@ -281,7 +296,7 @@ def qualification_rows(obs, relative, at):
                       schema=manifest["schema"], source=manifest.get("candidate_sha"),
                       original=phase, state=state, outcome=outcome, existence=exists,
                       ownership="partial" if identity else "unresolved", containment=contain,
-                      sensitivity="restricted", anchor=manifest.get("updated_at"), evidence=[mh], signals=signals)]
+                      sensitivity="restricted", anchor=manifest.get("updated_at"), evidence=refs, signals=signals)]
 
 
 def coordinated_rows(obs, relative, at):
@@ -300,7 +315,7 @@ def coordinated_rows(obs, relative, at):
                       sensitivity="restricted", ownership="partial", anchor=report.get("started_at"),
                       evidence=[rh], signals={"cleanup_unresolved": not removed,
                       "shutdown_unresolved": cleanup.get("run_owned_services_stopped") is not True,
-                      "recovery_dependency": True}, record_type="aggregate")]
+                      "recovery_dependency": True, "operator_pin": report.get("p4_keep_root") if type(report.get("p4_keep_root")) is bool else None}, record_type="aggregate")]
 
 
 def release_rows(obs, relative, at):
@@ -313,12 +328,26 @@ def release_rows(obs, relative, at):
         raise PolicyError("RELEASE_ARTIFACT_ID_INVALID")
     location = str(Path(relative).parent / artifact)
     exists, contain = obs.existence(location)
+    refs = [sh]
+    sbom_missing, conflict = True, False
+    try:
+        sbom, bh = obs.read(str(Path(relative).parent / "sbom-association.json"), 256 * 1024)
+        refs.append(bh)
+        sbom_missing = False
+        conflict = (sbom.get("schema_version") != "pocketlab-lite.source-sbom-association/v1"
+                    or sbom.get("source_archive") != artifact
+                    or sbom.get("source_sha256") != source.get("archive_sha256")
+                    or sbom.get("source_commit") != source.get("source_commit")
+                    or sbom.get("source_tree") != source.get("source_tree"))
+    except (OSError, PolicyError):
+        pass
     return [facts_row("source-packaging", opaque(source.get("archive_sha256")), location, "historical_archive", at,
                       schema=source["schema_version"], source=source.get("source_commit"),
                       state="owner_review_required", original="provenance-present", outcome="unknown",
                       existence=exists, ownership="partial", containment=contain,
                       sensitivity="potentially_sensitive", anchor=source.get("created_at"),
-                      evidence=[sh], signals={"historical_exposure_hold": True, "release_reference": True})]
+                      evidence=refs, signals={"historical_exposure_hold": True, "release_reference": True,
+                      "receipt_missing": sbom_missing, "conflicting_evidence": conflict})]
 
 
 def browser_rows(obs, relative, at):
@@ -367,6 +396,66 @@ def browser_rows(obs, relative, at):
     return rows
 
 
+def summary_rows(obs, relative, at):
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-summary-owner", owner)
+    producer = owner["producer_id"]
+    root_rel = str(Path(relative).parent)
+    expected = (DOCS + "/p4-summaries/" if producer == "pocketlab-lite.docs-playwright"
+                else ".pocketlab-dev/browser-summaries/") + owner["run_id"]
+    if root_rel != expected:
+        raise PolicyError("P4_SUMMARY_OWNER_MISMATCH")
+    signals = {"reference_incomplete": True, "process_identity_uncertain": True}
+    rows = []
+    for logical, kind in ((root_rel + "/summary.json", "regenerable_scratch"),
+                          (relative, "lifecycle_metadata")):
+        present, containment = obs.existence(logical)
+        rows.append(facts_row(producer, owner["run_id"], logical, kind, at,
+            schema=owner["schema_version"], source=owner["source_digest"],
+            state="completed", outcome="success", original="completed",
+            existence=present, containment=containment, ownership="partial",
+            sensitivity="routine" if kind == "regenerable_scratch" else "potentially_sensitive",
+            anchor=owner["completed_at"], evidence=[oh],
+            signals={**signals, "audit_hold": kind == "lifecycle_metadata"}))
+    return rows
+
+
+def validation_rows(obs, relative, at):
+    value, rh = obs.read(relative, 16 * 1024)
+    if (value.get("schema_version") != "pocketlab-lite.p4-validation-receipt/v1"
+            or value.get("execution_authorization") is not False
+            or value.get("reference_complete") is not False
+            or value.get("sensitivity") != "restricted"
+            or value.get("outcome") not in {"success", "failure"}
+            or not re.fullmatch(r"[a-f0-9]{64}", str(value.get("record_digest")))):
+        raise PolicyError("P4_VALIDATION_RECEIPT_INVALID")
+    outcome = value["outcome"]
+    present, containment = obs.existence(relative)
+    return [facts_row("security-assurance", value["record_digest"], relative,
+        "security_evidence", at, schema=value["schema_version"], source=value.get("source_commit"),
+        state="completed" if outcome == "success" else "failed", outcome=outcome,
+        original=outcome, existence=present, containment=containment, ownership="partial",
+        sensitivity="restricted", anchor=value.get("completed_at"), evidence=[rh],
+        signals={"audit_hold": True, "reference_incomplete": True, "investigation_hold": outcome == "failure"})]
+
+
+def tool_receipt_rows(obs, relative, at):
+    value, rh = obs.read(relative, 16 * 1024)
+    tool = Path(relative).stem
+    if (value.get("tool") != tool or not isinstance(value.get("version"), str)
+            or not re.fullmatch(r"[a-f0-9]{64}", str(value.get("sha256")))):
+        raise PolicyError("P4_TOOL_RECEIPT_INVALID")
+    # Installation receipts are not evidence of current executable identity,
+    # upstream availability, inactive readers or regenerability.
+    present, containment = obs.existence(relative)
+    return [facts_row("developer-tool-cache", digest([tool, value["version"], value["sha256"]]),
+        relative, "lifecycle_metadata", at, schema="p4-tool-receipt/v1",
+        source=value["sha256"], state="owner_review_required", outcome="unknown",
+        original="installation-receipt", existence=present, containment=containment,
+        ownership="partial", sensitivity="potentially_sensitive", evidence=[rh],
+        signals={"audit_hold": True, "reference_incomplete": True, "process_identity_uncertain": True})]
+
+
 def observe_selected(root, relatives, at):
     if not 1 <= len(relatives) <= MAX_SELECTED or len(set(relatives)) != len(relatives):
         raise PolicyError("OBSERVATION_SELECTION_LIMIT")
@@ -390,6 +479,12 @@ def observe_selected(root, relatives, at):
             adapter = release_rows
         elif re.fullmatch(r"\.pocketlab-dev/browser-runs/[a-f0-9]{32}/owner\.json", relative):
             adapter = browser_rows
+        elif re.fullmatch(r"(?:\.pocketlab-dev/validation/docs-scratch/p4-summaries|\.pocketlab-dev/browser-summaries)/[a-f0-9]{32}/owner\.json", relative):
+            adapter = summary_rows
+        elif re.fullmatch(r"\.pocketlab-dev/validation/p4-receipts/[a-f0-9]{32}\.json", relative):
+            adapter = validation_rows
+        elif re.fullmatch(r"\.pocketlab-dev/tools/documentation-security/receipts/[A-Za-z0-9_.-]+\.json", relative):
+            adapter = tool_receipt_rows
         if obs is None or adapter is None:
             rows.append(unknown(relative, at, "unsupported"))
             continue

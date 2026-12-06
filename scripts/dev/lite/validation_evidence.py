@@ -93,6 +93,18 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
         "stderr": sanitize(result.stderr),
     }
     write_json(commands_dir / f"{name}.json", payload)
+    # A separately owned, compact observation does not expose raw tool output.
+    canonical = Path(__file__).resolve().parents[3] / ".pocketlab-dev/validation"
+    if validation_dir.resolve() == canonical:
+        try:
+            from dev_storage_protected import validation_receipt
+            from dev_storage_fs import absolute_dir, relative_dir, require_private
+            from dev_storage_receipts import atomic_record
+            with absolute_dir(canonical) as fd, relative_dir(fd, "p4-receipts", create=True) as target:
+                require_private(target)
+                atomic_record(target, uuid.uuid4().hex + ".json", validation_receipt(payload))
+        except (ImportError, OSError, ValueError, KeyError, TypeError):
+            print("WARNING protected validation receipt unavailable; original evidence preserved", file=sys.stderr)
     sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)
     return result.returncode
