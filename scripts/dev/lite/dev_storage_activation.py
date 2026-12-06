@@ -168,11 +168,18 @@ def provision_trust(store, root, public_key, intent):
     return {"key_id": key_id, "execution_authorization": False}
 
 
-def binding(store, root, producer, integration_digest, capabilities):
+SUMMARY_CLASS = "deterministic-completion-summary"
+REPORT_CLASS = "sanitized-test-report-tree"
+CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE}
+
+
+def binding(store, root, producer, integration_digest, capabilities, *, artifact_class=SUMMARY_CLASS):
+    if artifact_class not in CLASS_PROFILES:
+        raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
     return {"repository": "dexter-lab-ctrl/pocket-lab-lite",
             "workspace": workspace_identity(root, store.root),
-            "producer_id": producer, "artifact_class": "deterministic-completion-summary",
-            "capabilities": sorted(capabilities), **profiles.binding(profiles.SMALL),
+            "producer_id": producer, "artifact_class": artifact_class,
+            "capabilities": sorted(capabilities), **profiles.binding(CLASS_PROFILES[artifact_class]),
             "integration_digest": integration_digest,
             "policy_digest": p.digest(p.load_json(p.CONTRACT / "policy.json")),
             "registry_digest": p.digest(p.load_json(p.CONTRACT / "producer-registry.json")),
@@ -180,12 +187,14 @@ def binding(store, root, producer, integration_digest, capabilities):
                                           for path in sorted(p.CONTRACT.glob("*.schema.json"))])}
 
 
-def verify(store, root, evidence, expected, at):
+def verify(store, root, evidence, expected, at, *, historical=False):
     if not isinstance(evidence, dict) or len(p.canonical(evidence)) > MAX_EVIDENCE:
         raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_LIMIT")
     p.validate_schema("p4-qualification-evidence", evidence)
     body = evidence["body"]
     trust = _trust(store, root, at)
+    if not historical and trust["key_id"] != _trust(store, root)["key_id"]:
+        raise p.PolicyError("P4_TRUST_CLOCK_REGRESSED")
     if body["key_id"] != trust["key_id"] or body["binding"] != expected:
         raise p.PolicyError("P4_QUALIFICATION_BINDING_CHANGED")
     issued, expires, now = map(p.instant, (body["issued_at"], body["expires_at"], at))
@@ -203,28 +212,31 @@ def verify(store, root, evidence, expected, at):
 SCOPES = frozenset({"archive", "restore"})
 
 
-def scope_label(producer, capability):
+def scope_label(producer, capability, artifact_class=SUMMARY_CLASS):
+    if artifact_class not in CLASS_PROFILES:
+        raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+    label = producer if artifact_class == SUMMARY_CLASS else producer + ":" + artifact_class
     if capability is None:
-        return producer
+        return label
     if capability not in SCOPES:
         raise p.PolicyError("P4_CAPABILITY_SCOPE_UNSUPPORTED")
-    return producer + ":" + capability
+    return label + ":" + capability
 
 
-def _namespace(producer, capability=None):
-    return "p4-activation-events-" + p.digest(scope_label(producer, capability))[:24]
+def _namespace(producer, capability=None, artifact_class=SUMMARY_CLASS):
+    return "p4-activation-events-" + p.digest(scope_label(producer, capability, artifact_class))[:24]
 
 
-def scoped_mode(store, producer):
-    return any(exists(store.domain, _namespace(producer, capability)) for capability in SCOPES)
+def scoped_mode(store, producer, artifact_class=SUMMARY_CLASS):
+    return artifact_class != SUMMARY_CLASS or any(exists(store.domain, _namespace(producer, capability, artifact_class)) for capability in SCOPES)
 
 
 def expected_scope(capability):
     return ["archive", "recover", "restore"] if capability is None else sorted((capability, "recover"))
 
 
-def _events(store, producer, capability=None):
-    namespace = _namespace(producer, capability)
+def _events(store, producer, capability=None, artifact_class=SUMMARY_CLASS):
+    namespace = _namespace(producer, capability, artifact_class)
     if not exists(store.domain, namespace):
         return []
     with store.directory(namespace) as fd:
@@ -253,13 +265,15 @@ def _events(store, producer, capability=None):
                 raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
             if event["evidence"] is not None:
                 binding = event["evidence"]["body"]["binding"]
-                if binding["producer_id"] != producer or binding["capabilities"] != expected_scope(capability):
+                if (binding["producer_id"] != producer or binding["artifact_class"] != artifact_class
+                        or binding["profile_id"] != CLASS_PROFILES[artifact_class]
+                        or binding["capabilities"] != expected_scope(capability)):
                     raise p.PolicyError("P4_ACTIVATION_SCOPE_CHANGED")
             events.append(event)
         return events
 
 
-def _append(store, producer, events, transition, at, evidence, target, *, capability=None):
+def _append(store, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
     if len(events) >= MAX_EVENTS:
         raise p.PolicyError("P4_ACTIVATION_HISTORY_LIMIT")
     if events and p.instant(at) < p.instant(events[-1]["at"]):
@@ -269,26 +283,27 @@ def _append(store, producer, events, transition, at, evidence, target, *, capabi
             "previous": p.digest(events[-1]) if events else None,
             "target": target, "at": p.utc(at), "evidence": evidence}
     p.validate_schema("p4-activation-event", body)
-    with relative_dir(store.domain, _namespace(producer, capability), create=True, private=True) as fd:
+    with relative_dir(store.domain, _namespace(producer, capability, artifact_class), create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(body), limit=MAX_EVIDENCE + 4096)
     return p.digest(body)
 
 
 def activate(store, root, producer, evidence, expected, intent, at, *, previous=None, capability=None):
     store.require_clear()
-    label = scope_label(producer, capability)
+    artifact_class = expected["artifact_class"]
+    label = scope_label(producer, capability, artifact_class)
     if expected["capabilities"] != expected_scope(capability):
         raise p.PolicyError("P4_ACTIVATION_SCOPE_CHANGED")
     # A scoped ledger must never fall back to an older broad grant. Migration
     # requires explicit revocation of the legacy bundle before scoped activation.
-    if capability is None and scoped_mode(store, producer):
+    if capability is None and scoped_mode(store, producer, artifact_class):
         raise p.PolicyError("P4_SCOPED_ACTIVATION_REQUIRED")
     if capability is not None:
-        legacy = _events(store, producer)
+        legacy = _events(store, producer, artifact_class=artifact_class)
         if legacy and legacy[-1]["transition"] != "revoked":
             raise p.PolicyError("P4_LEGACY_ACTIVATION_REVOCATION_REQUIRED")
     evidence_id = verify(store, root, evidence, expected, at)
-    events = _events(store, producer, capability)
+    events = _events(store, producer, capability, artifact_class)
     latest = p.digest(events[-1]) if events else None
     if previous is None:
         if events or intent != "activate:" + label + ":" + evidence_id:
@@ -307,25 +322,26 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
         raise p.PolicyError("P4_REQUALIFICATION_REQUIRED")
     with relative_dir(store.domain, "restores", create=True, private=True):
         pass
-    return {"activation_id": _append(store, producer, events, transition, at, evidence, latest, capability=capability),
+    return {"activation_id": _append(store, producer, events, transition, at, evidence, latest, capability=capability, artifact_class=artifact_class),
             "qualification": "signature_verified", "execution_authorization": False}
 
 
-def revoke(store, producer, activation_id, intent, at, *, capability=None):
+def revoke(store, producer, activation_id, intent, at, *, capability=None, artifact_class=SUMMARY_CLASS):
     # Preserve any unresolved fence; revocation forbids new work, not recovery.
-    events = _events(store, producer, capability)
+    events = _events(store, producer, capability, artifact_class)
     if (not events or events[-1]["transition"] == "revoked"
             or check_id(activation_id) != p.digest(events[-1])
-            or intent != "revoke:" + scope_label(producer, capability) + ":" + activation_id):
+            or intent != "revoke:" + scope_label(producer, capability, artifact_class) + ":" + activation_id):
         raise p.PolicyError("P4_EXPLICIT_REVOCATION_REQUIRED")
-    event_id = _append(store, producer, events, "revoked", at, None, activation_id, capability=capability)
+    event_id = _append(store, producer, events, "revoked", at, None, activation_id, capability=capability, artifact_class=artifact_class)
     return {"revoked": True, "event_id": event_id, "execution_authorization": False}
 
 
 def admit(store, root, producer, expected, at, *, capability=None):
-    if capability is None and scoped_mode(store, producer):
+    artifact_class = expected["artifact_class"]
+    if capability is None and scoped_mode(store, producer, artifact_class):
         raise p.PolicyError("P4_SCOPED_ACTIVATION_REQUIRED")
-    events = _events(store, producer, capability)
+    events = _events(store, producer, capability, artifact_class)
     if not events or events[-1]["transition"] == "revoked":
         raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
     event = events[-1]
@@ -337,7 +353,7 @@ def admit(store, root, producer, expected, at, *, capability=None):
 
 def historical_admission(store, root, producer, expected, activation_id, approved_at, *, capability=None):
     """Verify the historical generation at the original authenticated approval."""
-    events = _events(store, producer, capability)
+    events = _events(store, producer, capability, expected["artifact_class"])
     for index, event in enumerate(events):
         if p.digest(event) != activation_id:
             continue
@@ -345,13 +361,13 @@ def historical_admission(store, root, producer, expected, activation_id, approve
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
         if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
-        verify(store, root, event["evidence"], expected, approved_at)
+        verify(store, root, event["evidence"], expected, approved_at, historical=True)
         return activation_id
     raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
 
 
 def status(store, root, producer, expected, at, *, capability=None):
-    events = _events(store, producer, capability)
+    events = _events(store, producer, capability, expected["artifact_class"])
     result = {"producer_id": producer, "state": "inactive", "latest_event_id": None,
               "event_count": len(events), "capability": capability, "execution_authorization": False}
     if not events:

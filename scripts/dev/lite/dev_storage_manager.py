@@ -132,7 +132,7 @@ def main(argv=None):
             raise p.PolicyError("P4_CAPABILITY_SCOPE_INVALID")
         if args.qualification_public_key is not None and command not in {"producer-trust-qualifier", "producer-qualifier-status"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
-        if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew"}:
+        if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew", "producer-rotate-qualifier"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.producer_path is not None and command != "producers":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
