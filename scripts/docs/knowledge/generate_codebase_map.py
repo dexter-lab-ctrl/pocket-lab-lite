@@ -282,7 +282,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
         if sibling in tracked:
             return sibling
     # P4 tests explicitly add the developer script directory to sys.path.
-    if source and source.startswith("tests/dev/test_dev_storage_p4_") and module.startswith("dev_storage_"):
+    if source and (source.startswith("tests/dev/test_dev_storage_p4_") or source == "tests/dev/test_docs_scratch_lifecycle.py") and module.startswith("dev_storage_"):
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:
             return target

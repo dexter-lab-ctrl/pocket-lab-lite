@@ -193,12 +193,22 @@ tasks:
   lite:dev:storage:p4:qualification:case:
     desc: Explicit isolated Dev-PC source-owned case collection (unsigned receipt draft only)
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}'
 
   lite:dev:storage:p4:qualification:real-case:
     desc: Independently reviewed isolated actual producer observation; no operation or activation
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --real-producer --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --real-producer --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}'
+
+  lite:dev:storage:p4:qualification:sign-case:
+    desc: Explicit independent case signing; never activates a capability
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py sign-case --review "$POCKETLAB_P4_REVIEW" --draft "$POCKETLAB_P4_CASE_DRAFT" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+
+  lite:dev:storage:p4:qualification:assemble:
+    desc: Explicit independent signed case bundle assembly; never activates a capability
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py assemble --review "$POCKETLAB_P4_REVIEW" --signed-dir "$POCKETLAB_P4_SIGNED_DIR" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
 
   lite:dev:storage:p4:qualification:static:
     desc: Independent P4 static and schema-definition qualification; no real producer operations

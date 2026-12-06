@@ -81,7 +81,7 @@
       "cleanup": "Delete only isolated test domain.",
       "recovery": "Keep fenced evidence; no new activation during unresolved work.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Signed migration checkpoint and historical Git-contract binding authored; complete migration, rotation and interrupted transition qualification remain.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -105,7 +105,7 @@
       "cleanup": "Producer-owned cleanup only.",
       "recovery": "Retain failure evidence; missing authority is a source blocker.",
       "source_coverage": "partial",
-      "remaining": "Actual docs/browser/validation observation cases authored. Complete controller/runtime/package/cache and real operation cases before qualification.",
+      "remaining": "Actual docs/browser/validation/package observation cases authored; controller/runtime/cache and actual lifecycle effects missing.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -156,7 +156,7 @@
       ],
       "producer": "docs/browser derivatives and synthetic fixtures",
       "command": "task lite:dev:storage:p4:regression",
-      "scope": "Small summary, bounded sanitized report tree, synthetic 600-member tree and compressed fixture; oversized input.",
+      "scope": "Small summary, bounded sanitized report tree, synthetic 600-member tree and compressed fixture; oversized input. Distinct actual managed compressed package profile (unqualified).",
       "preconditions": "Known generated members and explicit resource budget.",
       "fixture": "Small summary, bounded sanitized report tree, synthetic 600-member tree and compressed fixture; oversized input.",
       "expected_evidence": "Exact profile/digest, bounds, streaming verification, resource rejection; no real compressed qualification claimed.",
@@ -164,7 +164,7 @@
       "cleanup": "Retain exact source; clean test-owned destinations.",
       "recovery": "Block on capacity, changed payload or incomplete verification.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Actual resource measurements and package/cache/component profile qualification remain incomplete.",
       "execution_status": "NOT_EXECUTED"
     },
     {
@@ -241,7 +241,7 @@
       ],
       "producer": "all",
       "command": "task lite:dev:storage:p4:qualification:preflight && task lite:dev:storage:p4:regression",
-      "scope": "Explicit isolated actual docs/browser/validation producer observation and separate signed case collection; controller/runtime/package/cache operational lanes remain absent.",
+      "scope": "Explicit isolated actual docs/browser/validation/package producer observation and separate signed case collection; controller/runtime/cache and actual lifecycle operation lanes remain absent.",
       "preconditions": "Source implementation complete and separately reviewed exact HEAD; approved local sandbox and resource budget.",
       "fixture": "Actual managed producer qualification; complete per-producer commands still missing.",
       "expected_evidence": "Independent per-case evidence and resource observations; no unsupported capability marked passed.",
@@ -249,7 +249,7 @@
       "cleanup": "Producer-owned cleanup only; retain qualification records.",
       "recovery": "Do not issue signed qualification until all required cases exist and pass.",
       "source_coverage": "partial",
-      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "remaining": "Complete real lifecycle, resource, adversarial and recovery coverage before independent qualification.",
       "execution_status": "NOT_EXECUTED"
     },
     {
