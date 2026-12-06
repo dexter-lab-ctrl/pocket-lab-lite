@@ -214,6 +214,11 @@ def anchor_status(root, store):
     return activation.anchor_status(store, root)
 
 
+def migration_candidate(root, store):
+    _repository(root, store)
+    return activation.migration_candidate(store, root)
+
+
 def reconcile_anchor(root, store, intent):
     _repository(root, store)
     return activation.reconcile_anchor(store, root, intent)

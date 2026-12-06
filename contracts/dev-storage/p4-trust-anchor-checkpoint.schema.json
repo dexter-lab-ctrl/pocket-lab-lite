@@ -19,7 +19,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "pocketlab-lite.p4-trust-anchor-checkpoint/v1"
+      "enum": [
+        "pocketlab-lite.p4-trust-anchor-checkpoint/v1",
+        "pocketlab-lite.p4-trust-anchor-checkpoint/v2"
+      ]
     },
     "workspace": {
       "type": "string",
@@ -64,7 +67,8 @@
         "rotate",
         "activated",
         "renewed",
-        "revoked"
+        "revoked",
+        "migrated"
       ]
     },
     "at": {
@@ -145,6 +149,63 @@
           }
         }
       }
+    },
+    "migration_review_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "pocketlab-lite.p4-trust-anchor-checkpoint/v2"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "migration_review_digest"
+        ],
+        "properties": {
+          "transition": {
+            "const": "migrated"
+          },
+          "sequence": {
+            "const": 1
+          },
+          "previous": {
+            "type": "null"
+          },
+          "previous_record": {
+            "type": "null"
+          },
+          "scope": {
+            "const": "trust"
+          },
+          "activation_generation": {
+            "const": 0
+          },
+          "revoked": {
+            "const": false
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "migration_review_digest"
+          ]
+        },
+        "properties": {
+          "transition": {
+            "not": {
+              "const": "migrated"
+            }
+          }
+        }
+      }
+    }
+  ]
 }

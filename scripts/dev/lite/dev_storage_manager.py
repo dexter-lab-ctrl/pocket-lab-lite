@@ -39,7 +39,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate"))
     cli.add_argument("--producer-id", choices=sorted(summaries.profiles.REAL_PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--artifact-class", choices=sorted(summaries.activation.CLASS_PROFILES), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
@@ -182,18 +182,21 @@ def main(argv=None):
                 raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
             with open_store(root) as store, lock(store.domain):
                 result = manager.authority.reference_status(store, exact_run, kind=args.hold_kind, intent=args.intent, at=at)
-        elif command in {"producer-anchor-status", "producer-anchor-reconcile"}:
+        elif command in {"producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate"}:
             if (args.producer_id or args.qualification_root or args.producer_run_id or args.manifest
                     or args.namespace or args.measure or args.plan or args.approval or args.action
                     or args.preview or args.provider != "local" or args.at or args.activation_id
                     or args.qualification_id or args.qualification_digest or args.operation_id
                     or args.reference or args.artifact_id or args.digest
-                    or (command == "producer-anchor-status" and args.intent)
+                    or (command in {"producer-anchor-status", "producer-anchor-migration-candidate"} and args.intent)
                     or (command == "producer-anchor-reconcile" and not args.intent)):
                 raise p.PolicyError("P4_ANCHOR_SCOPE_INVALID")
             with open_store(root) as store, lock(store.domain):
-                result = (summaries.anchor_status(root, store) if command == "producer-anchor-status"
-                          else summaries.reconcile_anchor(root, store, args.intent))
+                if command == "producer-anchor-migration-candidate":
+                    result = summaries.migration_candidate(root, store)
+                else:
+                    result = (summaries.anchor_status(root, store) if command == "producer-anchor-status"
+                              else summaries.reconcile_anchor(root, store, args.intent))
         elif command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier"}:
             if args.qualification_root or args.producer_run_id or args.manifest or args.namespace or args.measure or args.plan or args.approval or args.action or args.preview or args.provider != "local":
                 raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")

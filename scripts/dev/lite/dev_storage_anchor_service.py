@@ -20,6 +20,7 @@ import sys
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, read_bounded, require_private
 from dev_storage_trust_anchor import receive, send, SOCKET_TIMEOUT
+from dev_storage_planning import now_utc
 
 DB = "anchor.sqlite3"
 
@@ -40,6 +41,66 @@ class Ledger:
         connection.execute("INSERT INTO identity VALUES (?)", (workspace,))
         connection.commit()
         return cls(connection, workspace)
+
+    def establish_reviewed_checkpoint(self, review, key, intent):
+        """Offline administrator path only; deliberately not exposed by dispatch."""
+        from cryptography.exceptions import InvalidSignature
+        from datetime import timedelta
+        p.validate_schema("p4-anchor-migration-review", review)
+        body = review["body"]
+        if (intent != "migrate-reviewed-anchor:" + p.digest(review)
+                or body["workspace"] != self.workspace or body["state"]["workspace"] != self.workspace
+                or body["state_digest"] != p.digest(body["state"])
+                or len(body["source_head"]) != len(body["source_tree"])):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+        now = p.instant(now_utc())
+        reviewed = p.instant(body["reviewed_at"])
+        if not reviewed <= now or now - reviewed > timedelta(days=1):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_STALE")
+        try:
+            key.public_key().verify(bytes.fromhex(review["signature"]), p.canonical(body))
+        except (InvalidSignature, ValueError) as exc:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID") from exc
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            current, pending, _ = self.state()
+            if current is not None or pending is not None:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+            candidate = {"schema_version": "pocketlab-lite.p4-trust-anchor-checkpoint/v2",
+                         "workspace": self.workspace, "sequence": 1, "previous": None,
+                         "state_digest": body["state_digest"], "state": body["state"],
+                         "previous_record": None, "trust_generation": body["state"]["trust"]["generation"],
+                         "scope": "trust", "activation_generation": 0, "revoked": False,
+                         "transition": "migrated", "at": now_utc(),
+                         "migration_review_digest": p.digest(review)}
+            p.validate_schema("p4-trust-anchor-checkpoint", candidate)
+            self.db.execute("CREATE TABLE migration_review (id INTEGER PRIMARY KEY CHECK(id = 1), body BLOB NOT NULL)")
+            self.db.execute("INSERT INTO migration_review VALUES (1, ?)", (p.canonical(review),))
+            self.check_transition(None, candidate, {})
+            self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
+                            (1, p.digest(candidate), p.canonical(candidate)))
+            self.db.commit()
+            return p.digest(candidate)
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def _reviewed_migration(self, candidate):
+        # The independently protected ledger binds the entire signed review;
+        # an ordinary client cannot create this record or choose a checkpoint.
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='migration_review'").fetchone():
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_REQUIRED")
+        row = self.db.execute("SELECT body FROM migration_review WHERE id=1").fetchone()
+        if row is None:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_REQUIRED")
+        review = p.decode(row[0])
+        p.validate_schema("p4-anchor-migration-review", review)
+        body = review["body"]
+        if (p.digest(review) != candidate["migration_review_digest"]
+                or body["state"] != candidate["state"] or body["state_digest"] != candidate["state_digest"]
+                or body["workspace"] != self.workspace
+                or p.instant(body["reviewed_at"]) > p.instant(candidate["at"])):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
 
     def state(self):
         if self.db.execute("SELECT workspace FROM identity").fetchall() != [(self.workspace,)]:
@@ -80,7 +141,9 @@ class Ledger:
                 or state["trust"]["generation"] != candidate["trust_generation"]
                 or candidate["revoked"] != (transition == "revoked")):
             raise p.PolicyError("P4_ANCHOR_STATE_CONFLICT")
-        if current is None:
+        if current is None and transition == "migrated":
+            self._reviewed_migration(candidate)
+        elif current is None:
             if (transition != "bootstrap" or scope != "trust" or candidate["trust_generation"] != 1
                     or candidate["activation_generation"] != 0 or state["scopes"]
                     or candidate["previous_record"] is not None):
@@ -123,6 +186,8 @@ class Ledger:
                 if expected is not None or checkpoint is not None:
                     raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
             elif action == "prepare":
+                if not isinstance(checkpoint, dict) or checkpoint.get("transition") == "migrated":
+                    raise p.PolicyError("P4_ANCHOR_MIGRATION_OFFLINE_ONLY")
                 if pending is not None or expected != (p.digest(current) if current else None):
                     raise p.PolicyError("P4_ANCHOR_PREDECESSOR_CONFLICT")
                 self.check_transition(current, checkpoint, generations)
@@ -210,25 +275,27 @@ def serve(ledger, key, path, client_uid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("initialize", "serve"))
+    parser.add_argument("command", choices=("initialize", "serve", "migrate"))
     parser.add_argument("--state-dir", type=Path, required=True)
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--socket", type=Path)
     parser.add_argument("--key-file", type=Path)
     parser.add_argument("--client-uid", type=int)
+    parser.add_argument("--migration-review", type=Path)
     parser.add_argument("--intent", required=True)
     args = parser.parse_args()
     try:
         if (not re.fullmatch(r"[a-f0-9]{64}", args.workspace)
-                or args.intent != args.command + "-anchor:" + args.workspace
+                or (args.command != "migrate" and args.intent != args.command + "-anchor:" + args.workspace)
                 or not args.state_dir.is_absolute() or args.state_dir.is_relative_to(p.ROOT)):
             raise p.PolicyError("P4_ANCHOR_EXPLICIT_INDEPENDENT_SETUP_REQUIRED")
         ledger = open_database(args.state_dir, args.workspace, initialize=args.command == "initialize")
         if args.command == "initialize":
             ledger.db.close()
             return 0
-        if (args.socket is None or args.key_file is None or args.client_uid is None
-                or args.socket.is_relative_to(p.ROOT) or args.key_file.is_relative_to(p.ROOT)):
+        if (args.key_file is None or not args.key_file.is_absolute() or args.key_file.is_relative_to(p.ROOT)
+                or (args.command == "serve" and (args.socket is None or args.client_uid is None
+                                                or args.socket.is_relative_to(p.ROOT)))):
             raise p.PolicyError("P4_ANCHOR_EXPLICIT_INDEPENDENT_SETUP_REQUIRED")
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         with absolute_dir(args.key_file.parent) as parent:
@@ -236,7 +303,21 @@ def main():
             raw = read_bounded(parent, args.key_file.name, 32)
         if len(raw) != 32:
             raise p.PolicyError("P4_ANCHOR_KEY_INVALID")
-        serve(ledger, Ed25519PrivateKey.from_private_bytes(raw), args.socket, args.client_uid)
+        key = Ed25519PrivateKey.from_private_bytes(raw)
+        if args.command == "migrate":
+            if (args.socket is not None or args.client_uid is not None or args.migration_review is None
+                    or not args.migration_review.is_absolute() or args.migration_review.is_relative_to(p.ROOT)):
+                raise p.PolicyError("P4_ANCHOR_EXPLICIT_INDEPENDENT_SETUP_REQUIRED")
+            with absolute_dir(args.migration_review.parent) as parent:
+                require_private(parent)
+                review = p.decode(read_bounded(parent, args.migration_review.name, 64 * 1024))
+            checkpoint = ledger.establish_reviewed_checkpoint(review, key, args.intent)
+            print(p.canonical({"checkpoint_digest": checkpoint, "execution_authorization": False}).decode())
+            ledger.db.close()
+            return 0
+        if args.migration_review is not None:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_OFFLINE_ONLY")
+        serve(ledger, key, args.socket, args.client_uid)
         return 0
     except (OSError, ValueError, TypeError, sqlite3.Error, ImportError, KeyboardInterrupt):
         print("P4 independent anchor stopped or blocked.", file=sys.stderr)

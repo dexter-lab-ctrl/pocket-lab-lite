@@ -370,6 +370,20 @@ def anchor_status(store, root):
             "execution_authorization": False}
 
 
+def migration_candidate(store, root):
+    """Read-only local observation; not a migration review or authority."""
+    state = _anchor_state(store, root)
+    if state["trust"] is None:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_REQUIRED")
+    view = anchor.client_for(root).request(state["workspace"], "read")
+    if view["current"] is not None or view["pending"] is not None:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+    head, tree = case_evidence.source_identity(root)
+    return {"workspace": state["workspace"], "state": state, "state_digest": p.digest(state),
+            "source_head": head, "source_tree": tree,
+            "independent_history_review_required": True, "execution_authorization": False}
+
+
 def reconcile_anchor(store, root, intent):
     state = _anchor_state(store, root)
     return {"checkpoint_digest": anchor.client_for(root).reconcile(state, intent),

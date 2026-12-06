@@ -56,3 +56,29 @@ def test_anchor_response_is_nonce_bound():
                                         "action": "read", "expected": None, "checkpoint": None})
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_RESPONSE_INVALID"):
         Client(public, lambda request: stale).request(WORKSPACE, "read")
+
+
+def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
+    import dev_storage_anchor_service as service
+    monkeypatch.setattr(service, "now_utc", lambda: AT)
+    key = Ed25519PrivateKey.generate()
+    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                    lambda request: signed_response(ledger, key, request))
+    state = {"workspace": WORKSPACE, "trust": {"generation": 2, "head": "b" * 64}, "scopes": {}}
+    body = {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v1",
+            "workspace": WORKSPACE, "state": state, "state_digest": p.digest(state),
+            "history_digest": "c" * 64, "source_head": "d" * 40, "source_tree": "e" * 40,
+            "reviewed_at": AT}
+    review = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+    bad = {**review, "signature": "0" * 128}
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_REVIEW_INVALID"):
+        ledger.establish_reviewed_checkpoint(bad, key, "migrate-reviewed-anchor:" + p.digest(bad))
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_TRANSITION_REJECTED"):
+        client.request(WORKSPACE, "prepare", checkpoint={"transition": "migrated"})
+    checkpoint = ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
+    assert p.digest(client.current(state, AT)) == checkpoint
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_NONEMPTY"):
+        ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
+        client.current({**state, "trust": {"generation": 1, "head": "a" * 64}}, AT)
