@@ -206,7 +206,7 @@ tasks:
     desc: Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py' tests/dev/test_dev_storage_p4_components.py
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)

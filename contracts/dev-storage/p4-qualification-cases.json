@@ -519,6 +519,144 @@
         "Q10-001",
         "Q3-002"
       ]
+    },
+    {
+      "producer_id": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
+    },
+    {
+      "producer_id": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
+    },
+    {
+      "producer_id": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
+    },
+    {
+      "producer_id": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
+    },
+    {
+      "producer_id": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
+    },
+    {
+      "producer_id": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002"
+      ]
     }
   ]
 }

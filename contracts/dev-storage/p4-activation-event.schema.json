@@ -19,7 +19,10 @@
     "producer_id": {
       "enum": [
         "pocketlab-lite.docs-playwright",
-        "browser-tests"
+        "browser-tests",
+        "security-assurance",
+        "qualification-controller",
+        "coordinated-runtime"
       ]
     },
     "sequence": {
@@ -296,13 +299,19 @@
                     "producer_id": {
                       "enum": [
                         "pocketlab-lite.docs-playwright",
-                        "browser-tests"
+                        "browser-tests",
+                        "security-assurance",
+                        "qualification-controller",
+                        "coordinated-runtime"
                       ]
                     },
                     "artifact_class": {
                       "enum": [
                         "deterministic-completion-summary",
-                        "sanitized-test-report-tree"
+                        "sanitized-test-report-tree",
+                        "sanitized-validation-summary",
+                        "controller-cleanup-summary",
+                        "runtime-cleanup-summary"
                       ]
                     },
                     "capabilities": {

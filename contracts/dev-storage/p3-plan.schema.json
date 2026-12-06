@@ -929,7 +929,10 @@
         "producer_id": {
           "enum": [
             "pocketlab-lite.docs-playwright",
-            "browser-tests"
+            "browser-tests",
+            "security-assurance",
+            "qualification-controller",
+            "coordinated-runtime"
           ]
         },
         "producer_run_id": {
@@ -1506,7 +1509,10 @@
               ],
               "properties": {
                 "profile_id": {
-                  "enum": ["p4-small-completion-summary/v1", "p4-generated-tree/v1"]
+                  "enum": [
+                    "p4-small-completion-summary/v1",
+                    "p4-generated-tree/v1"
+                  ]
                 },
                 "profile_digest": {
                   "type": "string",
