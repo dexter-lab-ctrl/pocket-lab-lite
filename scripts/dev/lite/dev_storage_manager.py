@@ -39,7 +39,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-package-review"))
     cli.add_argument("--producer-id", choices=sorted(summaries.profiles.REAL_PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--artifact-class", choices=sorted(summaries.activation.CLASS_PROFILES), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
@@ -63,6 +63,7 @@ def parser():
     cli.add_argument("--fixture-id", help="Exact generated qualification run identity; no existing artifact import")
     cli.add_argument("--location", choices=("original", "quarantine"), default="original")
     cli.add_argument("--reference", help="Exact archive/quarantine lineage or unresolved original operation ID for recovery")
+    cli.add_argument("--package-review", type=Path, help="Independent exact-package sensitivity review; not activation or approval")
     cli.add_argument("--qualification-evidence", type=Path, help="Independently signed P4 evidence JSON")
     cli.add_argument("--qualification-case-bundle", type=Path, help="Independent signed case receipts; required for new P4 activation")
     cli.add_argument("--qualification-public-key", help="Pinned independent Ed25519 public key (hex)")
@@ -114,7 +115,7 @@ def bind_plan_selection(plan, args):
     if plan.get("producer_id") != producer:
         raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
     if args.producer_id and plan.get("details"):
-        selected_profile = ("p4-generated-tree/v1" if args.artifact_class == "sanitized-test-report-tree" else "p4-small-completion-summary/v1")
+        selected_profile = summaries.activation.CLASS_PROFILES[args.artifact_class or summaries.activation.SUMMARY_CLASS]
         if (plan["details"].get("profile") or {}).get("profile_id") != selected_profile:
             raise p.PolicyError("P4_PLAN_ARTIFACT_CLASS_MISMATCH")
     selected_run = args.producer_run_id or args.fixture_id
@@ -135,6 +136,10 @@ def main(argv=None):
     try:
         if args.producer_id in summaries.profiles.COMPONENTS and args.artifact_class != summaries.profiles.COMPONENTS[args.producer_id][0]:
             raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+        if args.producer_id == "source-packaging" and args.artifact_class != summaries.profiles.PACKAGE_CLASS:
+            raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
+        if args.package_review is not None and command != "producer-package-review":
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.artifact_class and not args.producer_id:
             raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
         if args.hold_kind is not None and command != "producer-hold":
@@ -175,7 +180,19 @@ def main(argv=None):
         manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER, artifact_class=args.artifact_class)
         artifact_class = args.artifact_class or "deterministic-completion-summary"
         at = args.at or now_utc()
-        if command in {"producer-reference", "producer-hold"}:
+        if command == "producer-package-review":
+            if (args.producer_id != "source-packaging" or not exact_run or not args.package_review
+                    or not args.intent or args.at or args.plan or args.action or args.approval
+                    or args.reference or args.operation_id or args.artifact_id or args.preview):
+                raise p.PolicyError("P4_PACKAGE_EXPLICIT_REVIEW_REQUIRED")
+            path = args.package_review.absolute()
+            if path.is_relative_to(root):
+                raise p.PolicyError("P4_PACKAGE_INDEPENDENT_REVIEW_REQUIRED")
+            with absolute_dir(path.parent) as parent:
+                review = p.decode(read_bounded(parent, path.name, 16 * 1024, private=False))
+            with open_store(root) as store, lock(store.domain):
+                result = manager.authority.publish_classification(store, exact_run, review, args.intent)
+        elif command in {"producer-reference", "producer-hold"}:
             if not args.producer_id or not exact_run or args.plan or args.action or args.approval or args.reference or args.operation_id or args.artifact_id or args.preview:
                 raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")
             if command == "producer-hold" and not args.hold_kind:

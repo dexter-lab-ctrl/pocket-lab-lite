@@ -51,7 +51,10 @@
             ],
             "properties": {
               "schema_version": {
-                "const": "pocketlab-lite.p4-qualification-case-receipt/v1"
+                "enum": [
+                  "pocketlab-lite.p4-qualification-case-receipt/v1",
+                  "pocketlab-lite.p4-qualification-case-receipt/v2"
+                ]
               },
               "binding": {
                 "type": "object",
@@ -83,7 +86,8 @@
                       "browser-tests",
                       "security-assurance",
                       "qualification-controller",
-                      "coordinated-runtime"
+                      "coordinated-runtime",
+                      "source-packaging"
                     ]
                   },
                   "artifact_class": {
@@ -92,7 +96,8 @@
                       "sanitized-test-report-tree",
                       "sanitized-validation-summary",
                       "controller-cleanup-summary",
-                      "runtime-cleanup-summary"
+                      "runtime-cleanup-summary",
+                      "developer-source-package"
                     ]
                   },
                   "capabilities": {
@@ -115,7 +120,8 @@
                   "profile_id": {
                     "enum": [
                       "p4-small-completion-summary/v1",
-                      "p4-generated-tree/v1"
+                      "p4-generated-tree/v1",
+                      "p4-managed-compressed-package/v1"
                     ]
                   },
                   "profile_digest": {
@@ -257,8 +263,139 @@
                     "type": "null"
                   }
                 ]
+              },
+              "fixture_observation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "producer",
+                  "workspace",
+                  "source_head",
+                  "artifacts"
+                ],
+                "properties": {
+                  "producer": {
+                    "enum": [
+                      "pocketlab-lite.docs-playwright",
+                      "browser-tests",
+                      "security-assurance",
+                      "source-packaging"
+                    ]
+                  },
+                  "workspace": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "source_head": {
+                    "type": "string",
+                    "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                  },
+                  "artifacts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "artifact_class": {
+                          "enum": [
+                            "deterministic-completion-summary",
+                            "sanitized-test-report-tree",
+                            "sanitized-validation-summary",
+                            "developer-source-package"
+                          ]
+                        },
+                        "profile_id": {
+                          "enum": [
+                            "p4-small-completion-summary/v1",
+                            "p4-generated-tree/v1",
+                            "p4-managed-compressed-package/v1"
+                          ]
+                        },
+                        "run_id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{32}$"
+                        },
+                        "owner_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "reference_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "source_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "allocation_identity": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "root_identity": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "content_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "inventory_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "apparent_bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "allocated_bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "artifact_class",
+                        "profile_id",
+                        "run_id",
+                        "owner_digest",
+                        "reference_digest",
+                        "source_digest",
+                        "allocation_identity",
+                        "root_identity",
+                        "content_digest",
+                        "inventory_digest",
+                        "apparent_bytes",
+                        "allocated_bytes"
+                      ]
+                    }
+                  }
+                }
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "schema_version": {
+                      "const": "pocketlab-lite.p4-qualification-case-receipt/v2"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "fixture_observation"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "fixture_observation"
+                    ]
+                  }
+                }
+              }
+            ]
           },
           "signature": {
             "type": "string",

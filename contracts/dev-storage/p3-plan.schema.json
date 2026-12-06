@@ -932,7 +932,8 @@
             "browser-tests",
             "security-assurance",
             "qualification-controller",
-            "coordinated-runtime"
+            "coordinated-runtime",
+            "source-packaging"
           ]
         },
         "producer_run_id": {
@@ -1511,7 +1512,8 @@
                 "profile_id": {
                   "enum": [
                     "p4-small-completion-summary/v1",
-                    "p4-generated-tree/v1"
+                    "p4-generated-tree/v1",
+                    "p4-managed-compressed-package/v1"
                   ]
                 },
                 "profile_digest": {

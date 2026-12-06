@@ -71,6 +71,7 @@ def _capability(producer):
         "execution_authorization": False,
         "real_operation_capabilities": [],
         "implemented_summary_capabilities": ["archive", "recover", "restore"] if pid in {"pocketlab-lite.docs-playwright", "browser-tests"} else [],
+        "implemented_package_capabilities": ["archive", "recover", "restore"] if pid == "source-packaging" else [],
         "implemented_component_class": COMPONENTS[pid][0] if pid in COMPONENTS else None,
         "implemented_component_capabilities": ["archive", "recover", "restore"] if pid in COMPONENTS else [],
         "implemented_report_tree_capabilities": ["archive", "recover", "restore"] if pid in {"pocketlab-lite.docs-playwright", "browser-tests"} else [],

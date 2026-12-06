@@ -297,7 +297,8 @@
         "scripts/dev/release-dry-run.sh",
         "scripts/dev/lite/release_source_sbom.py",
         "scripts/dev/lite/dev_storage_package_producer.py",
-        "scripts/dev/lite/dev_storage_package_integrity.py"
+        "scripts/dev/lite/dev_storage_package_integrity.py",
+        "scripts/dev/lite/dev_storage_package_authority.py"
       ],
       "namespaces": [
         ".pocketlab-dev/releases"
@@ -309,7 +310,8 @@
       "artifact_types": [
         "historical_archive",
         "routine_report",
-        "lifecycle_metadata"
+        "lifecycle_metadata",
+        "regenerable_scratch"
       ],
       "sensitivity": "potentially_sensitive",
       "capability": "partial",
@@ -339,10 +341,11 @@
         "producer toolchain"
       ],
       "storage_tiers": [
-        "protected_local"
+        "protected_local",
+        "local_working"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Opt-in fresh clean-source package provenance and SBOM binding; payload and original receipts remain protected until classification, complete promotion/consumer references and qualified large-file authority are proven",
+      "limitations": "Raw and historical source archives remain protected. Newly produced exact developer packages have a copy-only archive/restore/recovery authority requiring independent signed sensitivity classification, exact namespace closure, qualified capability, external anchor and reviewed P3 plan. No promotion, retirement or extraction authority.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

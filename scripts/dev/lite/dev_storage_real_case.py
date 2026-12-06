@@ -32,6 +32,7 @@ LANES = {
     "docs": "pocketlab-lite.docs-playwright",
     "browser": "browser-tests",
     "validation": "security-assurance",
+    "package": "source-packaging",
 }
 
 
@@ -55,6 +56,9 @@ def snapshot(root, base):
 
 def namespaces_for(lane):
     producer = LANES[lane]
+    if lane == "package":
+        from dev_storage_package_producer import NAMESPACE
+        return [(NAMESPACE, "p4-developer-package", profiles.PACKAGE_CLASS, profiles.PACKAGE)]
     if lane == "validation":
         return [(profiles.COMPONENTS[producer][1], "p4-component-owner",
                  profiles.COMPONENTS[producer][0], profiles.SMALL)]
@@ -82,6 +86,33 @@ def readback(root, lane, runs, expected_head):
                 require_private(namespace)
                 namespace_identity = identity(namespace)
                 with relative_dir(namespace, run, private=True) as fd:
+                    if lane == "package":
+                        from dev_storage_package_authority import observe_package
+                        owner = observe_package(root, repo, fd, run)
+                        if owner["source_commit"] != expected_head:
+                            raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        closure = record(fd, references.NAME, "p4-summary-reference-closure")
+                        if closure != references.expected(owner):
+                            raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        with profiles.scope(profile), open_member(fd, "developer-source.tar.gz", private=True) as payload:
+                            measured = tree.observe(payload, "developer-source.tar.gz")
+                            if measured["members"] != owner["members"]:
+                                raise p.PolicyError("P4_REAL_CASE_PAYLOAD_CHANGED")
+                            observed.append({
+                                "artifact_class": artifact_class, "profile_id": profile, "run_id": run,
+                                "owner_digest": p.digest(owner), "reference_digest": p.digest(closure),
+                                "source_digest": owner["source_digest"], "allocation_identity": p.digest(identity(payload)),
+                                "root_identity": owner["root_identity"], "content_digest": p.digest(measured["members"]),
+                                "inventory_digest": measured["fingerprint"], "apparent_bytes": measured["apparent"],
+                                "allocated_bytes": measured["allocated"],
+                            })
+                        with relative_dir(namespace, run, private=True) as current:
+                            if p.digest(identity(current)) != owner["root_identity"]:
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        with relative_dir(repo, base) as current:
+                            if identity(current) != namespace_identity:
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        continue
                     owner = record(fd, "owner.json", schema)
                     allocation_identity = identity(fd)
                     if (owner["producer_id"] != producer or owner["run_id"] != run
@@ -166,7 +197,10 @@ def observe(root, lane):
               expected_workspace=os.environ["POCKETLAB_P4_EXPECTED_WORKSPACE"],
               expected_contracts=os.environ["POCKETLAB_P4_EXPECTED_CONTRACTS"])
     producer = LANES[lane]
-    if lane == "validation":
+    if lane == "package":
+        command = [sys.executable, "scripts/dev/lite/dev_storage_package_producer.py",
+                   "--intent", "create:managed-developer-source-package"]
+    elif lane == "validation":
         command = [sys.executable, "scripts/dev/lite/validation_evidence.py", "run",
                    "--name", "p4-qualification-" + uuid.uuid4().hex,
                    "--", sys.executable, "-c", "print('isolated P4 validation fixture')"]

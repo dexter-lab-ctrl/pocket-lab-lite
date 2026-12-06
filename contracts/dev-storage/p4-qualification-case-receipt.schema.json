@@ -66,7 +66,8 @@
                 "browser-tests",
                 "security-assurance",
                 "qualification-controller",
-                "coordinated-runtime"
+                "coordinated-runtime",
+                "source-packaging"
               ]
             },
             "artifact_class": {
@@ -75,7 +76,8 @@
                 "sanitized-test-report-tree",
                 "sanitized-validation-summary",
                 "controller-cleanup-summary",
-                "runtime-cleanup-summary"
+                "runtime-cleanup-summary",
+                "developer-source-package"
               ]
             },
             "capabilities": {
@@ -98,7 +100,8 @@
             "profile_id": {
               "enum": [
                 "p4-small-completion-summary/v1",
-                "p4-generated-tree/v1"
+                "p4-generated-tree/v1",
+                "p4-managed-compressed-package/v1"
               ]
             },
             "profile_digest": {
@@ -255,7 +258,8 @@
               "enum": [
                 "pocketlab-lite.docs-playwright",
                 "browser-tests",
-                "security-assurance"
+                "security-assurance",
+                "source-packaging"
               ]
             },
             "workspace": {
@@ -278,13 +282,15 @@
                     "enum": [
                       "deterministic-completion-summary",
                       "sanitized-test-report-tree",
-                      "sanitized-validation-summary"
+                      "sanitized-validation-summary",
+                      "developer-source-package"
                     ]
                   },
                   "profile_id": {
                     "enum": [
                       "p4-small-completion-summary/v1",
-                      "p4-generated-tree/v1"
+                      "p4-generated-tree/v1",
+                      "p4-managed-compressed-package/v1"
                     ]
                   },
                   "run_id": {

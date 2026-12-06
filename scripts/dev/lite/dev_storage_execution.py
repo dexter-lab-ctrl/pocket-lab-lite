@@ -291,7 +291,7 @@ class Manager:
             result = {"schema_version": "pocketlab-lite.dev-storage-inventory/v2",
                     "observation_id": p.digest([p.digest(owner), source["fingerprint"], material]),
                     "observed_at": p.utc(at), "selected_metadata": self.authority.metadata(owner),
-                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY" if self.authority.producer_id == PRODUCER else ("P4_SANITIZED_REPORT_TREE_ONLY" if self.authority.profile == profiles.TREE else "P4_COMPLETION_SUMMARY_ONLY")], "inventory_complete": False,
+                    "scope_notes": ["P3_SYNTHETIC_QUALIFICATION_ONLY" if self.authority.producer_id == PRODUCER else ("P4_SANITIZED_REPORT_TREE_ONLY" if self.authority.profile == profiles.TREE else "P4_MANAGED_PACKAGE_COPY_ONLY" if self.authority.profile == profiles.PACKAGE else "P4_COMPLETION_SUMMARY_ONLY")], "inventory_complete": False,
                     "registry_digest": p.digest(registry), "policy_digest": report["policy_digest"],
                     "decision_digest": p.digest(report), "decision": report, "measurements": {},
                     "execution_authorization": False,
