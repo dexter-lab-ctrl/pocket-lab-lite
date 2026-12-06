@@ -74,8 +74,12 @@ def group_rows(receipts):
     groups = {group: [] for group in GROUPS}
     for receipt in receipts:
         body = receipt["body"]
+        if body["result"] != "passed" or body["scenario_id"] not in groups:
+            raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
         groups[body["scenario_id"]].append(
             {"case_id": body["case_id"], "receipt_digest": p.digest(receipt)})
+    if any(not rows for rows in groups.values()):
+        raise p.PolicyError("P4_QUALIFICATION_CASES_MISSING_OR_DUPLICATE")
     return [{"scenario_id": group, "result": "passed",
              "evidence_digest": p.digest(sorted(groups[group], key=lambda row: row["case_id"]))}
             for group in GROUPS]

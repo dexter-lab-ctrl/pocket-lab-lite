@@ -141,6 +141,8 @@ def inputs() -> list[Path]:
     paths += sorted((ROOT / "docs/assets/diagrams/production/icons").glob("*.svg"))
     paths.append(ROOT / "Taskfile.yml")
     paths += sorted((ROOT / "contracts/dev-storage").glob("*.json"))
+    paths += sorted((ROOT / "scripts/dev/lite").glob("dev_storage_*.py"))
+    paths += sorted((ROOT / "tests/dev").glob("test_dev_storage_p4_*.py"))
     paths.append(ROOT / "docs/development/developer-storage-lifecycle.md")
     paths += sorted((ROOT / "tasks").glob("Taskfile*.yml"))
     paths += sorted((ROOT / "operations").glob("*.yaml"))

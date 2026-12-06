@@ -14,7 +14,11 @@
         "scripts/dev/lite/dev_storage_activation.py",
         "scripts/dev/lite/dev_storage_references.py",
         "scripts/dev/lite/dev_storage_report_authority.py",
-        "scripts/dev/lite/p4-playwright-report.ts"
+        "scripts/dev/lite/p4-playwright-report.ts",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py",
+        "scripts/dev/lite/dev_storage_case_runner.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/docs-scratch",
@@ -204,7 +208,11 @@
         "scripts/dev/lite/dev_storage_activation.py",
         "scripts/dev/lite/dev_storage_references.py",
         "scripts/dev/lite/dev_storage_report_authority.py",
-        "scripts/dev/lite/p4-playwright-report.ts"
+        "scripts/dev/lite/p4-playwright-report.ts",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_trust_anchor.py",
+        "scripts/dev/lite/dev_storage_anchor_service.py",
+        "scripts/dev/lite/dev_storage_case_runner.py"
       ],
       "namespaces": [
         ".pocketlab-dev/test-results",
@@ -274,7 +282,8 @@
         "scripts/dev/lite/release_source_package.py",
         "scripts/dev/release-dry-run.sh",
         "scripts/dev/lite/release_source_sbom.py",
-        "scripts/dev/lite/dev_storage_package_producer.py"
+        "scripts/dev/lite/dev_storage_package_producer.py",
+        "scripts/dev/lite/dev_storage_package_integrity.py"
       ],
       "namespaces": [
         ".pocketlab-dev/releases"

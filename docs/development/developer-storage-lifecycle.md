@@ -1049,6 +1049,9 @@ been executed or inspected in this implementation-only session.
 # Only in the independent Dev-PC qualification session, after closing source gaps:
 export POCKETLAB_P4_EXPECTED_HEAD="<reviewed-exact-feature-head>"
 export POCKETLAB_P4_EXPECTED_BRANCH=feat/dev-storage-p4-producer-integration
+export POCKETLAB_P4_EXPECTED_TREE='<independently-reviewed-Git-tree>'
+export POCKETLAB_P4_EXPECTED_WORKSPACE='<independently-reviewed-workspace-digest>'
+export POCKETLAB_P4_EXPECTED_CONTRACTS='<independently-reviewed-contracts-digest>'
 task lite:dev:storage:p4:qualification:preflight
 task lite:dev:storage:p4:qualification:static
 task lite:dev:storage:p4:regression
@@ -1131,3 +1134,37 @@ A separately approved future bounded cache-generation run uses
 `regenerate:managed-tool-cache:TOOL_ID`. It is not a retirement task, is
 GitHub-release-only, and must not run on Termux. Do not use it as proof of
 qualification until actual evidence is reviewed.
+
+
+## P4 independent evidence and trust-anchor continuation — partial source, unvalidated
+
+**PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED.** This section supersedes earlier current-state descriptions; the previous sections are historical implementation context. No qualification, real producer operation, signing, activation, CI investigation or documentation regeneration was performed. The canonical [source reconciliation ledger](../../contracts/dev-storage/p4-source-reconciliation.json) preserves P4.0–P4.11, P4-R1–R4, P4-Q and Q0–Q12 and identifies remaining source gaps. It is not authority.
+
+### Independent evidence and external trust
+
+The independently reviewed source HEAD, tree, branch, workspace identity and contract fingerprint are explicit preflight inputs. `dev_storage_case_runner.py` collects a bounded source-owned static/synthetic case into an unsigned draft, with a digest of bounded output rather than raw output; explicit independent signer review is needed for a signed case receipt. `dev_storage_case_evidence.py` checks exact scope, source, run, case, signer, result, evidence digest, chronology and receipt predecessor chain before manifest admission. The fixture digest currently binds the case definition's fixture descriptor; full real fixture identity and memory/capacity observations remain open. The canonical case catalog has no complete real scope; new activation must fail closed. A signed legacy list of arbitrary digests is not sufficient for new operations.
+
+The independently administered Unix socket anchor uses signed fresh challenges and a durable SQLite prepare/commit checkpoint. Its service must be installed from independently reviewed source under a different service UID, with separately controlled private signing key, durable database and protected socket parent outside the mutable developer workspace. The client uses `POCKETLAB_P4_ANCHOR_SOCKET` and `POCKETLAB_P4_ANCHOR_PUBLIC_KEY`; no local-only fallback. This is an operational prerequisite, not an instruction to provision or contact a real anchor now. Existing unanchored history is not silently adopted; migration and recovery after source changes remain incomplete. An unresolved prepare blocks admission; `producer-anchor-status` and `producer-anchor-reconcile` expose exact checkpoint review, not arbitrary history repair. Preserve all evidence and require independent administrator review if local and external histories diverge. No simultaneous-compromise guarantee is claimed.
+
+```mermaid
+flowchart TD
+    C[Reviewed case catalog and exact source] --> R[Bounded independent case collection]
+    R --> S[Independent review and signed receipts]
+    S --> V[Exact scoped manifest verifier]
+    V --> A[Activation transition]
+    A --> P[External anchor prepare]
+    P --> L[Local immutable record]
+    L --> F[External anchor commit]
+    F --> G[Fresh admission check]
+    G --> O[Existing exact-plan operation boundary]
+    V -->|Incomplete scope| B[Blocked]
+    P -->|Unavailable or conflicting anchor| B
+```
+
+### Managed package source verification
+
+`dev_storage_package_integrity.py:verify_archive` checks the actual tar stream against the pinned Git tree/blob identities and executable modes, computes the selection digest from actual archived bytes and is called before SBOM association and again afterwards. The existing compressed package remains protected. This is not sensitivity, promotion, reference, capacity or compressed archive/restore qualification. No production-release or `dist.zip` publication semantics change.
+
+### Qualification source handover
+
+The new subordinate case catalog is `contracts/dev-storage/p4-qualification-cases.json`. `lite:dev:storage:p4:qualification:case` invokes the isolated collector; `collect`, `sign-case` and `assemble` are separate source interfaces, and no actual receipts or signatures have been generated. Q4/Q6/Q11/Q12 have no new executable subordinate cases; remaining groups are partial. Do not sign a passing manifest or activate real authority with incomplete coverage. Existing P1A/P2/P3 historical operations and protected domains must remain intact. The enterprise generator includes the developer source and P4 tests as fingerprint inputs, and Codebase Map resolves the known P4 test-to-script import boundary. **GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**

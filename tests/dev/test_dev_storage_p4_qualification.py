@@ -66,3 +66,13 @@ def test_canonical_case_catalog_never_claims_incomplete_scope_complete():
     for scope in catalog["scopes"]:
         with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASE_COVERAGE_INCOMPLETE"):
             receipts.required_cases(scope, catalog)
+
+
+def test_group_manifest_cannot_label_absent_or_failed_receipts_passed():
+    import dev_storage_case_evidence as receipts
+    import pytest
+
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASES_MISSING_OR_DUPLICATE"):
+        receipts.group_rows([])
+    with pytest.raises(p.PolicyError, match="P4_CASE_QUALIFICATION_NOT_PASSED"):
+        receipts.group_rows([{"body": {"scenario_id": "Q0", "case_id": "Q0-001", "result": "failed"}}])

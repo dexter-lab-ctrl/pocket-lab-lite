@@ -281,6 +281,11 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
         sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
         if sibling in tracked:
             return sibling
+    # P4 tests explicitly add the developer script directory to sys.path.
+    if source and source.startswith("tests/dev/test_dev_storage_p4_") and module.startswith("dev_storage_"):
+        target = f"scripts/dev/lite/{candidate}.py"
+        if target in tracked:
+            return target
     for path in (f"{candidate}.py", f"{candidate}/__init__.py", f"pocket-lab-final-structure/runtime/{candidate}.py"):
         if path in tracked: return path
     return None
