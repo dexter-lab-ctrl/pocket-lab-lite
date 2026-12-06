@@ -36,6 +36,7 @@ CAPABILITIES = frozenset({"archive", "restore", "recover"})
 NAME = "summary.json"
 _RECOVERY = ContextVar("p4_summary_recovery", default=None)
 _ACTION = ContextVar("p4_summary_action", default=None)
+_NAMESPACE = ContextVar("p4_locked_namespace", default=None)
 
 
 def _source_path(producer, run):
@@ -152,8 +153,10 @@ def _integration_digest():
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
-             "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py")
+             "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
+             "dev_storage_report_authority.py", "p4-playwright-report.ts")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
+                     [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
                      [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
@@ -320,7 +323,17 @@ class SummaryAuthority:
         fd = stack.enter_context(relative_dir(store.root, self.base))
         require_private(fd)
         stack.enter_context(lock(fd))
+        token = _NAMESPACE.set((self.base, identity(fd)))
+        stack.callback(_NAMESPACE.reset, token)
+        self._namespace_stable(store)
         self.admit(store)
+
+    def _namespace_stable(self, store):
+        selected = _NAMESPACE.get()
+        if selected is not None:
+            with relative_dir(store.root, self.base) as current:
+                if selected != (self.base, identity(current)):
+                    raise p.PolicyError("P4_PRODUCER_NAMESPACE_CHANGED")
 
     def _verified_owner(self, store, run):
         run_id(run)
@@ -355,10 +368,12 @@ class SummaryAuthority:
         recovery = _RECOVERY.get()
         if recovery is not None and recovery[1] != run:
             raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+        self._namespace_stable(store)
         activation = self.admit(store)
         owner = self._verified_owner(store, run)
         with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
             closure = references.inspect(store, fd, owner)
+        self._namespace_stable(store)
         return {**owner, "activation": activation, "reference_closure": closure}
 
     def members(self, owner):

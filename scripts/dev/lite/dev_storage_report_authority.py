@@ -82,7 +82,7 @@ def projection(repo, producer, run):
     return completed, evidence, files, members
 
 
-def expected_owner(repo, root_fd, producer, run, owned):
+def expected_owner(repo, producer, run, owned):
     completed, evidence, files, members = projection(repo, producer, run)
     owner = {"schema_version": VERSION, "producer_id": producer, "run_id": run,
              "completed_at": completed, "source_digest": evidence,
@@ -109,7 +109,7 @@ def publish_report_tree(root, producer, run):
             os.mkdir(run, 0o700, dir_fd=namespace)
             os.fsync(namespace)
             with relative_dir(namespace, run, private=True) as owned:
-                owner, files = expected_owner(repo, root, producer, run, owned)
+                owner, files = expected_owner(repo, producer, run, owned)
                 os.mkdir(NAME, 0o700, dir_fd=owned)
                 with relative_dir(owned, NAME, private=True) as report:
                     for filename, payload in sorted(files.items()):
@@ -142,7 +142,7 @@ class ReportAuthority(SummaryAuthority):
         reject_tracked(self.root / self.base / run)
         with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
             owner = record(fd, "owner.json", "p4-report-owner")
-            expected, _ = expected_owner(store.root, self.root, self.producer_id, run, fd)
+            expected, _ = expected_owner(store.root, self.producer_id, run, fd)
             if owner != expected:
                 raise p.PolicyError("P4_REPORT_PROVENANCE_CHANGED")
         return owner
