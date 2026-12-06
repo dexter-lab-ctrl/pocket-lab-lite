@@ -64,6 +64,19 @@ def host_observation(*, free=256 * 1024**3, at=AT, mode="wsl-vhdx", volume="H"):
     }
 
 
+def synthetic_filesystem_observation(*, at=AT):
+    return {
+        "free_bytes": 1024 * 1024**3,
+        "observed_at": at,
+        "measurement_status": "current",
+        "origin": "synthetic-qualification-filesystem",
+        "scope": "synthetic qualification filesystem capacity",
+        "confidence": "verified",
+        "inode_total": 1024 * 1024,
+        "inode_free": 1024 * 1024,
+    }
+
+
 def test_valid_wsl_mapping_is_structured_and_sanitized(tmp_path, monkeypatch):
     monkeypatch.setattr(capacity, "platform_kind", lambda: "wsl2")
     observed = capacity.observe_windows_physical(
@@ -147,6 +160,7 @@ def test_malformed_and_incorrect_volume_output_fail_closed(tmp_path, monkeypatch
 
 def test_direct_destination_and_wsl_source_are_checked_without_double_counting(tmp_path, monkeypatch):
     monkeypatch.setattr(capacity, "platform_kind", lambda: "wsl2")
+    monkeypatch.setattr(capacity, "observation", lambda fd, at, scope: synthetic_filesystem_observation(at=at))
     config = policy.load_json(policy.CONTRACT / "policy.json")
     req = capacity.requirements(config, "archive", 1024, False)
 
