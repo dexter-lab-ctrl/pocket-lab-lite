@@ -21,6 +21,7 @@ GROUPS = tuple("Q" + str(i) for i in range(13))
 CASE_V1 = "pocketlab-lite.p4-qualification-case-receipt/v1"
 CASE_V2 = "pocketlab-lite.p4-qualification-case-receipt/v2"
 CASE_V3 = "pocketlab-lite.p4-qualification-case-receipt/v3"
+CASE_V4 = "pocketlab-lite.p4-qualification-case-receipt/v4"
 
 
 def load_catalog():
@@ -126,7 +127,26 @@ def real_lane(case):
     return None
 
 
+def synthetic_lane(case):
+    return case["case_id"] == "Q8-002" and case["command"] == [
+        "python", "scripts/dev/lite/dev_storage_synthetic_case.py", "copy"]
+
+
 def verify_fixture(row, case, expected, *, historical=False):
+    if synthetic_lane(case):
+        observation = row.get("synthetic_observation")
+        if row["schema_version"] != CASE_V4 or not isinstance(observation, dict):
+            raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_REQUIRED")
+        p.validate_schema("p4-synthetic-copy-observation", observation)
+        if (row["fixture_digest"] != p.digest(observation)
+                or observation["context"] != {
+                    "qualification_run_id": row["qualification_run_id"], "case_id": row["case_id"],
+                    "source_head": row["source_head"], "source_tree": row["source_tree"],
+                    "workspace": expected["workspace"]}
+                or observation["source_before"] != observation["source_after"]
+                or observation["source_content_digest"] != observation["restore_content_digest"]):
+            raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
+        return
     lane = real_lane(case)
     if lane is None:
         if row["schema_version"] != CASE_V1 or row["fixture_digest"] != p.digest(case["fixture"]):
@@ -224,7 +244,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         observation = row["evidence_payload"]
         if row["evidence_payload_digest"] != p.digest(observation):
             raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_CHANGED")
-        if not historical or row["schema_version"] == CASE_V3:
+        if not historical or row["schema_version"] in {CASE_V3, CASE_V4}:
             verify_resources(observation.get("resources"), resource_limits(case))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0

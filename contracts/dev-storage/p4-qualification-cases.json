@@ -671,6 +671,35 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-002",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Fresh private invocation-owned synthetic P3 file; parent descriptor-bound source, archive and restore readback; not real producer coverage",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "copy"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 4 synthetic observation: exact run, case, candidate, source preservation, archive verification, restored member identity, observed prohibited effects; cgroup counters; no exact storage peak claim.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Retain invocation-owned scope in private collection output for independent signing readback. No automatic cleanup.",
+      "recovery": "Preserve incomplete scope; require a new qualification run for retry.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -698,7 +727,8 @@
         "Q4-001",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -725,7 +755,8 @@
         "Q4-001",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -752,7 +783,8 @@
         "Q4-001",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -779,7 +811,8 @@
         "Q4-001",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -806,7 +839,8 @@
         "Q4-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -833,7 +867,8 @@
         "Q4-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -860,7 +895,8 @@
         "Q4-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -887,7 +923,8 @@
         "Q4-002",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -914,7 +951,8 @@
         "Q4-003",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -941,7 +979,8 @@
         "Q4-003",
         "Q6-001",
         "Q11-001",
-        "Q12-001"
+        "Q12-001",
+        "Q8-002"
       ]
     },
     {
@@ -968,7 +1007,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-007"
+        "Q4-007",
+        "Q8-002"
       ]
     },
     {
@@ -995,7 +1035,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-007"
+        "Q4-007",
+        "Q8-002"
       ]
     },
     {
@@ -1022,7 +1063,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002"
       ]
     },
     {
@@ -1049,7 +1091,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-008"
+        "Q4-008",
+        "Q8-002"
       ]
     },
     {
@@ -1076,7 +1119,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-004"
+        "Q4-004",
+        "Q8-002"
       ]
     },
     {
@@ -1103,7 +1147,8 @@
         "Q6-001",
         "Q11-001",
         "Q12-001",
-        "Q4-004"
+        "Q4-004",
+        "Q8-002"
       ]
     },
     {
@@ -1131,7 +1176,8 @@
         "Q11-001",
         "Q12-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002"
       ]
     },
     {
@@ -1159,7 +1205,8 @@
         "Q11-001",
         "Q12-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002"
       ]
     },
     {
@@ -1187,7 +1234,8 @@
         "Q11-001",
         "Q12-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002"
       ]
     },
     {
@@ -1215,7 +1263,8 @@
         "Q11-001",
         "Q12-001",
         "Q4-005",
-        "Q4-006"
+        "Q4-006",
+        "Q8-002"
       ]
     }
   ]

@@ -179,7 +179,10 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     case = _case(catalog, scope, case_id)
     argv = case["command"]
     lane = None
-    if argv[0] == "python" and argv[1:4] == ["-m", "pytest", "-q"]:
+    synthetic = cases.synthetic_lane(case)
+    if synthetic:
+        argv = [sys.executable, *argv[1:]]
+    elif argv[0] == "python" and argv[1:4] == ["-m", "pytest", "-q"]:
         argv = [sys.executable, *argv[1:]]
     elif len(argv) == 3 and argv[:2] == ["python", "scripts/dev/lite/dev_storage_real_case.py"]:
         from dev_storage_real_case import LANES
@@ -219,6 +222,14 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if lane is not None:
             env["POCKETLAB_P4_REAL_CASE"] = lane
         fixture = None
+        synthetic_observation = None
+        if synthetic:
+            from dev_storage_synthetic_case import prepare, name, readback
+            from dev_storage_archive import assert_disjoint_local
+            with absolute_dir(root) as repo_fd:
+                assert_disjoint_local(fd, output, repo_fd, root)
+            synthetic_input = prepare(output, review)
+            env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(output / name(review["qualification_run_id"]))
         if lane is not None:
             from dev_storage_real_case import namespace_snapshot, observe_delta
             before = namespace_snapshot(root, lane)
@@ -233,6 +244,11 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                        seconds=case["resource_budget"]["seconds"],
                                        output_limit=case["resource_budget"]["output_bytes"],
                                        resource_scope=resource_scope)
+        if synthetic and result == "passed":
+            try:
+                synthetic_observation = readback(output, review, synthetic_input)
+            except (OSError, ValueError, KeyError, TypeError):
+                result = "incomplete"
         if lane is not None and result == "passed":
             try:
                 fixture = observe_delta(root, lane, before, review["source_head"])
@@ -248,15 +264,21 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if fixture is not None and "resources" not in observed:
             fixture = None
             result = "incomplete"
-        body = {"schema_version": cases.CASE_V3 if fixture is not None else cases.CASE_V1,
+        if synthetic_observation is not None and "resources" not in observed:
+            synthetic_observation = None
+            result = "incomplete"
+        body = {"schema_version": cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V3 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
                 "scenario_id": case["scenario_id"], "case_id": case_id,
-                "definition_digest": p.digest(case), "fixture_digest": p.digest(fixture if fixture is not None else case["fixture"]),
+                "definition_digest": p.digest(case), "fixture_digest": p.digest(synthetic_observation if synthetic_observation is not None else fixture if fixture is not None else case["fixture"]),
                 "executor_id": review["executor_id"], "started_at": began, "completed_at": ended,
                 "result": result, "expected_outcome": case["expected_outcome"],
                 "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
                 "previous_receipt": p.digest(previous) if previous is not None else None}
+        if synthetic_observation is not None:
+            body["synthetic_observation"] = synthetic_observation
+            cases.verify_fixture(body, case, binding)
         if fixture is not None:
             body["fixture_observation"] = fixture
             cases.verify_fixture(body, case, binding)
@@ -301,6 +323,10 @@ def sign_case(root, review, draft, key_path, output, *, intent):
     if draft["result"] != "passed":
         raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
     cases.verify_resources(draft["evidence_payload"].get("resources"), cases.resource_limits(case))
+    if cases.synthetic_lane(case):
+        from dev_storage_synthetic_case import readback
+        if readback(Path(output), review) != draft["synthetic_observation"]:
+            raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
     lane = cases.real_lane(case)
     if lane is not None:
         from dev_storage_real_case import readback

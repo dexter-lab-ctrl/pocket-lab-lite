@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "context",
+    "fixture_run",
+    "scope_identity",
+    "input_digest",
+    "source_before",
+    "source_after",
+    "archive_plan",
+    "archive_manifest_digest",
+    "archive_identity_digest",
+    "restore_identity",
+    "source_content_digest",
+    "restore_content_digest",
+    "source_logical_bytes",
+    "source_allocated_bytes",
+    "restore_allocated_bytes",
+    "prohibited_effects",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-synthetic-copy-observation/v1"
+    },
+    "kind": {
+      "const": "synthetic-p3-copy"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualification_run_id",
+        "case_id",
+        "source_head",
+        "source_tree",
+        "workspace"
+      ],
+      "properties": {
+        "qualification_run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "case_id": {
+          "const": "Q8-002"
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "source_tree": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "fixture_run": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "scope_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_before": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_after": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "archive_plan": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "archive_manifest_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "archive_identity_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "restore_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_content_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "restore_content_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_logical_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source_allocated_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "restore_allocated_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prohibited_effects": {
+      "const": "absent-in-observed-fixture"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}
