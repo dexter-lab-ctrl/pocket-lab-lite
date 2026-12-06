@@ -237,7 +237,8 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                 quarantined = manager._source(stack, store, owner, quarantine=True)
                 if quarantined["fingerprint"] != reference_receipt["source_after"]:
                     raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
-            final, partial, retained = run + ".payload", ".partial-" + original_id, ".retained-" + original_id
+            from dev_storage_planning import plan_restore_target
+            final, partial, retained = plan_restore_target(original), ".partial-" + original_id, ".retained-" + original_id
             present = [name for name in (final, partial, retained) if exists(dest, name)]
             if not present and not (stage or ready or effect):
                 disposition = "cancel_no_effect"
@@ -325,6 +326,11 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
     if selected is not None:
         details["profile"] = profiles.select(manager.authority.producer_id, members, selected)
+    if manager.authority.producer_id != "p3-qualification-fixture":
+        from dev_storage_planning import authority_binding
+        details["authority"] = authority_binding(manager.authority.producer_id, run, owner["activation"])
+        if details["authority"] != original.get("details", {}).get("authority"):
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
     plan = make_plan(artifact=decision, source={"identity": p.digest(owner), "fingerprint": source["fingerprint"]},
                      metadata=manager.authority.metadata(owner), observation_id=observation,
                      policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
@@ -418,6 +424,7 @@ def apply(manager, store, plan, approval):
     admit_plan(plan, at=manager.clock(), expected=oid)
     store.load_approval(oid, at=manager.clock(), approval_id=approval["approval_id"])
     with ExitStack() as stack:
+        manager._recovery_scope(stack, store, plan["producer_run_id"], original_id)
         manager.authority.coordinate(stack, store)
         current, context = prepare(manager, stack, store, plan["producer_run_id"], original_id,
                                    at=manager.clock(), created_at=plan["created_at"], mutate=True)

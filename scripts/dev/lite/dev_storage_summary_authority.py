@@ -7,7 +7,8 @@ runs cannot be adopted. Archive/restore copy only; no source retirement.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 import hashlib
 import os
 from pathlib import Path
@@ -30,6 +31,7 @@ PRODUCERS = {
 }
 CAPABILITIES = frozenset({"archive", "restore", "recover"})
 NAME = "summary.json"
+_RECOVERY = ContextVar("p4_summary_recovery", default=None)
 
 
 def _source_path(producer, run):
@@ -181,8 +183,6 @@ def activate(root, store, producer, evidence, intent, at, *, previous=None):
     # Existing v1 evidence is preserved; v2 requires independently signed evidence.
     if not isinstance(evidence, dict):
         raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
-    with relative_dir(store.domain, "restores", create=True, private=True):
-        pass
     return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous)
 
 
@@ -208,8 +208,38 @@ class SummaryAuthority:
         self.producer_id = producer
         self.base = PRODUCERS[producer]
 
+    @contextmanager
+    def recovering(self, store, original_id, run):
+        """Only the original authenticated, fenced copy-only operation."""
+        original_id = check_id(original_id)
+        active = store.active()
+        approval, plan = store.load_approval(original_id)
+        binding = plan.get("details", {}).get("authority")
+        if (active["operation_id"] != original_id or active["run"] != run
+                or active["approval_id"] != approval["approval_id"]
+                or plan["producer_id"] != self.producer_id or plan["producer_run_id"] != run
+                or plan["action"] not in {"archive", "restore"}
+                or plan["schema_version"] != "pocketlab-lite.dev-storage-plan/v3"
+                or not binding):
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+        expected = _binding(self.root, store, self.producer_id)
+        activation.historical_admission(store, self.root, self.producer_id, expected,
+                                        binding["activation_id"], approval["approved_at"])
+        token = _RECOVERY.set((self.producer_id, run, original_id, binding["activation_id"], approval["approved_at"]))
+        try:
+            yield
+        finally:
+            _RECOVERY.reset(token)
+
     def admit(self, store):
         expected = _binding(self.root, store, self.producer_id)
+        recovery = _RECOVERY.get()
+        if recovery is not None:
+            producer, run, oid, activation_id, approved_at = recovery
+            active = store.active()
+            if producer != self.producer_id or active["operation_id"] != oid or active["run"] != run:
+                raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+            return activation.historical_admission(store, self.root, producer, expected, activation_id, approved_at)
         return activation.admit(store, self.root, self.producer_id, expected, now_utc())
 
     def coordinate(self, stack, store):
@@ -221,6 +251,9 @@ class SummaryAuthority:
 
     def owner(self, store, run):
         run_id(run)
+        recovery = _RECOVERY.get()
+        if recovery is not None and recovery[1] != run:
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
         activation = self.admit(store)
         reject_tracked(self.root / self.base / run)
         with relative_dir(store.root, self.base + "/" + run) as fd:

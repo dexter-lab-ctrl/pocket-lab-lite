@@ -171,12 +171,14 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
             raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_REPLAY")
     if events and p.instant(evidence["body"]["issued_at"]) <= p.instant(events[-1]["at"]):
         raise p.PolicyError("P4_REQUALIFICATION_REQUIRED")
+    with relative_dir(store.domain, "restores", create=True, private=True):
+        pass
     return {"activation_id": _append(store, producer, events, transition, at, evidence, latest),
             "qualification": "signature_verified", "execution_authorization": False}
 
 
 def revoke(store, producer, activation_id, intent, at):
-    store.require_clear()
+    # Preserve any unresolved fence; revocation forbids new work, not recovery.
     events = _events(store, producer)
     if (not events or events[-1]["transition"] == "revoked"
             or check_id(activation_id) != p.digest(events[-1])
@@ -195,6 +197,21 @@ def admit(store, root, producer, expected, at):
         raise p.PolicyError("P4_ACTIVATION_FUTURE")
     verify(store, root, event["evidence"], expected, at)
     return p.digest(event)
+
+
+def historical_admission(store, root, producer, expected, activation_id, approved_at):
+    """Verify the historical generation at the original authenticated approval."""
+    events = _events(store, producer)
+    for index, event in enumerate(events):
+        if p.digest(event) != activation_id:
+            continue
+        if event["transition"] not in {"activated", "renewed"} or p.instant(approved_at) < p.instant(event["at"]):
+            raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+        if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
+            raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+        verify(store, root, event["evidence"], expected, approved_at)
+        return activation_id
+    raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
 
 
 def status(store, root, producer, expected, at):

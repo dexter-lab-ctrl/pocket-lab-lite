@@ -256,27 +256,37 @@ class Store:
         check_id(oid)
         if action not in {"quarantine", "retire", "restore"}:
             raise p.PolicyError("P3_LINEAGE_INVALID")
+        _, plan = self.load_approval(oid)
+        if plan["producer_run_id"] != run or plan["action"] != action:
+            raise p.PolicyError("P3_LINEAGE_CONFLICT")
+        scoped = plan["schema_version"] == "pocketlab-lite.dev-storage-plan/v3"
+        slot = "p4-" + p.digest([plan["producer_id"], run]) if scoped else run
         with self.directory("lineage") as index:
-            with relative_dir(index, run, create=True, private=True) as fd:
+            with relative_dir(index, slot, create=True, private=True) as fd:
                 name = action + ".json"
                 body = {"operation_id": oid, "run": run, "action": action,
                         "receipt_digest": p.digest(receipt)}
+                if scoped:
+                    body["producer_id"] = plan["producer_id"]
                 if exists(fd, name):
                     if self.unseal(record(fd, name)) != body:
                         raise p.PolicyError("P3_LINEAGE_CONFLICT")
                 else:
                     atomic_record(fd, name, self.seal(body))
 
-    def lineage(self, run, action):
+    def lineage(self, run, action, *, producer="p3-qualification-fixture"):
         component(run)
         if action not in {"quarantine", "retire", "restore"}:
             raise p.PolicyError("P3_LINEAGE_INVALID")
+        scoped = producer != "p3-qualification-fixture"
+        slot = "p4-" + p.digest([producer, run]) if scoped else run
         try:
-            with self.directory("lineage/" + run) as fd:
+            with self.directory("lineage/" + slot) as fd:
                 body = self.unseal(record(fd, action + ".json"))
         except FileNotFoundError:
             return None
-        if (set(body) != {"operation_id", "run", "action", "receipt_digest"}
+        keys = {"operation_id", "run", "action", "receipt_digest"} | ({"producer_id"} if scoped else set())
+        if (set(body) != keys or (scoped and body["producer_id"] != producer)
                 or body["run"] != run or body["action"] != action):
             raise p.PolicyError("P3_LINEAGE_CONFLICT")
         oid = check_id(body["operation_id"])
@@ -284,6 +294,7 @@ class Store:
         _, plan = self.load_approval(oid)
         if (receipt is None or p.digest(receipt) != body["receipt_digest"]
                 or plan["producer_run_id"] != run or plan["action"] != action
+                or plan["producer_id"] != producer
                 or receipt["outcome"] != "completed" or receipt["recovery_required"]):
             raise p.PolicyError("P3_LINEAGE_CONFLICT")
         return oid, receipt
@@ -538,7 +549,7 @@ class Store:
             raise p.PolicyError("P3_JOURNAL_STATE_CONFLICT")
         return states
 
-    def history(self, *, limit=20, cursor=None, outcome=None, run=None):
+    def history(self, *, limit=20, cursor=None, outcome=None, run=None, producer=None):
         if not 1 <= limit <= MAX_HISTORY:
             raise p.PolicyError("P3_HISTORY_LIMIT")
         if cursor is not None:
@@ -566,8 +577,11 @@ class Store:
                 break
             last = oid
             try:
-                if run is not None and self.load_approval(oid)[1]["producer_run_id"] != run:
-                    continue
+                if run is not None or producer is not None:
+                    selected = self.load_approval(oid)[1]
+                    if ((run is not None and selected["producer_run_id"] != run)
+                            or (producer is not None and selected["producer_id"] != producer)):
+                        continue
                 receipt = self.read_effective_receipt(oid)
                 item = receipt if receipt is not None else {
                     "operation_id": oid, "outcome": "recovery_required",

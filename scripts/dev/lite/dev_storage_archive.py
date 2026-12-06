@@ -179,7 +179,7 @@ def write_archive(fd, source_fd, member, fmt):
 
 def verify_tar(fd, manifest, *, restore_fd=None):
     """Strict single-member USTAR; no generic extraction or PAX extensions."""
-    if manifest.get("schema_version") == "pocketlab-lite.dev-storage-archive/v2":
+    if manifest.get("schema_version") in {"pocketlab-lite.dev-storage-archive/v2", "pocketlab-lite.dev-storage-archive/v3"}:
         return verify_general_tar(fd, manifest, restore_fd=restore_fd)
     members = manifest["members"]
     if len(members) != 1 or members[0]["name"] != MEMBER:
@@ -249,6 +249,8 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
                 or manifest["logical_path"] != plan["logical_path"]
                 or manifest["source_fingerprint"] != plan["source"]["fingerprint"]
                 or manifest.get("profile") != plan.get("details", {}).get("profile")
+                or manifest.get("authority") != plan.get("details", {}).get("authority")
+                or (plan.get("details", {}).get("authority") is not None and manifest["schema_version"] != "pocketlab-lite.dev-storage-archive/v3")
                 or manifest["members"] != (expected_member if isinstance(expected_member, list) else [expected_member])
                 or ("details" in plan and (manifest["format"] != plan["details"]["format"]
                                            or manifest["sensitivity"] != plan["details"]["sensitivity"]))
@@ -309,6 +311,9 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=
                     "restore_policy": "no-clobber-private-staging"}
         if plan.get("details", {}).get("profile"):
             manifest["profile"] = plan["details"]["profile"]
+        if plan.get("details", {}).get("authority"):
+            manifest["schema_version"] = "pocketlab-lite.dev-storage-archive/v3"
+            manifest["authority"] = plan["details"]["authority"]
         atomic_record(bundle, "manifest.json", manifest, schema="p3-archive")
         os.fsync(bundle)
     verified = verify_bundle(provider_fd, staging, plan=plan, expected_member=member, expected_archive_digest=archive_digest)

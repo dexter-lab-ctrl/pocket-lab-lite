@@ -165,3 +165,30 @@ def test_signed_evidence_expiry_renewal_and_replay(repository, monkeypatch):
         monkeypatch.setattr(summary, "now_utc", lambda: "2026-12-08T00:00:00Z")
         with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_EXPIRED_OR_FUTURE"):
             authority.admit(store)
+
+
+def test_v3_restore_destination_is_producer_scoped_and_legacy_unchanged():
+    import dev_storage_planning as planning
+    run = "a" * 32
+    version = "pocketlab-lite.dev-storage-plan/v3"
+    assert planning.restore_target(PID, run, version=version) != planning.restore_target("pocketlab-lite.docs-playwright", run, version=version)
+    assert planning.restore_target(PID, run, version="pocketlab-lite.dev-storage-plan/v2") == run + ".payload"
+    assert planning.authority_binding(PID, run, "b" * 64)["activation_id"] == "b" * 64
+
+
+def test_historical_activation_after_revocation_only_for_original_time(repository, monkeypatch):
+    import dev_storage_activation as lifecycle
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    with open_store(repository) as store, lock(store.domain):
+        evidence, _ = signed_evidence(repository, store)
+        first = summary.activate(repository, store, PID, evidence,
+            "activate:" + PID + ":" + p.digest(evidence), AT)
+        later = "2026-12-06T01:00:00Z"
+        summary.revoke(repository, store, PID, first["activation_id"],
+            "revoke:" + PID + ":" + first["activation_id"], later)
+        expected = summary._binding(repository, store, PID)
+        assert lifecycle.historical_admission(store, repository, PID, expected, first["activation_id"], AT) == first["activation_id"]
+        with pytest.raises(p.PolicyError, match="P4_RECOVERY_ACTIVATION_INVALID"):
+            lifecycle.historical_admission(store, repository, PID, expected, first["activation_id"], later)
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            registered_authority(repository, PID).admit(store)

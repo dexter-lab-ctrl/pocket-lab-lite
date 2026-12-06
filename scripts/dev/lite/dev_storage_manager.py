@@ -176,6 +176,8 @@ def main(argv=None):
                         path = args.qualification_evidence.absolute()
                         with absolute_dir(path.parent) as parent:
                             evidence = p.decode(read_bounded(parent, path.name, 32 * 1024, private=False))
+                        if (command == "producer-renew") != bool(args.activation_id):
+                            raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
                         result = summaries.activate(root, store, args.producer_id, evidence, args.intent, at,
                             previous=args.activation_id if command == "producer-renew" else None)
         elif command == "init-evidence":
@@ -255,7 +257,8 @@ def main(argv=None):
                 result = manager.apply(plan, digest=args.digest, approval_id=args.approval)
         elif command == "history":
             result = manager.reconcile(args.operation_id) if args.operation_id else manager.history(
-                limit=args.limit, cursor=args.cursor, outcome=args.outcome, run=exact_run)
+                limit=args.limit, cursor=args.cursor, outcome=args.outcome, run=exact_run,
+                producer=args.producer_id or (PRODUCER if args.qualification_root else None))
         elif command == "reconcile":
             result = manager.reconcile(check_id(args.operation_id))
         else:
