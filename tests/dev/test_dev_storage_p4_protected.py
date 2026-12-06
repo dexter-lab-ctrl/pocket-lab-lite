@@ -58,3 +58,35 @@ def test_tool_install_receipt_is_not_regeneration_proof(tmp_path, monkeypatch):
     assert row["producer_id"] == "developer-tool-cache"
     assert row["regeneration_verified"] is False
     assert row["reference_complete"] is False
+
+
+def test_coordinated_run_exact_provenance_and_protected_terminal(tmp_path, monkeypatch):
+    import dev_storage_runtime_provenance as runtime
+    repo = tmp_path / "repo"
+    root = tmp_path / "runtime"
+    repo.mkdir(mode=0o700)
+    root.mkdir(mode=0o700)
+    run, commit, tree = "a" * 24, "b" * 40, "c" * 40
+    marker = protected.publish_root_owner(root, "coordinated-runtime", run, commit, keep_root=True)
+    owner = runtime.publish_start(repo, root, run, commit, tree, marker, True)
+    runtime.require_owned_root(repo, root, run, owner)
+    with pytest.raises(FileExistsError):
+        runtime.publish_start(repo, root, run, commit, tree, marker, True)
+    report = {"run_id": run, "candidate_sha": commit, "p4_storage_owner_digest": marker,
+              "p4_keep_root": True, "status": "BLOCKED",
+              "cleanup": {"status": "PASS", "root_removed": False, "run_owned_services_stopped": True},
+              "diagnostic": "private sentinel"}
+    runtime.publish_terminal(repo, run, owner, report, root_removed=False)
+    relative = runtime.NAMESPACE + "/" + run + "/owner.json"
+    terminal = (repo / runtime.NAMESPACE / run / "terminal.json").read_text()
+    assert "private sentinel" not in terminal and str(root) not in terminal
+    monkeypatch.setattr(a, "mounts", lambda: [(Path("/"), "ext4")])
+    facts = a.observe_selected(repo, [relative], AT)
+    assert len(facts["artifacts"]) == 3
+    assert all(not item["reference_complete"] for item in facts["artifacts"])
+    assert facts["artifacts"][0]["existence"] == "unknown"
+    assert facts["artifacts"][0]["signals"]["operator_pin"] is True
+    with pytest.raises(FileExistsError):
+        runtime.publish_terminal(repo, run, owner, report, root_removed=False)
+    with pytest.raises(p.PolicyError):
+        runtime.publish_terminal(repo, run, owner, report, root_removed=True)

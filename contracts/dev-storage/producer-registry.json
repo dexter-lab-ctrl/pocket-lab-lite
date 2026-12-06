@@ -129,27 +129,32 @@
       "owner": "Pocket Lab Lite repository maintainers",
       "source_contract": [
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-        "scripts/dev/lite/dev_storage_protected.py"
+        "scripts/dev/lite/dev_storage_protected.py",
+        "scripts/dev/lite/dev_storage_runtime_provenance.py"
       ],
       "namespaces": [
         ".pocketlab-dev/validation/coordinated-runtime",
         "scratch/coordinated-runtime"
       ],
       "schema_versions": [
-        "1"
+        "1",
+        "pocketlab-lite.p4-coordinated-run/v1"
       ],
       "artifact_types": [
         "qualification_environment",
         "recovery_state",
-        "routine_report"
+        "routine_report",
+        "lifecycle_metadata"
       ],
       "sensitivity": "restricted",
       "capability": "partial",
       "manifest_types": [
-        "p4-protected-root"
+        "p4-protected-root",
+        "coordinated run owner"
       ],
       "receipt_types": [
-        "coordinated-runtime-preflight.json"
+        "coordinated-runtime-preflight.json",
+        "coordinated run terminal"
       ],
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
@@ -173,7 +178,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "Per-run protected owner and terminal provenance; current root existence, component authority, child identities and complete references remain unresolved",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

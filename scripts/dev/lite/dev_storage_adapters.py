@@ -318,6 +318,52 @@ def coordinated_rows(obs, relative, at):
                       "recovery_dependency": True, "operator_pin": report.get("p4_keep_root") if type(report.get("p4_keep_root")) is bool else None}, record_type="aggregate")]
 
 
+def coordinated_run_rows(obs, relative, at):
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-coordinated-run", owner)
+    if owner["record_type"] != "owner" or Path(relative).parent.name != owner["run_id"]:
+        raise PolicyError("P4_RUNTIME_RUN_PROVENANCE_CHANGED")
+    run = owner["run_id"]
+    root = str(Path(relative).parent)
+    terminal_path = root + "/terminal.json"
+    terminal = None
+    evidence = [oh]
+    try:
+        terminal, th = obs.read(terminal_path, 16 * 1024)
+        validate_schema("p4-coordinated-run", terminal)
+        if (terminal["record_type"] != "terminal" or terminal["run_id"] != run
+                or terminal["owner_digest"] != digest(owner)
+                or terminal["source_commit"] != owner["source_commit"]
+                or terminal["keep_root"] != owner["keep_root"]
+                or instant(terminal["completed_at"]) < instant(owner["created_at"])):
+            raise PolicyError("P4_RUNTIME_TERMINAL_CONFLICT")
+        evidence.append(th)
+    except FileNotFoundError:
+        pass
+    # No current root existence inference from historical report cleanup.
+    signals = {"reference_incomplete": True, "recovery_dependency": True,
+               "operator_pin": owner["keep_root"], "receipt_missing": terminal is None,
+               "shutdown_unresolved": not terminal or not terminal["services_stopped"],
+               "cleanup_unresolved": not terminal or terminal["cleanup_status"] != "PASS",
+               "process_identity_uncertain": True}
+    state = "owner_review_required"
+    outcome = ({"PASS": "success", "FAIL": "failure", "BLOCKED": "blocked"}.get(terminal["outcome"], "unknown")
+               if terminal else "unknown")
+    rows = [facts_row("coordinated-runtime", run, root, "qualification_environment", at,
+              schema=owner["schema_version"], source=owner["source_commit"],
+              original="terminal-recorded" if terminal else "owner-only", state=state, outcome=outcome,
+              existence="unknown", ownership="partial", sensitivity="restricted",
+              anchor=owner["created_at"], evidence=evidence, signals=signals, record_type="aggregate")]
+    for path in [relative] + ([terminal_path] if terminal else []):
+        present, containment = obs.existence(path)
+        rows.append(facts_row("coordinated-runtime", run, path, "lifecycle_metadata", at,
+              schema=owner["schema_version"], source=owner["source_commit"],
+              state=state, outcome=outcome, existence=present, ownership="partial",
+              containment=containment, sensitivity="restricted", anchor=owner["created_at"],
+              evidence=evidence, signals={**signals, "audit_hold": True}))
+    return rows
+
+
 def release_rows(obs, relative, at):
     source, sh = obs.read(relative, 256 * 1024)
     if (source.get("schema_version") != "pocketlab-lite.source-archive/v1"
@@ -475,6 +521,8 @@ def observe_selected(root, relatives, at):
             adapter = qualification_rows
         elif re.fullmatch(r"\.pocketlab-dev/validation/coordinated-runtime-[a-f0-9]{40,64}/coordinated-runtime-preflight\.json", relative):
             adapter = coordinated_rows
+        elif re.fullmatch(r"\.pocketlab-dev/validation/coordinated-runtime/runs/[a-f0-9]{24}/owner\.json", relative):
+            adapter = coordinated_run_rows
         elif re.fullmatch(re.escape(RELEASES) + r"/[A-Za-z0-9_.-]+/pocketlab-source-provenance\.json", relative):
             adapter = release_rows
         elif re.fullmatch(r"\.pocketlab-dev/browser-runs/[a-f0-9]{32}/owner\.json", relative):

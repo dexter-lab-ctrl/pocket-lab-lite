@@ -17,6 +17,7 @@ NAMESPACES = {
     "browser": (".pocketlab-dev/browser-runs", r"[a-f0-9]{32}", "/owner.json"),
     "docs": (adapters.DOCS + "/manifests", r"[a-f0-9]{32}\.json", ""),
     "qualification": (adapters.QUAL, r"[A-Za-z0-9_.-]+", "/qualification-run.json"),
+    "coordinated-runs": (".pocketlab-dev/validation/coordinated-runtime/runs", r"[a-f0-9]{24}", "/owner.json"),
     "coordinated": (".pocketlab-dev/validation", r"coordinated-runtime-[a-f0-9]{40,64}", "/coordinated-runtime-preflight.json"),
     "releases": (adapters.RELEASES, r"[A-Za-z0-9_.-]+", "/pocketlab-source-provenance.json"),
 }
