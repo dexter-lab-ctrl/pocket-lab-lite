@@ -43,3 +43,30 @@ def test_offline_wheelhouse_rejects_extra_members(tmp_path):
     assert tools._verify_wheelhouse(tmp_path, expected)
     (tmp_path / "extra.whl").write_bytes(b"unexpected")
     assert not tools._verify_wheelhouse(tmp_path, expected)
+
+
+def test_managed_flag_is_not_producer_authority(tmp_path):
+    with pytest.raises(ValueError, match="P4_MANAGED_CACHE_PRODUCER_REQUIRED"):
+        tools.github_release({}, tmp_path, "amd64", True, managed=True)
+
+
+def test_managed_github_readback_rejects_extra_members(tmp_path):
+    import hashlib
+    import json
+    from dev_storage_fs import absolute_dir
+    from dev_storage_cache_generation import github_payload
+    from dev_storage_policy import PolicyError
+    tool = {"id": "fixture", "version": "1", "install": {
+        "asset_regex": {"amd64": "asset"}, "tag": "v1"}}
+    parent = tmp_path / "fixture/1/amd64"
+    parent.mkdir(parents=True)
+    data = b"isolated fixture"
+    (parent / "asset").write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    (parent / "verified.json").write_text(json.dumps({
+        "asset_name": "asset", "sha256": digest, "release_tag": "v1"}))
+    with absolute_dir(tmp_path) as fd:
+        assert github_payload(fd, tool, "amd64") == ("asset", digest, len(data))
+        (parent / "other").write_bytes(b"unexpected")
+        with pytest.raises(PolicyError, match="P4_CACHE_MEMBERSHIP_CHANGED"):
+            github_payload(fd, tool, "amd64")

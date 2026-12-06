@@ -33,9 +33,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root
+    from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation
 except ImportError:
-    from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root
+    from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation
 
 ROOT = Path(__file__).resolve().parents[3]
 META = ROOT / "contracts/metadata/documentation-security-tools.json"
@@ -285,7 +285,9 @@ def version_matches(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
 
 
 def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool, *, managed: bool = False) -> tuple[Path, str]:
-    if not managed:
+    if managed:
+        require_managed_generation(cache_root, tool, arch)
+    else:
         reject_managed_installer_root(cache_root)
     spec = tool["install"]
     supported = spec.get("supported_arches")
@@ -297,6 +299,11 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     cache_dir = cache_root / tool["id"] / tool["version"] / arch
     cache_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = cache_dir / "verified.json"
+    if managed and offline:
+        from dev_storage_cache_generation import github_payload
+        fd = require_managed_generation(cache_root, tool, arch)
+        name, digest, _ = github_payload(fd, tool, arch)
+        return cache_dir / name, digest
     if offline and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         artifact = cache_dir / manifest["asset_name"]
@@ -357,6 +364,8 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
         artifact.unlink(missing_ok=True)
         fail(f"{tool['id']}: SHA-256 mismatch for {asset_name}", 5)
     atomic_write_text(manifest_path, json.dumps({"asset_name": asset_name, "sha256": expected, "release_tag": spec["tag"]}, sort_keys=True, indent=2) + "\n")
+    if managed:
+        require_managed_generation(cache_root, tool, arch)
     return artifact, expected
 
 

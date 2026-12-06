@@ -6,6 +6,8 @@ Installed tools, external readers, unknown cache roots and all cache retirement
 remain protected. No stale-PID lock stealing or persistent lock file.
 """
 from contextlib import contextmanager
+from contextvars import ContextVar
+import re
 from functools import wraps
 import errno
 import fcntl
@@ -16,6 +18,55 @@ import time
 
 
 MANAGED_GENERATIONS = Path(__file__).resolve().parents[3] / ".pocketlab-dev/tools/p4-cache-generations"
+
+
+_MANAGED = ContextVar("p4_managed_cache_producer", default=None)
+
+
+@contextmanager
+def managed_generation(repo, namespace_fd, generation_fd, run, tool, arch):
+    """Producer-only cooperative reader boundary; caller owns both directory locks.
+
+    This is not a lifecycle grant or an OS sandbox. Keep the namespace and
+    generation descriptors live throughout downloads and offline readback.
+    """
+    from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
+    import dev_storage_policy as p
+    repo = Path(repo)
+    if repo != p.ROOT or not re.fullmatch(r"[a-f0-9]{32}", run):
+        raise ValueError("P4_CACHE_GENERATION_SCOPE_CHANGED")
+    relative = ".pocketlab-dev/tools/p4-cache-generations"
+    generation = repo / relative / run
+    require_private(namespace_fd)
+    require_private(generation_fd)
+    with absolute_dir(repo) as root, relative_dir(root, relative) as current:
+        if identity(current) != identity(namespace_fd):
+            raise ValueError("P4_CACHE_ROOT_CHANGED")
+        with relative_dir(current, run, private=True) as owned:
+            if identity(owned) != identity(generation_fd):
+                raise ValueError("P4_CACHE_ROOT_CHANGED")
+    token = _MANAGED.set((generation, namespace_fd, generation_fd, p.digest(tool), arch))
+    try:
+        require_managed_generation(generation, tool, arch)
+        yield
+        require_managed_generation(generation, tool, arch)
+    finally:
+        _MANAGED.reset(token)
+
+
+def require_managed_generation(root, tool, arch):
+    from dev_storage_fs import absolute_dir, identity, require_private
+    import dev_storage_policy as p
+    selected = _MANAGED.get()
+    root = Path(root)
+    if selected is None or selected[0] != root or selected[3:] != (p.digest(tool), arch):
+        raise ValueError("P4_MANAGED_CACHE_PRODUCER_REQUIRED")
+    with absolute_dir(root.parent) as namespace, absolute_dir(root) as generation:
+        require_private(namespace)
+        require_private(generation)
+        if identity(namespace) != identity(selected[1]) or identity(generation) != identity(selected[2]):
+            raise ValueError("P4_CACHE_ROOT_CHANGED")
+    return selected[2]
 
 
 def reject_managed_installer_root(root):

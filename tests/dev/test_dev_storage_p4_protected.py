@@ -179,7 +179,7 @@ def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch)
     monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
     monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
     monkeypatch.setattr(generation.tools, "load_meta", lambda: {"tools": [
-        {"id": "fixture", "version": "1", "install": {"method": "github-release"}}]})
+        {"id": "fixture", "version": "1", "install": {"method": "github-release", "asset_regex": {"amd64": "asset"}, "tag": "v1"}}]})
     data = b"isolated synthetic cache"
     expected = hashlib.sha256(data).hexdigest()
     calls = []
@@ -190,6 +190,7 @@ def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch)
         if not offline:
             path.parent.mkdir(parents=True)
             path.write_bytes(data)
+            (path.parent / "verified.json").write_text(json.dumps({"asset_name": "asset", "sha256": expected, "release_tag": "v1"}))
         assert path.read_bytes() == data
         return path, expected
     monkeypatch.setattr(generation.tools, "github_release", fetch)

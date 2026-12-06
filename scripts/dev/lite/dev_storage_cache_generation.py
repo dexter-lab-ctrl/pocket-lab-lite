@@ -18,15 +18,48 @@ import uuid
 import documentation_security_tools as tools
 import dev_storage_policy as p
 from dev_storage_authority import reject_tracked, workspace_identity
-from dev_storage_cache_coordination import cache_scope
-from dev_storage_fs import absolute_dir, identity, relative_dir, require_private, open_member, hash_fd
-from dev_storage_receipts import atomic_record, reason
+from dev_storage_cache_coordination import managed_generation
+from dev_storage_fs import absolute_dir, identity, relative_dir, require_private, open_member, hash_fd, read_bounded
+from dev_storage_receipts import atomic_record, reason, lock
 from dev_storage_planning import now_utc
 
 NAMESPACE = ".pocketlab-dev/tools/p4-cache-generations"
 VERSION = "pocketlab-lite.p4-cache-generation/v1"
 MAX_BYTES = 256 * 1024 * 1024
 INTENT = "regenerate:managed-tool-cache:"
+
+
+def github_payload(fd, tool, arch):
+    """Exact bounded offline readback of the actual managed download."""
+    spec = tool["install"]
+    pattern = spec.get("asset_regex", {}).get(arch)
+    if not pattern:
+        raise p.PolicyError("P4_CACHE_TOOL_SCOPE_UNSUPPORTED")
+    relative = "/".join((tool["id"], tool["version"], arch))
+    with relative_dir(fd, relative) as parent:
+        manifest = p.decode(read_bounded(parent, "verified.json", 16 * 1024, private=False))
+        if not isinstance(manifest, dict) or set(manifest) != {"asset_name", "sha256", "release_tag"}:
+            raise p.PolicyError("P4_CACHE_MANIFEST_CHANGED")
+        name, expected = manifest["asset_name"], manifest["sha256"]
+        if (not isinstance(name, str) or Path(name).name != name or name in {"", ".", "..", "verified.json"}
+                or not re.fullmatch(pattern, name) or not isinstance(expected, str)
+                or not re.fullmatch(r"[a-f0-9]{64}", expected) or manifest["release_tag"] != spec["tag"]):
+            raise p.PolicyError("P4_CACHE_MANIFEST_CHANGED")
+        with os.scandir(parent) as entries:
+            names = set()
+            for entry in entries:
+                if entry.name not in {name, "verified.json"} or len(names) >= 2:
+                    raise p.PolicyError("P4_CACHE_MEMBERSHIP_CHANGED")
+                names.add(entry.name)
+        if names != {name, "verified.json"}:
+            raise p.PolicyError("P4_CACHE_MEMBERSHIP_CHANGED")
+        with open_member(parent, name) as payload:
+            size = os.fstat(payload).st_size
+            if not 0 < size <= MAX_BYTES or hash_fd(payload, MAX_BYTES, seconds=120) != expected:
+                raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
+        if p.decode(read_bounded(parent, "verified.json", 16 * 1024, private=False)) != manifest:
+            raise p.PolicyError("P4_CACHE_MANIFEST_CHANGED")
+    return name, expected, size
 
 
 def regenerate(root, tool_id, *, intent):
@@ -46,13 +79,12 @@ def regenerate(root, tool_id, *, intent):
         raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
     reject_tracked(root / NAMESPACE)
     run = uuid.uuid4().hex
-    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace:
+    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace, lock(namespace):
         require_private(namespace)
-        with cache_scope(root / NAMESPACE):
-            os.mkdir(run, 0o700, dir_fd=namespace)
-            os.fsync(namespace)
+        os.mkdir(run, 0o700, dir_fd=namespace)
+        os.fsync(namespace)
         generation = root / NAMESPACE / run
-        with relative_dir(namespace, run, private=True) as fd, cache_scope(generation):
+        with relative_dir(namespace, run, private=True) as fd, lock(fd), managed_generation(root, namespace, fd, run, tool, arch):
             owner = {"schema_version": VERSION if method == "github-release" else VERSION.replace("/v1", "/v2"), "record_type": "owner", "producer_id": "developer-tool-cache",
                      "run_id": run, "tool_id": tool_id, "version": tool["version"], "architecture": arch,
                      "workspace": workspace_identity(root, repo), "root_identity": p.digest(identity(fd)),
@@ -75,11 +107,13 @@ def regenerate(root, tool_id, *, intent):
                     relative = artifact.relative_to(generation)
                     if tuple(relative.parts[:-1]) != (tool_id, tool["version"], arch):
                         raise p.PolicyError("P4_CACHE_GENERATION_SCOPE_CHANGED")
-                    with relative_dir(fd, "/".join(relative.parts[:-1])) as parent, open_member(parent, relative.name) as payload:
-                        size = os.fstat(payload).st_size
-                        if not 0 < size <= MAX_BYTES or hash_fd(payload, MAX_BYTES, seconds=120) != expected:
-                            raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
+                    name, verified_digest, size = github_payload(fd, tool, arch)
+                    if name != relative.name or verified_digest != expected:
+                        raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
                     digest, state = expected, "verified"
+                with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
+                    if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
+                        raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
             except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
                 state = "failed"
                 raise
