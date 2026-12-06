@@ -6,7 +6,7 @@ remain read-only until P4 supplies complete authority.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import os
 from pathlib import Path
 
@@ -66,6 +66,19 @@ class Manager:
         self.authority = registered_authority(self.root, producer_id)
         if producer_id != PRODUCER and provider != "local":
             raise p.PolicyError("P4_LOCAL_DESTINATION_REQUIRED")
+
+    def _action_scope(self, action):
+        return (nullcontext() if self.authority.producer_id == PRODUCER
+                else self.authority.operation(action))
+
+    def _read_coordinate(self, stack, store, action, *, run=None, reference=None):
+        stack.enter_context(self._action_scope(action))
+        if self.authority.producer_id != PRODUCER:
+            stack.enter_context(lock(store.domain))
+        if action == "recover":
+            self._recovery_scope(stack, store, run, reference)
+        if self.authority.producer_id != PRODUCER:
+            self.authority.coordinate(stack, store)
 
     def _authority(self, store):
         return self.authority.admit(store)
@@ -250,8 +263,7 @@ class Manager:
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
-            if action == "recover":
-                self._recovery_scope(stack, store, run, reference)
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
             stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             return {"plan_id": plan["plan_id"], "capacity": context["capacity"],
@@ -260,6 +272,7 @@ class Manager:
     def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, None)
             owner = self._owner(store, run)
             stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, owner)))
             if location not in {"original", "quarantine"}:
@@ -286,8 +299,7 @@ class Manager:
     def plan(self, run, action, *, reference=None, at=None, artifact_id=None):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
-            if action == "recover":
-                self._recovery_scope(stack, store, run, reference)
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
             stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
             plan, _ = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
             if artifact_id is not None and check_id(artifact_id) != plan["artifact_id"]:
@@ -299,10 +311,11 @@ class Manager:
         if plan["producer_id"] != self.authority.producer_id or plan["action"] not in MUTATIONS or plan["reasons"]:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         reference = plan["destination"]["reference"] if plan["destination"] else None
+        stack.enter_context(self._action_scope(plan["action"]))
         if plan["action"] == "recover":
             self._recovery_scope(stack, store, plan["producer_run_id"], reference)
         self._authority(store)
-        if mutate:
+        if mutate or self.authority.producer_id != PRODUCER:
             self.authority.coordinate(stack, store)
         current, context = self._prepare(stack, store, plan["producer_run_id"], plan["action"], reference,
                        at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
@@ -454,6 +467,8 @@ class Manager:
             return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
                     "execution_authorization": False}
         with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, ExitStack() as stack:
+            if self.authority.producer_id != PRODUCER:
+                stack.enter_context(lock(store.domain))
             self._readmit(stack, store, plan, at=at)
         return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
                 "approval_required": True}
@@ -464,7 +479,7 @@ class Manager:
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
-        with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
+        with self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")
@@ -566,12 +581,15 @@ class Manager:
     def reconcile(self, operation_id, *, selected_run=None):
         oid = check_id(operation_id)
         with open_store(self.root) as store, ExitStack() as profile_stack:
+            if self.authority.producer_id != PRODUCER:
+                profile_stack.enter_context(lock(store.domain))
             approval, plan = store.load_approval(oid)
             if plan["producer_id"] != self.authority.producer_id:
                 raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
             if selected_run is not None and selected_run != plan["producer_run_id"]:
                 raise p.PolicyError("P4_PLAN_RUN_MISMATCH")
             profile_stack.enter_context(profiles.scope(profiles.plan_profile(plan)))
+            profile_stack.enter_context(self._action_scope(plan["action"]))
             if plan["action"] == "recover":
                 original_id = plan["details"]["recovery"]["original_id"]
                 linked = recovery.linked_record(store, original_id) if store.operation_exists(original_id) else None
@@ -592,6 +610,8 @@ class Manager:
             try:
                 if self.authority.producer_id != PRODUCER and store.active()["operation_id"] == oid:
                     self._recovery_scope(profile_stack, store, run, oid)
+                if self.authority.producer_id != PRODUCER:
+                    self.authority.coordinate(profile_stack, store)
                 owner = self._owner(store, run)
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                 # No active capability is needed to inspect immutable evidence.

@@ -34,6 +34,7 @@ PRODUCERS = {
 CAPABILITIES = frozenset({"archive", "restore", "recover"})
 NAME = "summary.json"
 _RECOVERY = ContextVar("p4_summary_recovery", default=None)
+_ACTION = ContextVar("p4_summary_action", default=None)
 
 
 def _source_path(producer, run):
@@ -178,10 +179,11 @@ def _activation_name(producer):
     return "p4-activation-" + p.digest(producer)[:24] + ".json"
 
 
-def _binding(root, store, producer):
+def _binding(root, store, producer, capability=None):
     _repository(root, store)
     _activation_name(producer)
-    return activation.binding(store, root, producer, _integration_digest(), CAPABILITIES)
+    activation.scope_label(producer, capability)
+    return activation.binding(store, root, producer, _integration_digest(), activation.expected_scope(capability))
 
 
 def trust_qualifier(root, store, public_key, intent):
@@ -189,23 +191,26 @@ def trust_qualifier(root, store, public_key, intent):
     return activation.provision_trust(store, root, public_key, intent)
 
 
-def activate(root, store, producer, evidence, intent, at, *, previous=None):
-    expected = _binding(root, store, producer)
+def activate(root, store, producer, evidence, intent, at, *, previous=None, capability=None):
+    expected = _binding(root, store, producer, capability)
     # The former v1 attested-digest activation is intentionally not admitted.
     # Existing v1 evidence is preserved; v2 requires independently signed evidence.
     if not isinstance(evidence, dict):
         raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
-    return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous)
+    return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous, capability=capability)
 
 
-def revoke(root, store, producer, activation_id, intent, at):
-    _binding(root, store, producer)
-    return activation.revoke(store, producer, activation_id, intent, at)
+def revoke(root, store, producer, activation_id, intent, at, *, capability=None):
+    _binding(root, store, producer, capability)
+    return activation.revoke(store, producer, activation_id, intent, at, capability=capability)
 
 
-def activation_status(root, store, producer, at):
-    expected = _binding(root, store, producer)
-    result = activation.status(store, root, producer, expected, at)
+def activation_status(root, store, producer, at, *, capability=None):
+    expected = _binding(root, store, producer, capability)
+    result = activation.status(store, root, producer, expected, at, capability=capability)
+    if capability is None:
+        result["scoped_mode"] = activation.scoped_mode(store, producer)
+        result["capability_status"] = {action: activation_status(root, store, producer, at, capability=action) for action in sorted(activation.SCOPES)}
     result["qualification_binding"] = expected
     result["legacy_attestation_present"] = exists(store.domain, _activation_name(producer))
     return result
@@ -221,6 +226,27 @@ class SummaryAuthority:
         self.base = PRODUCERS[producer]
 
     @contextmanager
+    def operation(self, action):
+        if action is not None and action not in self.capabilities:
+            raise p.PolicyError("P4_CAPABILITY_SCOPE_UNSUPPORTED")
+        token = _ACTION.set((self.producer_id, action))
+        try:
+            yield
+        finally:
+            _ACTION.reset(token)
+
+    def _historical(self, store, original_action, activation_id, approved_at):
+        # Select only the immutable generation recorded in the original plan.
+        # A new grant cannot authorize an old interrupted operation.
+        for capability in (original_action, None):
+            events = activation._events(store, self.producer_id, capability)
+            if any(p.digest(event) == activation_id for event in events):
+                expected = _binding(self.root, store, self.producer_id, capability)
+                return activation.historical_admission(store, self.root, self.producer_id,
+                    expected, activation_id, approved_at, capability=capability)
+        raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+
+    @contextmanager
     def recovering(self, store, original_id, run):
         """Only the original authenticated, fenced copy-only operation."""
         original_id = check_id(original_id)
@@ -234,25 +260,40 @@ class SummaryAuthority:
                 or plan["schema_version"] != "pocketlab-lite.dev-storage-plan/v3"
                 or not binding):
             raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
-        expected = _binding(self.root, store, self.producer_id)
-        activation.historical_admission(store, self.root, self.producer_id, expected,
-                                        binding["activation_id"], approval["approved_at"])
-        token = _RECOVERY.set((self.producer_id, run, original_id, binding["activation_id"], approval["approved_at"]))
+        self._historical(store, plan["action"], binding["activation_id"], approval["approved_at"])
+        token = _RECOVERY.set((self.producer_id, run, original_id, binding["activation_id"], approval["approved_at"], plan["action"]))
         try:
             yield
         finally:
             _RECOVERY.reset(token)
 
     def admit(self, store):
-        expected = _binding(self.root, store, self.producer_id)
         recovery = _RECOVERY.get()
         if recovery is not None:
-            producer, run, oid, activation_id, approved_at = recovery
+            producer, run, oid, activation_id, approved_at, original_action = recovery
             active = store.active()
             if producer != self.producer_id or active["operation_id"] != oid or active["run"] != run:
                 raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
-            return activation.historical_admission(store, self.root, producer, expected, activation_id, approved_at)
-        return activation.admit(store, self.root, self.producer_id, expected, now_utc())
+            return self._historical(store, original_action, activation_id, approved_at)
+        selected = _ACTION.get()
+        action = selected[1] if selected is not None and selected[0] == self.producer_id else None
+        if action == "recover":
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
+        if activation.scoped_mode(store, self.producer_id):
+            if action is not None:
+                return activation.admit(store, self.root, self.producer_id,
+                    _binding(self.root, store, self.producer_id, action), now_utc(), capability=action)
+            # Inventory may observe a source under any live scope, but never
+            # supplies a plan or grants an operation under that other scope.
+            for capability in sorted(activation.SCOPES):
+                try:
+                    return activation.admit(store, self.root, self.producer_id,
+                        _binding(self.root, store, self.producer_id, capability), now_utc(), capability=capability)
+                except p.PolicyError:
+                    continue
+            raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
+        return activation.admit(store, self.root, self.producer_id,
+            _binding(self.root, store, self.producer_id), now_utc())
 
     def coordinate(self, stack, store):
         self.admit(store)

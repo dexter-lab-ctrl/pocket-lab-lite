@@ -125,10 +125,20 @@
                       "const": "deterministic-completion-summary"
                     },
                     "capabilities": {
-                      "const": [
-                        "archive",
-                        "recover",
-                        "restore"
+                      "enum": [
+                        [
+                          "archive",
+                          "recover",
+                          "restore"
+                        ],
+                        [
+                          "archive",
+                          "recover"
+                        ],
+                        [
+                          "recover",
+                          "restore"
+                        ]
                       ]
                     },
                     "profile_id": {
@@ -310,10 +320,20 @@
                         "const": "deterministic-completion-summary"
                       },
                       "capabilities": {
-                        "const": [
-                          "archive",
-                          "recover",
-                          "restore"
+                        "enum": [
+                          [
+                            "archive",
+                            "recover",
+                            "restore"
+                          ],
+                          [
+                            "archive",
+                            "recover"
+                          ],
+                          [
+                            "recover",
+                            "restore"
+                          ]
                         ]
                       },
                       "profile_id": {

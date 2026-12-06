@@ -65,7 +65,8 @@ def parser():
     cli.add_argument("--qualification-public-key", help="Pinned independent Ed25519 public key (hex)")
     cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure evidence")
     cli.add_argument("--qualification-id", help="Exact manager-issued NAS qualification record identity")
-    cli.add_argument("--activation-id", help="Exact manager-issued NAS activation identity")
+    cli.add_argument("--activation-id", help="Exact manager-issued activation identity")
+    cli.add_argument("--capability", choices=("archive", "restore"), help="Independent P4 producer activation scope; recovery is tied to original operation")
     cli.add_argument("--operation-id")
     cli.add_argument("--limit", type=int, default=20)
     cli.add_argument("--cursor")
@@ -127,6 +128,8 @@ def main(argv=None):
     try:
         if args.hold_kind is not None and command != "producer-hold":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if args.capability is not None and command not in {"producer-activate", "producer-renew", "producer-revoke", "producer-status"}:
+            raise p.PolicyError("P4_CAPABILITY_SCOPE_INVALID")
         if args.qualification_public_key is not None and command != "producer-trust-qualifier":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew"}:
@@ -177,8 +180,8 @@ def main(argv=None):
                 raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
             elif command == "producer-status":
                 try:
-                    with open_store(root) as store:
-                        result = summaries.activation_status(root, store, args.producer_id, at)
+                    with open_store(root) as store, lock(store.domain):
+                        result = summaries.activation_status(root, store, args.producer_id, at, capability=args.capability)
                 except FileNotFoundError:
                     result = {"producer_id": args.producer_id, "state": "inactive",
                               "reason": "P4_EVIDENCE_DOMAIN_REQUIRED", "execution_authorization": False}
@@ -187,7 +190,7 @@ def main(argv=None):
                     raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
                 with open_store(root) as store, lock(store.domain):
                     if command == "producer-revoke":
-                        result = summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at)
+                        result = summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at, capability=args.capability)
                     else:
                         if args.qualification_digest or not args.qualification_evidence:
                             raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
@@ -197,7 +200,7 @@ def main(argv=None):
                         if (command == "producer-renew") != bool(args.activation_id):
                             raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
                         result = summaries.activate(root, store, args.producer_id, evidence, args.intent, at,
-                            previous=args.activation_id if command == "producer-renew" else None)
+                            previous=args.activation_id if command == "producer-renew" else None, capability=args.capability)
         elif command == "init-evidence":
             if args.qualification_root:
                 raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")
