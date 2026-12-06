@@ -48,3 +48,29 @@ def test_resource_observation_rejects_unavailable_and_limit_events():
             cases.verify_resources({**observed, **patch}, budget)
     with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE"):
         cases.verify_resources(None, budget)
+
+
+def test_required_exact_storage_fails_closed():
+    import pytest
+    import dev_storage_case_evidence as cases
+    import dev_storage_policy as p
+    budget = cases.resource_limits({"resource_budget": {"seconds": 1, "exact_storage_required": True}})
+    with pytest.raises(p.PolicyError, match="P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED"):
+        cases.verify_resources(None, budget)
+
+
+def test_historical_schema_digest_uses_original_git_objects(monkeypatch, tmp_path):
+    import hashlib
+    import dev_storage_case_evidence as cases
+    import dev_storage_package_integrity as package
+    import dev_storage_policy as p
+    body = {"source_head": "a" * 40, "source_tree": "b" * 40}
+    monkeypatch.setattr(cases, "historical_contract", lambda root, body, name: {})
+    def git(root, *args, limit):
+        if args[0] == "ls-tree":
+            return b"z.schema.json\x00policy.json\x00a.schema.json\x00"
+        return {"a.schema.json": b"a", "z.schema.json": b"z"}[args[-1].rsplit("/", 1)[-1]]
+    monkeypatch.setattr(package, "_git", git)
+    expected = p.digest([(name + ".schema.json", hashlib.sha256(name.encode()).hexdigest())
+                         for name in ("a", "z")])
+    assert cases.historical_schema_digest(tmp_path, body) == expected

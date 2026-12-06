@@ -93,10 +93,15 @@ def resource_limits(case):
     seconds = case["resource_budget"]["seconds"]
     # Deterministic source-owned budgets. Explicit overrides are not accepted.
     return {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
-            "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096}
+            "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096,
+            "exact_storage_required": case["resource_budget"].get("exact_storage_required", False)}
 
 
 def verify_resources(value, budget):
+    # V1 accounts cgroup resources and sampled capacity only. A future exact
+    # storage case cannot be satisfied by this collector, even with zero peaks.
+    if budget.get("exact_storage_required", False):
+        raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
     if (not isinstance(value, dict)
             or value["schema_version"] != "pocketlab-lite.p4-case-resources/v1"
             or value["memory_limit_bytes"] != budget["memory_bytes"]
@@ -142,7 +147,9 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or observation["context"] != {
                     "qualification_run_id": row["qualification_run_id"], "case_id": row["case_id"],
                     "source_head": row["source_head"], "source_tree": row["source_tree"],
-                    "workspace": expected["workspace"]}
+                    "workspace": expected["workspace"], "executor_id": row["executor_id"],
+                    "producer_id": expected["producer_id"], "artifact_class": expected["artifact_class"],
+                    "capabilities": expected["capabilities"], "profile_id": expected["profile_id"]}
                 or observation["source_before"] != observation["source_after"]
                 or observation["source_content_digest"] != observation["restore_content_digest"]):
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
@@ -194,9 +201,9 @@ def historical_schema_digest(root, body):
     historical_contract(root, body, "policy.json")
     head = body["source_head"]
     names = _git(root, "ls-tree", "-z", "--name-only",
-                 head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\\0")
+                 head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\0")
     schemas = sorted(name for name in names if name.endswith(".schema.json"))
-    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\\.schema\\.json", name) for name in schemas):
+    if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\.schema\.json", name) for name in schemas):
         raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
     return p.digest([(name, hashlib.sha256(_git(root, "cat-file", "blob",
                      head + ":contracts/dev-storage/" + name, limit=MAX_BUNDLE)).hexdigest())

@@ -55,8 +55,6 @@ class Ledger:
             raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
         now = p.instant(now_utc())
         reviewed = p.instant(body["reviewed_at"])
-        if not reviewed <= now or now - reviewed > timedelta(days=1):
-            raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_STALE")
         try:
             key.public_key().verify(bytes.fromhex(review["signature"]), p.canonical(body))
         except (InvalidSignature, ValueError) as exc:
@@ -72,6 +70,8 @@ class Ledger:
                     self.db.commit()
                     return p.digest(current)
                 raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+            if not reviewed <= now or now - reviewed > timedelta(days=1):
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_STALE")
             if body["schema_version"] != "pocketlab-lite.p4-anchor-migration-review/v2":
                 raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_REQUIRED")
             verify_migration_history(body["history"], body["state"])

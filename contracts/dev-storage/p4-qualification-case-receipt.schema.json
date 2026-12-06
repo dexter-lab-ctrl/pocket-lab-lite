@@ -534,7 +534,12 @@
                 "case_id",
                 "source_head",
                 "source_tree",
-                "workspace"
+                "workspace",
+                "executor_id",
+                "producer_id",
+                "artifact_class",
+                "capabilities",
+                "profile_id"
               ],
               "properties": {
                 "qualification_run_id": {
@@ -555,6 +560,40 @@
                 "workspace": {
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
+                },
+                "executor_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "producer_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "artifact_class": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "capabilities": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 3,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "archive",
+                      "recover",
+                      "restore",
+                      "quarantine",
+                      "retire"
+                    ]
+                  }
+                },
+                "profile_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
                 }
               }
             },

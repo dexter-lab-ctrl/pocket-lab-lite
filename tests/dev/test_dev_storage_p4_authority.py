@@ -467,3 +467,33 @@ def test_p4_activation_event_accepts_v2_envelope_shape():
     alternatives = schema["properties"]["evidence"]["anyOf"]
     assert any(item.get("properties", {}).get("body", {}).get("properties", {}).get("schema_version", {}).get("const") == "pocketlab-lite.p4-qualification-evidence/v2" for item in alternatives)
     assert schema["allOf"][0]["else"]["properties"]["evidence"] == {"type": "object"}
+
+
+@pytest.mark.parametrize("boundary", ["before-local-record", "after-local-record"])
+def test_interrupted_rotation_resumes_only_exact_event(repository, monkeypatch, boundary):
+    import dev_storage_activation as lifecycle
+    import dev_storage_trust_anchor as anchor
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    with open_store(repository) as store, lock(store.domain):
+        _, old = signed_evidence(repository, store)
+        new = Ed25519PrivateKey.generate()
+        at = "2026-12-06T01:00:00Z"
+        body = lifecycle.rotation_binding(store, repository,
+            new.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(), at)
+        event = {"body": body, "old_signature": old.sign(p.canonical(body)).hex(),
+                 "new_signature": new.sign(p.canonical(body)).hex()}
+        intent = "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(event)
+        def interrupt(*args, **kwargs):
+            raise OSError("synthetic interruption")
+        with monkeypatch.context() as patch:
+            if boundary == "before-local-record":
+                patch.setattr(lifecycle, "atomic_record", interrupt)
+            else:
+                patch.setattr(anchor.Client, "commit", interrupt)
+            with pytest.raises(OSError, match="synthetic interruption"):
+                lifecycle.rotate_trust(store, repository, event, intent, at)
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_OWNER_REVIEW_REQUIRED"):
+            lifecycle.trust_status(store, repository)
+        assert lifecycle.rotate_trust(store, repository, event, intent, at)["rotation_id"] == p.digest(event)
+        assert lifecycle.trust_status(store, repository)["generation"] == 2

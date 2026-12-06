@@ -122,6 +122,10 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 8388608
+              },
+              "exact_storage_required": {
+                "type": "boolean",
+                "description": "Mandatory exact attributable allocation high-water evidence; current v1 resource collector cannot satisfy this."
               }
             }
           },

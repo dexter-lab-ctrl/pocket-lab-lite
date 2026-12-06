@@ -31,7 +31,8 @@ def name(run):
 
 
 def context(review):
-    return {key: review[key] for key in ("qualification_run_id", "source_head", "source_tree", "workspace")} | {"case_id": CASE}
+    return {key: review[key] for key in ("qualification_run_id", "source_head", "source_tree", "workspace",
+        "executor_id", "producer_id", "artifact_class", "capabilities", "profile_id")} | {"case_id": CASE}
 
 
 def _names(fd, expected):

@@ -10,7 +10,9 @@ import dev_storage_case_evidence as evidence
 
 def review():
     return {"qualification_run_id": "1" * 32, "source_head": "2" * 40,
-            "source_tree": "3" * 40, "workspace": "4" * 64}
+            "source_tree": "3" * 40, "workspace": "4" * 64, "executor_id": "5" * 64,
+            "producer_id": "browser-tests", "artifact_class": "deterministic-completion-summary",
+            "profile_id": "p4-small-completion-summary/v1", "capabilities": ["archive", "recover"]}
 
 
 def test_copy_readback_binds_fixture_and_detects_unexpected_effect(tmp_path):
@@ -25,6 +27,8 @@ def test_copy_readback_binds_fixture_and_detects_unexpected_effect(tmp_path):
         synthetic.prepare(tmp_path, review())
     with pytest.raises(p.PolicyError):
         synthetic.readback(tmp_path, {**review(), "source_tree": "5" * 40})
+    with pytest.raises(p.PolicyError):
+        synthetic.readback(tmp_path, {**review(), "capabilities": ["recover", "restore"]})
     (scope / "archives" / "unexpected").touch()
     with pytest.raises(p.PolicyError, match="P4_SYNTHETIC_UNEXPECTED_EFFECT"):
         synthetic.readback(tmp_path, review(), value)

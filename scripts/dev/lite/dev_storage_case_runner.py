@@ -325,7 +325,14 @@ def sign_case(root, review, draft, key_path, output, *, intent):
     cases.verify_resources(draft["evidence_payload"].get("resources"), cases.resource_limits(case))
     if cases.synthetic_lane(case):
         from dev_storage_synthetic_case import readback
-        if readback(Path(output), review) != draft["synthetic_observation"]:
+        from dev_storage_archive import assert_disjoint_local
+        output = Path(output)
+        if not output.is_absolute() or output.is_relative_to(root):
+            raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+        with absolute_dir(output) as evidence_fd, absolute_dir(root) as repo_fd:
+            require_private(evidence_fd)
+            assert_disjoint_local(evidence_fd, output, repo_fd, root)
+        if readback(output, review) != draft["synthetic_observation"]:
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
     lane = cases.real_lane(case)
     if lane is not None:
