@@ -70,3 +70,11 @@ def test_historical_binding_uses_original_policy_and_registry(monkeypatch):
     plan["registry_digest"] = "0" * 64
     with pytest.raises(p.PolicyError, match="P4_RECOVERY_HISTORICAL_BINDING_CHANGED"):
         cases.historical_plan_binding(p.ROOT, evidence, plan)
+
+
+def test_actual_cache_observation_lanes_have_distinct_fixed_producers():
+    import dev_storage_profiles as profiles
+    for lane in ("cache-github", "cache-pypi"):
+        assert real.LANES[lane] == "developer-tool-cache"
+        assert [(artifact, profile) for _, _, artifact, profile in real.namespaces_for(lane)] == [
+            (profiles.CACHE_CLASS, profiles.CACHE)]

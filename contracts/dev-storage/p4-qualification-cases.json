@@ -549,6 +549,70 @@
       "recovery": "Record interruption or failure; do not sign a passing manifest.",
       "receipt_contract": "p4-qualification-case-receipt",
       "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-005",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.9",
+        "P4.11"
+      ],
+      "producer": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capability": "all",
+      "profile": "p4-managed-cache-payload/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh exact pinned GitHub release syft payload, actual upstream and offline digest readback",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "cache-github"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Actual source-bound generation ownership, terminal proof, descriptor-verified payload and allocation identity; not lifecycle qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-006",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.9",
+        "P4.11"
+      ],
+      "producer": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capability": "all",
+      "profile": "p4-managed-cache-payload/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh exact pinned PyPI semgrep wheelhouse, hash-locked dependencies and offline proof readback",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "cache-pypi"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Actual source-bound generation ownership, terminal proof, descriptor-verified payload and allocation identity; not lifecycle qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
     }
   ],
   "scopes": [
@@ -978,6 +1042,118 @@
         "Q11-001",
         "Q12-001",
         "Q4-004"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "quarantine",
+        "recover"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "recover",
+        "retire"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006"
       ]
     }
   ]

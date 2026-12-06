@@ -33,6 +33,8 @@ LANES = {
     "browser": "browser-tests",
     "validation": "security-assurance",
     "package": "source-packaging",
+    "cache-github": "developer-tool-cache",
+    "cache-pypi": "developer-tool-cache",
 }
 
 
@@ -56,6 +58,9 @@ def snapshot(root, base):
 
 def namespaces_for(lane):
     producer = LANES[lane]
+    if lane in {"cache-github", "cache-pypi"}:
+        from dev_storage_cache_payload import NAMESPACE
+        return [(NAMESPACE, "p4-cache-payload-owner", profiles.CACHE_CLASS, profiles.CACHE)]
     if lane == "package":
         from dev_storage_package_producer import NAMESPACE
         return [(NAMESPACE, "p4-developer-package", profiles.PACKAGE_CLASS, profiles.PACKAGE)]
@@ -86,6 +91,26 @@ def readback(root, lane, runs, expected_head):
                 require_private(namespace)
                 namespace_identity = identity(namespace)
                 with relative_dir(namespace, run, private=True) as fd:
+                    if lane in {"cache-github", "cache-pypi"}:
+                        import dev_storage_cache_payload as cache
+                        original, terminal, owner, measured = cache.readback(root, repo, fd, run)
+                        expected_tool = "syft" if lane == "cache-github" else "semgrep"
+                        if (owner["source_commit"] != expected_head or original["tool_id"] != expected_tool
+                                or original.get("method", "github-release") != ("github-release" if lane == "cache-github" else "pypi-venv")):
+                            raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        observed.append({"artifact_class": artifact_class, "profile_id": profile, "run_id": run,
+                            "owner_digest": p.digest(owner), "reference_digest": p.digest([original, terminal, owner["proof_digest"]]),
+                            "source_digest": p.digest([owner["source_commit"], owner["source_tree"], original["tool_contract_digest"]]),
+                            "allocation_identity": owner["payload_identity"], "root_identity": owner["root_identity"],
+                            "content_digest": owner["member_digest"], "inventory_digest": measured["fingerprint"],
+                            "apparent_bytes": measured["apparent"], "allocated_bytes": measured["allocated"]})
+                        with relative_dir(namespace, run, private=True) as current:
+                            if p.digest(identity(current)) != owner["root_identity"]:
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        with relative_dir(repo, base) as current:
+                            if identity(current) != namespace_identity:
+                                raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
+                        continue
                     if lane == "package":
                         from dev_storage_package_authority import observe_package
                         owner = observe_package(root, repo, fd, run)
@@ -197,7 +222,12 @@ def observe(root, lane):
               expected_workspace=os.environ["POCKETLAB_P4_EXPECTED_WORKSPACE"],
               expected_contracts=os.environ["POCKETLAB_P4_EXPECTED_CONTRACTS"])
     producer = LANES[lane]
-    if lane == "package":
+    if lane in {"cache-github", "cache-pypi"}:
+        from dev_storage_cache_generation import INTENT
+        tool = "syft" if lane == "cache-github" else "semgrep"
+        command = [sys.executable, "scripts/dev/lite/dev_storage_cache_generation.py",
+                   "--tool-id", tool, "--intent", INTENT + tool]
+    elif lane == "package":
         command = [sys.executable, "scripts/dev/lite/dev_storage_package_producer.py",
                    "--intent", "create:managed-developer-source-package"]
     elif lane == "validation":

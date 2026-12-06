@@ -200,7 +200,7 @@ def preflight(profile_id, *, member_count, largest_file, total_bytes, inventory_
         reasons.append("P4_PROFILE_ARCHIVE_LIMIT")
     if profile_id == COMPRESSED:
         reasons.append("P4_PROFILE_SYNTHETIC_SCOPE_ONLY")
-    elif profile_id in {TREE, PACKAGE}:
+    elif profile_id in {TREE, PACKAGE, CACHE}:
         reasons.append("P4_PROFILE_EXACT_PRODUCER_AUTHORITY_REQUIRED")
     return {**binding(profile_id), "estimated_peak_bytes": peak,
             "reasons": sorted(reasons), "execution_authorization": False}

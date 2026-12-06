@@ -85,3 +85,43 @@ def test_replacement_requires_distinct_later_compatible_exact_payload():
                          ("compatibility_digest", "other"), ("members", [])):
         with pytest.raises(p.PolicyError, match="P4_CACHE_REPLACEMENT_UNSUITABLE"):
             compare(old, (new[0], new[1], {**second, field: value}, new[3]))
+
+
+def test_registered_cache_scope_is_exact_and_never_legacy(tmp_path):
+    from dev_storage_authority import registered_authority
+    import dev_storage_activation as activation
+    import dev_storage_profiles as profiles
+    import dev_storage_policy as p
+    with pytest.raises(p.PolicyError):
+        registered_authority(tmp_path, "developer-tool-cache")
+    authority = registered_authority(tmp_path, "developer-tool-cache", artifact_class=profiles.CACHE_CLASS)
+    assert authority.capabilities == {"archive", "quarantine", "retire", "restore", "recover"}
+    assert activation.scopes_for(profiles.CACHE_CLASS) == {"archive", "quarantine", "retire", "restore"}
+    with pytest.raises(p.PolicyError):
+        activation.scope_label("browser-tests", "retire")
+
+
+def test_cache_profile_cannot_adopt_arbitrary_tree():
+    import dev_storage_profiles as profiles
+    import dev_storage_policy as p
+    rows = [{"name": "payload", "type": "directory", "size": 0, "sha256": None},
+            {"name": "payload/asset", "type": "file", "size": 1, "sha256": "a" * 64}]
+    assert profiles.select("developer-tool-cache", rows, profiles.CACHE) == profiles.binding(profiles.CACHE)
+    with pytest.raises(p.PolicyError):
+        profiles.select("developer-tool-cache", [rows[0], {**rows[1], "name": "payload/other/asset"}], profiles.CACHE)
+    with pytest.raises(p.PolicyError):
+        profiles.select("developer-tool-cache", rows, profiles.TREE)
+
+
+def test_cache_namespace_rejects_unregistered_top_level(tmp_path):
+    from dev_storage_cache_authority import namespace_entries
+    from dev_storage_fs import absolute_dir
+    import dev_storage_policy as p
+    (tmp_path / "wheelhouse").mkdir()
+    (tmp_path / "offline-proof").mkdir()
+    original = {"tool_id": "semgrep", "method": "pypi-venv"}
+    with absolute_dir(tmp_path) as fd:
+        assert namespace_entries(fd, original) == []
+        (tmp_path / "unreviewed-consumer.json").write_text("{}")
+        with pytest.raises(p.PolicyError, match="P4_CACHE_REFERENCE_SCOPE_UNCERTAIN"):
+            namespace_entries(fd, original)
