@@ -75,19 +75,36 @@ class Ledger:
                                  or candidate["state_digest"] == current["state_digest"]))):
             raise p.PolicyError("P4_ANCHOR_PREDECESSOR_CONFLICT")
         transition, scope = candidate["transition"], candidate["scope"]
-        if candidate["revoked"] != (transition == "revoked"):
-            raise p.PolicyError("P4_ANCHOR_REVOCATION_CONFLICT")
+        state = candidate["state"]
+        if (state["workspace"] != self.workspace or p.digest(state) != candidate["state_digest"]
+                or state["trust"]["generation"] != candidate["trust_generation"]
+                or candidate["revoked"] != (transition == "revoked")):
+            raise p.PolicyError("P4_ANCHOR_STATE_CONFLICT")
         if current is None:
-            if transition != "bootstrap" or scope != "trust" or candidate["trust_generation"] != 1 or candidate["activation_generation"] != 0:
+            if (transition != "bootstrap" or scope != "trust" or candidate["trust_generation"] != 1
+                    or candidate["activation_generation"] != 0 or state["scopes"]
+                    or candidate["previous_record"] is not None):
                 raise p.PolicyError("P4_ANCHOR_BOOTSTRAP_REQUIRED")
         elif scope == "trust":
-            if transition != "rotate" or candidate["trust_generation"] != current["trust_generation"] + 1 or candidate["activation_generation"] != 0:
+            old = current["state"]["trust"]
+            if (transition != "rotate" or candidate["trust_generation"] != old["generation"] + 1
+                    or candidate["activation_generation"] != 0
+                    or state["scopes"] != current["state"]["scopes"]
+                    or candidate["previous_record"] != old["head"] or state["trust"]["head"] == old["head"]):
                 raise p.PolicyError("P4_ANCHOR_TRUST_GENERATION_CONFLICT")
         else:
-            old = generations.get(scope)
-            if (transition not in {"activated", "renewed", "revoked"}
-                    or candidate["trust_generation"] != current["trust_generation"]
-                    or candidate["activation_generation"] != (old["activation_generation"] + 1 if old else 1)
+            old_state = current["state"]
+            old = old_state["scopes"].get(scope)
+            new = state["scopes"].get(scope)
+            if (transition not in {"activated", "renewed", "revoked"} or new is None
+                    or state["trust"] != old_state["trust"]
+                    or {key: value for key, value in state["scopes"].items() if key != scope}
+                       != {key: value for key, value in old_state["scopes"].items() if key != scope}
+                    or new["generation"] != (old["generation"] + 1 if old else 1)
+                    or candidate["activation_generation"] != new["generation"]
+                    or new["revoked"] != candidate["revoked"]
+                    or candidate["previous_record"] != (old["head"] if old else None)
+                    or (old and new["head"] == old["head"])
                     or (old is None) != (transition == "activated")
                     or (transition == "revoked" and old["revoked"])):
                 raise p.PolicyError("P4_ANCHOR_ACTIVATION_GENERATION_CONFLICT")

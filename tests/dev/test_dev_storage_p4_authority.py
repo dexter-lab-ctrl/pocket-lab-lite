@@ -34,6 +34,23 @@ def repository(tmp_path, monkeypatch):
     # is marked complete and no real producer qualification is represented.
     monkeypatch.setattr(case_evidence, "source_identity", lambda root: ("a" * 40, "b" * 40))
     monkeypatch.setattr(case_evidence, "load_catalog", lambda: synthetic_case_catalog())
+    from dev_storage_trust_anchor import Client
+    import dev_storage_trust_anchor as anchor
+    from dev_storage_anchor_service import Ledger, signed_response
+    import sqlite3
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from dev_storage_fs import absolute_dir
+    from dev_storage_authority import workspace_identity
+    with absolute_dir(tmp_path) as fd:
+        workspace = workspace_identity(tmp_path, fd)
+    key = Ed25519PrivateKey.generate()
+    connection = sqlite3.connect(":memory:")
+    ledger = Ledger.initialize(connection, workspace)
+    client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                    lambda request: signed_response(ledger, key, request))
+    monkeypatch.setattr(anchor, "client_for", lambda root: client)
+    monkeypatch.setattr(summary.activation, "now_utc", lambda: "2026-12-07T00:00:00Z")
     return tmp_path
 
 
@@ -67,7 +84,7 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capabi
         private = Ed25519PrivateKey.generate()
         key = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
         key_id = hashlib.sha256(key).hexdigest()
-        summary.trust_qualifier(repository, store, key.hex(), "trust-qualifier:" + key_id)
+        summary.trust_qualifier(repository, store, key.hex(), "trust-qualifier:" + key_id, at=at)
     else:
         key = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
         key_id = hashlib.sha256(key).hexdigest()

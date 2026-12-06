@@ -121,19 +121,21 @@ class Client:
                 return None
             raise p.PolicyError("P4_ANCHOR_CHECKPOINT_REQUIRED")
         if (current["state_digest"] != p.digest(state)
-                or current["trust_generation"] != len(state["trust"])):
+                or current["state"] != state
+                or current["trust_generation"] != (state["trust"]["generation"] if state["trust"] else 0)):
             raise p.PolicyError("P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT")
         if at is not None and p.instant(at) < p.instant(current["at"]):
             raise p.PolicyError("P4_ANCHOR_CLOCK_REGRESSED")
         return current
 
-    def prepare(self, state, next_state, *, scope, generation, transition, at):
+    def prepare(self, state, next_state, *, scope, generation, transition, at, previous_record):
         current = self.current(state, at, bootstrap=transition == "bootstrap")
         previous = p.digest(current) if current is not None else None
         candidate = {"schema_version": VERSION, "workspace": state["workspace"],
                      "sequence": 1 if current is None else current["sequence"] + 1,
-                     "previous": previous, "state_digest": p.digest(next_state),
-                     "trust_generation": len(next_state["trust"]), "scope": scope,
+                     "previous": previous, "state_digest": p.digest(next_state), "state": next_state,
+                     "previous_record": previous_record,
+                     "trust_generation": next_state["trust"]["generation"], "scope": scope,
                      "activation_generation": generation, "revoked": transition == "revoked",
                      "transition": transition, "at": p.utc(at)}
         p.validate_schema("p4-trust-anchor-checkpoint", candidate)
@@ -143,7 +145,7 @@ class Client:
         return candidate
 
     def commit(self, state, candidate):
-        if candidate["state_digest"] != p.digest(state):
+        if candidate["state_digest"] != p.digest(state) or candidate["state"] != state:
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         view = self.request(state["workspace"], "commit",
                             expected=p.digest(candidate), checkpoint=candidate)

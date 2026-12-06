@@ -2,7 +2,7 @@
 
 Trust is provisioned separately from activation. The qualification signer must
 be controlled outside the lifecycle manager; no private key is stored here.
-The local private evidence domain is the trust boundary (not a remote ledger).
+Local history is checked against an independently controlled signed anchor.
 All writes require the caller to hold the existing store domain lock.
 """
 from __future__ import annotations
@@ -15,9 +15,10 @@ import re
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_case_evidence as case_evidence
+import dev_storage_trust_anchor as anchor
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import relative_dir
-from dev_storage_planning import check_id
+from dev_storage_planning import check_id, now_utc
 from dev_storage_receipts import atomic_record, exists, record
 
 VERSION = "pocketlab-lite.p4-activation-event/v2"
@@ -141,20 +142,23 @@ def rotate_trust(store, root, event, intent, at):
     current = _trust(store, root)
     _verify_signature(current["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
     _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    client, candidate = _prepare_anchor(store, root, "trust", p.digest(event), body["previous"], "rotate", at)
     with relative_dir(store.domain, TRUST_EVENTS, create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(event))
+    client.commit(_anchor_state(store, root), candidate)
     return {"key_id": body["new_key_id"], "rotation_id": p.digest(event),
             "execution_authorization": False}
 
 
 def trust_status(store, root):
+    checkpoint = anchor.client_for(root).current(_anchor_state(store, root), now_utc())
     initial, events = _trust_history(store, root)
     return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
             "history_digest": p.digest(events[-1]) if events else p.digest(initial),
-            "execution_authorization": False}
+            "anchor_checkpoint": p.digest(checkpoint), "execution_authorization": False}
 
 
-def provision_trust(store, root, public_key, intent):
+def provision_trust(store, root, public_key, intent, *, at=None):
     store.require_clear()
     raw = _hex(public_key, 64)
     key_id = hashlib.sha256(raw).hexdigest()
@@ -165,7 +169,9 @@ def provision_trust(store, root, public_key, intent):
     body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
             "workspace": workspace_identity(root, store.root),
             "key": public_key, "key_id": key_id}
+    client, candidate = _prepare_anchor(store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc())
     atomic_record(store.domain, TRUST, store.seal(body))
+    client.commit(_anchor_state(store, root), candidate)
     return {"key_id": key_id, "execution_authorization": False}
 
 
@@ -255,6 +261,7 @@ def _events(store, producer, capability=None, artifact_class=SUMMARY_CLASS):
                     raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
                 names.append(entry.name)
         events = []
+        seen_evidence, seen_runs, seen_manifests = set(), set(), set()
         for index, name in enumerate(sorted(names), 1):
             if name != f"{index:03d}.json":
                 raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
@@ -272,7 +279,19 @@ def _events(store, producer, capability=None, artifact_class=SUMMARY_CLASS):
             elif event["target"] != (p.digest(events[-1]) if events else None):
                 raise p.PolicyError("P4_ACTIVATION_HISTORY_UNCERTAIN")
             if event["evidence"] is not None:
-                binding = event["evidence"]["body"]["binding"]
+                evidence_body = event["evidence"]["body"]
+                evidence_id = p.digest(event["evidence"])
+                run = evidence_body.get("qualification_run_id")
+                manifest = evidence_body["manifest_digest"]
+                if (evidence_id in seen_evidence or manifest in seen_manifests
+                        or (run is not None and run in seen_runs)
+                        or (events and p.instant(evidence_body["issued_at"]) <= p.instant(events[-1]["at"]))):
+                    raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_REPLAY")
+                seen_evidence.add(evidence_id)
+                seen_manifests.add(manifest)
+                if run is not None:
+                    seen_runs.add(run)
+                binding = evidence_body["binding"]
                 if (binding["producer_id"] != producer or binding["artifact_class"] != artifact_class
                         or binding["profile_id"] != CLASS_PROFILES[artifact_class]
                         or binding["capabilities"] != expected_scope(capability)):
@@ -281,7 +300,77 @@ def _events(store, producer, capability=None, artifact_class=SUMMARY_CLASS):
         return events
 
 
-def _append(store, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
+def _anchor_scope(producer, artifact_class, capability):
+    return ":".join((producer, artifact_class, capability or "legacy", CLASS_PROFILES[artifact_class]))
+
+
+def _anchor_state(store, root):
+    store.stable()
+    workspace = workspace_identity(root, store.root)
+    trust = None
+    if exists(store.domain, TRUST):
+        initial, rotations = _trust_history(store, root)
+        trust = {"generation": len(rotations) + 1,
+                 "head": p.digest(rotations[-1]) if rotations else p.digest(initial)}
+    elif exists(store.domain, TRUST_EVENTS):
+        raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+    scopes, known = {}, set()
+    for producer in sorted(profiles.SUMMARY_PRODUCERS):
+        for artifact_class in sorted(CLASS_PROFILES):
+            for capability in (None, *sorted(SCOPES)):
+                known.add(_namespace(producer, capability, artifact_class))
+                events = _events(store, producer, capability, artifact_class)
+                if events:
+                    scopes[_anchor_scope(producer, artifact_class, capability)] = {
+                        "generation": len(events), "head": p.digest(events[-1]),
+                        "revoked": events[-1]["transition"] == "revoked"}
+    with os.scandir(store.domain) as entries:
+        for index, entry in enumerate(entries):
+            if index >= 4096 or (entry.name.startswith("p4-activation-events-") and entry.name not in known):
+                raise p.PolicyError("P4_ANCHOR_HISTORY_SCOPE_UNCERTAIN")
+    if scopes and not trust:
+        raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+    return {"workspace": workspace, "trust": trust, "scopes": scopes}
+
+
+def _prepare_anchor(store, root, scope, head, previous, transition, at):
+    state = _anchor_state(store, root)
+    client = anchor.client_for(root)
+    next_state = {**state, "scopes": dict(state["scopes"])}
+    if scope == "trust":
+        old = state["trust"]
+        next_state["trust"] = {"generation": (old["generation"] + 1 if old else 1), "head": head}
+        generation = 0
+    else:
+        old = state["scopes"].get(scope)
+        generation = old["generation"] + 1 if old else 1
+        next_state["scopes"][scope] = {"generation": generation, "head": head,
+                                        "revoked": transition == "revoked"}
+    candidate = client.prepare(state, next_state, scope=scope, generation=generation,
+                               transition=transition, at=at, previous_record=previous)
+    return client, candidate
+
+
+def anchor_status(store, root):
+    state = _anchor_state(store, root)
+    client = anchor.client_for(root)
+    view = client.request(state["workspace"], "read")
+    current, pending = view["current"], view["pending"]
+    return {"state_digest": p.digest(state),
+            "checkpoint_digest": p.digest(current) if current else None,
+            "pending_digest": p.digest(pending) if pending else None,
+            "state": ("owner_review_required" if pending or (current and current["state"] != state)
+                      else "anchored" if current else "bootstrap_required" if not state["trust"] else "owner_review_required"),
+            "execution_authorization": False}
+
+
+def reconcile_anchor(store, root, intent):
+    state = _anchor_state(store, root)
+    return {"checkpoint_digest": anchor.client_for(root).reconcile(state, intent),
+            "execution_authorization": False}
+
+
+def _append(store, root, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
     if len(events) >= MAX_EVENTS:
         raise p.PolicyError("P4_ACTIVATION_HISTORY_LIMIT")
     if events and p.instant(at) < p.instant(events[-1]["at"]):
@@ -291,8 +380,11 @@ def _append(store, producer, events, transition, at, evidence, target, *, capabi
             "previous": p.digest(events[-1]) if events else None,
             "target": target, "at": p.utc(at), "evidence": evidence}
     p.validate_schema("p4-activation-event", body)
+    client, candidate = _prepare_anchor(store, root, _anchor_scope(producer, artifact_class, capability),
+                                         p.digest(body), body["previous"], transition, at)
     with relative_dir(store.domain, _namespace(producer, capability, artifact_class), create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(body), limit=MAX_EVIDENCE + 4096)
+    client.commit(_anchor_state(store, root), candidate)
     return p.digest(body)
 
 
@@ -334,18 +426,18 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
         case_evidence.publish_bundle(store, evidence, case_bundle)
     with relative_dir(store.domain, "restores", create=True, private=True):
         pass
-    return {"activation_id": _append(store, producer, events, transition, at, evidence, latest, capability=capability, artifact_class=artifact_class),
+    return {"activation_id": _append(store, root, producer, events, transition, at, evidence, latest, capability=capability, artifact_class=artifact_class),
             "qualification": "signature_verified", "execution_authorization": False}
 
 
-def revoke(store, producer, activation_id, intent, at, *, capability=None, artifact_class=SUMMARY_CLASS):
+def revoke(store, root, producer, activation_id, intent, at, *, capability=None, artifact_class=SUMMARY_CLASS):
     # Preserve any unresolved fence; revocation forbids new work, not recovery.
     events = _events(store, producer, capability, artifact_class)
     if (not events or events[-1]["transition"] == "revoked"
             or check_id(activation_id) != p.digest(events[-1])
             or intent != "revoke:" + scope_label(producer, capability, artifact_class) + ":" + activation_id):
         raise p.PolicyError("P4_EXPLICIT_REVOCATION_REQUIRED")
-    event_id = _append(store, producer, events, "revoked", at, None, activation_id, capability=capability, artifact_class=artifact_class)
+    event_id = _append(store, root, producer, events, "revoked", at, None, activation_id, capability=capability, artifact_class=artifact_class)
     return {"revoked": True, "event_id": event_id, "execution_authorization": False}
 
 
@@ -359,6 +451,7 @@ def admit(store, root, producer, expected, at, *, capability=None):
     event = events[-1]
     if p.instant(at) < p.instant(event["at"]):
         raise p.PolicyError("P4_ACTIVATION_FUTURE")
+    anchor.client_for(root).current(_anchor_state(store, root), at)
     verify(store, root, event["evidence"], expected, at)
     return p.digest(event)
 
@@ -373,6 +466,7 @@ def historical_admission(store, root, producer, expected, activation_id, approve
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
         if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
+        anchor.client_for(root).current(_anchor_state(store, root), now_utc())
         verify(store, root, event["evidence"], expected, approved_at, historical=True)
         return activation_id
     raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")

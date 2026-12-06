@@ -155,7 +155,8 @@ def _integration_digest():
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
              "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
              "dev_storage_report_authority.py", "p4-playwright-report.ts",
-             "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py")
+             "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",
+             "dev_storage_trust_anchor.py", "dev_storage_anchor_service.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
@@ -193,9 +194,19 @@ def _binding(root, store, producer, capability=None, artifact_class=activation.S
     return activation.binding(store, root, producer, _integration_digest(), activation.expected_scope(capability), artifact_class=artifact_class)
 
 
-def trust_qualifier(root, store, public_key, intent):
+def trust_qualifier(root, store, public_key, intent, *, at=None):
     _repository(root, store)
-    return activation.provision_trust(store, root, public_key, intent)
+    return activation.provision_trust(store, root, public_key, intent, at=at)
+
+
+def anchor_status(root, store):
+    _repository(root, store)
+    return activation.anchor_status(store, root)
+
+
+def reconcile_anchor(root, store, intent):
+    _repository(root, store)
+    return activation.reconcile_anchor(store, root, intent)
 
 
 def qualifier_status(root, store, *, public_key=None, at=None):
@@ -222,7 +233,7 @@ def activate(root, store, producer, evidence, intent, at, *, previous=None, capa
 
 def revoke(root, store, producer, activation_id, intent, at, *, capability=None, artifact_class=activation.SUMMARY_CLASS):
     _binding(root, store, producer, capability, artifact_class)
-    return activation.revoke(store, producer, activation_id, intent, at, capability=capability, artifact_class=artifact_class)
+    return activation.revoke(store, root, producer, activation_id, intent, at, capability=capability, artifact_class=artifact_class)
 
 
 def activation_status(root, store, producer, at, *, capability=None, artifact_class=activation.SUMMARY_CLASS):

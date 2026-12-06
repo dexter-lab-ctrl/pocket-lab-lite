@@ -13,7 +13,9 @@
     "activation_generation",
     "revoked",
     "transition",
-    "at"
+    "at",
+    "previous_record",
+    "state"
   ],
   "properties": {
     "schema_version": {
@@ -46,7 +48,7 @@
     },
     "scope": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,160}$"
+      "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
     },
     "activation_generation": {
       "type": "integer",
@@ -68,6 +70,81 @@
     "at": {
       "type": "string",
       "format": "date-time"
+    },
+    "previous_record": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace",
+        "trust",
+        "scopes"
+      ],
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "trust": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generation",
+            "head"
+          ],
+          "properties": {
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 33
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "scopes": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "generation",
+              "head",
+              "revoked"
+            ],
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              },
+              "head": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "revoked": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
