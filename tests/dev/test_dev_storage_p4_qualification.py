@@ -56,3 +56,13 @@ def test_q0_requires_independently_reviewed_tree_workspace_and_contracts(tmp_pat
     ]:
         with pytest.raises(p.PolicyError, match=error):
             preflight.preflight(tmp_path, "a" * 40, "reviewed", **{**expected, field: value})
+
+
+def test_canonical_case_catalog_never_claims_incomplete_scope_complete():
+    import dev_storage_case_evidence as receipts
+    catalog = receipts.load_catalog()
+    assert catalog["status"] == "AUTHORED — NOT EXECUTED"
+    assert all(row["execution_status"] == "AUTHORED — NOT EXECUTED" for row in catalog["cases"])
+    for scope in catalog["scopes"]:
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASE_COVERAGE_INCOMPLETE"):
+            receipts.required_cases(scope, catalog)

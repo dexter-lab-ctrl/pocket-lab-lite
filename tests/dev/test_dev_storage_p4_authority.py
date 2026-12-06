@@ -11,6 +11,7 @@ import dev_storage_policy as p
 import dev_storage_summary_authority as summary
 import dev_storage_profiles as profiles
 import dev_storage_browser as browser
+import dev_storage_case_evidence as case_evidence
 from dev_storage_authority import initialize_repository_evidence, registered_authority
 from dev_storage_receipts import open_store, lock
 
@@ -28,7 +29,32 @@ def repository(tmp_path, monkeypatch):
     monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "a" * 40})
     (tmp_path / ".git").mkdir()
     initialize_repository_evidence(tmp_path, intent="initialize:repository-p3-evidence")
+    # A synthetic test-only case catalog and Git identity. Actual receipt and
+    # manifest cryptographic verification are exercised; no production scope
+    # is marked complete and no real producer qualification is represented.
+    monkeypatch.setattr(case_evidence, "source_identity", lambda root: ("a" * 40, "b" * 40))
+    monkeypatch.setattr(case_evidence, "load_catalog", lambda: synthetic_case_catalog())
     return tmp_path
+
+
+def synthetic_case_catalog():
+    groups = case_evidence.GROUPS
+    cases = [{"case_id": group + "-999", "scenario_id": group,
+              "producer": "all", "artifact_class": "all", "capability": "all",
+              "profile": "all", "fixture": "synthetic verifier fixture " + group,
+              "expected_outcome": "exit_zero",
+              "resource_budget": {"seconds": 1, "output_bytes": 4096}}
+             for group in groups]
+    scopes = []
+    for producer in summary.PRODUCERS:
+        for artifact_class, profile in summary.activation.CLASS_PROFILES.items():
+            for capability in (None, "archive", "restore"):
+                scopes.append({"producer_id": producer, "artifact_class": artifact_class,
+                    "capabilities": summary.activation.expected_scope(capability),
+                    "profile_id": profile, "source_coverage": "complete",
+                    "case_ids": [case["case_id"] for case in cases]})
+    return {"schema_version": "synthetic-test-only", "cases": cases, "scopes": scopes}
+
 
 
 def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capability=None, artifact_class="deterministic-completion-summary"):
@@ -45,12 +71,35 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capabi
     else:
         key = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
         key_id = hashlib.sha256(key).hexdigest()
-    rows = [{"scenario_id": "Q" + str(i), "result": "passed", "evidence_digest": p.digest([nonce, i])} for i in range(13)]
-    body = {"schema_version": "pocketlab-lite.p4-qualification-evidence/v1",
-            "key_id": key_id, "binding": summary._binding(repository, store, PID, capability, artifact_class),
+    binding = summary._binding(repository, store, PID, capability, artifact_class)
+    catalog = case_evidence.load_catalog()
+    run_id = p.digest([nonce, binding, at])[:32]
+    receipts = []
+    for case in case_evidence.required_cases(binding, catalog).values():
+        observed = {"exit_code": 0, "elapsed_ms": 1, "output_bytes": 0,
+                    "output_digest": hashlib.sha256(b"").hexdigest(), "output_complete": True}
+        row = {"schema_version": "pocketlab-lite.p4-qualification-case-receipt/v1",
+               "binding": binding, "source_head": "a" * 40, "source_tree": "b" * 40,
+               "qualification_run_id": run_id, "scenario_id": case["scenario_id"],
+               "case_id": case["case_id"], "definition_digest": p.digest(case),
+               "fixture_digest": p.digest(case["fixture"]), "executor_id": key_id,
+               "started_at": at, "completed_at": at, "result": "passed",
+               "expected_outcome": "exit_zero", "evidence_payload": observed,
+               "evidence_payload_digest": p.digest(observed),
+               "previous_receipt": p.digest(receipts[-1]) if receipts else None}
+        receipts.append({"body": row, "signature": private.sign(p.canonical(row)).hex()})
+    rows = case_evidence.group_rows(receipts)
+    body = {"schema_version": case_evidence.VERSION,
+            "key_id": key_id, "binding": binding, "source_head": "a" * 40,
+            "source_tree": "b" * 40, "qualification_run_id": run_id,
+            "case_catalog_digest": p.digest(catalog), "executor_id": key_id,
             "issued_at": at, "expires_at": p.utc((p.instant(at) + timedelta(days=1)).isoformat()),
             "origin": "independent-qualification", "scenarios": rows, "manifest_digest": p.digest(rows)}
-    return {"body": body, "signature": private.sign(p.canonical(body)).hex()}, private
+    envelope = {"body": body, "signature": private.sign(p.canonical(body)).hex()}
+    bundle = {"schema_version": "pocketlab-lite.p4-qualification-case-bundle/v1",
+              "qualification_run_id": run_id, "receipts": receipts}
+    case_evidence.publish_bundle(store, envelope, bundle)
+    return envelope, private
 
 
 def test_new_summary_default_disabled_and_activation_is_specific(repository, monkeypatch):
@@ -334,3 +383,29 @@ def test_report_derivative_requires_separate_activation_and_exact_tree(repositor
             owner = authority.owner(store, run.name)
             with pytest.raises(p.PolicyError, match="P4_REPORT_PAYLOAD_CHANGED"):
                 authority.source(stack, store, owner)
+
+
+def test_digest_only_envelope_cannot_activate_new_scope(repository):
+    with open_store(repository) as store, lock(store.domain):
+        evidence, private = signed_evidence(repository, store)
+        body = {key: value for key, value in evidence["body"].items()
+                if key not in {"source_head", "source_tree", "qualification_run_id",
+                               "case_catalog_digest", "executor_id"}}
+        body["schema_version"] = "pocketlab-lite.p4-qualification-evidence/v1"
+        legacy = {"body": body, "signature": private.sign(p.canonical(body)).hex()}
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASE_RECEIPTS_REQUIRED"):
+            summary.activate(repository, store, PID, legacy, "activate:" + PID + ":" + p.digest(legacy), AT)
+
+
+def test_case_receipt_tamper_and_missing_cases_deny_activation(repository):
+    with open_store(repository) as store, lock(store.domain):
+        evidence, _ = signed_evidence(repository, store)
+        bundle = case_evidence.load_bundle(store, evidence)
+        intent = "activate:" + PID + ":" + p.digest(evidence)
+        missing = {**bundle, "receipts": bundle["receipts"][:-1]}
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASES_MISSING_OR_DUPLICATE"):
+            summary.activate(repository, store, PID, evidence, intent, AT, case_bundle=missing)
+        modified = {**bundle, "receipts": [
+            {**bundle["receipts"][0], "signature": "0" * 128}, *bundle["receipts"][1:]]}
+        with pytest.raises(p.PolicyError, match="P4_CASE_RECEIPT_SIGNATURE_INVALID"):
+            summary.activate(repository, store, PID, evidence, intent, AT, case_bundle=modified)

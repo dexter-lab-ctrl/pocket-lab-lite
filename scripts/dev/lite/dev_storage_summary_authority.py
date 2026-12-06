@@ -154,10 +154,12 @@ def _integration_digest():
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
              "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
-             "dev_storage_report_authority.py", "p4-playwright-report.ts")
+             "dev_storage_report_authority.py", "p4-playwright-report.ts",
+             "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
+                     p.load_json(p.CONTRACT / "p4-qualification-cases.json"),
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
                      [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
@@ -209,13 +211,13 @@ def rotate_qualifier(root, store, event, intent, at):
     return activation.rotate_trust(store, root, event, intent, at)
 
 
-def activate(root, store, producer, evidence, intent, at, *, previous=None, capability=None, artifact_class=activation.SUMMARY_CLASS):
+def activate(root, store, producer, evidence, intent, at, *, previous=None, capability=None, artifact_class=activation.SUMMARY_CLASS, case_bundle=None):
     expected = _binding(root, store, producer, capability, artifact_class)
     # The former v1 attested-digest activation is intentionally not admitted.
     # Existing v1 evidence is preserved; v2 requires independently signed evidence.
     if not isinstance(evidence, dict):
         raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
-    return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous, capability=capability)
+    return activation.activate(store, root, producer, evidence, expected, intent, at, previous=previous, capability=capability, case_bundle=case_bundle)
 
 
 def revoke(root, store, producer, activation_id, intent, at, *, capability=None, artifact_class=activation.SUMMARY_CLASS):

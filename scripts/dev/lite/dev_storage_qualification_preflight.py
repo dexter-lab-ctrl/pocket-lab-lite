@@ -41,6 +41,8 @@ def contracts():
     p.validate_schema("p4-qualification-catalog", catalog)
     if [row["id"] for row in catalog["scenarios"]] != ["Q" + str(i) for i in range(13)]:
         raise p.PolicyError("P4_QUALIFICATION_CATALOG_IDENTITY_INVALID")
+    import dev_storage_case_evidence as case_evidence
+    case_catalog = case_evidence.load_catalog()
     from dev_storage_profiles import PROFILES, binding
     from dev_storage_summary_authority import _integration_digest
     profile_bindings = [binding(profile) for profile in sorted(PROFILES)]
@@ -57,7 +59,7 @@ def contracts():
     p.validate_registry(registry)
     p.validate_policy(policy, registry)
     return {"schema_digests": schemas, "registry_digest": p.digest(registry),
-            "policy_digest": p.digest(policy), "catalog_digest": p.digest(catalog),
+            "policy_digest": p.digest(policy), "catalog_digest": p.digest(catalog), "case_catalog_digest": p.digest(case_catalog),
             "integration_digest": _integration_digest(), "profile_bindings": profile_bindings}
 
 

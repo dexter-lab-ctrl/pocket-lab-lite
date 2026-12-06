@@ -13,6 +13,7 @@ from pathlib import Path
 
 import dev_storage_policy as p
 import dev_storage_producers as producer_views
+import dev_storage_case_evidence as case_evidence
 import dev_storage_summary_authority as summaries
 from dev_storage_authority import PRODUCER
 from dev_storage_archive import nas_observation
@@ -63,6 +64,7 @@ def parser():
     cli.add_argument("--location", choices=("original", "quarantine"), default="original")
     cli.add_argument("--reference", help="Exact archive/quarantine lineage or unresolved original operation ID for recovery")
     cli.add_argument("--qualification-evidence", type=Path, help="Independently signed P4 evidence JSON")
+    cli.add_argument("--qualification-case-bundle", type=Path, help="Independent signed case receipts; required for new P4 activation")
     cli.add_argument("--qualification-public-key", help="Pinned independent Ed25519 public key (hex)")
     cli.add_argument("--qualification-digest", help="Digest of separately reviewed NAS infrastructure evidence")
     cli.add_argument("--qualification-id", help="Exact manager-issued NAS qualification record identity")
@@ -138,6 +140,8 @@ def main(argv=None):
         if args.capability is not None and command not in {"producer-activate", "producer-renew", "producer-revoke", "producer-status"}:
             raise p.PolicyError("P4_CAPABILITY_SCOPE_INVALID")
         if args.qualification_public_key is not None and command not in {"producer-trust-qualifier", "producer-qualifier-status"}:
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if args.qualification_case_bundle is not None and command not in {"producer-activate", "producer-renew"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew", "producer-rotate-qualifier"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
@@ -220,10 +224,15 @@ def main(argv=None):
                         path = args.qualification_evidence.absolute()
                         with absolute_dir(path.parent) as parent:
                             evidence = p.decode(read_bounded(parent, path.name, 32 * 1024, private=False))
+                        if not args.qualification_case_bundle:
+                            raise p.PolicyError("P4_QUALIFICATION_CASE_RECEIPTS_REQUIRED")
+                        bundle_path = args.qualification_case_bundle.absolute()
+                        with absolute_dir(bundle_path.parent) as parent:
+                            bundle = p.decode(read_bounded(parent, bundle_path.name, case_evidence.MAX_BUNDLE, private=False))
                         if (command == "producer-renew") != bool(args.activation_id):
                             raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
                         result = summaries.activate(root, store, args.producer_id, evidence, args.intent, at,
-                            previous=args.activation_id if command == "producer-renew" else None, capability=args.capability, artifact_class=artifact_class)
+                            previous=args.activation_id if command == "producer-renew" else None, capability=args.capability, artifact_class=artifact_class, case_bundle=bundle)
         elif command == "init-evidence":
             if args.qualification_root:
                 raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")

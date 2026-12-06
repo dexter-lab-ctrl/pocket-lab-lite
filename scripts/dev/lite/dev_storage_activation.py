@@ -14,6 +14,7 @@ import re
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
+import dev_storage_case_evidence as case_evidence
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import relative_dir
 from dev_storage_planning import check_id
@@ -187,7 +188,7 @@ def binding(store, root, producer, integration_digest, capabilities, *, artifact
                                           for path in sorted(p.CONTRACT.glob("*.schema.json"))])}
 
 
-def verify(store, root, evidence, expected, at, *, historical=False):
+def verify(store, root, evidence, expected, at, *, historical=False, case_bundle=None):
     if not isinstance(evidence, dict) or len(p.canonical(evidence)) > MAX_EVIDENCE:
         raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_LIMIT")
     p.validate_schema("p4-qualification-evidence", evidence)
@@ -206,6 +207,13 @@ def verify(store, root, evidence, expected, at, *, historical=False):
     if body["manifest_digest"] != p.digest(rows):
         raise p.PolicyError("P4_QUALIFICATION_MANIFEST_CHANGED")
     _verify_signature(trust["key"], evidence["signature"], body)
+    if body["schema_version"] == case_evidence.VERSION:
+        bundle = case_bundle if case_bundle is not None else case_evidence.load_bundle(store, evidence)
+        case_evidence.verify_bundle(root, evidence, bundle, expected, trust, at, historical=historical)
+    elif not historical or case_bundle is not None:
+        # Legacy digest-only envelopes remain readable for exact already-fenced
+        # historical recovery only. They cannot authorize new operations.
+        raise p.PolicyError("P4_QUALIFICATION_CASE_RECEIPTS_REQUIRED")
     return p.digest(evidence)
 
 
@@ -288,7 +296,7 @@ def _append(store, producer, events, transition, at, evidence, target, *, capabi
     return p.digest(body)
 
 
-def activate(store, root, producer, evidence, expected, intent, at, *, previous=None, capability=None):
+def activate(store, root, producer, evidence, expected, intent, at, *, previous=None, capability=None, case_bundle=None):
     store.require_clear()
     artifact_class = expected["artifact_class"]
     label = scope_label(producer, capability, artifact_class)
@@ -302,7 +310,7 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
         legacy = _events(store, producer, artifact_class=artifact_class)
         if legacy and legacy[-1]["transition"] != "revoked":
             raise p.PolicyError("P4_LEGACY_ACTIVATION_REVOCATION_REQUIRED")
-    evidence_id = verify(store, root, evidence, expected, at)
+    evidence_id = verify(store, root, evidence, expected, at, case_bundle=case_bundle)
     events = _events(store, producer, capability, artifact_class)
     latest = p.digest(events[-1]) if events else None
     if previous is None:
@@ -316,10 +324,14 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
     for event in events:
         old = event["evidence"]
         if old and (p.digest(old) == evidence_id
-                    or old["body"]["manifest_digest"] == evidence["body"]["manifest_digest"]):
+                    or old["body"]["manifest_digest"] == evidence["body"]["manifest_digest"]
+                    or (old["body"].get("qualification_run_id") is not None
+                        and old["body"]["qualification_run_id"] == evidence["body"].get("qualification_run_id"))):
             raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_REPLAY")
     if events and p.instant(evidence["body"]["issued_at"]) <= p.instant(events[-1]["at"]):
         raise p.PolicyError("P4_REQUALIFICATION_REQUIRED")
+    if case_bundle is not None:
+        case_evidence.publish_bundle(store, evidence, case_bundle)
     with relative_dir(store.domain, "restores", create=True, private=True):
         pass
     return {"activation_id": _append(store, producer, events, transition, at, evidence, latest, capability=capability, artifact_class=artifact_class),
