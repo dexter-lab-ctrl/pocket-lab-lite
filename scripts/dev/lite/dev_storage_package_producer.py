@@ -86,6 +86,16 @@ def create(repo, *, intent):
                         raise p.PolicyError("P4_PACKAGE_ASSOCIATION_CHANGED")
                     verify_archive(repo, fd, ARCHIVE, provenance)
                     association_digest = p.digest(association_record)
+                    # SBOM tooling may run for a long time. Recheck source and
+                    # all associated metadata at the terminal publication boundary.
+                    if package._git_identity(repo) != source_identity or package._git_worktree_state(repo) != "clean":
+                        raise p.PolicyError("P4_PACKAGE_SOURCE_CHANGED")
+                    if (record(fd, PROVENANCE) != provenance
+                            or record(fd, "sbom-association.json") != association_record):
+                        raise p.PolicyError("P4_PACKAGE_ASSOCIATION_CHANGED")
+                    with relative_dir(repo_fd, NAMESPACE) as current_namespace:
+                        if identity(current_namespace) != identity(namespace):
+                            raise p.PolicyError("P4_PACKAGE_ROOT_CHANGED")
                     with relative_dir(namespace, run, private=True) as current:
                         if identity(current) != identity(fd):
                             raise p.PolicyError("P4_PACKAGE_ROOT_CHANGED")

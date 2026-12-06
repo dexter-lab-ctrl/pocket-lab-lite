@@ -41,3 +41,24 @@ def test_managed_package_verifies_actual_archive_bytes(tmp_path, monkeypatch, pa
             integrity.verify_archive(tmp_path, fd, path.name, provenance)
     finally:
         os.close(fd)
+
+
+@pytest.mark.parametrize("member_name", ["./source.txt", "other/../source.txt"])
+def test_managed_package_rejects_noncanonical_member_names(tmp_path, monkeypatch, member_name):
+    reviewed = b"reviewed"
+    oid = hashlib.sha1(b"blob 8\0" + reviewed).hexdigest()
+    monkeypatch.setattr(integrity, "expected_members",
+                        lambda *args: ({"source.txt": ("100644", oid)}, set(), 0))
+    path = tmp_path / "developer-source.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        item = tarfile.TarInfo(member_name)
+        item.size = len(reviewed)
+        archive.addfile(item, io.BytesIO(reviewed))
+    provenance = {"source_commit": "a" * 40, "source_tree": "b" * 40,
+                  "archive_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        with pytest.raises((p.PolicyError, integrity.package.SourcePackageError)):
+            integrity.verify_archive(tmp_path, fd, path.name, provenance)
+    finally:
+        os.close(fd)

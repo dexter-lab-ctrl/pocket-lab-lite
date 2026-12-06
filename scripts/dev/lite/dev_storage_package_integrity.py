@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import selectors
 import subprocess
 import tarfile
 import time
@@ -26,12 +27,35 @@ SECONDS = 600
 def _git(repo, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
-    result = subprocess.run(["git", "-C", str(repo), *args], env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            timeout=30, check=False)
-    if result.returncode or len(result.stdout) > MAX_TREE_METADATA:
-        raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
-    return result.stdout
+    # Bound retained metadata during collection, not after an unbounded
+    # subprocess.run(..., stdout=PIPE) allocation.
+    deadline = time.monotonic() + 30
+    result = bytearray()
+    with subprocess.Popen(["git", "-C", str(repo), *args], env=env,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          stdin=subprocess.DEVNULL) as child:
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(child.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not selector.select(remaining):
+                        raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
+                    block = os.read(child.stdout.fileno(), min(65536, MAX_TREE_METADATA - len(result) + 1))
+                    if not block:
+                        break
+                    result.extend(block)
+                    if len(result) > MAX_TREE_METADATA:
+                        raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
+            if child.wait(timeout=max(0.001, deadline - time.monotonic())):
+                raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE")
+        except subprocess.TimeoutExpired as exc:
+            raise p.PolicyError("P4_PACKAGE_GIT_TREE_UNAVAILABLE") from exc
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=3)
+    return bytes(result)
 
 
 def expected_members(repo, commit, tree):
@@ -87,6 +111,10 @@ def verify_archive(repo, directory_fd, filename, provenance):
                     if time.monotonic() > deadline:
                         raise p.PolicyError("P4_PACKAGE_VERIFICATION_BUDGET")
                     name = package._normalize_member(member.name)
+                    if (member.name.rstrip("/") if member.isdir() else member.name) != name:
+                        raise p.PolicyError("P4_PACKAGE_ARCHIVE_SELECTION_CHANGED")
+                    if member.sparse is not None:
+                        raise p.PolicyError("P4_PACKAGE_ARCHIVE_SELECTION_CHANGED")
                     if member.isdir():
                         if name not in directories or name in seen_dirs or member.size:
                             raise p.PolicyError("P4_PACKAGE_ARCHIVE_SELECTION_CHANGED")
