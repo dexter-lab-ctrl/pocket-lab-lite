@@ -1,0 +1,89 @@
+"""Authored P4 summary authority regression fixtures. No live producer or NAS."""
+from contextlib import ExitStack
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+import dev_storage_policy as p
+import dev_storage_summary_authority as summary
+import dev_storage_profiles as profiles
+import dev_storage_browser as browser
+from dev_storage_authority import initialize_repository_evidence, registered_authority
+from dev_storage_receipts import open_store, lock
+
+AT = "2026-12-06T00:00:00Z"
+PID = "browser-tests"
+
+
+@pytest.fixture
+def repository(tmp_path, monkeypatch):
+    # Isolated synthetic repository identity. No production or historical data.
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    monkeypatch.setattr(summary, "reject_tracked", lambda path: None)
+    monkeypatch.setattr("dev_storage_authority.reject_tracked", lambda path: None)
+    monkeypatch.setattr(browser, "reject_tracked", lambda path: None)
+    monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "a" * 40})
+    (tmp_path / ".git").mkdir()
+    initialize_repository_evidence(tmp_path, intent="initialize:repository-p3-evidence")
+    return tmp_path
+
+
+def test_new_summary_default_disabled_and_activation_is_specific(repository):
+    with browser.managed_run(repository) as (run, result):
+        result["exit_code"] = 0
+    authority = registered_authority(repository, PID)
+    with open_store(repository) as store, lock(store.domain):
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            authority.owner(store, run.name)
+        with pytest.raises(p.PolicyError, match="P4_EXPLICIT_ACTIVATION_REQUIRED"):
+            summary.activate(repository, store, PID, "a" * 64, "wrong", AT)
+        activation = summary.activate(repository, store, PID, "a" * 64,
+                                      "activate:" + PID + ":" + "a" * 64, AT)
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            registered_authority(repository, "pocketlab-lite.docs-playwright").admit(store)
+        owner = authority.owner(store, run.name)
+        with ExitStack() as stack:
+            authority.coordinate(stack, store)
+            source = authority.source(stack, store, owner)
+            facts, refs = authority.facts(owner, source, browser.now_utc())
+            assert facts["reference_complete"] is True and refs == []
+            assert source["snapshot"]["members"] == authority.members(owner)
+            assert authority.capabilities == {"archive", "restore", "recover"}
+            with pytest.raises(p.PolicyError, match="P4_SUMMARY_QUARANTINE_UNSUPPORTED"):
+                authority.source(stack, store, owner, quarantine=True)
+        summary.revoke(repository, store, PID, activation["activation_id"],
+                       "revoke:" + PID + ":" + activation["activation_id"], AT)
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            authority.admit(store)
+
+
+def test_changed_summary_and_copied_owner_fail_closed(repository):
+    with browser.managed_run(repository) as (run, result):
+        result["exit_code"] = 0
+    with open_store(repository) as store, lock(store.domain):
+        summary.activate(repository, store, PID, "a" * 64,
+                         "activate:" + PID + ":" + "a" * 64, AT)
+        authority = registered_authority(repository, PID)
+        owner = authority.owner(store, run.name)
+        path = repository / authority.base / run.name / "summary.json"
+        path.write_bytes(b"changed")
+        with ExitStack() as stack, pytest.raises(p.PolicyError, match="P4_SUMMARY_PAYLOAD_CHANGED"):
+            authority.source(stack, store, owner)
+
+
+def test_profiles_bind_exact_small_shape_and_deny_larger_execution():
+    members = [{"name": "summary.json", "type": "file", "size": 256, "sha256": "a" * 64}]
+    value = profiles.select(PID, members)
+    profiles.admit(PID, members, value)
+    with pytest.raises(p.PolicyError, match="P4_PROFILE_CHANGED"):
+        profiles.admit(PID, members, profiles.binding(profiles.COMPRESSED))
+    with pytest.raises(p.PolicyError, match="P4_PROFILE_SHAPE_UNSUPPORTED"):
+        profiles.select(PID, [{**members[0], "size": 4097}])
+    large = profiles.preflight(profiles.COMPRESSED, member_count=1,
+        largest_file=12 * profiles.GIB, total_bytes=12 * profiles.GIB,
+        inventory_bytes=256, depth=0, path_length=30)
+    assert large["execution_authorization"] is False
+    assert "P4_PROFILE_EXECUTOR_INTEGRATION_REQUIRED" in large["reasons"]

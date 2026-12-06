@@ -299,6 +299,9 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                "format": None, "sensitivity": decision["sensitivity"], "capacity": req,
                "recovery": recovery_detail}
+    if manager.authority.producer_id != "p3-qualification-fixture":
+        import dev_storage_profiles as profiles
+        details["profile"] = profiles.select(manager.authority.producer_id, members)
     plan = make_plan(artifact=decision, source={"identity": p.digest(owner), "fingerprint": source["fingerprint"]},
                      metadata=manager.authority.metadata(owner), observation_id=observation,
                      policy_digest=report["policy_digest"], registry_digest=p.digest(registry),

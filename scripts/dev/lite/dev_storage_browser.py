@@ -39,6 +39,7 @@ def managed_run(root):
             process = _process_identity(os.getpid()) or {}
             owner = {
                 "schema_version": VERSION, "record_type": "owner",
+                "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
                 "producer_id": "browser-tests", "run_id": run,
                 "source_commit": source["head_sha"],
                 "workspace_digest": workspace_identity(root, repo),

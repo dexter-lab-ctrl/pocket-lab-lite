@@ -78,6 +78,11 @@ def _capability(producer):
     }
 
 
+def _profile_contracts():
+    from dev_storage_profiles import PROFILES, binding
+    return [{**binding(key), **value} for key, value in sorted(PROFILES.items())]
+
+
 def producer_catalog():
     registry, producers, _ = _registry()
     # Only existing qualified P3 bounds are reported; they are not P4
@@ -98,6 +103,7 @@ def producer_catalog():
             "work_seconds": tree.WORK_SECONDS,
         },
         "real_operational_profiles": [],
+        "profile_contracts": _profile_contracts(),
     }
 
 

@@ -216,6 +216,9 @@ class Manager:
                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                    "format": tree.format_for(members) if action == "archive" else None,
                    "sensitivity": decision["sensitivity"], "capacity": req, "recovery": None}
+        if self.authority.producer_id != PRODUCER:
+            import dev_storage_profiles as profiles
+            details["profile"] = profiles.select(self.authority.producer_id, members)
         # Source fingerprints and destination identity bind the exact plan;
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},

@@ -193,7 +193,7 @@ def main(argv=None):
                 if not args.action:
                     raise p.PolicyError("P3_ACTION_REQUIRED")
                 if exact and args.action in MUTATIONS:
-                    result = manager.plan(args.fixture_id, args.action, reference=args.reference,
+                    result = manager.plan(exact_run, args.action, reference=args.reference,
                                           at=at, artifact_id=args.artifact_id)
                 else:
                     destination = {"provider": args.provider, "identity": None, "reference": args.reference} if args.action == "archive" else None

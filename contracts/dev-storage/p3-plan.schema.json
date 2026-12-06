@@ -863,6 +863,23 @@
                   }
                 }
               ]
+            },
+            "profile": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "profile_id",
+                "profile_digest"
+              ],
+              "properties": {
+                "profile_id": {
+                  "const": "p4-small-completion-summary/v1"
+                },
+                "profile_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
             }
           }
         }

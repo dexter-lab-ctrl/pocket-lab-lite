@@ -58,7 +58,9 @@ def _source_record(repo, producer, run):
         # The existing P1A manifest/receipt pairing is also required.
         with relative_dir(repo, a.DOCS + "/manifests") as fd:
             manifest = p.decode(read_bounded(fd, run + ".json", 64 * 1024, private=False))
-        if (manifest.get("run_id") != run or manifest.get("producer") != producer
+        if (manifest.get("schema_version") != 2 or manifest.get("p4_summary_contract") != VERSION
+                or (manifest.get("repository") or {}).get("repository_root") != str(p.ROOT)
+                or manifest.get("run_id") != run or manifest.get("producer") != producer
                 or manifest.get("lifecycle_state") != "completed"
                 or manifest.get("completed_at") != value.get("completed_at")
                 or manifest.get("test_outcome") != value.get("test_outcome")
@@ -72,6 +74,7 @@ def _source_record(repo, producer, run):
             owner = record(fd, "owner.json", "p4-browser-run")
         if (value["record_type"] != "terminal" or value["outcome"] != "success"
                 or value["exit_code"] != 0 or owner["record_type"] != "owner"
+                or owner.get("p4_summary_contract") != VERSION
                 or owner["run_id"] != run or value["owner_digest"] != p.digest(owner)
                 or owner["root_identity_digest"] != _directory_identity(repo, ".pocketlab-dev/browser-runs/" + run)):
             raise p.PolicyError("P4_SUMMARY_SOURCE_CONFLICT")
@@ -126,7 +129,7 @@ def _integration_digest():
     # mutable branch name. Subsequent implementation changes require review.
     base = Path(__file__).resolve().parent
     names = ("dev_storage_summary_authority.py", "dev_storage_authority.py",
-             "dev_storage_execution.py", "dev_storage_recovery.py", "dev_storage_tree.py",
+             "dev_storage_execution.py", "dev_storage_recovery.py", "dev_storage_tree.py", "dev_storage_profiles.py", "docs_scratch_lifecycle.py",
              "dev_storage_archive.py", "dev_storage_manager.py", "dev_storage_planning.py",
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py")
@@ -218,7 +221,8 @@ class SummaryAuthority:
 
     def coordinate(self, stack, store):
         self.admit(store)
-        fd = stack.enter_context(relative_dir(store.root, self.base, private=True))
+        fd = stack.enter_context(relative_dir(store.root, self.base))
+        require_private(fd)
         stack.enter_context(lock(fd))
         self.admit(store)
 
@@ -226,7 +230,8 @@ class SummaryAuthority:
         run_id(run)
         activation = self.admit(store)
         reject_tracked(self.root / self.base / run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+        with relative_dir(store.root, self.base + "/" + run) as fd:
+            require_private(fd)
             owner = record(fd, "owner.json", "p4-summary-owner")
             completed, evidence = _source_record(store.root, self.producer_id, run)
             payload = _payload(self.producer_id, run, completed, evidence)
@@ -255,7 +260,8 @@ class SummaryAuthority:
         if quarantine:
             raise p.PolicyError("P4_SUMMARY_QUARANTINE_UNSUPPORTED")
         relative = self.base + "/" + owner["run_id"]
-        parent = stack.enter_context(relative_dir(store.root, relative, private=True))
+        parent = stack.enter_context(relative_dir(store.root, relative))
+        require_private(parent)
         if p.digest(identity(parent)) != owner["root_identity"]:
             raise p.PolicyError("P4_SUMMARY_ROOT_CHANGED")
         fd = stack.enter_context(open_member(parent, NAME, private=True))

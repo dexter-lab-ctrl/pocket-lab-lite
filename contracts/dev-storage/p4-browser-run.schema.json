@@ -68,6 +68,9 @@
               "type": "null"
             }
           ]
+        },
+        "p4_summary_contract": {
+          "const": "pocketlab-lite.p4-completion-summary/v1"
         }
       }
     },

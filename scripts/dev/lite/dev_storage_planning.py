@@ -62,6 +62,11 @@ def admit_plan(plan, *, at=None, expected=None):
         import dev_storage_tree as tree
         tree.validate_members(plan["details"]["members"])
         details = plan["details"]
+        if "profile" in details:
+            import dev_storage_profiles as profiles
+            profiles.admit(plan["producer_id"], details["members"], details["profile"])
+        elif plan["producer_id"] in {"pocketlab-lite.docs-playwright", "browser-tests"}:
+            raise policy.PolicyError("P4_PROFILE_BINDING_REQUIRED")
         if (plan["action"] == "recover") != (details["recovery"] is not None):
             raise policy.PolicyError("P3_RECOVERY_CONTRACT_INVALID")
         if details["recovery"] is not None and (plan["destination"] is None or plan["destination"]["reference"] != details["recovery"]["original_id"]):
