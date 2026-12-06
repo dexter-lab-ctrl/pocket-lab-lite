@@ -859,3 +859,33 @@ and its invocation-owned workspace. Existing docs, qualification, release,
 trace, diagnostic and lifecycle evidence remain protected or report-only. No
 actual NAS activation, historical artifact processing, production runtime
 mutation, release publication, tag, merge or branch deletion occurred.
+
+## P4 — producer recognition and protection (partial, unvalidated)
+
+The existing manager now exposes a read-only `producers` command and
+`producers --producer-path RELATIVE` for lexical namespace recognition.
+The command reads the canonical registry and reports all thirteen classifications,
+explicitly separates registry capability from real execution authority, and
+reports the existing synthetic bounds. Selection is digested; no selected
+path is opened, no historical payload is read, and existence remains unknown.
+Longest canonical namespace wins; case variants are denied authority. In a
+real checkout the synthetic fixture namespaces are protected lifecycle evidence.
+P2 advisory semantics and P3 synthetic execution are unchanged.
+
+```mermaid
+flowchart LR
+  A[Producer catalog or lexical selection] --> B[Canonical P2 registry]
+  B --> C[Recognition and protection reasons]
+  C --> D[Read-only result]
+  E[P3 synthetic qualification] --> F[Existing execution authority]
+```
+
+No real producer authority, activation or operational archive profiles have been
+implemented by this increment. Retained documentation/browser reports, controller
+and coordinated runtime components, source packages, assurance reports and caches
+still need producer-owned provenance, complete references and shared coordination.
+Do not enable mutation based on this view. Existing producer cleanup is unchanged.
+The focused P4 regression task is authored but not executed. Independent Codex
+qualification must include existing P1A/P2/P3 compatibility and canonical docs
+regeneration; the remaining engineering gaps must be completed before full P4
+qualification or merge.

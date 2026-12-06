@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 
 import dev_storage_policy as p
+import dev_storage_producers as producer_views
 from dev_storage_archive import nas_observation
 import dev_storage_provider as providers
 import dev_storage_capacity as capacity
@@ -35,7 +36,8 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers"))
+    cli.add_argument("--producer-path", help="Lexical producer recognition only; never opens the selected path")
     cli.add_argument("--manifest", action="append", default=[], help="Exact repo-relative P2 metadata path; repeat at most 32 times")
     cli.add_argument("--namespace", action="append", choices=sorted(NAMESPACES), default=[])
     cli.add_argument("--measure", action="store_true", help="Bounded stat-only documentation artifact measurement")
@@ -98,6 +100,15 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
+        if args.producer_path is not None and command != "producers":
+            raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if command == "producers":
+            if args.qualification_root or args.manifest or args.namespace or args.measure or args.action or args.preview or args.plan or args.approval or args.fixture_id:
+                raise p.PolicyError("P4_PRODUCER_OBSERVATION_ONLY")
+            result = (producer_views.explain_path(args.producer_path) if args.producer_path is not None
+                      else producer_views.producer_catalog())
+            output(result, args.format)
+            return 0
         if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
                                    "provider-qualify", "provider-activate", "provider-revoke", "provider-renew"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
