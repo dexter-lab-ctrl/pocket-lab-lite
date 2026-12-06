@@ -181,7 +181,7 @@ class ExecutionAuthority(Protocol):
     def stable(self, store, owner, source): ...
     def members(self, owner): ...
     def facts(self, owner, source, at): ...
-    def coordinate(self, stack, store): ...
+    def coordinate(self, stack, store, *, run=None, shared=False): ...
     def metadata(self, owner): ...
     def original_name(self, owner): ...
 
@@ -193,11 +193,17 @@ class QualificationAuthority:
     def __init__(self, root):
         self.root = Path(root)
 
-    def coordinate(self, stack, store):
+    def coordinate(self, stack, store, *, run=None, shared=False):
         # Distinct lock on the invocation-owned fixture namespace. There is no
         # live producer after initialization; all fixture operations use it.
         fd = stack.enter_context(store.directory("fixtures"))
-        stack.enter_context(lock(fd))
+        stack.enter_context(lock(fd, shared=shared))
+        if run is not None:
+            artifact = stack.enter_context(relative_dir(fd, run_id(run), private=True))
+            stack.enter_context(lock(artifact, shared=shared))
+            with relative_dir(fd, run, private=True) as current:
+                if identity(current) != identity(artifact):
+                    raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
         self.admit(store)
 
     def metadata(self, owner):

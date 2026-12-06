@@ -159,6 +159,22 @@ class CacheAuthority(SummaryAuthority):
         self.producer_id = PRODUCER
         self.base = payload.NAMESPACE
 
+    def coordinate_artifacts(self, stack, store, namespace, run, *, shared):
+        # Namespace lock is held first. Resolve the immutable replacement
+        # association there, then acquire both physical identities in order.
+        owner = self._verified_owner(store, run_id(run))
+        replacement = run_id(owner["replacement"]["comparison"]["replacement_run_id"])
+        first = stack.enter_context(relative_dir(namespace, run, private=True))
+        second = stack.enter_context(relative_dir(namespace, replacement, private=True))
+        stack.enter_context(ordered_artifact_leases((first, second), shared=shared))
+        self._namespace_stable(store)
+        for name, fd in ((run, first), (replacement, second)):
+            with relative_dir(namespace, name, private=True) as current:
+                if identity(current) != identity(fd):
+                    raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
+        if self._verified_owner(store, run) != owner:
+            raise p.PolicyError("P4_CACHE_AUTHORITY_CHANGED")
+
     def _verified_owner(self, store, run):
         _repository(self.root, store)
         reject_tracked(self.root / self.base / run_id(run))

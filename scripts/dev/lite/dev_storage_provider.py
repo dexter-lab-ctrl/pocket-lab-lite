@@ -332,8 +332,15 @@ def provider(store, root, workspace, kind, expected_mount, *, mutate=False, at=N
             activated(store, expected_mount, destination, at=at)
         else:
             raise p.PolicyError("P3_PROVIDER_UNSUPPORTED")
+        if kind == "local":
+            # Do not acquire a lock on an alias into the workspace. Readers
+            # and publishers must coordinate on the same external directory.
+            archive.assert_disjoint_local(fd, root, store.root, workspace)
+            stack.enter_context(lock(fd, shared=not mutate))
+            archive.provider_stable(fd, root, destination)
         if mutate:
-            stack.enter_context(lock(fd))
+            if kind != "local":
+                stack.enter_context(lock(fd))
             archive.provider_stable(fd, root, destination)
             if kind == "nas":
                 activated(store, expected_mount, destination, at=at)

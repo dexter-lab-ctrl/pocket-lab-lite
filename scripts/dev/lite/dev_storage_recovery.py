@@ -204,7 +204,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         elif action == "quarantine":
             if original_snapshot is None:
                 raise p.PolicyError("P3_RECOVERY_ADMISSION_MISSING")
-            dest = stack.enter_context(store.directory("quarantine"))
+            dest = manager._destination(stack, store, "quarantine", mutate=mutate)
             destination_identity = p.digest(identity(dest))
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
@@ -224,19 +224,22 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                 observed["published"] = p.digest(identity(quarantined["fd"]))
                 disposition = "confirm_quarantine"
         elif action == "restore":
-            dest = stack.enter_context(store.directory("restores"))
-            destination_identity = p.digest(identity(dest))
-            if destination_identity != original["destination"]["identity"]:
-                raise p.PolicyError("P3_DESTINATION_CHANGED")
             reference_id = original["destination"]["reference"]
             reference_receipt, reference_plan = manager._reference(store, reference_id, run, {"archive", "quarantine"})
             if reference_plan["action"] == "archive":
                 manager._archive_reference(stack, store, owner, reference_id, mutate=mutate, at=at)
                 archive_digest = reference_receipt["archive_digest"]
             else:
+                quarantine = manager._destination(stack, store, "quarantine", mutate=False)
                 quarantined = manager._source(stack, store, owner, quarantine=True)
+                if identity(quarantine) != identity(quarantined["parent"]):
+                    raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
                 if quarantined["fingerprint"] != reference_receipt["source_after"]:
                     raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
+            dest = manager._destination(stack, store, "restores", mutate=mutate)
+            destination_identity = p.digest(identity(dest))
+            if destination_identity != original["destination"]["identity"]:
+                raise p.PolicyError("P3_DESTINATION_CHANGED")
             from dev_storage_planning import plan_restore_target
             final, partial, retained = plan_restore_target(original), ".partial-" + original_id, ".retained-" + original_id
             present = [name for name in (final, partial, retained) if exists(dest, name)]
@@ -276,7 +279,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             dest, destination_identity = ref["fd"], ref["identity"]
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
-            parent = stack.enter_context(store.directory("quarantine"))
+            parent = manager._destination(stack, store, "quarantine", mutate=mutate)
             if p.digest(identity(parent)) != admitted["source_parent"]:
                 raise p.PolicyError("P3_RECOVERY_SOURCE_PARENT_CHANGED")
             name = run + ".payload"
@@ -425,7 +428,7 @@ def apply(manager, store, plan, approval):
     store.load_approval(oid, at=manager.clock(), approval_id=approval["approval_id"])
     with ExitStack() as stack:
         manager._recovery_scope(stack, store, plan["producer_run_id"], original_id)
-        manager.authority.coordinate(stack, store)
+        manager.authority.coordinate(stack, store, run=plan["producer_run_id"])
         current, context = prepare(manager, stack, store, plan["producer_run_id"], original_id,
                                    at=manager.clock(), created_at=plan["created_at"], mutate=True)
         if current != plan or plan["reasons"]:

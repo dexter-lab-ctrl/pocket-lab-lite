@@ -77,12 +77,10 @@ class Manager:
 
     def _read_coordinate(self, stack, store, action, *, run=None, reference=None):
         stack.enter_context(self._action_scope(action))
-        if self.authority.producer_id != PRODUCER:
-            stack.enter_context(lock(store.domain))
+        stack.enter_context(lock(store.domain, shared=True))
         if action == "recover":
             self._recovery_scope(stack, store, run, reference)
-        if self.authority.producer_id != PRODUCER:
-            self.authority.coordinate(stack, store)
+        self.authority.coordinate(stack, store, run=run, shared=True)
 
     def _authority(self, store):
         return self.authority.admit(store)
@@ -138,6 +136,19 @@ class Manager:
             archive.assert_disjoint_local(fd, self.archive_root, store.root, self.root)
         return fd, dest_id
 
+    def _destination(self, stack, store, name, *, mutate):
+        # Lock order: domain, namespace, artifact(s), external archive provider,
+        # quarantine, restores. No internal directory may alias another scope.
+        if name not in {"quarantine", "restores"}:
+            raise p.PolicyError("P4_DESTINATION_SCOPE_INVALID")
+        fd = stack.enter_context(store.directory(name))
+        same_mount(fd, store.domain)
+        stack.enter_context(lock(fd, shared=not mutate))
+        with store.directory(name) as current:
+            if identity(current) != identity(fd):
+                raise p.PolicyError("P3_DESTINATION_CHANGED")
+        return fd
+
     def _policy(self, owner, source, at):
         config = p.load_json(p.CONTRACT / "policy.json")
         registry = p.load_json(p.CONTRACT / "producer-registry.json")
@@ -190,7 +201,7 @@ class Manager:
         elif action == "quarantine":
             if reference is not None:
                 raise p.PolicyError("P3_REFERENCE_UNEXPECTED")
-            dest_fd = stack.enter_context(store.directory("quarantine"))
+            dest_fd = self._destination(stack, store, "quarantine", mutate=mutate)
             same_mount(dest_fd, source["parent"])
             dest = {"provider": "quarantine", "identity": p.digest(identity(dest_fd)), "reference": None}
             if exists(dest_fd, run + ".payload"):
@@ -199,6 +210,10 @@ class Manager:
             if not reference:
                 raise p.PolicyError("P3_ARCHIVE_REFERENCE_REQUIRED")
             archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
+            quarantine = self._destination(stack, store, "quarantine", mutate=mutate)
+            if identity(quarantine) != identity(source["parent"]):
+                raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
+            self._source_stable(store, owner, source)
             # Require exactly one completed quarantine matching the live inode
             # and bytes. A mere file in quarantine is not provenance.
             lineage = store.lineage(run, "quarantine", producer=self.authority.producer_id, profile=profiles.active())
@@ -219,7 +234,10 @@ class Manager:
                 archive_ref = self._archive_reference(stack, store, owner, reference, mutate=mutate, at=at)
                 restore_fingerprint = p.digest([archive_ref["identity"], archive_ref["manifest"], receipt])
             else:
+                quarantine = self._destination(stack, store, "quarantine", mutate=False)
                 quarantined = self._source(stack, store, owner, quarantine=True)
+                if identity(quarantined["parent"]) != identity(quarantine):
+                    raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
                 if quarantined["fingerprint"] != receipt["source_after"]:
                     raise p.PolicyError("P3_QUARANTINE_CHANGED")
                 restore_fingerprint = quarantined["fingerprint"]
@@ -233,7 +251,7 @@ class Manager:
                 source_identity = p.digest([source_identity, lineage[0]])
             source_identity = p.digest([source_identity, p.digest(receipt), source_fingerprint])
             source_fingerprint = restore_fingerprint
-            dest_fd = stack.enter_context(store.directory("restores"))
+            dest_fd = self._destination(stack, store, "restores", mutate=mutate)
             dest = {"provider": "restore", "identity": p.digest(identity(dest_fd)), "reference": reference}
             target = restore_target(self.authority.producer_id, run,
                                     version=PLAN_VERSION.replace("/v1", "/v3") if self.authority.producer_id != PRODUCER else PLAN_VERSION, profile=profiles.active())
@@ -283,7 +301,7 @@ class Manager:
     def fixture_inventory(self, run, *, at=None, location="original"):
         at = at or self.clock()
         with open_store(self.root) as store, ExitStack() as stack:
-            self._read_coordinate(stack, store, None)
+            self._read_coordinate(stack, store, None, run=run)
             owner = self._owner(store, run)
             stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, owner)))
             if location not in {"original", "quarantine"}:
@@ -327,8 +345,7 @@ class Manager:
         if plan["action"] == "recover":
             self._recovery_scope(stack, store, plan["producer_run_id"], reference)
         self._authority(store)
-        if mutate or self.authority.producer_id != PRODUCER:
-            self.authority.coordinate(stack, store)
+        self.authority.coordinate(stack, store, run=plan["producer_run_id"], shared=not mutate)
         current, context = self._prepare(stack, store, plan["producer_run_id"], plan["action"], reference,
                        at=at, created_at=plan["created_at"], mutate=mutate, exclude=plan["plan_id"])
         if current != plan:
@@ -485,8 +502,7 @@ class Manager:
             return {"plan_id": plan["plan_id"], "status": "blocked", "reason_codes": plan["reasons"],
                     "execution_authorization": False}
         with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, ExitStack() as stack:
-            if self.authority.producer_id != PRODUCER:
-                stack.enter_context(lock(store.domain))
+            stack.enter_context(lock(store.domain, shared=True))
             self._readmit(stack, store, plan, at=at)
         return {"plan_id": plan["plan_id"], "status": "review_only", "execution_authorization": False,
                 "approval_required": True}
@@ -631,7 +647,7 @@ class Manager:
                 if self.authority.producer_id != PRODUCER and store.active()["operation_id"] == oid:
                     self._recovery_scope(profile_stack, store, run, oid)
                 if self.authority.producer_id != PRODUCER:
-                    self.authority.coordinate(profile_stack, store)
+                    self.authority.coordinate(profile_stack, store, run=run, shared=True)
                 owner = self._owner(store, run)
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                 # No active capability is needed to inspect immutable evidence.

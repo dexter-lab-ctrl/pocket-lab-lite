@@ -379,15 +379,25 @@ class SummaryAuthority:
         return activation.admit(store, self.root, self.producer_id,
             _binding(self.root, store, self.producer_id, artifact_class=self.artifact_class), now_utc())
 
-    def coordinate(self, stack, store):
+    def coordinate(self, stack, store, *, run=None, shared=False):
         self.admit(store)
         fd = stack.enter_context(relative_dir(store.root, self.base))
         require_private(fd)
-        stack.enter_context(lock(fd))
+        stack.enter_context(lock(fd, shared=shared))
         token = _NAMESPACE.set((self.base, identity(fd)))
         stack.callback(_NAMESPACE.reset, token)
         self._namespace_stable(store)
+        if run is not None:
+            self.coordinate_artifacts(stack, store, fd, run, shared=shared)
         self.admit(store)
+
+    def coordinate_artifacts(self, stack, store, namespace, run, *, shared):
+        fd = stack.enter_context(relative_dir(namespace, run_id(run), private=True))
+        stack.enter_context(lock(fd, shared=shared))
+        self._namespace_stable(store)
+        with relative_dir(namespace, run, private=True) as current:
+            if identity(current) != identity(fd):
+                raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
 
     def _namespace_stable(self, store):
         selected = _NAMESPACE.get()

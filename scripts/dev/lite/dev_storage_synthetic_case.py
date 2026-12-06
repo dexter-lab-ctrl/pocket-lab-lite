@@ -52,7 +52,7 @@ def _source(root, run):
         owner = authority.owner(store, run)
         source = authority.source(stack, store, owner)
         with store.directory("fixtures/" + run) as owned:
-            _names(owned, {"owner.json", archive.MEMBER})
+            _names(owned, {"owner.json", authority.original_name(owner)})
         with store.directory("quarantine") as quarantine:
             _names(quarantine, set())
         marker = authority.admit(store)
@@ -145,7 +145,7 @@ def readback(output, review, expected=None):
         raise p.PolicyError("P4_SYNTHETIC_SOURCE_NOT_PRESERVED")
     members = after["source"]["members"]
     bundle = archive.bundle_name(plan["plan_id"])
-    with absolute_dir(dest) as fd:
+    with absolute_dir(dest) as fd, lock(fd, shared=True):
         if p.digest(identity(fd)) != value["archive_root_identity"]:
             raise p.PolicyError("P4_SYNTHETIC_FIXTURE_CHANGED")
         _names(fd, {bundle})
@@ -153,7 +153,7 @@ def readback(output, review, expected=None):
         manifest = archive.verify_bundle(fd, bundle, plan=plan, expected_member=members)
         archive.assert_bundle_snapshot(fd, bundle, manifest["format"], proof)
     target = plan_restore_target(plan)
-    with open_store(root) as store, lock(store.domain, shared=True), store.directory("restores") as fd:
+    with open_store(root) as store, lock(store.domain, shared=True), store.directory("restores") as fd, lock(fd, shared=True):
         _names(fd, {target})
         with open_member(fd, target, private=True) as restored:
             restored_snapshot = tree.observe(restored, members[0]["name"])
