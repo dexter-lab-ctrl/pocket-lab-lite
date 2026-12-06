@@ -1,7 +1,7 @@
 """Code-owned P4 profile contracts and conservative shape preflight.
 
 The tree profile also admits the exact sanitized report derivative shape.
-Compressed execution remains isolated to code-generated fixtures.
+Managed compressed packages use a distinct copy-only profile.
 """
 from __future__ import annotations
 
@@ -15,7 +15,13 @@ GIB = 1024**3
 SMALL = "p4-small-completion-summary/v1"
 TREE = "p4-generated-tree/v1"
 COMPRESSED = "p4-large-compressed-file/v1"
+PACKAGE = "p4-managed-compressed-package/v1"
+PACKAGE_CLASS = "developer-source-package"
 PROFILES = {
+    PACKAGE: {"max_members": 1, "max_depth": 0, "max_path": 200,
+              "max_file_bytes": 4 * GIB, "max_total_bytes": 4 * GIB,
+              "max_inventory_bytes": 1024, "max_archive_bytes": 4 * GIB + 16 * MIB,
+              "work_seconds": 1800, "hash_seconds": 600, "execution_integrated": True},
     SMALL: {"max_members": 1, "max_depth": 0, "max_path": 200,
             "max_file_bytes": 4096, "max_total_bytes": 4096,
             "max_inventory_bytes": 1024, "max_archive_bytes": 2 * MIB,
@@ -37,10 +43,12 @@ COMPONENTS = {
 }
 
 
-REAL_PRODUCERS = SUMMARY_PRODUCERS | frozenset(COMPONENTS)
+REAL_PRODUCERS = SUMMARY_PRODUCERS | frozenset(COMPONENTS) | {"source-packaging"}
 
 
 def classes_for(producer):
+    if producer == "source-packaging":
+        return {PACKAGE_CLASS}
     if producer in SUMMARY_PRODUCERS:
         return {"deterministic-completion-summary", "sanitized-test-report-tree"}
     if producer in COMPONENTS:
@@ -68,6 +76,10 @@ def active():
 
 
 def owner_profile(producer, owner):
+    if producer == "source-packaging":
+        if owner.get("artifact_class") != PACKAGE_CLASS or owner.get("profile") != PACKAGE:
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+        return PACKAGE
     if producer in SUMMARY_PRODUCERS:
         if owner.get("profile") not in {SMALL, TREE}:
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
@@ -109,6 +121,14 @@ def select(producer, members, profile_id=None):
                 and members[0]["type"] == "file" and members[0]["name"] == "payload.gz"):
             return binding(COMPRESSED)
         raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
+    if producer == "source-packaging":
+        if (profile_id != PACKAGE or not isinstance(members, list) or len(members) != 1
+                or members[0]["name"] != "developer-source.tar.gz" or members[0]["type"] != "file"
+                or type(members[0]["size"]) is not int
+                or not 0 < members[0]["size"] <= PROFILES[PACKAGE]["max_file_bytes"]
+                or not re.fullmatch(r"[a-f0-9]{64}", str(members[0]["sha256"]))):
+            raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
+        return binding(PACKAGE)
     if producer not in REAL_PRODUCERS or profile_id not in {None, SMALL, TREE} or (producer in COMPONENTS and profile_id != SMALL):
         raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
     if profile_id == TREE:
@@ -156,7 +176,7 @@ def preflight(profile_id, *, member_count, largest_file, total_bytes, inventory_
         reasons.append("P4_PROFILE_ARCHIVE_LIMIT")
     if profile_id == COMPRESSED:
         reasons.append("P4_PROFILE_SYNTHETIC_SCOPE_ONLY")
-    elif profile_id == TREE:
+    elif profile_id in {TREE, PACKAGE}:
         reasons.append("P4_PROFILE_EXACT_PRODUCER_AUTHORITY_REQUIRED")
     return {**binding(profile_id), "estimated_peak_bytes": peak,
             "reasons": sorted(reasons), "execution_authorization": False}

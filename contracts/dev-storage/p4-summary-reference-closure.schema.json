@@ -97,6 +97,51 @@
           "const": false
         }
       }
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "owner_digest",
+        "boundary",
+        "registered_sources",
+        "source_mutation_supported"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-package-reference-closure/v1"
+        },
+        "producer_id": {
+          "const": "source-packaging"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "boundary": {
+          "const": "isolated-developer-package-copy-only-v1"
+        },
+        "registered_sources": {
+          "const": [
+            "producer-terminal-provenance",
+            "package-namespace-lock",
+            "manager-exact-plan-lineage",
+            "operator-hold-records",
+            "independent-package-classification"
+          ]
+        },
+        "source_mutation_supported": {
+          "const": false
+        }
+      }
     }
   ]
 }

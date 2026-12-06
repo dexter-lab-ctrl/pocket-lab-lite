@@ -178,6 +178,7 @@ def provision_trust(store, root, public_key, intent, *, at=None):
 SUMMARY_CLASS = "deterministic-completion-summary"
 REPORT_CLASS = "sanitized-test-report-tree"
 CLASS_PROFILES = {SUMMARY_CLASS: profiles.SMALL, REPORT_CLASS: profiles.TREE,
+                  profiles.PACKAGE_CLASS: profiles.PACKAGE,
                   **{value[0]: profiles.SMALL for value in profiles.COMPONENTS.values()}}
 
 

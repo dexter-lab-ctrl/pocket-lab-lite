@@ -62,3 +62,16 @@ def test_managed_package_rejects_noncanonical_member_names(tmp_path, monkeypatch
             integrity.verify_archive(tmp_path, fd, path.name, provenance)
     finally:
         os.close(fd)
+
+
+def test_managed_package_uses_distinct_registered_copy_only_profile():
+    import dev_storage_profiles as profiles
+    from dev_storage_authority import registered_authority
+    authority = registered_authority(p.ROOT, "source-packaging", artifact_class=profiles.PACKAGE_CLASS)
+    assert authority.profile == profiles.PACKAGE
+    assert authority.profile != profiles.COMPRESSED
+    assert authority.capabilities == {"archive", "restore", "recover"}
+    member = [{"name": "developer-source.tar.gz", "type": "file", "size": 100, "sha256": "a" * 64}]
+    assert profiles.select("source-packaging", member, profiles.PACKAGE) == profiles.binding(profiles.PACKAGE)
+    with pytest.raises(p.PolicyError):
+        profiles.select("source-packaging", member, profiles.COMPRESSED)

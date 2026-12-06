@@ -20,9 +20,21 @@ BOUNDARY = "isolated-summary-copy-only-v1"
 REPORT_BOUNDARY = "isolated-report-tree-copy-only-v1"
 REPORT_VERSION = "pocketlab-lite.p4-report-reference-closure/v1"
 REPORT_PROFILE = "p4-generated-tree/v1"
+PACKAGE_PROFILE = "p4-managed-compressed-package/v1"
+PACKAGE_VERSION = "pocketlab-lite.p4-package-reference-closure/v1"
+PACKAGE_FILES = {"owner.json", "terminal.json", "developer-source.tar.gz", "pocketlab-source-provenance.json",
+                 "sbom-association.json", "sbom.spdx.json", ".developer-source.tar.gz.lock", ".sbom.spdx.json.lock"}
 
 
 def expected(owner):
+    if owner["profile"] == PACKAGE_PROFILE:
+        return {"schema_version": PACKAGE_VERSION, "producer_id": "source-packaging",
+                "run_id": owner["run_id"], "owner_digest": p.digest(owner),
+                "boundary": "isolated-developer-package-copy-only-v1",
+                "registered_sources": ["producer-terminal-provenance", "package-namespace-lock",
+                                       "manager-exact-plan-lineage", "operator-hold-records",
+                                       "independent-package-classification"],
+                "source_mutation_supported": False}
     report = owner["profile"] == REPORT_PROFILE
     return {"schema_version": REPORT_VERSION if report else VERSION, "producer_id": owner["producer_id"],
             "run_id": owner["run_id"], "owner_digest": p.digest(owner),
@@ -44,13 +56,20 @@ def inspect(store, fd, owner):
         raise p.PolicyError("P4_REFERENCE_CLOSURE_CHANGED")
     report = owner["profile"] == REPORT_PROFILE
     payload = "report" if report else "summary.json"
-    base = {"owner.json", payload, NAME}
+    package = owner["profile"] == PACKAGE_PROFILE
+    base = (PACKAGE_FILES | {NAME}) if package else {"owner.json", payload, NAME}
     allowed = base | {"hold-" + kind + ".json" for kind in HOLDS}
+    if package:
+        allowed.add("classification-review.json")
     seen = set()
     with os.scandir(fd) as entries:
         for entry in entries:
             if entry.name not in allowed or not (entry.is_dir(follow_symlinks=False) if report and entry.name == payload else entry.is_file(follow_symlinks=False)):
                 raise p.PolicyError("P4_REFERENCE_SCOPE_UNCERTAIN")
+            if package:
+                from dev_storage_fs import open_member
+                with open_member(fd, entry.name, private=True):
+                    pass
             seen.add(entry.name)
     if not base <= seen:
         raise p.PolicyError("P4_REFERENCE_CLOSURE_INCOMPLETE")
