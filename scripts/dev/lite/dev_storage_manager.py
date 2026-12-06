@@ -38,7 +38,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-reference", "producer-hold"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold"))
     cli.add_argument("--producer-id", choices=sorted(summaries.PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
     cli.add_argument("--hold-kind", choices=("pin", "audit", "investigation"), help="Permanent summary protection hold")
@@ -130,7 +130,7 @@ def main(argv=None):
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.capability is not None and command not in {"producer-activate", "producer-renew", "producer-revoke", "producer-status"}:
             raise p.PolicyError("P4_CAPABILITY_SCOPE_INVALID")
-        if args.qualification_public_key is not None and command != "producer-trust-qualifier":
+        if args.qualification_public_key is not None and command not in {"producer-trust-qualifier", "producer-qualifier-status"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.qualification_evidence is not None and command not in {"producer-activate", "producer-renew"}:
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
@@ -144,7 +144,7 @@ def main(argv=None):
             output(result, args.format)
             return 0
         if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
-                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-reference", "producer-hold"}:
+                                   "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold"}:
             raise p.PolicyError("P3_CLOCK_OVERRIDE_FORBIDDEN")
         if args.preview and command != "apply":
             raise p.PolicyError("P3_PREVIEW_COMMAND_INVALID")
@@ -168,7 +168,7 @@ def main(argv=None):
                 raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
             with open_store(root) as store, lock(store.domain):
                 result = manager.authority.reference_status(store, exact_run, kind=args.hold_kind, intent=args.intent, at=at)
-        elif command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier"}:
+        elif command in {"producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier"}:
             if args.qualification_root or args.producer_run_id or args.manifest or args.namespace or args.measure or args.plan or args.approval or args.action or args.preview or args.provider != "local":
                 raise p.PolicyError("P4_PRODUCER_SCOPE_INVALID")
             if command == "producer-trust-qualifier":
@@ -176,6 +176,21 @@ def main(argv=None):
                     raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
                 with open_store(root) as store, lock(store.domain):
                     result = summaries.trust_qualifier(root, store, args.qualification_public_key, args.intent)
+            elif command in {"producer-qualifier-status", "producer-rotate-qualifier"}:
+                if args.producer_id or args.activation_id or args.qualification_digest or args.qualification_id:
+                    raise p.PolicyError("P4_QUALIFIER_SCOPE_INVALID")
+                with open_store(root) as store, lock(store.domain):
+                    if command == "producer-qualifier-status":
+                        if args.qualification_evidence or args.intent:
+                            raise p.PolicyError("P4_QUALIFIER_SCOPE_INVALID")
+                        result = summaries.qualifier_status(root, store, public_key=args.qualification_public_key, at=at)
+                    else:
+                        if not args.qualification_evidence or not args.intent:
+                            raise p.PolicyError("P4_EXPLICIT_TRUST_ROTATION_REQUIRED")
+                        path = args.qualification_evidence.absolute()
+                        with absolute_dir(path.parent) as parent:
+                            event = p.decode(read_bounded(parent, path.name, 32 * 1024, private=False))
+                        result = summaries.rotate_qualifier(root, store, event, args.intent, now_utc())
             elif not args.producer_id:
                 raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
             elif command == "producer-status":

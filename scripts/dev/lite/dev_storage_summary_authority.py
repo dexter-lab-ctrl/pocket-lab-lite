@@ -191,6 +191,19 @@ def trust_qualifier(root, store, public_key, intent):
     return activation.provision_trust(store, root, public_key, intent)
 
 
+def qualifier_status(root, store, *, public_key=None, at=None):
+    _repository(root, store)
+    if public_key is not None:
+        return {"rotation_binding": activation.rotation_binding(store, root, public_key, at),
+                "execution_authorization": False}
+    return activation.trust_status(store, root)
+
+
+def rotate_qualifier(root, store, event, intent, at):
+    _repository(root, store)
+    return activation.rotate_trust(store, root, event, intent, at)
+
+
 def activate(root, store, producer, evidence, intent, at, *, previous=None, capability=None):
     expected = _binding(root, store, producer, capability)
     # The former v1 attested-digest activation is intentionally not admitted.
@@ -211,6 +224,9 @@ def activation_status(root, store, producer, at, *, capability=None):
     if capability is None:
         result["scoped_mode"] = activation.scoped_mode(store, producer)
         result["capability_status"] = {action: activation_status(root, store, producer, at, capability=action) for action in sorted(activation.SCOPES)}
+        if result["scoped_mode"]:
+            result["state"] = "scoped"
+            result["active_capabilities"] = [action for action, status in result["capability_status"].items() if status["state"] == "active"]
     result["qualification_binding"] = expected
     result["legacy_attestation_present"] = exists(store.domain, _activation_name(producer))
     return result

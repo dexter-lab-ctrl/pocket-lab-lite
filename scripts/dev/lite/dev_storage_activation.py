@@ -22,6 +22,8 @@ from dev_storage_receipts import atomic_record, exists, record
 VERSION = "pocketlab-lite.p4-activation-event/v2"
 EVIDENCE_VERSION = "pocketlab-lite.p4-qualification-evidence/v1"
 TRUST = "p4-qualification-trust.json"
+TRUST_EVENTS = "p4-qualification-trust-events"
+MAX_TRUST_EVENTS = 32
 MAX_EVENTS = 128
 MAX_EVIDENCE = 32 * 1024
 MAX_VALIDITY = timedelta(days=7)
@@ -34,7 +36,7 @@ def _hex(value, size):
     return bytes.fromhex(value)
 
 
-def _trust(store, root):
+def _initial_trust(store, root):
     if not exists(store.domain, TRUST):
         raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
     body = store.unseal(record(store.domain, TRUST))
@@ -44,6 +46,111 @@ def _trust(store, root):
             or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
         raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
     return body
+
+
+def _verify_signature(key, signature, body, *, failure="P4_QUALIFICATION_SIGNATURE_INVALID"):
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError as exc:
+        raise p.PolicyError("P4_QUALIFICATION_VERIFIER_UNAVAILABLE") from exc
+    try:
+        Ed25519PublicKey.from_public_bytes(_hex(key, 64)).verify(
+            _hex(signature, 128), p.canonical(body))
+    except (InvalidSignature, ValueError) as exc:
+        raise p.PolicyError(failure) from exc
+
+
+def _trust_history(store, root):
+    initial = _initial_trust(store, root)
+    if not exists(store.domain, TRUST_EVENTS):
+        return initial, []
+    events = []
+    previous = initial
+    key_ids = {initial["key_id"]}
+    with store.directory(TRUST_EVENTS) as fd:
+        names = []
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if (len(names) >= MAX_TRUST_EVENTS or not re.fullmatch(r"[0-9]{3}\.json", entry.name)
+                        or not entry.is_file(follow_symlinks=False)):
+                    raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+                names.append(entry.name)
+        for sequence, name in enumerate(sorted(names), 1):
+            if name != f"{sequence:03d}.json":
+                raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+            event = store.unseal(record(fd, name))
+            p.validate_schema("p4-qualifier-rotation", event)
+            body = event["body"]
+            if (body["sequence"] != sequence or body["workspace"] != initial["workspace"]
+                    or body["previous"] != (p.digest(events[-1]) if events else p.digest(initial))
+                    or body["old_key_id"] != previous["key_id"]
+                    or body["new_key_id"] != hashlib.sha256(_hex(body["new_key"], 64)).hexdigest()
+                    or body["new_key_id"] in key_ids
+                    or (events and p.instant(body["at"]) <= p.instant(events[-1]["body"]["at"]))):
+                raise p.PolicyError("P4_TRUST_HISTORY_UNCERTAIN")
+            _verify_signature(previous["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+            _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+            key_ids.add(body["new_key_id"])
+            previous = {**initial, "key": body["new_key"], "key_id": body["new_key_id"]}
+            events.append(event)
+    return initial, events
+
+
+def _trust(store, root, at=None):
+    initial, events = _trust_history(store, root)
+    for event in events:
+        body = event["body"]
+        if at is not None and p.instant(body["at"]) > p.instant(at):
+            break
+        initial = {**initial, "key": body["new_key"], "key_id": body["new_key_id"]}
+    return initial
+
+
+def rotation_binding(store, root, public_key, at):
+    initial, events = _trust_history(store, root)
+    current = _trust(store, root)
+    raw = _hex(public_key, 64)
+    if len(events) >= MAX_TRUST_EVENTS:
+        raise p.PolicyError("P4_TRUST_HISTORY_LIMIT")
+    key_id = hashlib.sha256(raw).hexdigest()
+    if (key_id == initial["key_id"] or any(event["body"]["new_key_id"] == key_id for event in events)
+            or (events and p.instant(at) <= p.instant(events[-1]["body"]["at"]))):
+        raise p.PolicyError("P4_TRUST_ROTATION_REPLAY_OR_CLOCK")
+    return {"schema_version": "pocketlab-lite.p4-qualifier-rotation/v1",
+            "workspace": initial["workspace"], "sequence": len(events) + 1,
+            "previous": p.digest(events[-1]) if events else p.digest(initial),
+            "old_key_id": current["key_id"], "new_key_id": key_id,
+            "new_key": public_key, "at": p.utc(at)}
+
+
+def rotate_trust(store, root, event, intent, at):
+    """Dual-signed, explicit rotation; never replace or delete historical keys."""
+    store.require_clear()
+    p.validate_schema("p4-qualifier-rotation", event)
+    body = event["body"]
+    # The externally signed time must be recent, never in the future. The
+    # domain lock and immutable predecessor bind the review to current state.
+    issued, now = p.instant(body["at"]), p.instant(at)
+    if not issued <= now or now - issued > timedelta(minutes=5):
+        raise p.PolicyError("P4_TRUST_ROTATION_STALE_OR_FUTURE")
+    expected = rotation_binding(store, root, body["new_key"], body["at"])
+    if (body != expected or intent != "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(event)):
+        raise p.PolicyError("P4_EXPLICIT_TRUST_ROTATION_REQUIRED")
+    current = _trust(store, root)
+    _verify_signature(current["key"], event["old_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    _verify_signature(body["new_key"], event["new_signature"], body, failure="P4_TRUST_ROTATION_SIGNATURE_INVALID")
+    with relative_dir(store.domain, TRUST_EVENTS, create=True, private=True) as fd:
+        atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(event))
+    return {"key_id": body["new_key_id"], "rotation_id": p.digest(event),
+            "execution_authorization": False}
+
+
+def trust_status(store, root):
+    initial, events = _trust_history(store, root)
+    return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
+            "history_digest": p.digest(events[-1]) if events else p.digest(initial),
+            "execution_authorization": False}
 
 
 def provision_trust(store, root, public_key, intent):
@@ -78,7 +185,7 @@ def verify(store, root, evidence, expected, at):
         raise p.PolicyError("P4_QUALIFICATION_EVIDENCE_LIMIT")
     p.validate_schema("p4-qualification-evidence", evidence)
     body = evidence["body"]
-    trust = _trust(store, root)
+    trust = _trust(store, root, at)
     if body["key_id"] != trust["key_id"] or body["binding"] != expected:
         raise p.PolicyError("P4_QUALIFICATION_BINDING_CHANGED")
     issued, expires, now = map(p.instant, (body["issued_at"], body["expires_at"], at))
@@ -89,16 +196,7 @@ def verify(store, root, evidence, expected, at):
         raise p.PolicyError("P4_QUALIFICATION_SCENARIOS_INCOMPLETE")
     if body["manifest_digest"] != p.digest(rows):
         raise p.PolicyError("P4_QUALIFICATION_MANIFEST_CHANGED")
-    try:
-        from cryptography.exceptions import InvalidSignature
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    except ImportError as exc:
-        raise p.PolicyError("P4_QUALIFICATION_VERIFIER_UNAVAILABLE") from exc
-    try:
-        Ed25519PublicKey.from_public_bytes(_hex(trust["key"], 64)).verify(
-            _hex(evidence["signature"], 128), p.canonical(body))
-    except (InvalidSignature, ValueError) as exc:
-        raise p.PolicyError("P4_QUALIFICATION_SIGNATURE_INVALID") from exc
+    _verify_signature(trust["key"], evidence["signature"], body)
     return p.digest(evidence)
 
 
