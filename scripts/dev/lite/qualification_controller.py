@@ -3241,6 +3241,14 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     runtime_cleanup_ok = runner._cleanup(env)
     assurance_key_cleanup_ok = _remove_qualification_assurance_key(validated)
     cleanup_ok = candidate_services_stopped and trust_cleanup_ok and runtime_cleanup_ok and assurance_key_cleanup_ok
+    quiescence = None
+    if cleanup_ok and validated.get("p4_storage_owner_digest"):
+        sibling = str(Path(__file__).resolve().parent)
+        if sibling not in sys.path:
+            sys.path.insert(0, sibling)
+        from dev_storage_run_quiescence import guarded
+        quiescence = guarded(Path(validated["run_root"]), str(validated["run_id"]))
+        cleanup_ok = quiescence is not None
     prior_status = str(validated.get("status") or "UNVALIDATED")
     # Cleanup is an operational disposition, never qualification evidence.
     # Preserve an unresolved or failed result even when owned services stop
@@ -3267,6 +3275,8 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             from scripts.dev.lite.dev_storage_protected import require_root_owner
             try:
                 require_root_owner(root, "qualification-controller", updated["run_id"], updated["candidate_sha"], marker_digest)
+                if guarded(root, str(updated["run_id"])) is None:
+                    raise ValueError("owned process references unresolved")
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
         shutil.rmtree(root)

@@ -78,3 +78,14 @@ def test_actual_cache_observation_lanes_have_distinct_fixed_producers():
         assert real.LANES[lane] == "developer-tool-cache"
         assert [(artifact, profile) for _, _, artifact, profile in real.namespaces_for(lane)] == [
             (profiles.CACHE_CLASS, profiles.CACHE)]
+
+
+def test_run_quiescence_path_boundary_and_fail_closed(tmp_path, monkeypatch):
+    import dev_storage_run_quiescence as q
+    assert q.references(str(tmp_path / "run" / "file"), tmp_path / "run")
+    assert q.references(str(tmp_path / "run" / "file") + " (deleted)", tmp_path / "run")
+    assert not q.references(str(tmp_path / "run2"), tmp_path / "run")
+    def uncertain(*args):
+        raise PermissionError()
+    monkeypatch.setattr(q, "scan", uncertain)
+    assert q.guarded(tmp_path, "a" * 24) is None

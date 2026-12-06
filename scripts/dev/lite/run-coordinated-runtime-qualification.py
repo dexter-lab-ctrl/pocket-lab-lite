@@ -937,6 +937,11 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if env is not None:
             cleanup_ok = _cleanup(env)
+        if cleanup_ok and storage_run_digest is not None:
+            from dev_storage_run_quiescence import guarded
+            observation = guarded(root, run_id)
+            cleanup_ok = observation is not None
+            payload["p4_quiescence"] = observation
         payload["p4_root_disposition"] = "operator-retained" if args.keep_root else "cleanup-pending" if cleanup_ok else "shutdown-unresolved"
         payload["cleanup"] = {"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "root_removed": False}
         evidence_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -947,6 +952,8 @@ def main(argv: list[str] | None = None) -> int:
                 if storage_run_digest is None:
                     raise ValueError("runtime storage provenance unavailable")
                 require_owned_root(repo, root, run_id, storage_run_digest)
+                if guarded(root, run_id) is None:
+                    raise ValueError("owned process references unresolved")
             except (OSError, ValueError, KeyError, TypeError):
                 payload["cleanup"]["status"] = "BLOCKED"
                 payload["p4_root_disposition"] = "ownership-unresolved"
