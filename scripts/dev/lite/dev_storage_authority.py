@@ -305,13 +305,17 @@ class QualificationAuthority:
         return row, []
 
 
-def registered_authority(root, producer_id=PRODUCER):
+def registered_authority(root, producer_id=PRODUCER, *, artifact_class=None):
     # No dynamic import, caller-supplied class or manifest permission flag.
-    if producer_id == PRODUCER:
+    if producer_id == PRODUCER and artifact_class is None:
         return QualificationAuthority(root)
     from dev_storage_summary_authority import PRODUCERS, SummaryAuthority
-    if producer_id in PRODUCERS:
+    from dev_storage_activation import SUMMARY_CLASS, REPORT_CLASS
+    if producer_id in PRODUCERS and artifact_class in {None, SUMMARY_CLASS}:
         return SummaryAuthority(root, producer_id)
+    if producer_id in PRODUCERS and artifact_class == REPORT_CLASS:
+        from dev_storage_report_authority import ReportAuthority
+        return ReportAuthority(root, producer_id)
     raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
 
 

@@ -1,12 +1,13 @@
 """Code-owned P4 profile contracts and conservative shape preflight.
 
-The larger profiles are implemented for isolated, code-generated fixtures only.
-Real producer authority remains limited to completion summaries.
+The tree profile also admits the exact sanitized report derivative shape.
+Compressed execution remains isolated to code-generated fixtures.
 """
 from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+import re
 import dev_storage_policy as p
 
 MIB = 1024**2
@@ -52,7 +53,9 @@ def active():
 
 def owner_profile(producer, owner):
     if producer in SUMMARY_PRODUCERS:
-        return SMALL
+        if owner.get("profile") not in {SMALL, TREE}:
+            raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+        return owner["profile"]
     if producer == SYNTHETIC:
         return {"profile-tree": TREE, "profile-compressed": COMPRESSED}.get(owner.get("kind"))
     raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
@@ -86,8 +89,22 @@ def select(producer, members, profile_id=None):
                 and members[0]["type"] == "file" and members[0]["name"] == "payload.gz"):
             return binding(COMPRESSED)
         raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
-    if producer not in SUMMARY_PRODUCERS or profile_id not in {None, SMALL}:
+    if producer not in SUMMARY_PRODUCERS or profile_id not in {None, SMALL, TREE}:
         raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+    if profile_id == TREE:
+        root = {"name": "report", "type": "directory", "size": 0, "sha256": None}
+        if (not isinstance(members, list) or not 3 <= len(members) <= 702
+                or members[0] != root or members[1]["name"] != "report/summary.json"
+                or len({m["name"] for m in members}) != len(members)
+                or len(p.canonical(members)) > PROFILES[TREE]["max_inventory_bytes"]
+                or any(m["type"] != "file" or type(m["size"]) is not int
+                       or not 0 < m["size"] <= 4096
+                       or not re.fullmatch(r"[a-f0-9]{64}", str(m["sha256"]))
+                       for m in members[1:])
+                or any(not re.fullmatch(r"report/test-[a-f0-9]{64}-(?:[0-9]|10)\.json", m["name"])
+                       for m in members[2:])):
+            raise p.PolicyError("P4_PROFILE_SHAPE_UNSUPPORTED")
+        return binding(TREE)
     if (not isinstance(members, list) or len(members) != 1
             or members[0]["name"] != "summary.json" or members[0]["type"] != "file"
             or type(members[0]["size"]) is not int
@@ -117,7 +134,9 @@ def preflight(profile_id, *, member_count, largest_file, total_bytes, inventory_
     peak = total_bytes + member_count * 4096 + MIB
     if peak > profile["max_archive_bytes"]:
         reasons.append("P4_PROFILE_ARCHIVE_LIMIT")
-    if profile_id != SMALL:
+    if profile_id == COMPRESSED:
         reasons.append("P4_PROFILE_SYNTHETIC_SCOPE_ONLY")
+    elif profile_id == TREE:
+        reasons.append("P4_PROFILE_EXACT_PRODUCER_AUTHORITY_REQUIRED")
     return {**binding(profile_id), "estimated_peak_bytes": peak,
             "reasons": sorted(reasons), "execution_authorization": False}

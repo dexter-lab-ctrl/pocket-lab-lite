@@ -40,6 +40,7 @@ def parser():
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
                                          "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold"))
     cli.add_argument("--producer-id", choices=sorted(summaries.PRODUCERS), help="Exact P4 completion-summary producer")
+    cli.add_argument("--artifact-class", choices=("deterministic-completion-summary", "sanitized-test-report-tree"), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
     cli.add_argument("--hold-kind", choices=("pin", "audit", "investigation"), help="Permanent summary protection hold")
     cli.add_argument("--producer-path", help="Lexical producer recognition only; never opens the selected path")
@@ -110,6 +111,10 @@ def bind_plan_selection(plan, args):
     producer = args.producer_id or PRODUCER
     if plan.get("producer_id") != producer:
         raise p.PolicyError("P4_PLAN_PRODUCER_MISMATCH")
+    if args.producer_id and plan.get("details"):
+        selected_profile = ("p4-generated-tree/v1" if args.artifact_class == "sanitized-test-report-tree" else "p4-small-completion-summary/v1")
+        if (plan["details"].get("profile") or {}).get("profile_id") != selected_profile:
+            raise p.PolicyError("P4_PLAN_ARTIFACT_CLASS_MISMATCH")
     selected_run = args.producer_run_id or args.fixture_id
     if args.producer_id and not selected_run:
         raise p.PolicyError("P4_PRODUCER_RUN_REQUIRED")
@@ -126,6 +131,8 @@ def main(argv=None):
     args = cli.parse_args(argv)
     command = args.command
     try:
+        if args.artifact_class and not args.producer_id:
+            raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
         if args.hold_kind is not None and command != "producer-hold":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
         if args.capability is not None and command not in {"producer-activate", "producer-renew", "producer-revoke", "producer-status"}:
@@ -159,7 +166,8 @@ def main(argv=None):
         exact_run = args.producer_run_id or args.fixture_id
         exact = bool(args.qualification_root or args.producer_id)
         root = args.qualification_root.absolute() if args.qualification_root else p.ROOT
-        manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER)
+        manager = Manager(root, archive_root=args.archive_root, provider=args.provider, expected_mount=args.expected_nas_mount, producer_id=args.producer_id or PRODUCER, artifact_class=args.artifact_class)
+        artifact_class = args.artifact_class or "deterministic-completion-summary"
         at = args.at or now_utc()
         if command in {"producer-reference", "producer-hold"}:
             if not args.producer_id or not exact_run or args.plan or args.action or args.approval or args.reference or args.operation_id or args.artifact_id or args.preview:
@@ -196,7 +204,7 @@ def main(argv=None):
             elif command == "producer-status":
                 try:
                     with open_store(root) as store, lock(store.domain):
-                        result = summaries.activation_status(root, store, args.producer_id, at, capability=args.capability)
+                        result = summaries.activation_status(root, store, args.producer_id, at, capability=args.capability, artifact_class=artifact_class)
                 except FileNotFoundError:
                     result = {"producer_id": args.producer_id, "state": "inactive",
                               "reason": "P4_EVIDENCE_DOMAIN_REQUIRED", "execution_authorization": False}
@@ -205,7 +213,7 @@ def main(argv=None):
                     raise p.PolicyError("P4_PRODUCER_SELECTION_REQUIRED")
                 with open_store(root) as store, lock(store.domain):
                     if command == "producer-revoke":
-                        result = summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at, capability=args.capability)
+                        result = summaries.revoke(root, store, args.producer_id, args.activation_id, args.intent, at, capability=args.capability, artifact_class=artifact_class)
                     else:
                         if args.qualification_digest or not args.qualification_evidence:
                             raise p.PolicyError("P4_SIGNED_QUALIFICATION_REQUIRED")
@@ -215,7 +223,7 @@ def main(argv=None):
                         if (command == "producer-renew") != bool(args.activation_id):
                             raise p.PolicyError("P4_EXPLICIT_RENEWAL_REQUIRED")
                         result = summaries.activate(root, store, args.producer_id, evidence, args.intent, at,
-                            previous=args.activation_id if command == "producer-renew" else None, capability=args.capability)
+                            previous=args.activation_id if command == "producer-renew" else None, capability=args.capability, artifact_class=artifact_class)
         elif command == "init-evidence":
             if args.qualification_root:
                 raise p.PolicyError("P3_REPOSITORY_SETUP_ONLY")

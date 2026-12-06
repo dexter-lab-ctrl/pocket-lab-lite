@@ -328,7 +328,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         details["profile"] = profiles.select(manager.authority.producer_id, members, selected)
     if manager.authority.producer_id != "p3-qualification-fixture":
         from dev_storage_planning import authority_binding
-        details["authority"] = authority_binding(manager.authority.producer_id, run, owner["activation"])
+        details["authority"] = authority_binding(manager.authority.producer_id, run, owner["activation"], profile=selected)
         if details["authority"] != original.get("details", {}).get("authority"):
             raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
     plan = make_plan(artifact=decision, source={"identity": p.digest(owner), "fingerprint": source["fingerprint"]},

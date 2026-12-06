@@ -1506,7 +1506,7 @@
               ],
               "properties": {
                 "profile_id": {
-                  "const": "p4-small-completion-summary/v1"
+                  "enum": ["p4-small-completion-summary/v1", "p4-generated-tree/v1"]
                 },
                 "profile_digest": {
                   "type": "string",

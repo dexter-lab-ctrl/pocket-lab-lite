@@ -24,20 +24,24 @@ def check_id(value):
     return value
 
 
-def restore_target(producer, run, *, version):
+def restore_target(producer, run, *, version, profile=None):
     """New P4 restore names are producer/run scoped; historical names remain."""
     if version == PLAN_VERSION.replace("/v1", "/v3"):
-        return "p4-" + policy.digest([producer, run]) + ".payload"
+        key = [producer, run]
+        if profile not in {None, "p4-small-completion-summary/v1"}:
+            key.append(profile)
+        return "p4-" + policy.digest(key) + ".payload"
     return run + ".payload"
 
 
-def authority_binding(producer, run, activation_id):
+def authority_binding(producer, run, activation_id, *, profile=None):
     return {"activation_id": check_id(activation_id),
-            "restore_target": restore_target(producer, run, version=PLAN_VERSION.replace("/v1", "/v3"))}
+            "restore_target": restore_target(producer, run, version=PLAN_VERSION.replace("/v1", "/v3"), profile=profile)}
 
 
 def plan_restore_target(plan):
-    return restore_target(plan["producer_id"], plan["producer_run_id"], version=plan["schema_version"])
+    return restore_target(plan["producer_id"], plan["producer_run_id"], version=plan["schema_version"],
+                          profile=(plan.get("details", {}).get("profile") or {}).get("profile_id"))
 
 
 def make_plan(*, artifact, source, metadata, observation_id, policy_digest, registry_digest,
@@ -81,7 +85,7 @@ def admit_plan(plan, *, at=None, expected=None):
         if plan["schema_version"] == PLAN_VERSION.replace("/v1", "/v3"):
             if (plan["producer_id"] not in profiles.SUMMARY_PRODUCERS
                     or plan["action"] not in {"archive", "restore", "recover"}
-                    or details["authority"] != authority_binding(plan["producer_id"], plan["producer_run_id"], details["authority"]["activation_id"])):
+                    or details["authority"] != authority_binding(plan["producer_id"], plan["producer_run_id"], details["authority"]["activation_id"], profile=profiles.plan_profile(plan))):
                 raise policy.PolicyError("P4_PLAN_AUTHORITY_BINDING_INVALID")
         with profiles.scope(profiles.plan_profile(plan)):
             tree.validate_members(details["members"])
