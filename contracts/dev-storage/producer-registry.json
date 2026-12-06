@@ -252,13 +252,15 @@
       "source_contract": [
         "scripts/dev/lite/release_source_package.py",
         "scripts/dev/release-dry-run.sh",
-        "scripts/dev/lite/release_source_sbom.py"
+        "scripts/dev/lite/release_source_sbom.py",
+        "scripts/dev/lite/dev_storage_package_producer.py"
       ],
       "namespaces": [
         ".pocketlab-dev/releases"
       ],
       "schema_versions": [
-        "pocketlab-lite.source-archive/v1"
+        "pocketlab-lite.source-archive/v1",
+        "pocketlab-lite.p4-developer-package/v1"
       ],
       "artifact_types": [
         "historical_archive",
@@ -268,9 +270,12 @@
       "sensitivity": "potentially_sensitive",
       "capability": "partial",
       "manifest_types": [
-        "source archive provenance"
+        "source archive provenance",
+        "managed developer package owner"
       ],
-      "receipt_types": [],
+      "receipt_types": [
+        "managed developer package terminal"
+      ],
       "lifecycle_authority": "producer-owned evidence only",
       "state_normalization": "incomplete evidence protected",
       "consumer_reference_sources": [
@@ -293,7 +298,7 @@
         "protected_local"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Recognition alone grants no ownership or disposal eligibility",
+      "limitations": "Opt-in fresh clean-source package provenance and SBOM binding; payload and original receipts remain protected until classification, complete promotion/consumer references and qualified large-file authority are proven",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

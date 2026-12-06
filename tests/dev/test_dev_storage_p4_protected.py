@@ -90,3 +90,34 @@ def test_coordinated_run_exact_provenance_and_protected_terminal(tmp_path, monke
         runtime.publish_terminal(repo, run, owner, report, root_removed=False)
     with pytest.raises(p.PolicyError):
         runtime.publish_terminal(repo, run, owner, report, root_removed=True)
+
+
+def test_managed_package_refuses_without_intent_or_clean_source(tmp_path, monkeypatch):
+    import dev_storage_package_producer as producer
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    monkeypatch.setattr(producer.package, "_git_identity", lambda repo: ("a" * 40, "b" * 40))
+    monkeypatch.setattr(producer.package, "_git_worktree_state", lambda repo: "dirty-tracked")
+    with pytest.raises(p.PolicyError, match="P4_EXPLICIT_PACKAGE_CREATION_REQUIRED"):
+        producer.create(tmp_path, intent="wrong")
+    with pytest.raises(p.PolicyError, match="P4_PACKAGE_CLEAN_SOURCE_REQUIRED"):
+        producer.create(tmp_path, intent=producer.INTENT)
+    assert not (tmp_path / producer.NAMESPACE).exists()
+
+
+def test_managed_package_owner_only_is_protected(tmp_path, monkeypatch):
+    import dev_storage_package_producer as producer
+    run = "a" * 32
+    relative = producer.NAMESPACE + "/" + run + "/owner.json"
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True)
+    owner = {"schema_version": producer.VERSION, "record_type": "owner", "producer_id": "source-packaging",
+             "run_id": run, "workspace": "b" * 64, "root_identity": "c" * 64,
+             "source_commit": "d" * 40, "source_tree": "e" * 40, "created_at": AT,
+             "artifact_class": "developer-source-package", "promotion_supported": False,
+             "reference_complete": False, "execution_authorization": False}
+    path.write_text(json.dumps(owner))
+    monkeypatch.setattr(a, "mounts", lambda: [(Path("/"), "ext4")])
+    rows = a.observe_selected(tmp_path, [relative], AT)["artifacts"]
+    assert len(rows) == 2
+    assert all(row["reference_complete"] is False and row["signals"]["receipt_missing"] is True for row in rows)
+    assert all(row["producer_id"] == "source-packaging" for row in rows)

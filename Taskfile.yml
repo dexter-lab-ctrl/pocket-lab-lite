@@ -175,6 +175,11 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py'
 
+  lite:dev:storage:p4:source:managed:
+    desc: Explicit managed developer source package; protected local artifact, never a release
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
+
   lite:dev:storage:p4:regression:
     desc: Bounded P4 producer recognition and protection regressions (no real mutation)
     deps: [lite:dev:scratch:prepare]

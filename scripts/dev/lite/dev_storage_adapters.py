@@ -396,6 +396,59 @@ def release_rows(obs, relative, at):
                       "receipt_missing": sbom_missing, "conflicting_evidence": conflict})]
 
 
+def developer_package_rows(obs, relative, at):
+    owner, oh = obs.read(relative, 16 * 1024)
+    validate_schema("p4-developer-package", owner)
+    root = str(Path(relative).parent)
+    run = Path(relative).parent.name
+    if owner["record_type"] != "owner" or owner["run_id"] != run:
+        raise PolicyError("P4_PACKAGE_PROVENANCE_CHANGED")
+    terminal = None
+    refs = [oh]
+    try:
+        terminal, th = obs.read(root + "/terminal.json", 16 * 1024)
+        validate_schema("p4-developer-package", terminal)
+        if (terminal["record_type"] != "terminal" or terminal["run_id"] != run
+                or terminal["owner_digest"] != digest(owner)
+                or instant(terminal["completed_at"]) < instant(owner["created_at"])):
+            raise PolicyError("P4_PACKAGE_TERMINAL_CONFLICT")
+        refs.append(th)
+    except FileNotFoundError:
+        pass
+    # Package bytes are never opened by inventory. Matching metadata digests
+    # still do not establish current payload integrity or promotion closure.
+    conflict = False
+    if terminal and terminal["outcome"] == "completed":
+        source, ph = obs.read(root + "/pocketlab-source-provenance.json", 256 * 1024)
+        sbom, sh = obs.read(root + "/sbom-association.json", 256 * 1024)
+        refs.extend([ph, sh])
+        conflict = (digest(source) != terminal["provenance_digest"]
+                    or digest(sbom) != terminal["association_digest"]
+                    or source.get("archive_sha256") != terminal["archive_digest"]
+                    or source.get("source_commit") != owner["source_commit"]
+                    or source.get("source_tree") != owner["source_tree"]
+                    or (source.get("selection") or {}).get("selection_sha256") != terminal["selection_digest"]
+                    or sbom.get("source_sha256") != terminal["archive_digest"]
+                    or terminal["sbom_association"] != "validated")
+    outcome = "success" if terminal and terminal["outcome"] == "completed" and not conflict else "unknown"
+    paths = [(root + "/developer-source.tar.gz", "historical_archive"), (relative, "lifecycle_metadata")]
+    if terminal:
+        paths.append((root + "/terminal.json", "lifecycle_metadata"))
+    rows = []
+    for path, kind in paths:
+        present, containment = obs.existence(path)
+        rows.append(facts_row("source-packaging", run, path, kind, at,
+            schema=owner["schema_version"], source=owner["source_commit"],
+            state="owner_review_required", outcome=outcome, original=terminal["outcome"] if terminal else "owner-only",
+            existence=present, ownership="partial", containment=containment,
+            sensitivity="potentially_sensitive" if kind == "historical_archive" else "restricted",
+            anchor=owner["created_at"], evidence=refs,
+            signals={"reference_incomplete": True, "receipt_missing": terminal is None,
+                     "conflicting_evidence": conflict, "audit_hold": kind == "lifecycle_metadata",
+                     "historical_exposure_hold": True}))
+    return rows
+
+
 def browser_rows(obs, relative, at):
     """Only a new managed browser owner/terminal pair; never adopts shared outputs."""
     owner, oh = obs.read(relative, 16 * 1024)
@@ -523,6 +576,8 @@ def observe_selected(root, relatives, at):
             adapter = coordinated_rows
         elif re.fullmatch(r"\.pocketlab-dev/validation/coordinated-runtime/runs/[a-f0-9]{24}/owner\.json", relative):
             adapter = coordinated_run_rows
+        elif re.fullmatch(re.escape(RELEASES) + r"/p4-developer-packages/[a-f0-9]{32}/owner\.json", relative):
+            adapter = developer_package_rows
         elif re.fullmatch(re.escape(RELEASES) + r"/[A-Za-z0-9_.-]+/pocketlab-source-provenance\.json", relative):
             adapter = release_rows
         elif re.fullmatch(r"\.pocketlab-dev/browser-runs/[a-f0-9]{32}/owner\.json", relative):
