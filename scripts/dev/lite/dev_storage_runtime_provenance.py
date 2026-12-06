@@ -107,4 +107,10 @@ def publish_terminal(repo, run, owner_digest, payload, *, root_removed):
                         "root_removed_at_completion": root_removed, "keep_root": owner["keep_root"],
                         "reference_complete": False, "execution_authorization": False}
             atomic_record(fd, "terminal.json", terminal, schema="p4-coordinated-run")
+    if terminal["cleanup_status"] == "PASS" and terminal["services_stopped"] is True:
+        try:
+            from dev_storage_component_authority import publish
+            publish(repo, "coordinated-runtime", run)
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            pass  # original protected terminal remains authoritative
     return p.digest(terminal)

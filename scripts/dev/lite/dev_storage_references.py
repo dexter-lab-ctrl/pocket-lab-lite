@@ -70,7 +70,7 @@ def inspect(store, fd, owner):
 
 
 def hold(store, fd, owner, kind, intent, at):
-    label = owner["producer_id"] + (":sanitized-test-report-tree" if owner["profile"] == REPORT_PROFILE else "")
+    label = owner["producer_id"] + (":" + owner["artifact_class"] if "artifact_class" in owner else ":sanitized-test-report-tree" if owner["profile"] == REPORT_PROFILE else "")
     if kind not in HOLDS or intent != "hold:" + label + ":" + owner["run_id"] + ":" + kind:
         raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
     current = inspect(store, fd, owner)

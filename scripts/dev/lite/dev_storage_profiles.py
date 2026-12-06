@@ -30,6 +30,11 @@ PROFILES = {
                  "work_seconds": 1800, "hash_seconds": 600, "execution_integrated": True},
 }
 SUMMARY_PRODUCERS = frozenset({"pocketlab-lite.docs-playwright", "browser-tests"})
+COMPONENTS = {
+    "security-assurance": ("sanitized-validation-summary", ".pocketlab-dev/validation/p4-validation-summaries", ".pocketlab-dev/validation/p4-receipts"),
+    "qualification-controller": ("controller-cleanup-summary", ".pocketlab-dev/qualification-components/summaries", ".pocketlab-dev/qualification-components/sources"),
+    "coordinated-runtime": ("runtime-cleanup-summary", ".pocketlab-dev/validation/coordinated-runtime/p4-summaries", ".pocketlab-dev/validation/coordinated-runtime/runs"),
+}
 
 
 def binding(profile_id):

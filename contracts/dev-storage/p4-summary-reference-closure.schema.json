@@ -21,7 +21,10 @@
         "producer_id": {
           "enum": [
             "pocketlab-lite.docs-playwright",
-            "browser-tests"
+            "browser-tests",
+            "security-assurance",
+            "qualification-controller",
+            "coordinated-runtime"
           ]
         },
         "run_id": {

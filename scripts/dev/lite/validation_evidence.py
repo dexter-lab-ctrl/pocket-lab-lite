@@ -102,7 +102,14 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
             from dev_storage_receipts import atomic_record
             with absolute_dir(canonical) as fd, relative_dir(fd, "p4-receipts", create=True) as target:
                 require_private(target)
-                atomic_record(target, uuid.uuid4().hex + ".json", validation_receipt(payload))
+                upstream = uuid.uuid4().hex
+                atomic_record(target, upstream + ".json", validation_receipt(payload), schema="p4-validation-receipt")
+            if result.returncode == 0 and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", str(payload["source_commit"])):
+                from dev_storage_component_authority import publish
+                from dev_storage_qualification_preflight import git
+                root = canonical.parents[1]
+                if git(root, "rev-parse", "HEAD") == payload["source_commit"]:
+                    publish(root, "security-assurance", upstream)
         except (ImportError, OSError, ValueError, KeyError, TypeError):
             print("WARNING protected validation receipt unavailable; original evidence preserved", file=sys.stderr)
     sys.stdout.write(result.stdout)

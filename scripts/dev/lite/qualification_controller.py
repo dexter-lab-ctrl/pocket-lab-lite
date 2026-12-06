@@ -3249,6 +3249,15 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
     _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
+    if cleanup_ok and updated.get("p4_storage_owner_digest"):
+        try:
+            sibling = str(Path(__file__).resolve().parent)
+            if sibling not in sys.path:
+                sys.path.insert(0, sibling)
+            from dev_storage_component_authority import publish_controller
+            publish_controller(ROOT, updated)
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
     if remove_root and cleanup_ok:
         root = Path(str(updated["run_root"]))
         if not root.is_absolute() or root.resolve() != root or root == ROOT or root == Path("/") or root.is_symlink():
