@@ -23,6 +23,7 @@ import time
 
 import dev_storage_case_evidence as cases
 import dev_storage_allocation as allocation
+import dev_storage_actual_accounting as actual_accounting
 import dev_storage_case_resources as resources
 import dev_storage_policy as p
 from dev_storage_activation import binding_for_workspace
@@ -71,7 +72,7 @@ def reviewed(root, review):
 
 
 def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
-            combined_digest=None, structured=None):
+            combined_digest=None, structured=None, deadline=None):
     """Bounded subprocess observation; do not retain arbitrary subprocess output."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -103,6 +104,8 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
             ready.register(process.stdout, selectors.EVENT_READ)
             while True:
                 remaining = seconds - (time.monotonic() - started)
+                if deadline is not None:
+                    remaining = min(remaining, deadline - time.monotonic())
                 if remaining <= 0:
                     disposition, complete = "interrupted", False
                     break
@@ -115,7 +118,8 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
                     code = process.wait(timeout=max(0.01, remaining))
                     if resource_scope is not None:
                         while resource_scope.populated():
-                            if time.monotonic() - started >= seconds:
+                            if (time.monotonic() - started >= seconds
+                                    or (deadline is not None and time.monotonic() >= deadline)):
                                 raise subprocess.TimeoutExpired(argv, seconds)
                             resource_scope.sample()
                             time.sleep(0.05)
@@ -169,14 +173,16 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
     if resource_scope is not None:
         try:
             payload["resources"] = resource_scope.observation()
-            cases.verify_resources(payload["resources"], resource_scope.budget)
+            accounting = getattr(resource_scope, "accounting", None)
+            if accounting is None or getattr(accounting, "finalized", False):
+                cases.verify_resources(payload["resources"], resource_scope.budget)
         except (OSError, ValueError, KeyError, TypeError):
             disposition = "incomplete"
     return disposition, payload
 
 
 def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_scope,
-                          before, after, combined_digest=None):
+                          before, after, combined_digest=None, deadline=None):
     """Three source-owned phases under one cgroup and one cumulative budget."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -188,14 +194,19 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
     phase_env = dict(env)
     for phase, command in (("before", before), ("operation", argv), ("after", after)):
         remaining = seconds - (time.monotonic() - started)
+        if deadline is not None:
+            remaining = min(remaining, deadline - time.monotonic())
         if remaining <= 0 or total >= output_limit:
             result, complete = "interrupted", False
             break
         data = bytearray() if phase != "operation" else None
-        result, payload = capture(command, cwd=cwd, env=phase_env,
-            seconds=remaining, output_limit=output_limit - total,
-            resource_scope=resource_scope,
-            combined_digest=combined_digest or digest, structured=data)
+        kwargs = {"cwd": cwd, "env": phase_env, "seconds": remaining,
+                  "output_limit": output_limit - total,
+                  "resource_scope": resource_scope,
+                  "combined_digest": combined_digest or digest, "structured": data}
+        if deadline is not None:
+            kwargs["deadline"] = deadline
+        result, payload = capture(command, **kwargs)
         total += payload["output_bytes"]
         complete = complete and payload["output_complete"]
         if result != "passed":
@@ -239,6 +250,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     argv = case["command"]
     lane = None
     lifecycle_action = None
+    context_path = None
+    archive_root = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
         argv = [sys.executable, *argv[1:]]
@@ -307,9 +320,11 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         began = now_utc()
         budget = cases.resource_limits(case)
         exact = budget.get("exact_storage_required", False)
+        case_deadline = time.monotonic() + case["resource_budget"]["seconds"]
         case_review = {**review, "case_id": case_id}
         fixture_output = output
         initial = None
+        accounting_scope = None
         if exact:
             if not synthetic or case_id != allocation.CASE:
                 raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
@@ -330,7 +345,17 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
         if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
-        with resources.scope(parent, expected_parent, {**budget, "exact_storage_required": False}, root, fixture_output) as resource_scope:
+        if lifecycle_action is not None:
+            accounting_scope = actual_accounting.begin(
+                root=root, case_id=case_id,
+                qualification_run_id=review["qualification_run_id"],
+                source_head=review["source_head"], source_tree=review["source_tree"],
+                binding=binding, operation=lifecycle_action, output=output,
+                archive_root=archive_root, context_parent=context_path.parent,
+                budget=budget, deadline=case_deadline)
+        with resources.scope(parent, expected_parent,
+                             {**budget, "exact_storage_required": False}, root,
+                             fixture_output, accounting_scope=accounting_scope) as resource_scope:
             if lifecycle_action is not None:
                 # Publication is an actual producer phase. Only after its
                 # descriptor-bound readback is complete is the disposable
@@ -351,7 +376,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     seconds=case["resource_budget"]["seconds"],
                     output_limit=case["resource_budget"]["output_bytes"],
                     resource_scope=resource_scope, before=publication_before,
-                    after=publication_after, combined_digest=publication_digest)
+                    after=publication_after, combined_digest=publication_digest,
+                    deadline=case_deadline)
                 result, observed = publication_result, publication_observed
                 if result == "passed":
                     preservation = publication_terminal.get("preservation", {})
@@ -365,6 +391,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     if len(target) != 1 or context_path.exists():
                         result = "incomplete"
                     else:
+                        accounting_scope.bind_artifact(target[0]["run_id"], target[0]["run_id"])
                         key = Ed25519PrivateKey.generate()
                         context = qualification.issue(
                             key, root=root,
@@ -381,6 +408,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             require_private(context_parent)
                             atomic_record(context_parent, context_path.name, context,
                                           schema="p4-qualification-execution", limit=32 * 1024)
+                        accounting_scope.bind_context(context)
                         observation_path = output / "lifecycle-observation.json"
                         publication_observation_path = output / "publication-observation.json"
                         atomic_record(fd, publication_observation_path.name,
@@ -394,11 +422,14 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                         if remaining_seconds <= 0 or remaining_output <= 0:
                             result = "interrupted"
                         else:
+                            operation_deadline = case_deadline
                             op_result, op_observed = capture(
                                 operation_argv, cwd=root, env=env,
-                                seconds=remaining_seconds, output_limit=remaining_output,
+                                seconds=min(remaining_seconds,
+                                            max(0, operation_deadline - time.monotonic())),
                                 resource_scope=resource_scope,
-                                combined_digest=publication_digest)
+                                combined_digest=publication_digest,
+                                deadline=operation_deadline)
                             result, observed = op_result, op_observed
                             observed["output_bytes"] += publication_observed["output_bytes"]
                             observed["elapsed_ms"] = min(
@@ -419,7 +450,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 result, observed, baseline, observation = capture_observed_case(
                     argv, cwd=root, env=env, seconds=case["resource_budget"]["seconds"],
                     output_limit=case["resource_budget"]["output_bytes"],
-                    resource_scope=resource_scope, before=before, after=after)
+                    resource_scope=resource_scope, before=before, after=after,
+                    deadline=case_deadline)
                 if result == "passed":
                     if synthetic:
                         if observation.get("input_digest") != p.digest(baseline):
@@ -437,7 +469,50 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 result, observed = capture(argv, cwd=root, env=env,
                                            seconds=case["resource_budget"]["seconds"],
                                            output_limit=case["resource_budget"]["output_bytes"],
-                                           resource_scope=resource_scope)
+                                           resource_scope=resource_scope,
+                                           deadline=case_deadline)
+        if lifecycle_action is not None and accounting_scope is not None:
+            if result == "passed" and lifecycle_observation is not None:
+                resource_value = observed.get("resources")
+                if not isinstance(resource_value, dict):
+                    raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_OBSERVATION_REQUIRED")
+                final_accounting = accounting_scope.finish(
+                    resource_scope_identity=resource_value["scope_identity"],
+                    lifecycle_observation=lifecycle_observation)
+                resource_value.update({
+                    "schema_version": "pocketlab-lite.p4-case-resources/v3",
+                    "temporary_peak_bytes": final_accounting["peaks"]["temporary_bytes"],
+                    "staging_peak_bytes": final_accounting["peaks"]["staging_bytes"],
+                    "archive_restore_peak_bytes": final_accounting["peaks"]["archive_restore_bytes"],
+                    "aggregate_peak_bytes": final_accounting["peaks"]["aggregate_incremental_bytes"],
+                    "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
+                    "accounting": final_accounting,
+                })
+                lifecycle_observation["resource_observation_identity"] = p.digest(resource_value)
+                lifecycle_observation["observation_digest"] = p.digest({
+                    key: value for key, value in lifecycle_observation.items()
+                    if key != "observation_digest"})
+                accounting_expected = cases._actual_accounting_expected(
+                    {"case_id": case_id,
+                     "qualification_run_id": review["qualification_run_id"],
+                     "source_head": review["source_head"],
+                     "source_tree": review["source_tree"],
+                     "lifecycle_observation": lifecycle_observation},
+                    case, binding, resource_value)
+                cases.verify_resources(
+                    resource_value, budget,
+                    accounting_context=accounting_expected,
+                    lifecycle_observation=lifecycle_observation)
+            elif isinstance(observed.get("resources"), dict):
+                # An open actual-accounting snapshot is never emitted as a
+                # successful or signable lifecycle resource receipt.
+                observed["resources"].pop("accounting", None)
+                observed["resources"].pop("staging_peak_bytes", None)
+                observed["resources"].pop("aggregate_peak_bytes", None)
+                observed["resources"]["schema_version"] = resources.VERSION
+                observed["resources"]["temporary_peak_bytes"] = None
+                observed["resources"]["archive_restore_peak_bytes"] = None
+                observed["resources"]["filesystem_peak_status"] = "unavailable_shared_filesystem"
         if exact:
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
@@ -451,6 +526,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                        context=allocation.scope(review), allocation_key=cfg["public_key"])
             else:
                 result = "incomplete"
+        if time.monotonic() >= case_deadline:
+            raise p.PolicyError("P4_CASE_DEADLINE_EXCEEDED")
         try:
             reviewed(root, review)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
@@ -530,9 +607,34 @@ def sign_case(root, review, draft, key_path, output, *, intent):
     exact = budget.get("exact_storage_required", False)
     measured = draft["evidence_payload"].get("resources")
     cfg = allocation.config(review) if exact else None
-    cases.verify_resources(measured, budget,
-        context=draft.get("synthetic_observation", {}).get("context"),
-        allocation_key=cfg["public_key"] if exact else None)
+    lifecycle = cases.lifecycle_lane(case)
+    if lifecycle is not None:
+        _, action = lifecycle
+        import dev_storage_qualification_authority as qualification
+        lifecycle_observation = draft.get("lifecycle_observation")
+        accounting_context = cases._actual_accounting_expected(
+            draft, case, binding, measured)
+        cases.verify_resources(
+            measured, budget, accounting_context=accounting_context,
+            lifecycle_observation=lifecycle_observation)
+        context_path = os.environ.get("POCKETLAB_P4_QUALIFICATION_CONTEXT")
+        archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
+        if not context_path or not archive_root:
+            raise p.PolicyError("P4_CASE_LIFECYCLE_SIGNER_READBACK_REQUIRED")
+        context = p.load_json(context_path, limit=32 * 1024)
+        qualification.verify(context, root=root, expected={
+            "producer_id": binding["producer_id"],
+            "artifact_class": binding["artifact_class"],
+            "profile_id": binding["profile_id"], "action": action,
+            "producer_run_id": lifecycle_observation["producer_run_id"],
+        })
+        actual_accounting.verify_terminal_readback(
+            measured["accounting"], root=root, archive_root=archive_root,
+            context_parent=Path(context_path).parent)
+    else:
+        cases.verify_resources(measured, budget,
+            context=draft.get("synthetic_observation", {}).get("context"),
+            allocation_key=cfg["public_key"] if exact else None)
     if cases.synthetic_lane(case):
         from dev_storage_synthetic_case import readback
         from dev_storage_archive import assert_disjoint_local
@@ -555,7 +657,6 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             observation = readback(output, case_review)
         if observation != draft["synthetic_observation"]:
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
-    lifecycle = cases.lifecycle_lane(case)
     if lifecycle is not None:
         lane, action = lifecycle
         from dev_storage_lifecycle_effects import observe, observe_recovery

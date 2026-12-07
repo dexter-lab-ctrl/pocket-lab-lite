@@ -184,6 +184,7 @@
     "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
     "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "contract_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qualification_context_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "resource_observation_identity": {
       "anyOf": [
         {"type": "string", "pattern": "^[a-f0-9]{64}$"},

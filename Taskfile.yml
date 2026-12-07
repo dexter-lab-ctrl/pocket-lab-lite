@@ -221,7 +221,7 @@ tasks:
     desc: Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py'
 
   lite:dev:storage:p4:c1:regression:
     desc: Cooperative reference and lease regression source (isolated fixtures only)
@@ -230,10 +230,10 @@ tasks:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_c1b.py'
 
   lite:dev:storage:p4:c2:regression:
-    desc: Independent resource and synthetic lifecycle observation regression source (isolated fixtures only)
+    desc: Independent C2 lifecycle, resource and accounting regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2b.py'
 
   lite:dev:storage:p4:c3:regression:
     desc: Historical migration and external trust transition regression source (isolated fixtures only)

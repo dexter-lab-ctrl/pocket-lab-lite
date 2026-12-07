@@ -1,5 +1,66 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "p4_capacity_sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filesystem_identity", "free_bytes", "free_inodes"],
+      "properties": {
+        "filesystem_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "free_bytes": {"type": "integer", "minimum": 0},
+        "free_inodes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "p4_actual_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "status", "observer_authority", "scope_identity",
+                    "boundary_identity", "resource_scope_identity", "filesystem_type",
+                    "measurement_complete", "peak_semantics", "samples", "initial", "terminal", "peaks",
+                    "root_inventory_digest", "physical_backing_allocation_measured",
+                    "physical_backing_status", "service_attribution_status",
+                    "metadata_journal_attribution", "unsupported_conditions",
+                    "case_binding", "effect_binding"],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-actual-accounting/v1"},
+        "status": {"const": "finalized"},
+        "observer_authority": {"const": "descriptor-bound-local-filesystem-blocks/v1"},
+        "scope_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "resource_scope_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "filesystem_type": {"const": "ext4"},
+        "measurement_complete": {"const": true},
+        "peak_semantics": {"const": "sampled_transition_high_water"},
+        "samples": {"type": "integer", "minimum": 2},
+        "initial": {"type": "object"},
+        "terminal": {"type": "object"},
+        "peaks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["aggregate_absolute_bytes", "aggregate_incremental_bytes",
+                        "temporary_bytes", "staging_bytes", "archive_restore_bytes",
+                        "producer_state_bytes"],
+          "properties": {
+            "aggregate_absolute_bytes": {"type": "integer", "minimum": 0},
+            "aggregate_incremental_bytes": {"type": "integer", "minimum": 0},
+            "temporary_bytes": {"type": "integer", "minimum": 0},
+            "staging_bytes": {"type": "integer", "minimum": 0},
+            "archive_restore_bytes": {"type": "integer", "minimum": 0},
+            "producer_state_bytes": {"type": "integer", "minimum": 0}
+          }
+        },
+        "root_inventory_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "physical_backing_allocation_measured": {"const": false},
+        "physical_backing_status": {"const": "unavailable_without_dedicated_boundary"},
+        "service_attribution_status": {"const": "not_applicable_local_case"},
+        "metadata_journal_attribution": {"const": "not_measured"},
+        "unsupported_conditions": {"type": "array", "minItems": 1, "uniqueItems": true,
+                                    "items": {"type": "string", "minLength": 1, "maxLength": 160}},
+        "case_binding": {"type": "object"},
+        "effect_binding": {"type": "object"}
+      }
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -256,8 +317,8 @@
                   },
                   "resources": {
                     "oneOf": [
-                      {
-                        "type": "object",
+                {
+                  "type": "object",
                         "additionalProperties": false,
                         "required": [
                           "schema_version",
@@ -532,10 +593,45 @@
                           "allocation_evidence": {
                             "type": "object",
                             "description": "Independently signed allocation proof; validated against p4-allocation-proof by the canonical receipt verifier."
-                          }
-                        }
-                      }
-                    ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "schema_version", "scope_identity", "cpu_usec", "peak_memory_bytes",
+                    "peak_processes", "oom_kills", "process_limit_events", "population_drained",
+                    "capacity_samples", "capacity_before", "capacity_minimum_sampled",
+                    "temporary_peak_bytes", "archive_restore_peak_bytes", "filesystem_peak_status",
+                    "memory_limit_bytes", "process_limit", "staging_peak_bytes",
+                    "aggregate_peak_bytes", "accounting"
+                  ],
+                  "properties": {
+                    "schema_version": {"const": "pocketlab-lite.p4-case-resources/v3"},
+                    "scope_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                    "cpu_usec": {"type": "integer", "minimum": 0},
+                    "peak_memory_bytes": {"type": "integer", "minimum": 0},
+                    "peak_processes": {"type": "integer", "minimum": 0},
+                    "oom_kills": {"type": "integer", "minimum": 0},
+                    "process_limit_events": {"type": "integer", "minimum": 0},
+                    "population_drained": {"type": "boolean"},
+                    "capacity_samples": {"type": "integer", "minimum": 0},
+                    "capacity_before": {"type": "array", "minItems": 2, "maxItems": 2,
+                                         "items": {"$ref": "#/$defs/p4_capacity_sample"}},
+                    "capacity_minimum_sampled": {"type": "array", "minItems": 2, "maxItems": 2,
+                                                  "items": {"$ref": "#/$defs/p4_capacity_sample"}},
+                    "temporary_peak_bytes": {"type": "integer", "minimum": 0},
+                    "archive_restore_peak_bytes": {"type": "integer", "minimum": 0},
+                    "filesystem_peak_status": {"const": "bounded_local_filesystem_blocks_sampled"},
+                    "memory_limit_bytes": {"type": "integer", "minimum": 0},
+                    "process_limit": {"type": "integer", "minimum": 0},
+                    "staging_peak_bytes": {"type": "integer", "minimum": 0},
+                    "aggregate_peak_bytes": {"type": "integer", "minimum": 0},
+                    "accounting": {"$ref": "#/$defs/p4_actual_accounting"}
+                  }
+                }
+              ]
                   }
                 }
               },

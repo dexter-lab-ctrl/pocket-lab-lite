@@ -238,6 +238,7 @@ def bind_case(observation, context, *, case_id=None, resource_observation_identi
              "source_tree": body["source_tree"],
              "workspace": body["workspace"],
              "contract_digest": body["contracts_digest"],
+             "qualification_context_digest": p.digest(context),
              "resource_observation_identity": resource_observation_identity,
              "publication_observation_digest": publication_observation_digest}
     if publication_observation is not None:

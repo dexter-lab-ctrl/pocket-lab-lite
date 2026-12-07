@@ -64,11 +64,12 @@ def parent_binding(path, fd):
 
 
 class Scope:
-    def __init__(self, parent, fd, name, budget, root_fd, output_fd):
+    def __init__(self, parent, fd, name, budget, root_fd, output_fd, accounting_scope=None):
         self.parent, self.fd, self.name = parent, fd, name
         self.group = identity(fd)
         self.budget = budget
         self.root_fd, self.output_fd = root_fd, output_fd
+        self.accounting = accounting_scope
         self.before = [capacity(root_fd), capacity(output_fd)]
         self.minima = [dict(row) for row in self.before]
         self.samples = 1
@@ -129,6 +130,9 @@ class Scope:
         if any(row["free_bytes"] < self.budget["free_bytes_reserve"]
                or row["free_inodes"] < self.budget["free_inode_reserve"] for row in self.minima):
             raise p.PolicyError("P4_CASE_CAPACITY_RESERVE_EXCEEDED")
+        accounting = getattr(self, "accounting", None)
+        if accounting is not None:
+            accounting.sample()
 
     def stop(self):
         # This is a fresh, exact, independently delegated case cgroup. Never
@@ -153,7 +157,7 @@ class Scope:
         denied = pids["max"] - self.pids_start["max"]
         if min(cpu, oom, denied) < 0:
             raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
-        return {"schema_version": VERSION, "scope_identity": p.digest(self.group),
+        result = {"schema_version": VERSION, "scope_identity": p.digest(self.group),
                 "cpu_usec": cpu, "peak_memory_bytes": peak, "peak_processes": processes,
                 "oom_kills": oom, "process_limit_events": denied,
                 "population_drained": not self.populated(), "capacity_samples": self.samples,
@@ -162,10 +166,24 @@ class Scope:
                 "filesystem_peak_status": "unavailable_shared_filesystem",
                 "memory_limit_bytes": self.budget["memory_bytes"],
                 "process_limit": self.budget["processes"]}
+        accounting_scope = getattr(self, "accounting", None)
+        if accounting_scope is not None:
+            accounting = accounting_scope.observation(resource_scope_identity=result["scope_identity"])
+            peaks = accounting["peaks"]
+            result.update({
+                "schema_version": "pocketlab-lite.p4-case-resources/v3",
+                "temporary_peak_bytes": peaks["temporary_bytes"],
+                "staging_peak_bytes": peaks["staging_bytes"],
+                "archive_restore_peak_bytes": peaks["archive_restore_bytes"],
+                "aggregate_peak_bytes": peaks["aggregate_incremental_bytes"],
+                "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
+                "accounting": accounting,
+            })
+        return result
 
 
 @contextmanager
-def scope(path, expected, budget, root, output):
+def scope(path, expected, budget, root, output, accounting_scope=None):
     path = Path(path)
     if sys.platform != "linux" or not path.is_absolute() or path == CGROUP or not path.is_relative_to(CGROUP):
         raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
@@ -190,7 +208,7 @@ def scope(path, expected, budget, root, output):
                 # Require actual aggregate high-water counters, not per-process RSS.
                 integer(read(fd, "memory.peak"))
                 integer(read(fd, "pids.peak"))
-                item = Scope(parent, fd, name, budget, root_fd, output_fd)
+                item = Scope(parent, fd, name, budget, root_fd, output_fd, accounting_scope)
                 item.sample()
                 try:
                     yield item

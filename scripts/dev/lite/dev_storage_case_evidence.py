@@ -94,12 +94,96 @@ def group_rows(receipts):
 def resource_limits(case):
     seconds = case["resource_budget"]["seconds"]
     # Deterministic source-owned budgets. Explicit overrides are not accepted.
-    return {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
+    budget = {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
             "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096,
             "exact_storage_required": case["resource_budget"].get("exact_storage_required", False)}
+    lifecycle = lifecycle_lane(case)
+    if lifecycle is not None:
+        from dev_storage_profiles import PROFILES
+        profile = PROFILES.get(case["profile"])
+        if profile is None:
+            raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
+        budget.update({
+            "actual_accounting_required": True,
+            "aggregate_storage_bytes": profile["max_archive_bytes"],
+            "temporary_storage_bytes": profile["max_total_bytes"],
+            "staging_storage_bytes": profile["max_archive_bytes"],
+            "archive_restore_storage_bytes": profile["max_archive_bytes"],
+        })
+    else:
+        budget["actual_accounting_required"] = False
+    return budget
 
 
-def verify_resources(value, budget, *, context=None, allocation_key=None):
+def _verify_cgroup_resources(value, budget, *, version):
+    if (not isinstance(value, dict)
+            or value.get("schema_version") != version
+            or value.get("memory_limit_bytes") != budget["memory_bytes"]
+            or value.get("process_limit") != budget["processes"]
+            or not value.get("population_drained") or value.get("oom_kills") != 0
+            or value.get("process_limit_events") != 0 or value.get("capacity_samples", 0) < 2
+            or not 0 <= value.get("cpu_usec", -1) <= budget["cpu_usec"]
+            or not 0 < value.get("peak_memory_bytes", 0) <= budget["memory_bytes"]
+            or not 0 < value.get("peak_processes", 0) <= budget["processes"]):
+        raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
+    before, minima = value.get("capacity_before"), value.get("capacity_minimum_sampled")
+    if (not isinstance(before, list) or not isinstance(minima, list)
+            or len(before) != 2 or len(minima) != 2):
+        raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
+    for initial, minimum in zip(before, minima):
+        if (initial["filesystem_identity"] != minimum["filesystem_identity"]
+                or not budget["free_bytes_reserve"] <= minimum["free_bytes"] <= initial["free_bytes"]
+                or not budget["free_inode_reserve"] <= minimum["free_inodes"] <= initial["free_inodes"]):
+            raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+
+
+def _actual_accounting_expected(row, case, expected, measured):
+    observation = row.get("lifecycle_observation")
+    accounting = measured.get("accounting") if isinstance(measured, dict) else None
+    if not isinstance(observation, dict) or not isinstance(accounting, dict):
+        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_REQUIRED")
+    return {
+        "case_id": row["case_id"],
+        "qualification_run_id": row["qualification_run_id"],
+        "source_head": row["source_head"],
+        "source_tree": row["source_tree"],
+        "binding_digest": p.digest(expected),
+        "producer_id": expected["producer_id"],
+        "artifact_class": expected["artifact_class"],
+        "profile_id": expected["profile_id"],
+        "operation": observation["action"],
+        "producer_run_id": observation["producer_run_id"],
+        "artifact_generation": observation["producer_run_id"],
+        "qualification_context_digest": observation.get("qualification_context_digest"),
+        "resource_scope_identity": measured.get("scope_identity"),
+        "scope_identity": accounting.get("scope_identity"),
+        "boundary_identity": accounting.get("boundary_identity"),
+    }
+
+
+def verify_resources(value, budget, *, context=None, allocation_key=None,
+                     accounting_context=None, lifecycle_observation=None):
+    if budget.get("actual_accounting_required", False):
+        if (not isinstance(value, dict)
+                or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v3"
+                or value.get("filesystem_peak_status") != "bounded_local_filesystem_blocks_sampled"
+                or accounting_context is None or lifecycle_observation is None):
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_REQUIRED")
+        from dev_storage_actual_accounting import verify_observation
+        verify_observation(value.get("accounting"), accounting_context,
+                          lifecycle_observation=lifecycle_observation)
+        _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v3")
+        peaks = value["accounting"]["peaks"]
+        if (value.get("temporary_peak_bytes") != peaks["temporary_bytes"]
+                or value.get("staging_peak_bytes") != peaks["staging_bytes"]
+                or value.get("archive_restore_peak_bytes") != peaks["archive_restore_bytes"]
+                or value.get("aggregate_peak_bytes") != peaks["aggregate_incremental_bytes"]
+                or peaks["aggregate_incremental_bytes"] > budget["aggregate_storage_bytes"]
+                or peaks["temporary_bytes"] > budget["temporary_storage_bytes"]
+                or peaks["staging_bytes"] > budget["staging_storage_bytes"]
+                or peaks["archive_restore_bytes"] > budget["archive_restore_storage_bytes"]):
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_BUDGET_INVALID")
+        return
     if budget.get("exact_storage_required", False):
         from dev_storage_allocation import verify_proof
         if (not isinstance(value, dict) or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v2"
@@ -118,36 +202,23 @@ def verify_resources(value, budget, *, context=None, allocation_key=None):
     # from free-space samples or a caller-provided scalar.
     if (not isinstance(value, dict)
             or value["schema_version"] != "pocketlab-lite.p4-case-resources/v1"
-            or value["memory_limit_bytes"] != budget["memory_bytes"]
-            or value["process_limit"] != budget["processes"]
-            or not value["population_drained"] or value["oom_kills"] != 0
-            or value["process_limit_events"] != 0 or value["capacity_samples"] < 2
             or value.get("filesystem_peak_status") != "unavailable_shared_filesystem"
             or "temporary_peak_bytes" not in value or value["temporary_peak_bytes"] is not None
             or "archive_restore_peak_bytes" not in value or value["archive_restore_peak_bytes"] is not None
-            or not 0 <= value["cpu_usec"] <= budget["cpu_usec"]
-            or not 0 < value["peak_memory_bytes"] <= budget["memory_bytes"]
-            or not 0 < value["peak_processes"] <= budget["processes"]):
+            ):
         raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
-    before, minima = value["capacity_before"], value["capacity_minimum_sampled"]
-    if len(before) != 2 or len(minima) != 2:
-        raise p.PolicyError("P4_CASE_RESOURCE_EVIDENCE_INCOMPLETE")
-    for initial, minimum in zip(before, minima):
-        if (initial["filesystem_identity"] != minimum["filesystem_identity"]
-                or not budget["free_bytes_reserve"] <= minimum["free_bytes"] <= initial["free_bytes"]
-                or not budget["free_inode_reserve"] <= minimum["free_inodes"] <= initial["free_inodes"]):
-            raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+    _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v1")
 
 
 def real_lane(case):
-    command = case["command"]
+    command = case.get("command", [])
     if len(command) == 3 and command[:2] == ["python", "scripts/dev/lite/dev_storage_real_case.py"]:
         return command[2]
     return None
 
 
 def lifecycle_lane(case):
-    command = case["command"]
+    command = case.get("command", [])
     if (len(command) == 4
             and command[:2] == ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py"]
             and command[3] in {"archive", "restore", "quarantine", "retire", "recover"}):
@@ -205,6 +276,12 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or not isinstance(observation.get("preservation_baseline"), dict)
                 or not isinstance(observation.get("preservation_terminal"), dict)):
             raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
+        if (not re.fullmatch(r"[a-f0-9]{64}", observation.get("qualification_context_digest", ""))
+                or not re.fullmatch(r"[a-f0-9]{64}", observation.get("resource_observation_identity", ""))
+                or observation["observation_digest"] != p.digest({
+                    key: value for key, value in observation.items()
+                    if key != "observation_digest"})):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
         if (observation["preservation_status"] != "verified"
                 or observation.get("preservation_complete") is not True
                 or not observation.get("independent_before_digest")
@@ -217,6 +294,13 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or observation.get("recovery_plan_id") is None
                 or observation.get("recovery_lineage_digest") is None):
             raise p.PolicyError("P4_CASE_RECOVERY_EFFECT_UNPROVEN")
+        measured = row.get("evidence_payload", {}).get("resources")
+        accounting_context = _actual_accounting_expected(row, case, expected, measured)
+        if observation["resource_observation_identity"] != p.digest(measured):
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_BINDING_CHANGED")
+        verify_resources(measured, resource_limits(case),
+                         accounting_context=accounting_context,
+                         lifecycle_observation=observation)
         return
     lane = real_lane(case)
     if lane is None:
@@ -508,8 +592,17 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         if row["evidence_payload_digest"] != p.digest(observation):
             raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_CHANGED")
         if not historical or row["schema_version"] in {CASE_V3, CASE_V4, CASE_V5}:
-            verify_resources(observation.get("resources"), resource_limits(case),
-                             context=row.get("synthetic_observation", {}).get("context"))
+            if lifecycle_lane(case) is not None:
+                measured = observation.get("resources")
+                accounting_context = _actual_accounting_expected(
+                    row, case, binding, measured)
+                verify_resources(
+                    measured, resource_limits(case),
+                    accounting_context=accounting_context,
+                    lifecycle_observation=row.get("lifecycle_observation"))
+            else:
+                verify_resources(observation.get("resources"), resource_limits(case),
+                                 context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0
                 or not observation["output_complete"]
