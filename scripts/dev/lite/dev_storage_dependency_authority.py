@@ -32,6 +32,7 @@ RELATION_TYPES = frozenset({
     "recovery_dependency", "replacement_lineage", "interrupted_publication",
     "reference_coverage",
 })
+PUBLICATION_RELATION_TYPES = frozenset({"publication_dependency", "component_ownership"})
 STATES = frozenset({"active", "retained", "released", "interrupted"})
 TRANSACTION_OPERATIONS = frozenset({"acquire", "release"})
 MAX_SCOPE = 64
@@ -957,7 +958,8 @@ def require_publication(root, owner):
     """Fail closed unless the exact owner has one durable publication relation."""
     target = endpoint_for_owner(owner)
     rows = [row for row in direct_dependencies(root, target)
-            if row["relation_type"] == "publication_dependency" and row["state"] == "active"]
+            if row["relation_type"] in PUBLICATION_RELATION_TYPES
+            and row["state"] == "active"]
     if len(rows) != 1:
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE")
     return rows[0]

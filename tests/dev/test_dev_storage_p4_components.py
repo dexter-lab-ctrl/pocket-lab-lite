@@ -9,6 +9,7 @@ import dev_storage_policy as p
 import dev_storage_component_authority as components
 import dev_storage_profiles as profiles
 import dev_storage_activation as activation
+import dev_storage_dependency_authority as dependencies
 from dev_storage_authority import registered_authority
 from dev_storage_fs import absolute_dir, relative_dir
 from dev_storage_receipts import atomic_record, record, Store
@@ -37,6 +38,7 @@ def test_fixed_validation_component(tmp_path, monkeypatch):
         assert owner == components.expected(root, tmp_path, fd, producer, upstream)
         assert b"qualification_granted" in components.payload(owner)
         assert authority.members(owner)[0]["size"] <= 4096
+        assert dependencies.require_publication(tmp_path, owner)["relation_type"] == "component_ownership"
     with pytest.raises(FileExistsError):
         components.publish(tmp_path, producer, upstream)
 
