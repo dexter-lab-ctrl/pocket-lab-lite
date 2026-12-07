@@ -1283,7 +1283,7 @@ New trust rotation preparation/commit requires a separately administered signed 
 **GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
 
 
-## P4-C1–C3 continued implementation — source engineering remains incomplete
+## P4-C1–C3 continuation record — superseded by the current takeover record below
 
 **P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — MANDATORY SOURCE BLOCKERS REMAIN.** This is the current source disposition; the previous PR description is retained in [p4-pr-667-history-at-ddcd8e76.md](p4-pr-667-history-at-ddcd8e76.md). Starting feature HEAD `ddcd8e7633d11da703207b0479ff39766ec86bd9`; source changes through `6dafa04dbd18e99be507a0864d3eb19a9bfa590e` plus this reconciliation commit. No source-complete declaration and no qualification-only handover.
 
@@ -1324,3 +1324,42 @@ These are documented command shapes, not an instruction to execute qualification
 **CI ASSESSMENT AND REMEDIATION DEFERRED — NOT ASSESSED IN THIS SESSION.**
 
 **GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1–C3 takeover reconciliation — 2026-12-07
+
+This section is the current authored source record for the Dev-PC takeover of PR #667. It supplements, and does not overwrite, the preserved historical PR descriptions. Current repository source, executable tests and generated outputs remain authoritative over this narrative.
+
+### Current disposition
+
+**P4-C1–C3 PARTIAL IMPLEMENTATION — MANDATORY SOURCE BLOCKERS REMAIN.** Focused Dev-PC validation passes for the implemented additions, but the mandatory C1–C3 completion gates are not all closed. No independent operational qualification, production activation, merge, release, Server Phone operation, NAS operation or privileged infrastructure provisioning was performed.
+
+- **C1:** A durable descriptor-bound dependency registry now records publication, component, package, cache, replacement-lineage and active consumer relationships. Supported publication/readback paths bind exact producer and generation identities, and consumer sessions hold durable references across the real read window. Unknown external readers, full consumer-graph closure, alias and mount identity transitions, and changed-reference/interrupted-publication recovery remain protected or incomplete source work.
+- **C2:** The independent lifecycle-effect observer validates exact P3 plan, receipt, source, destination and preservation effects for supported isolated fixtures. The eight actual producer lanes still provide publication observations rather than complete actual-producer lifecycle-effect and physical/backing-store allocation qualification. Resource and allocation evidence must not be promoted beyond those bounds.
+- **C3:** The versioned reconciliation receipt and durable migration-lineage pointer preserve exact migration continuity across a later ordinary checkpoint transition. Broader historical-format reconstruction, exhaustive interruption/replay coverage and operationally independent migration or rotation remain incomplete or separately authorized work.
+
+### Focused Dev-PC validation executed
+
+The following repository-owned checks passed against the takeover working tree before final documentation regeneration:
+
+| Command | Result |
+| --- | --- |
+| `task lite:dev:storage:p4:qualification:static` | `5 passed` |
+| `task lite:dev:storage:p4:c1:regression` | `52 passed` |
+| `task lite:dev:storage:p4:c2:regression` | `29 passed` |
+| `task lite:dev:storage:p4:c3:regression` | `28 passed` |
+| `task lite:dev:storage:p4:regression` | `138 passed` |
+| focused lifecycle-effect regression | `4 passed` |
+| focused migration/trust/qualification regression | `13 passed` |
+
+These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate`, `task lite:docs:check` and `task lite:check` gates remain intentionally deferred until the source/contract reconciliation and GitHub source validation converge.
+
+### Authored source additions and boundaries
+
+The takeover adds versioned contracts for durable cross-producer dependencies, independently observed lifecycle effects, migration reconciliation and migration lineage. It wires the dependency authority into supported publication and readback paths, adds consumer-session reference leases, binds replacement lineage, and adds focused adversarial coverage. It also corrects the duplicate terminal-publication error boundary, rejects empty preservation inventories as proof of a complete baseline, and enforces schema validation for migration reconciliation receipts.
+
+The additions do not create a second lifecycle manager, grant production activation, treat a producer success message as independent effect evidence, treat Q8-003 virtual fixed-block accounting as physical storage proof, or infer that unknown readers are absent. Unsupported or unverified conditions remain protected and fail closed.
+
+### Qualification and operational boundary
+
+The canonical source ledger continues to preserve all seventeen P4 requirement identities, all twelve blocker categories, Q0–Q12 and the existing producer/case identities. C4–C8 remain separately outstanding. Independent review, signing, allocation-service/FUSE provisioning, production trust transitions, lifecycle activation, device/NAS operations and release publication remain outside this source-engineering validation.

@@ -1,11 +1,11 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
-  "disposition": "PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED",
+  "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — FOCUSED DEV-PC VALIDATION PASSED",
   "qualification_status": "INDEPENDENT QUALIFICATION PENDING",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
   "reviewed_predecessor": "ddcd8e7633d11da703207b0479ff39766ec86bd9",
-  "authority": "Source reconciliation only; no functional validation or qualification; not an activation input.",
+  "authority": "Source reconciliation plus bounded focused Dev-PC validation; no independent qualification, activation, release, merge or operational lifecycle authority.",
   "requirements": [
     {
       "requirement_id": "P4.0",
@@ -36,6 +36,7 @@
         "scripts/dev/lite/dev_storage_recovery.py",
         "scripts/dev/lite/dev_storage_authority.py",
         "scripts/dev/lite/dev_storage_package_authority.py"
+        ,"scripts/dev/lite/dev_storage_dependency_authority.py"
       ],
       "functions_or_classes": [
         "producer_catalog",
@@ -69,6 +70,12 @@
         "locate_binary",
         "version_matches",
         "smoke_test"
+        ,"record_publication"
+        ,"record_consumer_reference"
+        ,"consumer_scope"
+        ,"direct_dependencies"
+        ,"reverse_references"
+        ,"target_status"
       ],
       "integration_entry_points": [
         "producer_catalog",
@@ -97,11 +104,13 @@
       ],
       "contract_files": [
         "contracts/dev-storage/producer-registry.json",
-        "contracts/dev-storage/p4-shared-reference-view.schema.json"
+        "contracts/dev-storage/p4-shared-reference-view.schema.json",
+        "contracts/dev-storage/p4-reference-dependency.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
-        "tests/dev/test_dev_storage_p4_authority.py"
+        "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
       ],
       "qualification_case_ids": [
         "Q0-001",
@@ -114,7 +123,7 @@
       ],
       "supported_operation_capabilities": [],
       "remaining_source_blockers": [
-        "C1 PARTIAL: existing exact P3 plan/approve/apply/recovery, namespace/artifact/replacement/destination locks, shared reference projection and holds remain authoritative. Actual reader transactions reject overlapping nested namespaces; package classification takes the exact artifact writer lease and re-observes owner/root; ordinary installer re-admits fixed destinations after lease and rejects managed executable PATH/symlink/mount aliases in local resolution/version/smoke paths. Actual supported cross-producer durable dependency identities and comprehensive participant, alias/mount and active-reference recovery coverage remain mandatory source work; unknown external readers and cache retirement remain protected."
+        "C1 PARTIAL: durable publication, replacement-lineage, reverse-dependency and active consumer-session records now bind exact producer/run/artifact/profile/workspace identities and are exercised by supported publication/readback paths. Actual reader transactions still reject overlapping nested namespaces; unknown external readers, filesystem alias/mount transitions, interrupted publication recovery and full consumer-graph closure remain protected and mandatory."
       ],
       "operational_prerequisites": []
     },
@@ -140,6 +149,8 @@
         "scripts/dev/lite/dev_storage_archive.py",
         "scripts/dev/lite/dev_storage_authority.py",
         "scripts/dev/lite/dev_storage_provider.py"
+        ,"scripts/dev/lite/dev_storage_dependency_authority.py"
+        ,"scripts/dev/lite/dev_storage_lifecycle_effects.py"
       ],
       "functions_or_classes": [
         "verify_bundle",
@@ -177,6 +188,9 @@
         "migration_steps",
         "reconcile_anchor",
         "_require_migration_receipt",
+        "_read_migration_lineage",
+        "_write_migration_lineage",
+        "observe",
         "historical_implementation_binding",
         "Ledger.authorize_rotation",
         "Ledger._rotation_approval",
@@ -238,6 +252,9 @@
         "contracts/dev-storage/p4-historical-source-association.schema.json",
         "contracts/dev-storage/p4-historical-source-associations.schema.json",
         "contracts/dev-storage/p4-migration-intent.schema.json"
+        ,"contracts/dev-storage/p4-migration-reconciliation.schema.json"
+        ,"contracts/dev-storage/p4-migration-lineage.schema.json"
+        ,"contracts/dev-storage/p4-lifecycle-effect-observation.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
@@ -247,6 +264,8 @@
         "tests/dev/test_dev_storage_p4_real_case.py",
         "tests/dev/test_dev_storage_p4_synthetic_case.py",
         "tests/dev/test_dev_storage_p4_allocation_fs.py"
+        ,"tests/dev/test_dev_storage_p4_migration_continuity.py"
+        ,"tests/dev/test_dev_storage_p4_lifecycle_effects.py"
       ],
       "qualification_case_ids": [
         "Q3-001",
@@ -279,8 +298,8 @@
         "recover"
       ],
       "remaining_source_blockers": [
-        "C2 PARTIAL: actual Q4-001–008 publication collection now binds bounded pre-existing registered payload/metadata fingerprints, requires before/after preservation and independent signer re-read (v5 case receipt/bundle); aggregate cgroup attachment/sampling rechecks memory/swap/process controls and rejects memory.max events. This proves neither actual producer lifecycle mutation effects nor independently attributable physical/storage allocation peaks. Q8-002 synthetic copy and Q8-003 exact virtual allocation remain distinct; actual-producer archive/restore/quarantine/retire/recover effects, actual allocation admission and peak accounting, independent service/host resources and comprehensive cases remain mandatory source work.",
-        "C3 PARTIAL: independently signed original-source associations bind exact historical event/evidence/scope/key/time/source commit/tree, original contracts and supporting evidence digests; accepted associations are immutable and bound into ordered external v3 history. Historical integration parser recognizes earlier and current constrained expressions. Signed migration intent precedes external import and v2 terminal local receipt binds its digest and association set; exact retry and existing independent rotation consent retained. Broader historical formats and unproven supporting evidence remain blocked; exhaustive historical association/import/rotation/rollback interruption cases, later-transition continuity and independent historical review remain outstanding. No source association or migration grants new activation."
+        "C2 PARTIAL: Q4-001–008 remain publication-observation lanes with bounded preservation and aggregate cgroup evidence. The read-only lifecycle-effect observer now independently verifies exact P3 fixture effects and rejects incomplete preservation, but the real lanes still do not execute producer-owned archive/restore/quarantine/retire/recover operations. Exact physical/backing-store allocation and independent service attribution remain unsupported; Q8-002 and Q8-003 remain synthetic-only evidence.",
+        "C3 PARTIAL: historical source association and ordered external migration remain fail-closed, with a durable migration-lineage pointer now binding later checkpoints to the exact reviewed migration and a versioned reconciliation schema rejecting incomplete receipts. Broader historical formats, supporting-evidence proof, exhaustive interruption/rotation/replay coverage and independent historical review remain outstanding. No source association or migration grants new activation."
       ],
       "operational_prerequisites": [
         "Independently controlled signer and externally administered anchor UID, reviewed service copy, private durable storage and pinned public key; operator review of existing history.",
