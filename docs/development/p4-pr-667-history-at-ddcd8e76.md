@@ -410,27 +410,27 @@ The canonical reconciliation ledger remains authoritative for all 17 requirement
 ## Increment 1 C1-A addendum — actual consumer and durable dependency closure
 
 This record is appended to the preserved historical PR description. It does
-not overwrite the \`ddcd8e76\` snapshot or promote the PR to qualification,
+not overwrite the `ddcd8e76` snapshot or promote the PR to qualification,
 activation or merge.
 
 ### Source disposition
 
 The Increment 1 source commit is
-[\`31d73d4f7b6b1f497622b67575fd69cf39a1f453\`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/31d73d4f7b6b1f497622b67575fd69cf39a1f453).
+[`31d73d4f7b6b1f497622b67575fd69cf39a1f453`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/31d73d4f7b6b1f497622b67575fd69cf39a1f453).
 The bounded C1-A source closure covers the source-derived Q4-001 through
 Q4-008 consumer census:
 
 | Boundary | Implemented behavior |
 |---|---|
-| Actual entry points | \`dev_storage_real_case.readback\` and \`preserved_artifacts\` now use stable consumer identities and hold \`consumer_read_leases\` across the descriptor-bound read window. |
+| Actual entry points | `dev_storage_real_case.readback` and `preserved_artifacts` now use stable consumer identities and hold `consumer_read_leases` across the descriptor-bound read window. |
 | Durable identity | The dependency authority persists exact producer/run/artifact/generation/profile/workspace endpoints, direct/reverse projections and acquisition-bound release lineage. |
 | Transactions | Nested sessions receive unique acquisition instances; multi-artifact acquire/release transactions are bounded, durable and protective when partially committed. |
-| Completeness | Publication alone is incomplete. \`reference_coverage\` is an explicit bounded-cooperative fact; unknown/unmanaged readers remain protected. |
-| P3 integration | \`Manager._dependency_reasons\` and recovery preparation consume the status projection without setting execution authorization or adding a lifecycle executor. |
+| Completeness | Publication alone is incomplete. `reference_coverage` is an explicit bounded-cooperative fact; unknown/unmanaged readers remain protected. |
+| P3 integration | `Manager._dependency_reasons` and recovery preparation consume the status projection without setting execution authorization or adding a lifecycle executor. |
 | Safety | Registry reads validate schema, immutable IDs, semantic endpoint identity, lineage, transaction state, capacity and tamper evidence under one snapshot. |
 
 The canonical source census is
-[\`p4-consumer-census.json\`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/31d73d4f7b6b1f497622b67575fd69cf39a1f453/contracts/dev-storage/p4-consumer-census.json).
+[`p4-consumer-census.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/31d73d4f7b6b1f497622b67575fd69cf39a1f453/contracts/dev-storage/p4-consumer-census.json).
 It preserves the eight real publication lanes and explicitly states that
 unmanaged readers, aliases/mount transitions and broader lifecycle closure
 are outside this bounded integration.
@@ -439,16 +439,16 @@ are outside this bounded integration.
 
 | Command or check | Result |
 |---|---|
-| \`task lite:dev:storage:p4:c1:regression\` | \`62 passed\` |
-| \`task lite:dev:storage:p4:qualification:static\` | compile passed; \`5 passed\` |
-| dependency authority | \`15 passed\` |
-| producer and real-readback paths | \`40 passed\` |
-| P3 execution and recovery | \`31 passed\` |
+| `task lite:dev:storage:p4:c1:regression` | `62 passed` |
+| `task lite:dev:storage:p4:qualification:static` | compile passed; `5 passed` |
+| dependency authority | `15 passed` |
+| producer and real-readback paths | `40 passed` |
+| P3 execution and recovery | `31 passed` |
 | contract JSON parsing | 4 documents parsed |
-| Temurin JDK | \`/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1\` — \`17.0.20.1\` |
+| Temurin JDK | `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` — `17.0.20.1` |
 
 These are focused source/development checks. The broad
-\`task lite:docs:generate\`, \`task lite:docs:check\` and \`task lite:check\`
+`task lite:docs:generate`, `task lite:docs:check` and `task lite:check`
 gates are intentionally deferred to the final documentation/gate increment;
 no generated projection is claimed here. C1-B alias/mount and interruption
 recovery, C2/C3 closure, C4–C8 engineering and independent operational
