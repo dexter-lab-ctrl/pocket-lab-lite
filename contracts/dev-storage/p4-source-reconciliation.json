@@ -35,8 +35,8 @@
         "scripts/dev/lite/dev_storage_provider.py",
         "scripts/dev/lite/dev_storage_recovery.py",
         "scripts/dev/lite/dev_storage_authority.py",
-        "scripts/dev/lite/dev_storage_package_authority.py"
-        ,"scripts/dev/lite/dev_storage_dependency_authority.py"
+        "scripts/dev/lite/dev_storage_package_authority.py",
+        "scripts/dev/lite/dev_storage_dependency_authority.py"
       ],
       "functions_or_classes": [
         "producer_catalog",
@@ -148,9 +148,9 @@
         "scripts/dev/lite/dev_storage_allocation_fs.py",
         "scripts/dev/lite/dev_storage_archive.py",
         "scripts/dev/lite/dev_storage_authority.py",
-        "scripts/dev/lite/dev_storage_provider.py"
-        ,"scripts/dev/lite/dev_storage_dependency_authority.py"
-        ,"scripts/dev/lite/dev_storage_lifecycle_effects.py"
+        "scripts/dev/lite/dev_storage_provider.py",
+        "scripts/dev/lite/dev_storage_dependency_authority.py",
+        "scripts/dev/lite/dev_storage_lifecycle_effects.py"
       ],
       "functions_or_classes": [
         "verify_bundle",
@@ -251,10 +251,10 @@
         "contracts/dev-storage/p4-anchor-rotation-review.schema.json",
         "contracts/dev-storage/p4-historical-source-association.schema.json",
         "contracts/dev-storage/p4-historical-source-associations.schema.json",
-        "contracts/dev-storage/p4-migration-intent.schema.json"
-        ,"contracts/dev-storage/p4-migration-reconciliation.schema.json"
-        ,"contracts/dev-storage/p4-migration-lineage.schema.json"
-        ,"contracts/dev-storage/p4-lifecycle-effect-observation.schema.json"
+        "contracts/dev-storage/p4-migration-intent.schema.json",
+        "contracts/dev-storage/p4-migration-reconciliation.schema.json",
+        "contracts/dev-storage/p4-migration-lineage.schema.json",
+        "contracts/dev-storage/p4-lifecycle-effect-observation.schema.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_authority.py",
