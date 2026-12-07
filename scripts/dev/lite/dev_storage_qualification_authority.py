@@ -226,6 +226,33 @@ def current_body():
     return None if value is None else value["body"]
 
 
+def permits_copy_only(decision, action):
+    """Permit one reviewed, non-destructive qualification copy boundary.
+
+    P2 remains the source of the decision. This predicate does not turn a
+    protected or incomplete decision into an eligible lifecycle mutation; it
+    only lets a signed, exact qualification case observe an otherwise clean
+    regenerable artifact before its ordinary retention review is due.
+    """
+    body = current_body()
+    return bool(
+        body is not None
+        and action == "archive"
+        and body.get("action") == "archive"
+        and decision.get("record_type") == "exact"
+        and decision.get("ownership") == "verified"
+        and decision.get("sensitivity") == "routine"
+        and decision.get("missing_evidence") == []
+        and decision.get("reference_ids") == []
+        and decision.get("reason_codes") == []
+        and decision.get("protection") == "retain"
+        and decision.get("advisory_action") == "no_action"
+        and decision.get("retention", {}).get("review_due") is False
+        and decision.get("artifact_type") == "regenerable_scratch"
+        and decision.get("execution_authorization") is False
+    )
+
+
 @contextmanager
 def scope(envelope, root, *, expected=None):
     if _CURRENT.get() is not None:

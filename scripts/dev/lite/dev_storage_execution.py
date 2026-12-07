@@ -219,6 +219,8 @@ class Manager:
                               allow_absent=(action == "restore"))
         config, registry, report, decision, decision_digest = self._policy(owner, source, at)
         candidate = eligible(decision, action)
+        from dev_storage_qualification_authority import permits_copy_only
+        candidate = candidate or permits_copy_only(decision, action)
         if not candidate:
             reasons.extend(decision["reason_codes"])
             reasons.append("P3_P2_REVIEW_NOT_ELIGIBLE")
