@@ -141,7 +141,7 @@ def shared_view(owner, artifact_class, *, profile_reference_digest, holds,
 
 @contextmanager
 def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
-                         consumer_id=None):
+                         consumer_id=None, dependency_root=None):
     """Hold one bounded, alias-rejected read transaction over registered artifacts.
 
     Caller selects source-owned producer namespaces; this is a cooperative
@@ -199,8 +199,15 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
                 if owner.get("root_identity") != p.digest(identity(fd)):
                     raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
                 owners.append(owner)
+            # Descriptor-bound filesystem access and the durable dependency
+            # registry intentionally use different identities.  Callers that
+            # provide a consumer identity must bind the registry to the
+            # repository path explicitly; passing an open fd would otherwise
+            # turn a valid readback into an ambiguous registry lookup.
+            if dependency_root is None:
+                raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ROOT_REQUIRED")
             dependency_scope = stack.enter_context(
-                dependencies.consumer_scope(repo, owners, consumer_id))
+                dependencies.consumer_scope(dependency_root, owners, consumer_id))
         stable()
         yield {target: (namespaces[target[0]], fd) for target, fd in artifacts.items()}
         stable()
