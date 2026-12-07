@@ -203,6 +203,11 @@ def test_local_migration_intent_precedes_import_and_reconciliation(tmp_path, mon
         reconciled = activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint)
         assert activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint) == reconciled
         assert p.digest(activation._current_anchor(store, tmp_path, AT)) == checkpoint
+        # A terminal receipt cannot stand alone after its bound intent is lost.
+        import os
+        os.unlink(activation.MIGRATION_INTENT, dir_fd=fd)
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_INTENT_REQUIRED"):
+            activation._current_anchor(store, tmp_path, AT)
 
 def test_historical_association_is_exact_and_signed(monkeypatch, tmp_path):
     import hashlib

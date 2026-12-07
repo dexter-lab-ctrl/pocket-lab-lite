@@ -143,7 +143,7 @@ def rotate_trust(store, root, event, intent, at):
     current, pending = view["current"], view["pending"]
     if current is not None and current["schema_version"] == anchor.MIGRATION_VERSION:
         # Rotation cannot bypass the local reconciliation gate.
-        _require_migration_receipt(store, current["state"], current)
+        _require_migration_receipt(store, current["state"], current, client.key)
     initial, events = _trust_history(store, root)
 
     def exact(candidate):
@@ -399,7 +399,7 @@ def _prepare_anchor(store, root, scope, head, previous, transition, at):
         generation = old["generation"] + 1 if old else 1
         next_state["scopes"][scope] = {"generation": generation, "head": head,
                                         "revoked": transition == "revoked"}
-    _require_migration_receipt(store, state, client.current(state, at, bootstrap=transition == "bootstrap"))
+    _require_migration_receipt(store, state, client.current(state, at, bootstrap=transition == "bootstrap"), client.key)
     candidate = client.prepare(state, next_state, scope=scope, generation=generation,
                                transition=transition, at=at, previous_record=previous)
     return client, candidate
@@ -419,13 +419,14 @@ def _migration_receipt_body(state, checkpoint):
             "disposition": "reconciled", "execution_authorization": False}
 
 
-def _migration_intent_body(review, key):
+def _migration_intent_body(review, key, associations):
     body = review["body"]
     return {"schema_version": "pocketlab-lite.p4-migration-intent/v1",
             "workspace": body["workspace"], "state_digest": body["state_digest"],
             "history_digest": body["history_digest"], "review_digest": p.digest(review),
             "source_head": body["source_head"], "source_tree": body["source_tree"],
             "reviewed_at": body["reviewed_at"], "anchor_key_id": hashlib.sha256(_hex(key, 64)).hexdigest(),
+            "association_set_digest": p.digest(associations),
             "disposition": "pending-external-import", "execution_authorization": False}
 
 
@@ -433,6 +434,7 @@ def _require_migration_intent(store, state, checkpoint, key):
     if not exists(store.domain, MIGRATION_INTENT):
         raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_REQUIRED")
     value = store.unseal(record(store.domain, MIGRATION_INTENT))
+    p.validate_schema("p4-migration-intent", value)
     expected = {"schema_version": "pocketlab-lite.p4-migration-intent/v1",
                 "workspace": state["workspace"], "state_digest": p.digest(state),
                 "history_digest": checkpoint["migration_history_digest"],
@@ -441,24 +443,37 @@ def _require_migration_intent(store, state, checkpoint, key):
                 "source_tree": checkpoint["migration_source_tree"],
                 "reviewed_at": value.get("reviewed_at"),
                 "anchor_key_id": hashlib.sha256(_hex(key, 64)).hexdigest(),
+                "association_set_digest": p.digest(_association_set(store, None)),
                 "disposition": "pending-external-import", "execution_authorization": False}
     if value != expected or p.instant(value["reviewed_at"]) > p.instant(checkpoint["at"]):
         raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_CHANGED")
     return value
 
 
-def _require_migration_receipt(store, state, checkpoint):
+def _require_migration_receipt(store, state, checkpoint, key):
     if checkpoint is None or checkpoint["schema_version"] != anchor.MIGRATION_VERSION:
         return
-    if (not exists(store.domain, MIGRATION_RECEIPT)
-            or store.unseal(record(store.domain, MIGRATION_RECEIPT)) != _migration_receipt_body(state, checkpoint)):
+    if not exists(store.domain, MIGRATION_RECEIPT):
         raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    expected = _migration_receipt_body(state, checkpoint)
+    receipt = store.unseal(record(store.domain, MIGRATION_RECEIPT))
+    if receipt.get("schema_version") == "pocketlab-lite.p4-migration-reconciliation/v2":
+        pending = _require_migration_intent(store, state, checkpoint, key)
+        expected.update(schema_version="pocketlab-lite.p4-migration-reconciliation/v2",
+                        intent_digest=p.digest(pending))
+    elif exists(store.domain, MIGRATION_INTENT) or exists(store.domain, HISTORICAL_ASSOCIATIONS):
+        # Do not accept a pre-intent receipt for an association-aware import.
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    if receipt != expected:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    return receipt
 
 
 def _current_anchor(store, root, at):
     state = _anchor_state(store, root)
-    checkpoint = anchor.client_for(root).current(state, at)
-    _require_migration_receipt(store, state, checkpoint)
+    client = anchor.client_for(root)
+    checkpoint = client.current(state, at)
+    _require_migration_receipt(store, state, checkpoint, client.key)
     return checkpoint
 
 
@@ -469,7 +484,7 @@ def anchor_status(store, root):
     current, pending = view["current"], view["pending"]
     reconciliation_pending = False
     try:
-        _require_migration_receipt(store, state, current)
+        _require_migration_receipt(store, state, current, client.key)
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
         reconciliation_pending = True
     reconciliation_pending = reconciliation_pending or (exists(store.domain, MIGRATION_INTENT) and current is None)
@@ -652,7 +667,11 @@ def record_migration_intent(store, root, review, intent, at):
     client = anchor.client_for(root)
     _verify_signature(client.key, review["signature"], body,
                       failure="P4_ANCHOR_MIGRATION_REVIEW_INVALID")
-    expected = _migration_intent_body(review, client.key)
+    associations = _association_set(store, root)
+    if any(p.instant(row["body"]["reviewed_at"]) > p.instant(body["reviewed_at"]) for row in associations):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_FUTURE")
+    expected = _migration_intent_body(review, client.key, associations)
+    p.validate_schema("p4-migration-intent", expected)
     state, history = historical_manifest(store, root)
     head, tree = case_evidence.source_identity(root)
     if (body["schema_version"] != "pocketlab-lite.p4-anchor-migration-review/v2"
@@ -695,9 +714,11 @@ def reconcile_anchor(store, root, intent):
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         expected = _migration_receipt_body(state, current)
         if exists(store.domain, MIGRATION_RECEIPT):
-            _require_migration_receipt(store, state, current)
+            expected = _require_migration_receipt(store, state, current, client.key)
         else:
-            _require_migration_intent(store, state, current, client.key)
+            pending = _require_migration_intent(store, state, current, client.key)
+            expected.update(schema_version="pocketlab-lite.p4-migration-reconciliation/v2",
+                            intent_digest=p.digest(pending))
             head, tree = case_evidence.source_identity(root)
             verified, history = historical_manifest(store, root)
             if ((head, tree) != (expected["source_head"], expected["source_tree"])
