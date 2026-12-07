@@ -9,6 +9,8 @@
   "increment_1_c1_a": {
     "disposition": "SOURCE-COMPLETE FOR BOUNDED Q4 READBACK INTEGRATION",
     "development_validation": "TARGETED DEV-PC VALIDATED",
+    "source_commit": "31d73d4f7b6b1f497622b67575fd69cf39a1f453",
+    "source_tree": "d249236b2a529feb3c5a7d1db0d19a650dabaa14",
     "consumer_census": "contracts/dev-storage/p4-consumer-census.json",
     "census_source": "scripts/dev/lite/dev_storage_consumer_census.py",
     "consumer_entry_points": [
@@ -34,6 +36,14 @@
       "tests/dev/test_dev_storage_p3_execution.py",
       "tests/dev/test_dev_storage_p3_recovery.py"
     ],
+    "validation_results": {
+      "dependency_authority": "15 passed",
+      "bounded_c1_task": "62 passed",
+      "producer_and_readback_paths": "40 passed",
+      "p3_execution_and_recovery": "31 passed",
+      "static_qualification": "5 passed",
+      "contract_json": "4 documents parsed"
+    },
     "deferred": ["C1-B filesystem and reference recovery", "C2-C8 producer-specific closure", "repository-wide generated projections"],
     "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
   },

@@ -1366,3 +1366,72 @@ A final-head CI regression exposed an authority-boundary defect in the P3/P4 int
 ### Qualification and operational boundary
 
 The canonical source ledger continues to preserve all seventeen P4 requirement identities, all twelve blocker categories, Q0–Q12 and the existing producer/case identities. C4–C8 remain separately outstanding. Independent review, signing, allocation-service/FUSE provisioning, production trust transitions, lifecycle activation, device/NAS operations and release publication remain outside this source-engineering validation.
+
+
+## Increment 1 C1-A — actual consumer and durable dependency closure — 2026-12-07
+
+This addendum records the bounded Increment 1 implementation at source commit
+[\`31d73d4f7b6b1f497622b67575fd69cf39a1f453\`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/31d73d4f7b6b1f497622b67575fd69cf39a1f453).
+It supplements the preserved P4-C1–C3 takeover records and does not declare
+global C1, C2 or C3 completion.
+
+### Source closure
+
+The source-derived consumer census in
+[\`p4-consumer-census.json\`](../../contracts/dev-storage/p4-consumer-census.json)
+keeps Q4-001 through Q4-008 tied to the executable lane definitions in
+\`dev_storage_real_case.py\`. The supported bounded consumer path is:
+
+\`\`\`text
+real_case.readback / preserved_artifacts
+    → consumer_read_leases
+    → durable dependency_authority.consumer_scope
+    → exact producer/run/artifact/generation/profile/workspace identity
+    → existing P2 admission and P3 exact-plan re-admission
+\`\`\`
+
+The dependency authority now provides immutable, semantically checked direct
+and reverse relations, unique acquisition instances, exact durable releases,
+bounded multi-artifact transactions, recoverable partial transaction state,
+single-snapshot status projections, bounded registry capacity and tamper
+detection. Publication alone leaves \`reference_complete\` false. Only an
+explicit bounded-cooperative coverage relation can establish that projection;
+active, retained, interrupted or unresolved references remain mutation-blocking,
+and \`execution_authorization\` remains false. Unknown or unmanaged readers are
+not inferred absent.
+
+P3 consumes these facts through \`Manager._dependency_reasons\` for ordinary
+producer paths and recovery preparation. This is an admission/reconciliation
+constraint only; it does not create a second lifecycle executor or grant
+execution authority.
+
+### Focused Dev-PC evidence
+
+The following checks passed against the source tree above. Pytest processes
+used distinct basetemp directories because the repository fixture owns a shared
+default scratch location.
+
+| Check | Result |
+|---|---|
+| \`task lite:dev:storage:p4:c1:regression\` | \`62 passed\` |
+| \`task lite:dev:storage:p4:qualification:static\` | compile passed; \`5 passed\` |
+| dependency-authority suite | \`15 passed\` |
+| producer and real-readback paths | \`40 passed\` |
+| P3 execution and recovery paths | \`31 passed\` |
+| changed-module compilation | passed |
+| four authored contract JSON documents | parsed successfully |
+| Temurin JDK | \`/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1\`, \`17.0.20.1\` |
+
+The broad \`task lite:check\`, \`task lite:docs:generate\` and
+\`task lite:docs:check\` gates were intentionally not run in Increment 1; they
+are reserved for the final documentation/gate increment. No generated
+projection was manually edited or regenerated here.
+
+### Remaining boundary
+
+C1-B filesystem alias and mount identity hardening, crash/stale-session
+recovery and changed-reference interruption matrices remain separate source
+work. Actual producer resource/lifecycle-effect accounting, historical
+compatibility beyond the supported bounded path, C4–C8 engineering,
+independent qualification, activation, merge, release, Server Phone and NAS
+operations remain pending or prohibited.
