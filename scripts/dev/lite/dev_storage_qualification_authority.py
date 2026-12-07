@@ -70,7 +70,8 @@ def _source_identity(root, body):
         return
     if Path(_git(root, "rev-parse", "--show-toplevel")) != root:
         raise p.PolicyError("P4_QUALIFICATION_SOURCE_CHANGED")
-    common = Path(_git(root, "rev-parse", "--git-common-dir")).resolve()
+    common_value = Path(_git(root, "rev-parse", "--git-common-dir"))
+    common = ((root / common_value) if not common_value.is_absolute() else common_value).resolve()
     if common != (root / ".git").resolve():
         raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
     if (_git(root, "rev-parse", "HEAD") != body["source_head"]
