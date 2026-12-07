@@ -129,5 +129,13 @@ def coordinated_install(function):
         reject_managed_installer_root(install_root)
         reject_managed_installer_root(cache_root)
         with cache_scope(Path(cache_root).absolute()):
-            return function(tool, install_root, cache_root, arch, offline)
+            # Re-admit the paths after acquiring the actual writer lease.
+            # A path changing while waiting must not bypass the generation
+            # boundary. This still does not establish external reader closure.
+            reject_managed_installer_root(install_root)
+            reject_managed_installer_root(cache_root)
+            result = function(tool, install_root, cache_root, arch, offline)
+            reject_managed_installer_root(install_root)
+            reject_managed_installer_root(cache_root)
+            return result
     return wrapped

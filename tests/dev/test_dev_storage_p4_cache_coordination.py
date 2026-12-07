@@ -245,3 +245,23 @@ def test_read_transaction_rejects_nested_namespaces(tmp_path):
         with pytest.raises(p.PolicyError, match="P4_LEASE_NAMESPACE_OVERLAP"):
             with consumer_read_leases(repo, [("namespace", run), ("namespace/nested", run)]):
                 pytest.fail("overlapping namespace admitted")
+
+
+def test_installer_rechecks_generation_boundary_under_writer_lease(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    events = []
+    @contextmanager
+    def lease(root):
+        events.append("leased")
+        yield
+    def guard(root):
+        events.append(str(root))
+        if events.count(str(root)) == 2 and events.index("leased") < len(events) - 1:
+            raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN")
+    monkeypatch.setattr(coordination, "cache_scope", lease)
+    monkeypatch.setattr(coordination, "reject_managed_installer_root", guard)
+    @coordination.coordinated_install
+    def install(*args):
+        pytest.fail("installer called after managed boundary changed")
+    with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+        install("tool", tmp_path / "install", tmp_path / "cache", "arch", False)

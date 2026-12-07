@@ -83,6 +83,13 @@ class Scope:
             if identity(current) != self.group:
                 raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
 
+    def limits_stable(self):
+        self.stable()
+        for key, value in (("memory.max", self.budget["memory_bytes"]),
+                           ("memory.swap.max", 0), ("pids.max", self.budget["processes"])):
+            if read(self.fd, key) != str(value):
+                raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_CHANGED")
+
     def populated(self):
         self.stable()
         value = counters(read(self.fd, "cgroup.events"))["populated"]
@@ -91,15 +98,16 @@ class Scope:
         return bool(value)
 
     def attach(self, pid):
-        self.stable()
+        self.limits_stable()
         if self.populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
         write(self.fd, "cgroup.procs", pid)
         if read(self.fd, "cgroup.procs").splitlines() != [str(pid)]:
             raise p.PolicyError("P4_CASE_RESOURCE_ATTACHMENT_CHANGED")
+        self.limits_stable()
 
     def sample(self):
-        self.stable()
+        self.limits_stable()
         self.samples += 1
         for old, new in zip(self.minima, (capacity(self.root_fd), capacity(self.output_fd))):
             if old["filesystem_identity"] != new["filesystem_identity"]:
@@ -111,7 +119,8 @@ class Scope:
             raise p.PolicyError("P4_CASE_CPU_BUDGET_EXCEEDED")
         memory = counters(read(self.fd, "memory.events"))
         pids = counters(read(self.fd, "pids.events"))
-        if (memory["oom_kill"] != self.memory_start["oom_kill"]
+        if (memory["max"] != self.memory_start["max"]
+                or memory["oom_kill"] != self.memory_start["oom_kill"]
                 or memory["oom"] != self.memory_start["oom"]
                 or pids["max"] != self.pids_start["max"]
                 or integer(read(self.fd, "memory.peak")) > self.budget["memory_bytes"]

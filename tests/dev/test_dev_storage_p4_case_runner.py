@@ -108,3 +108,42 @@ def test_observer_phases_share_resource_scope_and_budgets(monkeypatch, tmp_path)
     assert calls[1][2] < calls[0][2] and calls[2][2] < calls[1][2]
     assert observed["output_digest"] == hashlib.sha256(
         p.canonical(baseline) + b"operation" + p.canonical(observation)).hexdigest()
+
+
+def test_actual_case_scope_rejects_changed_kernel_limits(monkeypatch):
+    import dev_storage_case_resources as resources
+    scope = resources.Scope.__new__(resources.Scope)
+    scope.fd = 10
+    scope.budget = {"memory_bytes": 8192, "processes": 16}
+    monkeypatch.setattr(scope, "stable", lambda: None)
+    values = {"memory.max": "8192", "memory.swap.max": "0", "pids.max": "16"}
+    monkeypatch.setattr(resources, "read", lambda fd, name: values[name])
+    scope.limits_stable()
+    for name, wrong in (("memory.max", "max"), ("memory.swap.max", "4096"), ("pids.max", "17")):
+        original = values[name]
+        values[name] = wrong
+        with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_LIMIT_CHANGED"):
+            scope.limits_stable()
+        values[name] = original
+
+
+def test_actual_case_scope_rejects_memory_max_event_without_oom(monkeypatch):
+    import dev_storage_case_resources as resources
+    scope = resources.Scope.__new__(resources.Scope)
+    scope.fd = 10
+    scope.root_fd = scope.output_fd = 11
+    scope.budget = {"memory_bytes": 8192, "processes": 16, "cpu_usec": 100,
+                    "free_bytes_reserve": 1, "free_inode_reserve": 1}
+    scope.samples = 0
+    capacity = {"filesystem_identity": "a" * 64, "free_bytes": 10, "free_inodes": 10}
+    scope.minima = [dict(capacity), dict(capacity)]
+    scope.cpu_start = 0
+    scope.memory_start = {"max": 0, "oom": 0, "oom_kill": 0}
+    scope.pids_start = {"max": 0}
+    monkeypatch.setattr(scope, "limits_stable", lambda: None)
+    monkeypatch.setattr(resources, "capacity", lambda fd: dict(capacity))
+    values = {"cpu.stat": "usage_usec 5", "memory.events": "max 1\noom 0\noom_kill 0",
+              "pids.events": "max 0", "memory.peak": "4096", "pids.peak": "1"}
+    monkeypatch.setattr(resources, "read", lambda fd, name: values[name])
+    with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_LIMIT_EVENT"):
+        scope.sample()

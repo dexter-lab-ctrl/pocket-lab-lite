@@ -138,13 +138,23 @@ class PackageAuthority(SummaryAuthority):
         activation.anchor.client_for(self.root).current(activation._anchor_state(store, self.root), at)
         with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace):
             owner = self._verified_owner(store, run)
-            with relative_dir(namespace, run, private=True) as fd:
+            with relative_dir(namespace, run, private=True) as fd, lock(fd):
+                # Same exact-artifact writer lease as the lifecycle manager.
+                # Classification must not race a cooperating consumer readback.
+                if observe_package(self.root, store.root, fd, run) != owner:
+                    raise p.PolicyError("P4_PACKAGE_PROVENANCE_CHANGED")
                 if references.inspect(store, fd, owner)["state"] != "complete_empty":
                     raise p.PolicyError("P4_PACKAGE_REFERENCE_PRESENT")
                 digest = verify_classification(store, self.root, owner, review, at)
                 if p.instant(at) - p.instant(review["body"]["reviewed_at"]) > timedelta(days=1):
                     raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_STALE")
+                with relative_dir(namespace, run, private=True) as current:
+                    if identity(current) != identity(fd):
+                        raise p.PolicyError("P4_PACKAGE_ROOT_CHANGED")
                 atomic_record(fd, REVIEW, review, schema="p4-package-classification")
+                with relative_dir(namespace, run, private=True) as current:
+                    if identity(current) != identity(fd):
+                        raise p.PolicyError("P4_PACKAGE_ROOT_CHANGED")
                 with relative_dir(store.root, self.base) as current:
                     if identity(current) != identity(namespace):
                         raise p.PolicyError("P4_PRODUCER_NAMESPACE_CHANGED")
