@@ -195,7 +195,10 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
             owners = []
             for fd in artifacts.values():
                 name = "payload-authority.json" if exists(fd, "payload-authority.json") else "owner.json"
-                owners.append(record(fd, name))
+                owner = record(fd, name)
+                if owner.get("root_identity") != p.digest(identity(fd)):
+                    raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
+                owners.append(owner)
             dependency_scope = stack.enter_context(
                 dependencies.consumer_scope(repo, owners, consumer_id))
         stable()

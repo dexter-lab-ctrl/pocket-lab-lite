@@ -21,6 +21,8 @@ from dev_storage_receipts import atomic_record, lock, record
 SCHEMA = "p4-reference-dependency"
 VERSION = "pocketlab-lite.p4-reference-dependency/v1"
 REGISTRY = ".pocketlab-dev/p4-reference-dependencies"
+TRANSACTIONS = "transactions"
+TRANSACTION_VERSION = "pocketlab-lite.p4-reference-transaction/v1"
 MAX_RELATIONS = 4096
 MAX_RECORD = 64 * 1024
 RELATION_TYPES = frozenset({
@@ -47,6 +49,66 @@ def _hex(value):
 
 def _run(value):
     return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,159}", value) is not None
+
+
+def _session_identity(value):
+    """Validate a process identity without treating a PID as sufficient."""
+    if not isinstance(value, dict) or set(value) != {
+            "pid", "start_ticks", "group", "session", "boot", "scope"}:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_INVALID")
+    if (not isinstance(value["pid"], int) or value["pid"] <= 0
+            or not isinstance(value["start_ticks"], int) or value["start_ticks"] < 0
+            or not isinstance(value["group"], int) or value["group"] <= 0
+            or not isinstance(value["session"], int) or value["session"] <= 0
+            or not _hex(value["boot"])
+            or value["scope"] not in {"process-only", "process-group"}):
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_INVALID")
+    return value
+
+
+def _current_session_identity():
+    from dev_storage_child_session import boot_identity, process
+
+    current = process(os.getpid())
+    if current is None or current.get("zombie"):
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_UNCERTAIN")
+    return {**{key: current[key] for key in ("pid", "start_ticks", "group", "session")},
+            "boot": boot_identity(), "scope": "process-only"}
+
+
+def _coverage_scope(owner):
+    """Return the source-derived supported consumer scope for one owner.
+
+    Coverage is valid only when the executable census and its checked-in
+    contract agree.  This keeps the assertion bounded and prevents arbitrary
+    callers from turning a participant list into a completeness claim.
+    """
+    import dev_storage_consumer_census as census
+
+    contract = p.load_json(Path(__file__).resolve().parents[3] / census.CONTRACT)
+    p.validate_schema("p4-consumer-census", contract)
+    source_entries = census.entries()
+    if (contract.get("consumers") != source_entries
+            or contract.get("entry_points") != census.ENTRYPOINTS
+            or not census.validate_source_paths()):
+        raise p.PolicyError("P4_REFERENCE_COVERAGE_CENSUS_CHANGED")
+    target = endpoint_for_owner(owner)
+    matches = []
+    for entry in source_entries:
+        if entry["producer_id"] != target["producer_id"]:
+            continue
+        if any(artifact["artifact_class"] == target["artifact_class"]
+               and artifact["profile"] == target["profile_id"]
+               for artifact in entry["artifacts"]):
+            matches.append(entry)
+    if not matches:
+        raise p.PolicyError("P4_REFERENCE_COVERAGE_SCOPE_UNSUPPORTED")
+    participants = sorted({consumer for entry in matches for consumer in entry["consumer_ids"]})
+    census_digest = p.digest({"schema_version": census.VERSION,
+                              "entry_points": contract["entry_points"],
+                              "consumers": matches})
+    return {"target": target, "participants": participants,
+            "census_digest": census_digest, "entries": matches}
 
 
 def _endpoint(*, identity_kind, producer_id, run_id, artifact_class, profile_id,
@@ -148,7 +210,8 @@ def _relation(source, target, *, relation_type, state, at, lineage=None,
         "receipt_id": receipt_id if receipt_id is not None else (lineage or {}).get("receipt_id"),
     }
     for key in ("acquisition_id", "coverage_id", "coverage_digest",
-                "participant_digest", "external_reader_closure"):
+                "participant_digest", "census_digest", "external_reader_closure",
+                "session_identity"):
         if key in (lineage or {}):
             values[key] = lineage[key]
     if transaction is not None:
@@ -235,9 +298,13 @@ def _check_relation(row):
         acquisition_id = lineage.get("acquisition_id")
         if acquisition_id is not None and not _hex(acquisition_id):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ACQUISITION_INVALID")
+        session = lineage.get("session_identity")
+        if session is not None:
+            _session_identity(session)
+        version = "v2" if session is not None else "v1"
         if (acquisition_id is not None
                 and acquisition_id != p.digest([
-                    "p4-consumer-acquisition/v1", row["source"], row["target"],
+                    "p4-consumer-acquisition/" + version, row["source"], row["target"],
                     row["source"]["producer_id"], row["source"]["run_id"]])):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CHANGED")
     if row["relation_type"] == "reference_coverage":
@@ -251,9 +318,17 @@ def _check_relation(row):
                 or row["source"]["workspace"] != row["target"]["workspace"]
                 or lineage["external_reader_closure"] != "bounded-cooperative"):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_INVALID")
-        expected = p.digest(["p4-reference-coverage/v1", row["target"],
-                             lineage["coverage_id"], lineage["participant_digest"],
-                             lineage["external_reader_closure"]])
+        if "census_digest" in lineage:
+            if not _hex(lineage["census_digest"]):
+                raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_INVALID")
+            expected = p.digest(["p4-reference-coverage/v2", row["target"],
+                                 lineage["coverage_id"], lineage["participant_digest"],
+                                 lineage["census_digest"],
+                                 lineage["external_reader_closure"]])
+        else:
+            expected = p.digest(["p4-reference-coverage/v1", row["target"],
+                                 lineage["coverage_id"], lineage["participant_digest"],
+                                 lineage["external_reader_closure"]])
         if (lineage["coverage_digest"] != expected
                 or row["source"]["artifact_identity"] != expected):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_INVALID")
@@ -290,6 +365,8 @@ def _relations(fd):
         for entry in entries:
             if len(rows) >= MAX_RELATIONS:
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_LIMIT")
+            if entry.name == TRANSACTIONS and entry.is_dir(follow_symlinks=False):
+                continue
             if not re.fullmatch(r"[a-f0-9]{64}\.json", entry.name) or not entry.is_file(follow_symlinks=False):
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_UNCERTAIN")
             value = record(fd, entry.name, SCHEMA, limit=MAX_RECORD)
@@ -297,6 +374,55 @@ def _relations(fd):
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CHANGED")
             rows.append(_check_relation(value))
     return sorted(rows, key=lambda value: value["relation_id"])
+
+
+_TRANSACTION_FILE = re.compile(
+    r"^(?P<transaction>[a-f0-9]{64})-(?P<state>prepared|active|release-prepared|released|terminal)\.json$")
+
+
+def _transaction_records(fd):
+    """Read immutable consumer transaction phases under the registry lock."""
+    if fd is None:
+        return []
+    try:
+        context = relative_dir(fd, TRANSACTIONS, private=True)
+        transaction_fd = context.__enter__()
+    except FileNotFoundError:
+        return []
+    try:
+        rows = []
+        with os.scandir(transaction_fd) as entries:
+            for entry in entries:
+                match = _TRANSACTION_FILE.fullmatch(entry.name)
+                if not match or not entry.is_file(follow_symlinks=False):
+                    raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_UNCERTAIN")
+                body = record(transaction_fd, entry.name, "p4-reference-transaction",
+                              limit=MAX_RECORD)
+                if (body["transaction_id"] != match["transaction"]
+                        or body["state"] != match["state"]):
+                    raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_CHANGED")
+                rows.append(body)
+        return sorted(rows, key=lambda value: (value["transaction_id"], value["created_at"], value["state"]))
+    finally:
+        context.__exit__(None, None, None)
+
+
+def _persist_transaction(root, body):
+    """Append one immutable transaction phase without replacing prior evidence."""
+    p.validate_schema("p4-reference-transaction", body)
+    name = body["transaction_id"] + "-" + body["state"] + ".json"
+    with _registry(root, create=True) as (_, fd):
+        with relative_dir(fd, TRANSACTIONS, create=True, private=True) as transaction_fd:
+            try:
+                existing = record(transaction_fd, name,
+                                  "p4-reference-transaction", limit=MAX_RECORD)
+            except FileNotFoundError:
+                atomic_record(transaction_fd, name, body,
+                              schema="p4-reference-transaction", limit=MAX_RECORD)
+            else:
+                if existing != body:
+                    raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_CONFLICT")
+    return body
 
 
 def _persist_relations(root, relations):
@@ -387,19 +513,24 @@ def _consumer_source(owner, consumer_id, session_id):
 
 def _consumer_reference_relation(owner, consumer_id, session_id, *, at=None,
                                  plan_id=None, acquisition_id=None,
-                                 transaction=None):
+                                 transaction=None, session_identity=None):
     target = endpoint_for_owner(owner)
     source = _consumer_source(owner, consumer_id, session_id)
     if at is None:
         from dev_storage_planning import now_utc
         at = now_utc()
+    if session_identity is not None:
+        _session_identity(session_identity)
+    version = "v2" if session_identity is not None else "v1"
     acquisition_id = acquisition_id or p.digest([
-        "p4-consumer-acquisition/v1", source, target, consumer_id, session_id])
+        "p4-consumer-acquisition/" + version, source, target, consumer_id, session_id])
     if not _hex(acquisition_id):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ACQUISITION_INVALID")
     lineage = {"acquisition_id": acquisition_id,
                "plan_id": plan_id or p.digest([consumer_id, session_id]),
                "receipt_id": None}
+    if session_identity is not None:
+        lineage["session_identity"] = session_identity
     relation = _relation(source, target, relation_type="active_reference", state="active",
                          at=at, lineage=lineage, plan_id=lineage["plan_id"],
                          transaction=transaction)
@@ -421,17 +552,19 @@ def _check_acquisition_reuse(root, relations):
 
 
 def record_consumer_reference(root, owner, consumer_id, session_id, *, at=None,
-                              plan_id=None, acquisition_id=None, _transaction=None):
+                              plan_id=None, acquisition_id=None, _transaction=None,
+                              session_identity=None):
     """Record an exact active reader session; stale active rows remain protective."""
     relation = _consumer_reference_relation(
         owner, consumer_id, session_id, at=at, plan_id=plan_id,
-        acquisition_id=acquisition_id, transaction=_transaction)
+        acquisition_id=acquisition_id, transaction=_transaction,
+        session_identity=session_identity)
     _check_acquisition_reuse(root, [relation])
     _persist_relations(root, [relation])
     return relation
 
 
-def _release_relation(root, relation, *, at=None, transaction=None):
+def _release_relation(root, relation, *, at=None, transaction=None, terminal_evidence=None):
     """Publish a terminal release; an unreleased active row remains fail-closed."""
     if (not isinstance(relation, dict) or relation.get("relation_type") != "active_reference"
             or relation.get("state") != "active"):
@@ -441,6 +574,21 @@ def _release_relation(root, relation, *, at=None, transaction=None):
         from dev_storage_planning import now_utc
         at = now_utc()
     acquisition_id = relation["lineage"].get("acquisition_id") or relation["relation_id"]
+    session = relation["lineage"].get("session_identity")
+    if session is not None:
+        _session_identity(session)
+        try:
+            current = _current_session_identity()
+        except p.PolicyError:
+            current = None
+        if current != session:
+            if (not isinstance(terminal_evidence, dict)
+                    or terminal_evidence.get("state") != "verified-terminal"
+                    or terminal_evidence.get("session_identity") != session
+                    or terminal_evidence.get("remaining") != 0
+                    or terminal_evidence.get("evidence_digest") != p.digest([
+                        "p4-terminal-session/v1", session, 0])):
+                raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_CHANGED")
     with _registry(root, create=False) as (_, fd):
         rows = _relations(fd)
         original = [row for row in rows if row["relation_id"] == relation["relation_id"]]
@@ -458,9 +606,12 @@ def _release_relation(root, relation, *, at=None, transaction=None):
             if len(releases) != 1:
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_RELEASE_CONFLICT")
             return releases[0]
+    release_lineage = {"acquisition_id": acquisition_id}
+    if session is not None:
+        release_lineage["session_identity"] = session
     released = _relation(relation["source"], relation["target"],
                          relation_type="active_reference", state="released", at=at,
-                         lineage={"acquisition_id": acquisition_id},
+                         lineage=release_lineage,
                          plan_id=relation["lineage"]["plan_id"],
                          receipt_id=relation["lineage"]["receipt_id"],
                          transaction=transaction)
@@ -486,6 +637,27 @@ def _reference_key(row):
             lineage.get("plan_id"), lineage.get("receipt_id"))
 
 
+def _transaction_body(transaction_id, operation, state, consumer_id, session_id,
+                      session_identity, relations, *, at=None, evidence=None,
+                      participant_rows=None):
+    if at is None:
+        from dev_storage_planning import now_utc
+        at = now_utc()
+    participants = (list(participant_rows) if participant_rows is not None else
+                    [{"relation_id": relation["relation_id"],
+                      "target_digest": p.digest(relation["target"]),
+                      "participant_index": index}
+                     for index, relation in enumerate(relations)])
+    body = {"schema_version": TRANSACTION_VERSION, "record_type": "consumer-transaction",
+            "transaction_id": transaction_id, "operation": operation, "state": state,
+            "consumer_id": consumer_id, "session_id": session_id,
+            "session_identity": session_identity, "participants": participants,
+            "created_at": p.utc(at), "evidence_digest": evidence,
+            "execution_authorization": False}
+    p.validate_schema("p4-reference-transaction", body)
+    return body
+
+
 def _transaction_groups(rows):
     groups = {}
     for row in rows:
@@ -507,13 +679,24 @@ def _transaction_groups(rows):
     return incomplete, operation
 
 
-def _reference_projection(rows, target):
+def _reference_projection(rows, target, transaction_records=()):
     relevant = [row for row in rows if row["target"] == target]
     # Transactions may span several exact artifacts. Resolve their state
     # from the one durable registry snapshot, not from a target-local slice;
     # otherwise a valid multi-artifact release would remain permanently
     # unresolved on every individual target.
     incomplete_transactions, operations = _transaction_groups(rows)
+    target_digest = p.digest(target)
+    transaction_targets = {}
+    for row in rows:
+        transaction = row["lineage"].get("transaction")
+        if transaction is not None:
+            transaction_targets.setdefault(transaction["transaction_id"], set()).add(
+                p.digest(row["target"]))
+    incomplete_transactions = {
+        transaction_id for transaction_id in incomplete_transactions
+        if target_digest in transaction_targets.get(transaction_id, set())
+    }
     active = [row for row in relevant
               if row["relation_type"] == "active_reference" and row["state"] == "active"]
     released = [row for row in relevant
@@ -541,11 +724,23 @@ def _reference_projection(rows, target):
         if key in released_keys:
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_RELEASE_CONFLICT")
         released_keys.add(key)
+    durable_unresolved = []
+    by_transaction = {}
+    for transaction in transaction_records:
+        if not any(participant["target_digest"] == p.digest(target)
+                   for participant in transaction["participants"]):
+            continue
+        by_transaction.setdefault(transaction["transaction_id"], []).append(transaction)
+    for transaction_id, phases in by_transaction.items():
+        states = {phase["state"] for phase in phases}
+        if ("prepared" in states and "active" not in states
+                and "terminal" not in states) or "release-prepared" in states and "released" not in states:
+            durable_unresolved.append(transaction_id)
     return {
         "active": [row for key, row in active_by_key.items() if key not in released_keys],
         "retained": [row for row in relevant
                       if row["state"] == "retained" and row["relation_type"] != "reference_coverage"],
-        "incomplete_transactions": sorted(incomplete_transactions),
+        "incomplete_transactions": sorted(set(incomplete_transactions) | set(durable_unresolved)),
         "transaction_operations": operations,
         "conflicting": [row for row in relevant if row["state"] == "interrupted"],
     }
@@ -580,6 +775,11 @@ def consumer_scope(root, owners, consumer_id, *, at=None):
     if (not isinstance(consumer_id, str)
             or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,159}", consumer_id)):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CONSUMER_INVALID")
+    # The publication relation is part of the exact producer lineage.  A
+    # missing or ambiguous publication cannot be hidden by a new read lease.
+    for owner in unique.values():
+        require_publication(root, owner)
+    session_identity = _current_session_identity()
     # A consumer identity names the role, not an acquisition instance.  The
     # nonce prevents a released session from colliding with a later session
     # that reads the same generation set.
@@ -588,6 +788,7 @@ def consumer_scope(root, owners, consumer_id, *, at=None):
     transaction_id = p.digest(["p4-consumer-transaction/v1", session_id,
                                "acquire", secrets.token_hex(32)])
     relations = []
+    acquired = False
     try:
         participant_count = len(unique)
         relations = [_consumer_reference_relation(
@@ -595,26 +796,147 @@ def consumer_scope(root, owners, consumer_id, *, at=None):
             plan_id=p.digest([consumer_id, session_id, artifact_identity]),
             transaction={"transaction_id": transaction_id, "operation": "acquire",
                          "participant_count": participant_count,
-                         "participant_index": index})
+                         "participant_index": index},
+            session_identity=session_identity)
             for index, artifact_identity in enumerate(sorted(unique))]
+        _persist_transaction(root, _transaction_body(
+            transaction_id, "acquire", "prepared", consumer_id, session_id,
+            session_identity, relations, at=at))
         _check_acquisition_reuse(root, relations)
         _persist_relations(root, relations)
+        _persist_transaction(root, _transaction_body(
+            transaction_id, "acquire", "active", consumer_id, session_id,
+            session_identity, relations, at=at))
+        acquired = True
         yield relations
     finally:
-        if relations:
+        if relations and acquired:
             release_transaction = p.digest(["p4-consumer-transaction/v1", session_id,
                                             "release", secrets.token_hex(32)])
+            _persist_transaction(root, _transaction_body(
+                release_transaction, "release", "release-prepared", consumer_id,
+                session_id, session_identity, relations))
             for index, relation in enumerate(reversed(relations)):
                 _release_relation(
                     root, relation, at=at,
                     transaction={"transaction_id": release_transaction, "operation": "release",
                                  "participant_count": len(relations),
                                  "participant_index": index})
+            _persist_transaction(root, _transaction_body(
+                release_transaction, "release", "released", consumer_id,
+                session_id, session_identity, relations))
+
+
+def session_terminal_evidence(session_identity):
+    """Re-observe exact process/group identity for safe reconciliation.
+
+    A process-only consumer has no authoritative child-drain proof, so a
+    vanished leader remains uncertain.  A process-group scope can be cleared
+    only after a bounded exact group/session scan on the same boot.
+    """
+    _session_identity(session_identity)
+    from dev_storage_child_session import boot_identity, process
+
+    if boot_identity() != session_identity["boot"]:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_UNCERTAIN")
+    leader = process(session_identity["pid"])
+    if leader is not None:
+        if any(leader[key] != session_identity[key]
+               for key in ("start_ticks", "group", "session")):
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_PID_REUSED")
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_ACTIVE")
+    if session_identity["scope"] != "process-group":
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_UNCERTAIN")
+    remaining = 0
+    with os.scandir("/proc") as entries:
+        for entry in entries:
+            if not entry.name.isdecimal():
+                continue
+            row = process(int(entry.name))
+            if (row is not None and not row["zombie"]
+                    and row["group"] == session_identity["group"]
+                    and row["session"] == session_identity["session"]):
+                remaining += 1
+    if remaining:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_ACTIVE")
+    evidence = {"state": "verified-terminal", "session_identity": session_identity,
+                "remaining": 0,
+                "evidence_digest": p.digest(["p4-terminal-session/v1", session_identity, 0])}
+    return evidence
+
+
+def reconcile_consumer_transaction(root, transaction_id, *, terminal_evidence=None, at=None):
+    """Reconcile one exact interrupted acquisition without age-based GC."""
+    if not _hex(transaction_id):
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_INVALID")
+    transactions = [row for row in list_transaction_records(root)
+                    if row["transaction_id"] == transaction_id]
+    terminal = [row for row in transactions if row["state"] == "terminal"]
+    if terminal:
+        if len(terminal) != 1:
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_CONFLICT")
+        if (terminal_evidence is not None
+                and terminal_evidence.get("evidence_digest") != terminal[0].get("evidence_digest")):
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_CONFLICT")
+        return terminal[0]
+    prepared = [row for row in transactions if row["state"] == "prepared"]
+    active = [row for row in transactions if row["state"] == "active"]
+    if len(prepared) != 1 or len(active) > 1 or not prepared:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_UNCERTAIN")
+    original = prepared[0]
+    if terminal_evidence is None:
+        terminal_evidence = session_terminal_evidence(original["session_identity"])
+    if (terminal_evidence.get("state") != "verified-terminal"
+            or terminal_evidence.get("session_identity") != original["session_identity"]
+            or terminal_evidence.get("remaining") != 0
+            or terminal_evidence.get("evidence_digest") != p.digest([
+                "p4-terminal-session/v1", original["session_identity"], 0])):
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_SESSION_UNCERTAIN")
+    rows = {row["relation_id"]: row for row in list_relations(root)}
+    relations = []
+    for participant in sorted(original["participants"], key=lambda value: value["participant_index"]):
+        relation = rows.get(participant["relation_id"])
+        if relation is None:
+            continue
+        if (relation["relation_type"] != "active_reference"
+                or relation["state"] != "active"
+                or p.digest(relation["target"]) != participant["target_digest"]
+                or relation["lineage"].get("session_identity") != original["session_identity"]):
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_CONFLICT")
+        relations.append(relation)
+    release_transaction = p.digest(["p4-consumer-transaction/v1", transaction_id,
+                                    "reconcile-release"])
+    if relations:
+        _persist_transaction(root, _transaction_body(
+            release_transaction, "release", "release-prepared", original["consumer_id"],
+            original["session_id"], original["session_identity"], relations,
+            at=at, evidence=terminal_evidence["evidence_digest"]))
+        for index, relation in enumerate(relations):
+            _release_relation(
+                root, relation, at=at,
+                transaction={"transaction_id": release_transaction, "operation": "release",
+                             "participant_count": len(relations), "participant_index": index},
+                terminal_evidence=terminal_evidence)
+        _persist_transaction(root, _transaction_body(
+            release_transaction, "release", "released", original["consumer_id"],
+            original["session_id"], original["session_identity"], relations,
+            at=at, evidence=terminal_evidence["evidence_digest"]))
+    terminal_body = _transaction_body(
+        transaction_id, "acquire", "terminal", original["consumer_id"],
+        original["session_id"], original["session_identity"], relations,
+        at=at, evidence=terminal_evidence["evidence_digest"],
+        participant_rows=original["participants"])
+    return _persist_transaction(root, terminal_body)
 
 
 def list_relations(root):
     with _registry(root, shared=True) as (_, fd):
         return _relations(fd)
+
+
+def list_transaction_records(root):
+    with _registry(root, create=False, shared=True) as (_, fd):
+        return _transaction_records(fd)
 
 
 def direct_dependencies(root, target):
@@ -646,18 +968,34 @@ def target_status(root, owner):
     target = endpoint_for_owner(owner)
     with _registry(root, create=False, shared=True) as (_, fd):
         rows = _relations(fd)
+        transaction_records = _transaction_records(fd)
     direct = [row for row in rows if row["target"] == target]
     reverse = [row for row in rows if row["source"] == target]
-    projection = _reference_projection(rows, target)
+    projection = _reference_projection(rows, target, transaction_records)
     publications = [row for row in direct
                     if row["relation_type"] == "publication_dependency"
                     and row["state"] == "active"]
     coverage = [row for row in direct
                 if row["relation_type"] == "reference_coverage"
                 and row["state"] == "active"]
-    complete_coverage = (len(coverage) == 1
-                         and coverage[0]["lineage"].get("external_reader_closure")
-                         == "bounded-cooperative")
+    complete_coverage = False
+    if (len(coverage) == 1
+            and coverage[0]["lineage"].get("external_reader_closure") == "bounded-cooperative"
+            and coverage[0]["lineage"].get("census_digest")):
+        try:
+            scope = _coverage_scope(owner)
+            lineage = coverage[0]["lineage"]
+            participant_digest = p.digest(scope["participants"])
+            expected = p.digest(["p4-reference-coverage/v2", target,
+                                 lineage["coverage_id"], participant_digest,
+                                 scope["census_digest"],
+                                 lineage["external_reader_closure"]])
+            complete_coverage = (lineage["census_digest"] == scope["census_digest"]
+                                 and lineage["participant_digest"] == participant_digest
+                                 and lineage["coverage_digest"] == expected
+                                 and coverage[0]["source"]["artifact_identity"] == expected)
+        except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
+            complete_coverage = False
     incoming = [row for row in reverse
                 if row["state"] in {"active", "retained", "interrupted"}]
     unresolved = (bool(projection["incomplete_transactions"])
@@ -707,9 +1045,18 @@ def record_reference_coverage(root, owner, coverage_id, participants, *, at=None
                 r"[A-Za-z0-9][A-Za-z0-9._:-]{0,159}", value) for value in participants)
             or external_reader_closure != "bounded-cooperative"):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_INVALID")
-    participant_digest = p.digest(sorted(participants))
-    coverage_digest = p.digest(["p4-reference-coverage/v1", target, coverage_id,
-                                participant_digest, external_reader_closure])
+    publication = [row for row in direct_dependencies(root, target)
+                   if row["relation_type"] == "publication_dependency"
+                   and row["state"] == "active"]
+    if len(publication) != 1:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE")
+    scope = _coverage_scope(owner)
+    if sorted(participants) != scope["participants"]:
+        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_SCOPE_MISMATCH")
+    participant_digest = p.digest(scope["participants"])
+    coverage_digest = p.digest(["p4-reference-coverage/v2", target, coverage_id,
+                                participant_digest, scope["census_digest"],
+                                external_reader_closure])
     source = _endpoint(
         identity_kind="reference-boundary", producer_id="p4-reference-authority",
         run_id=coverage_id, artifact_class="reference-coverage",
@@ -721,14 +1068,10 @@ def record_reference_coverage(root, owner, coverage_id, participants, *, at=None
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TIME_INVALID")
     lineage = {"coverage_id": coverage_id, "coverage_digest": coverage_digest,
                "participant_digest": participant_digest,
+               "census_digest": scope["census_digest"],
                "external_reader_closure": external_reader_closure,
                "plan_id": None, "receipt_id": None}
     relation = _relation(source, target, relation_type="reference_coverage",
                          state="active", at=at, lineage=lineage)
-    publication = [row for row in direct_dependencies(root, target)
-                   if row["relation_type"] == "publication_dependency"
-                   and row["state"] == "active"]
-    if len(publication) != 1:
-        raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE")
     _persist_relations(root, [relation])
     return relation

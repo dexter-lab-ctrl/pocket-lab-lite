@@ -320,7 +320,10 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     resource = capacity.observe(source["parent"], dest, at, req, provider=manager.provider)
     if mutate:
         capacity.admit(resource, at=at)
-    observation = p.digest([active, original, original_approval, receipt, states, admitted, stage, ready, effect, observed])
+    dependency_snapshot = manager._dependency_snapshot(owner)
+    observation = p.digest([active, original, original_approval, receipt, states,
+                            admitted, stage, ready, effect, observed,
+                            dependency_snapshot])
     recovery_detail = {"original_id": original_id, "original_approval": original_approval["approval_id"],
                        "original_receipt_digest": p.digest(receipt) if receipt else None,
                        "observation_digest": observation, "disposition": disposition, "observed": observed}

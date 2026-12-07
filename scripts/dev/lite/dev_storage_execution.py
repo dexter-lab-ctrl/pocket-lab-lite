@@ -76,13 +76,27 @@ class Manager:
         return (nullcontext() if self.authority.producer_id == PRODUCER
                 else self.authority.operation(action))
 
-    def _dependency_reasons(self, owner):
-        """Project C1-A facts into P3 admission without granting authority."""
+    def _dependency_snapshot(self, owner):
+        """Return the exact dependency projection bound to an admission."""
         if self.authority.producer_id == PRODUCER:
-            return []
+            return None
         try:
             status = dependencies.target_status(self.root, owner)
         except p.PolicyError:
+            return {"snapshot_digest": p.digest(["unavailable", p.digest(owner)]),
+                    "reference_complete": False, "mutation_blocked": True,
+                    "execution_authorization": False, "availability": "unavailable"}
+        return {"snapshot_digest": status["snapshot_digest"],
+                "reference_complete": status["reference_complete"],
+                "mutation_blocked": status["mutation_blocked"],
+                "execution_authorization": False, "availability": "available"}
+
+    def _dependency_reasons(self, owner, *, status=None):
+        """Project current dependency facts into P3 without granting authority."""
+        if self.authority.producer_id == PRODUCER:
+            return []
+        status = status if status is not None else self._dependency_snapshot(owner)
+        if status.get("availability") == "unavailable":
             return ["P4_REFERENCE_DEPENDENCY_UNAVAILABLE"]
         reasons = []
         if not status["reference_complete"]:
@@ -187,16 +201,18 @@ class Manager:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         if action == "recover":
             owner = self._owner(store, run)
+            dependency_snapshot = self._dependency_snapshot(owner)
             return recovery.prepare(self, stack, store, run, reference, at=at,
                                     created_at=created_at, mutate=mutate,
-                                    additional_reasons=self._dependency_reasons(owner))
+                                    additional_reasons=self._dependency_reasons(owner, status=dependency_snapshot))
         if action not in MUTATIONS or action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         owner = self._owner(store, run)
         if profiles.owner_profile(self.authority.producer_id, owner) != profiles.active():
             raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
         self._unresolved(store, run, exclude=exclude)
-        reasons = self._dependency_reasons(owner)
+        dependency_snapshot = self._dependency_snapshot(owner)
+        reasons = self._dependency_reasons(owner, status=dependency_snapshot)
         # Retirement always acts on the previously quarantined exact file;
         # restore does not overwrite the original or restart a producer.
         source = self._source(stack, store, owner, quarantine=(action == "retire"),
@@ -298,7 +314,8 @@ class Manager:
         # the immutable P2 material projection is separately re-evaluated.
         plan = make_plan(artifact=decision, source={"identity": source_identity, "fingerprint": source_fingerprint},
             metadata=self.authority.metadata(owner),
-            observation_id=p.digest([source_identity, source_fingerprint, decision_digest, dest]),
+            observation_id=p.digest([source_identity, source_fingerprint, decision_digest,
+                                     dest, dependency_snapshot]),
             policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
             decision_digest=decision_digest, action=action, destination=dest, created_at=created_at,
             reasons=reasons, details=details, estimate={"current_allocation": source["allocated"],

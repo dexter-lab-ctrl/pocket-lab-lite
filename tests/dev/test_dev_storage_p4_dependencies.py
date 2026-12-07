@@ -182,8 +182,9 @@ def test_bounded_coverage_establishes_completeness_without_authorizing_execution
     dependencies.record_publication(tmp_path, value, "d" * 64, "tracked-source")
     before = dependencies.target_status(tmp_path, value)
     assert before["reference_complete"] is False
-    dependencies.record_reference_coverage(tmp_path, value, "scope-1",
-                                           ["reader", "lifecycle-manager"])
+    dependencies.record_reference_coverage(
+        tmp_path, value, "scope-1",
+        ["p4-real-case-preservation", "p4-real-case-readback"])
     status = dependencies.target_status(tmp_path, value)
     assert status["reference_complete"] is True
     assert status["execution_authorization"] is False
@@ -238,7 +239,9 @@ def test_p3_admission_consumes_dependency_facts_without_authorizing_execution(tm
         "P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE",
         "P4_REFERENCE_DEPENDENCY_MUTATION_BLOCKED",
     ]
-    dependencies.record_reference_coverage(tmp_path, value, "scope-1", ["reader"])
+    dependencies.record_reference_coverage(
+        tmp_path, value, "scope-1",
+        ["p4-real-case-preservation", "p4-real-case-readback"])
     assert manager._dependency_reasons(value) == []
     active = dependencies.record_consumer_reference(tmp_path, value, "reader", "f" * 64)
     assert active["execution_authorization"] is False

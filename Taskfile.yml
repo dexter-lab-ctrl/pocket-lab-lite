@@ -227,7 +227,7 @@ tasks:
     desc: Cooperative reference and lease regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_c1b.py'
 
   lite:dev:storage:p4:c2:regression:
     desc: Independent resource and synthetic lifecycle observation regression source (isolated fixtures only)

@@ -103,12 +103,29 @@
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },
+        "census_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
         "external_reader_closure": {
           "enum": [
             "bounded-cooperative",
             "unknown",
             "unsupported"
           ]
+        },
+        "session_identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pid", "start_ticks", "group", "session", "boot", "scope"],
+          "properties": {
+            "pid": {"type": "integer", "minimum": 1},
+            "start_ticks": {"type": "integer", "minimum": 0},
+            "group": {"type": "integer", "minimum": 1},
+            "session": {"type": "integer", "minimum": 1},
+            "boot": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "scope": {"enum": ["process-only", "process-group"]}
+          }
         },
         "transaction": {
           "type": "object",

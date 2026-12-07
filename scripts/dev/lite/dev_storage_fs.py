@@ -131,6 +131,7 @@ def parent_dir(root, relative):
 @contextmanager
 def open_member(parent, name, *, directory=False, metadata_only=False, private=False):
     component(name)
+    parent_identity = identity(parent)
     before = os.stat(name, dir_fd=parent, follow_symlinks=False)
     if directory:
         if not stat.S_ISDIR(before.st_mode):
@@ -143,6 +144,8 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
         after = os.fstat(fd)
         if stat_key(before) != stat_key(after):
             raise PolicyError("P3_SOURCE_CHANGED")
+        if identity(parent) != parent_identity:
+            raise PolicyError("P3_PARENT_CHANGED")
         same_mount(fd, parent)
         if private:
             require_private(fd)
@@ -150,7 +153,13 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
                 raise PolicyError("P3_HARDLINK_AMBIGUITY")
         yield fd
     finally:
-        os.close(fd)
+        changed = False
+        try:
+            changed = identity(parent) != parent_identity
+        finally:
+            os.close(fd)
+        if changed:
+            raise PolicyError("P3_PARENT_CHANGED")
 
 
 def read_bounded(parent, name, limit=MAX_METADATA, *, private=True):
@@ -303,7 +312,7 @@ def descriptor_lease(fd, *, shared=False, timeout=1.0, cancelled=None,
 def ordered_artifact_leases(descriptors, *, shared=False, timeout=1.0, cancelled=None):
     """Acquire sibling artifacts after the existing domain/namespace locks.
 
-    Sort by physical inode, not producer name or caller-selected path.
+    Sort by mount and physical inode, not producer name or caller-selected path.
     Reject aliases (including different mount IDs for the same inode).
     Callers must still verify pathname/namespace and mount closure separately.
     """
@@ -314,8 +323,8 @@ def ordered_artifact_leases(descriptors, *, shared=False, timeout=1.0, cancelled
         if len(rows) >= 64:
             raise PolicyError("P4_LEASE_SCOPE_LIMIT")
         bound = identity(fd)
-        rows.append(((bound["device"], bound["inode"]), fd, bound))
-    if len({row[0] for row in rows}) != len(rows):
+        rows.append(((bound["mount"], bound["device"], bound["inode"]), fd, bound))
+    if len({(row[2]["device"], row[2]["inode"]) for row in rows}) != len(rows):
         raise PolicyError("P4_LEASE_ALIAS")
     deadline = time.monotonic() + timeout
     with ExitStack() as stack:
@@ -324,5 +333,8 @@ def ordered_artifact_leases(descriptors, *, shared=False, timeout=1.0, cancelled
                 fd, shared=shared, timeout=max(0, deadline - time.monotonic()),
                 cancelled=cancelled))
             if current != bound:
+                raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+        for _, fd, bound in rows:
+            if identity(fd) != bound:
                 raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
         yield
