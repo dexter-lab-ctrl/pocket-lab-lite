@@ -13,15 +13,18 @@ import argparse
 from contextlib import ExitStack
 from pathlib import Path
 import sys
+import uuid
 
 import dev_storage_lifecycle_effects as effects
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
+import dev_storage_dependency_authority as dependencies
 from dev_storage_execution import Manager
 from dev_storage_real_case import (LANES, namespace_snapshot, namespaces_for,
                                    observe as publish_actual, preserved_artifacts,
                                    readback)
-from dev_storage_receipts import atomic_record, open_store, reason
-from dev_storage_fs import absolute_dir, require_private
+from dev_storage_receipts import atomic_record, open_store, reason, record
+from dev_storage_fs import absolute_dir, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 import dev_storage_recovery as recovery
 import dev_storage_qualification_authority as qualification
@@ -80,6 +83,18 @@ def _publication(root, lane, run, expected_head):
     before = preserved_artifacts(root, lane, runs)
     publication["preservation"] = {"before": before}
     return publication
+
+
+def _owner(root, lane, artifact):
+    for base, schema, artifact_class, profile in namespaces_for(lane):
+        if (artifact_class, profile) != (artifact["artifact_class"], artifact["profile_id"]):
+            continue
+        with absolute_dir(root) as repo, relative_dir(
+                repo, base + "/" + artifact["run_id"], private=True) as fd:
+            name = ("payload-authority.json" if profile == profiles.CACHE
+                    else "owner.json")
+            return record(fd, name)
+    raise p.PolicyError("P4_REAL_LIFECYCLE_ARTIFACT_SCOPE_INVALID")
 
 
 def execute(root, lane, action, context, *, archive_root, artifact_class,
@@ -146,6 +161,8 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
         "producer_id": producer, "artifact_class": artifact_class,
         "profile_id": profile_id, "action": action, "producer_run_id": run,
     })
+    owner = _owner(root, lane, artifact)
+    dependencies.record_source_reference_coverage(root, owner, uuid.uuid4().hex)
     boundary = _boundary(lane, artifact)
     publication_rows = publication.get("preservation", {}).get("before", [])
     before_preserved = preservation_envelope(publication_rows, boundary=boundary)

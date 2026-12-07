@@ -1077,3 +1077,36 @@ def record_reference_coverage(root, owner, coverage_id, participants, *, at=None
                          state="active", at=at, lineage=lineage)
     _persist_relations(root, [relation])
     return relation
+
+
+def record_source_reference_coverage(root, owner, coverage_id, *, at=None):
+    """Record exactly one coverage relation from the checked-in census.
+
+    Actual qualification adapters use this narrow entry point so participant
+    lists cannot be supplied by the producer or by a caller. An already valid
+    coverage relation is reused; conflicting or duplicate coverage remains
+    protective.
+    """
+    target = endpoint_for_owner(owner)
+    existing = [row for row in direct_dependencies(root, target)
+                if row["relation_type"] == "reference_coverage"
+                and row["state"] == "active"]
+    if existing:
+        if len(existing) != 1:
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_CONFLICT")
+        scope = _coverage_scope(owner)
+        lineage = existing[0]["lineage"]
+        expected = p.digest(["p4-reference-coverage/v2", target,
+                             lineage.get("coverage_id"),
+                             p.digest(scope["participants"]),
+                             scope["census_digest"],
+                             "bounded-cooperative"])
+        if (lineage.get("census_digest") != scope["census_digest"]
+                or lineage.get("participant_digest") != p.digest(scope["participants"])
+                or lineage.get("coverage_digest") != expected
+                or existing[0]["source"]["artifact_identity"] != expected):
+            raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_CONFLICT")
+        return existing[0]
+    scope = _coverage_scope(owner)
+    return record_reference_coverage(root, owner, coverage_id,
+                                     scope["participants"], at=at)
