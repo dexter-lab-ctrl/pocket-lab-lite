@@ -453,3 +453,40 @@ gates are intentionally deferred to the final documentation/gate increment;
 no generated projection is claimed here. C1-B alias/mount and interruption
 recovery, C2/C3 closure, C4–C8 engineering and independent operational
 qualification remain open. PR #667 remains open, draft and unmerged.
+
+## Increment 2 C1-B source update — 2026-12-07
+
+This preserved PR-history record supplements the earlier C1-A entry; it does
+not rewrite the historical baseline at `ddcd8e76`.
+
+The bounded C1-B source commit is
+[`1084b2098b74f3d27dbbf0513a111c236eaa852e`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/1084b2098b74f3d27dbbf0513a111c236eaa852e).
+
+The shared C1-B implementation closes the bounded filesystem and reference
+recovery source scope. Coverage assertions are now bound to the executable
+source-derived consumer census and its contract digest, so arbitrary
+participant lists cannot establish `reference_complete`. Durable consumer
+transaction phases persist acquisition preparation, active consumption,
+release preparation and terminal release, with exact process start, group,
+session and boot identity. Uncertain or prepared transactions remain
+protective across process restart; process-only PID disappearance is not
+accepted as terminal proof.
+
+Descriptor-bound consumers now verify owner root identity, parent continuity,
+mount/device/inode lease ordering, final descriptor identity and alias
+rejection. Existing P3 exact-plan re-admission and recovery observations bind
+the current dependency snapshot digest, so changed reference facts invalidate
+stale approval rather than being silently reused.
+
+Focused evidence for this increment is `69 passed` in the bounded C1 task,
+`7 passed` in the new C1-B regression module, `175 passed` in the serial P3
+regression task and `13 passed` in the actual readback/effect suites. The local
+Temurin JDK is available at
+`/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` and reports
+`17.0.20.1`. The Increment 2 contract defers local docs generation/check and
+the broad `task lite:check`; no operational qualification, activation,
+production operation, merge or release was performed.
+
+The eight Q4 lanes, Q0–Q12 cases, seventeen requirement identities and twelve
+blocker categories remain preserved. C2-A, C3, C4–C8, independent
+qualification and operational approval remain separate work.

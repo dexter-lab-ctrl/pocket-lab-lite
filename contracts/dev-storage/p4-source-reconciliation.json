@@ -47,6 +47,68 @@
     "deferred": ["C1-B filesystem and reference recovery", "C2-C8 producer-specific closure", "repository-wide generated projections"],
     "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
   },
+  "increment_2_c1_b": {
+    "disposition": "SOURCE-COMPLETE FOR SHARED BOUNDED C1-B FILESYSTEM AND REFERENCE RECOVERY",
+    "development_validation": "TARGETED DEV-PC VALIDATED",
+    "source_revision_start": "9fd04980b991be3b7b3112528b4547d50fddb4f3",
+    "source_tree_start": "c0e2c085b04e991b42fcedcdd5ff8c17a509e4b0",
+    "source_commit": "1084b2098b74f3d27dbbf0513a111c236eaa852e",
+    "source_tree": "00451817668a8117bef088e1ab38e849c434920b",
+    "scope": [
+      "bounded source-derived Q4 consumer census",
+      "descriptor and mount identity continuity",
+      "deterministic namespace/artifact lease ordering",
+      "durable interrupted consumer transaction phases",
+      "exact stale-session protection and terminal reconciliation boundary",
+      "changed-reference snapshot binding to existing P3 exact-plan re-admission",
+      "current-identity re-evaluation during existing P3 recovery"
+    ],
+    "source_entry_points": [
+      "scripts/dev/lite/dev_storage_fs.py",
+      "scripts/dev/lite/dev_storage_references.py",
+      "scripts/dev/lite/dev_storage_dependency_authority.py",
+      "scripts/dev/lite/dev_storage_execution.py",
+      "scripts/dev/lite/dev_storage_recovery.py",
+      "scripts/dev/lite/dev_storage_consumer_census.py"
+    ],
+    "contracts": [
+      "contracts/dev-storage/p4-reference-dependency.schema.json",
+      "contracts/dev-storage/p4-reference-transaction.schema.json",
+      "contracts/dev-storage/p4-consumer-census.json"
+    ],
+    "inherited_defects_corrected": [
+      "coverage assertions previously accepted arbitrary participant lists and did not bind to the source-derived consumer census",
+      "consumer acquisition and release phases previously had no durable transaction journal or process/session identity",
+      "P3 plan and recovery observations previously omitted the exact dependency snapshot digest",
+      "consumer lease admission did not verify the owner root identity against the descriptor it had leased",
+      "artifact lease ordering did not include mount identity in its deterministic order or perform a final identity recheck"
+    ],
+    "validation": {
+      "bounded_c1_task": "69 passed",
+      "c1b_regression": "7 passed",
+      "p3_regression": "175 passed",
+      "real_case_and_effects": "13 passed",
+      "local_docs_generation": "deferred by Increment 2 contract",
+      "local_docs_check": "deferred by Increment 2 contract",
+      "local_full_gate": "deferred by Increment 2 contract"
+    },
+    "reference_semantics": {
+      "coverage": "source-derived census-bound and invalidated on census mismatch",
+      "publication_alone": "incomplete",
+      "prepared_or_uncertain_transaction": "mutation-blocking",
+      "process_only_terminal_evidence": "uncertain and protective",
+      "unknown_external_readers": "protected",
+      "execution_authorization": false
+    },
+    "deferred": [
+      "C2-A actual producer resource and lifecycle-effect accounting",
+      "C3 historical and anti-rollback completion",
+      "C4-C8 engineering",
+      "independent qualification, activation, merge, release and production operations",
+      "repository-wide generated documentation and full gate"
+    ],
+    "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
+  },
   "requirements": [
     {
       "requirement_id": "P4.0",

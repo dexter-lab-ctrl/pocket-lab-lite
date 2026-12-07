@@ -1435,3 +1435,77 @@ work. Actual producer resource/lifecycle-effect accounting, historical
 compatibility beyond the supported bounded path, C4–C8 engineering,
 independent qualification, activation, merge, release, Server Phone and NAS
 operations remain pending or prohibited.
+
+## Increment 2 C1-B — filesystem identity and reference recovery — 2026-12-07
+
+This addendum records the shared C1-B implementation on top of the verified
+C1-A bounded consumer integration. It preserves the existing P2 policy and P3
+exact-plan lifecycle authorities; it does not add a lifecycle executor or grant
+execution authorization.
+
+The implementation is published in
+[`1084b2098b74f3d27dbbf0513a111c236eaa852e`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/1084b2098b74f3d27dbbf0513a111c236eaa852e),
+tree `00451817668a8117bef088e1ab38e849c434920b`.
+
+### Source closure
+
+The supported bounded path now binds coverage to the executable consumer census
+and its checked-in contract. `record_reference_coverage()` rejects arbitrary
+participant lists, records the census digest in the coverage lineage, and
+`target_status()` invalidates coverage when the source-derived scope changes.
+Publication alone remains incomplete, unknown external readers remain
+protected, active or retained references remain mutation-blocking, and
+`execution_authorization` remains false.
+
+Consumer acquisition and release now have immutable durable phase records under
+the dependency registry: prepared, active, release-prepared and released.
+Each phase binds the exact relation participants, acquisition session, process
+start identity, process group/session, boot identity and bounded scope. A
+prepared or uncertain transaction remains unresolved after process restart.
+Process-only sessions cannot be cleared merely because a PID disappeared;
+process-group reconciliation requires exact same-boot terminal evidence and is
+idempotent for the original transaction. No age-based cleanup is used.
+
+Filesystem coordination now rechecks parent and artifact descriptor identity,
+sorts lease acquisition by mount/device/inode, rejects physical aliases,
+rechecks all leased descriptors before consumption, and verifies each owner
+root identity against the descriptor actually held. The existing domain →
+namespace → artifact/dependency → destination → exact-plan re-admission → P3
+ordering remains authoritative.
+
+The P3 plan observation identity and recovery observation digest now include
+the current exact dependency snapshot. A changed coverage, active-reference,
+unresolved-transaction or unavailable-authority projection therefore invalidates
+the old plan during re-admission/recovery instead of being silently rebound to
+historical approval.
+
+### Focused Dev-PC evidence
+
+| Check | Result |
+|---|---|
+| `task lite:dev:storage:p4:c1:regression` | `69 passed` |
+| `tests/dev/test_dev_storage_p4_c1b.py` | `7 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
+| actual producer readback/effect suites | `13 passed` |
+| changed-module Python compilation | passed |
+| local Temurin JDK | `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` — `17.0.20.1` |
+
+The C1-B regression includes a separate subprocess interruption that leaves a
+durable prepared transaction, verifies protective unresolved status after the
+child exits, rejects uncertain process-only reconciliation, and exercises
+hard-link and symlink alias rejection. The P3 regression was run serially
+because its legacy fixture owns a shared scratch namespace; a parallel
+diagnostic invocation was not treated as validation evidence.
+
+The Increment 2 contract explicitly defers `task lite:docs:generate`,
+`task lite:docs:check`, and `task lite:check`; none is claimed as executed in
+this addendum. Generated documentation remains a projection for the later
+finalization increment.
+
+### Remaining boundary
+
+This closes the shared bounded C1-B filesystem/reference recovery source scope,
+not all P4. C2-A actual-producer resource and lifecycle-effect accounting,
+C3 historical/anti-rollback completion, C4–C8 producer-specific work,
+independent qualification, activation, merge, release, Server Phone/NAS
+operations and privileged infrastructure remain pending or prohibited.
