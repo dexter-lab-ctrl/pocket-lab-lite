@@ -1,6 +1,6 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
-  "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — FOCUSED DEV-PC VALIDATION PASSED",
+  "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED",
   "qualification_status": "INDEPENDENT QUALIFICATION PENDING",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
@@ -108,6 +108,91 @@
       "repository-wide generated documentation and full gate"
     ],
     "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
+  },
+  "increment_3_c2_a": {
+    "disposition": "C2-A SOURCE INTEGRATION COMPLETE FOR THE IMPLEMENTED BOUNDED PATH — ACTUAL OPERATIONAL QUALIFICATION PENDING",
+    "development_validation": "TARGETED DEV-PC VALIDATED; ONE ACTUAL PRODUCER ARCHIVE PATH EXECUTED",
+    "source_revision_start": "b06df9fa8fac64bf43dec17736447dc0e744ce60",
+    "source_revision_validated": "2737fa27fc0a52662c8a42bf145fd0514e28a9e6",
+    "source_tree_validated": "46861356a84a221f01ae0a88c95a51d0264fc37d",
+    "scope": [
+      "signed qualification-only execution context bound to exact case, producer, profile, action, source head/tree, contracts digest and private workspace",
+      "existing P2/P3 plan, approval, exact-plan re-admission and receipt authority reused without changing ordinary production admission",
+      "actual lifecycle adapter for the eight registered producer lanes and twenty registered operation scopes",
+      "independent before/operation/after lifecycle observation with operation-specific archive, restore, quarantine, retirement and recovery contracts",
+      "source-derived bounded reference coverage and descriptor-bound producer readback",
+      "complete preservation-envelope validation and independent protected-artifact comparison",
+      "versioned lifecycle receipt, bundle and case-collection bindings with separate C2-B resource evidence"
+    ],
+    "actual_producer_lanes": [
+      "docs",
+      "browser",
+      "validation",
+      "package",
+      "cache-github",
+      "cache-pypi",
+      "controller",
+      "runtime"
+    ],
+    "registered_operation_scope_count": 20,
+    "qualification_cases": {
+      "historical_cases_preserved": 25,
+      "catalog_cases": 59,
+      "actual_lifecycle_cases_added": ["Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-014", "Q8-015", "Q8-016", "Q8-017", "Q8-018", "Q8-019", "Q8-020", "Q8-021", "Q8-022", "Q8-023", "Q8-024", "Q8-025", "Q8-026", "Q8-027"],
+      "recovery_cases_added": ["Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-006", "Q9-007", "Q9-008", "Q9-009", "Q9-010", "Q9-011"],
+      "case_status": "Executable bindings are authored. The validation lane archive case is development-validated; the remaining actual lanes, mutation variants and interrupted recovery cases remain unexecuted in this increment."
+    },
+    "actual_dev_pc_run": {
+      "producer": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "operation": "archive",
+      "source_commit": "2737fa27fc0a52662c8a42bf145fd0514e28a9e6",
+      "source_tree": "46861356a84a221f01ae0a88c95a51d0264fc37d",
+      "publication_run": "b765082fde30a99cc7f6cd41d688411c",
+      "publication_digest": "d56bfd3db9065d6ee10ba0338bf25257f3334a9b96a7d8fd949b63ce5e6f354c",
+      "plan_id": "2ff1e124b7b985f81b60649b2643f66e213400a77a8a6c03b2afa2c64ed16d26",
+      "approval_id": "19692e98e80a2f4a369d1202243f8679502f6a1b12a53cf47d3d01c901e577a1",
+      "observation_digest": "3cdebe1a9324f2dc2ec48de6a62b3cb58763fcda13406b7c595845ccbe06d891",
+      "receipt_outcome": "completed",
+      "effect": "archive_published",
+      "qualification_context": "p4-qualification-execution/v1 test-only authority",
+      "workspace_identity": "b6572c1b336794a1683a4269f56961fa1f6c9310f3851e3f77ba7679c4b0b025",
+      "result": "Actual producer output, P3 archive execution, independent source/archive observation and preservation comparison completed in a private isolated clone. No operational signing, activation or production operation occurred."
+    },
+    "evidence_contracts": [
+      "contracts/dev-storage/p4-qualification-execution.schema.json",
+      "contracts/dev-storage/p4-lifecycle-effect-observation.schema.json",
+      "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+      "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+      "contracts/dev-storage/p4-qualification-cases.json"
+    ],
+    "safety_boundaries": {
+      "ordinary_production_admission": "unchanged",
+      "production_activation": "not granted",
+      "unknown_external_readers": "protected",
+      "raw_security_evidence": "protected",
+      "production_roots_and_user_data": "not accessed",
+      "resource_accounting": "C2-B evidence remains required and separate",
+      "independent_operational_qualification": "pending"
+    },
+    "validation": {
+      "focused_c2a_tests": "implemented and passing before authored-record update; final serial rerun required",
+      "actual_producer_execution": "security-assurance archive passed at the exact source revision above",
+      "other_actual_lanes": "source-bound and cataloged; not independently executed in this increment",
+      "interrupted_recovery": "observer and negative paths implemented; actual interrupted operation execution remains unvalidated",
+      "bounded_regressions": "rerun required after final authored-record update",
+      "deferred_local_gates": ["task lite:docs:generate", "task lite:docs:check", "task lite:check"]
+    },
+    "remaining": [
+      "actual producer execution and independent lifecycle qualification for the other lanes and supported operation variants",
+      "controlled interrupted archive/restore/quarantine/retirement recovery execution",
+      "independently administered signing and operational qualification",
+      "C2-B actual allocation, peak, backing-store and whole-case resource accounting",
+      "C3 and C4-C8 source obligations",
+      "repository-wide generated documentation and final broad gate"
+    ],
+    "operational_status": "NO OPERATIONAL QUALIFICATION, ACTIVATION, MERGE, RELEASE, SERVER PHONE, NAS OR PRODUCTION OPERATION"
   },
   "requirements": [
     {

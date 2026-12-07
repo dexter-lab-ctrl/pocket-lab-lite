@@ -1509,3 +1509,65 @@ not all P4. C2-A actual-producer resource and lifecycle-effect accounting,
 C3 historical/anti-rollback completion, C4–C8 producer-specific work,
 independent qualification, activation, merge, release, Server Phone/NAS
 operations and privileged infrastructure remain pending or prohibited.
+
+## Increment 3 C2-A — actual lifecycle effects — 2026-12-07
+
+This addendum records the C2-A source implementation on top of the verified
+C1-B filesystem and reference-recovery boundary. It preserves the existing
+P2 policy and P3 lifecycle manager as the only lifecycle execution authority.
+It does not activate production operations or convert development evidence into
+independent operational qualification.
+
+### Implemented source boundary
+
+The implementation binds a test-only, qualification-scoped execution context
+to one exact case, producer, artifact class, profile, operation, source
+commit/tree, full contract digest and private case workspace. The context is
+signed with a disposable development key, has an expiry and single-use
+consumption, rejects production roots and cannot grant activation. Ordinary
+producer admission remains unchanged outside that context.
+
+Actual lifecycle cases now enter through
+`scripts/dev/lite/dev_storage_real_lifecycle_case.py`. The adapter runs the
+existing registered producer entry point, performs descriptor-bound readback,
+records source-derived bounded reference coverage, then uses the existing P3
+`Manager.plan()`, approval, exact-plan re-admission and `apply()` path. It does
+not implement a second filesystem executor.
+
+The lifecycle observer now records independent before and after state, exact
+source/destination identity, member and content observations, archive
+verification, operation-specific effect state, original/recovery lineage and a
+complete protected-artifact preservation envelope. A supplied empty or legacy
+preservation list is not accepted as proof. Publication evidence, lifecycle
+effect evidence, resource evidence, signatures, qualification and activation
+remain separate evidence types.
+
+The catalog preserves the original 25 cases and adds executable bindings for
+actual lifecycle and recovery coverage (`Q8-004` through `Q8-027` and `Q9-002`
+through `Q9-011`). All eight existing producer lanes and all twenty registered
+operation scopes remain represented; unsupported cache, raw-evidence,
+production and retained-artifact transitions remain protected.
+
+### Verified actual development execution
+
+At source `2737fa27fc0a52662c8a42bf145fd0514e28a9e6`, tree
+`46861356a84a221f01ae0a88c95a51d0264fc37d`, a fresh independent clone ran the
+actual `security-assurance` producer for a sanitized validation summary. The
+case published run `b765082fde30a99cc7f6cd41d688411c`, then executed an
+authorized P3 archive with plan `2ff1e124b7b985f81b60649b2643f66e213400a77a8a6c03b2afa2c64ed16d26`
+and approval
+`19692e98e80a2f4a369d1202243f8679502f6a1b12a53cf47d3d01c901e577a1`.
+The terminal result was `completed` / `archive_published`; the independently
+bound observation digest was
+`3cdebe1a9324f2dc2ec48de6a62b3cb58763fcda13406b7c595845ccbe06d891`, and the
+publication digest was
+`d56bfd3db9065d6ee10ba0338bf25257f3334a9b96a7d8fd949b63ce5e6f354c`.
+
+This is bounded Dev-PC fixture evidence, not independent operational
+qualification. The remaining actual producer lanes, restore/quarantine/
+retirement variants and controlled interrupted recovery cases remain source
+implemented but unexecuted in this increment. C2-B still owns actual allocation,
+peak, backing-store, service-resource and whole-case accounting. C3 and C4–C8
+remain separate work. Local `task lite:docs:generate`, `task
+lite:docs:check` and `task lite:check` remain intentionally deferred; no
+generated projection was manually changed.

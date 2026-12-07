@@ -490,3 +490,59 @@ production operation, merge or release was performed.
 The eight Q4 lanes, Q0–Q12 cases, seventeen requirement identities and twelve
 blocker categories remain preserved. C2-A, C3, C4–C8, independent
 qualification and operational approval remain separate work.
+
+## Increment 3 C2-A source update — 2026-12-07
+
+This addendum preserves the historical PR snapshot and the Increment 1 and
+Increment 2 records above. It records the forward-only C2-A implementation that
+started from feature HEAD
+`b06df9fa8fac64bf43dec17736447dc0e744ce60`. The implementation source was
+validated at `2737fa27fc0a52662c8a42bf145fd0514e28a9e6` with tree
+`46861356a84a221f01ae0a88c95a51d0264fc37d`, before this authored-record
+addendum was committed.
+
+### C2-A source result
+
+The source now supplies a narrowly scoped, signed qualification-only execution
+context bound to the exact case, registered producer scope, profile, operation,
+source revision, contract digest, artifact generation and private isolated
+workspace. It is single-use, expiry checked, production-root rejecting and
+cannot grant production activation. Ordinary production admission and the P2
+and P3 safety boundaries remain unchanged.
+
+The existing P3 manager remains the lifecycle executor. The actual lifecycle
+adapter invokes the registered producer, performs descriptor-bound readback,
+records source-derived bounded reference coverage, captures an independent
+baseline, obtains qualification-scoped plan/approval, executes P3 and captures
+independent terminal state. The observer now distinguishes publication from
+operation-specific archive, restore, quarantine, retirement and recovery
+effects, binds exact plan/approval/receipt lineage, and compares a complete
+protected-artifact preservation envelope before and after the operation.
+
+The qualification catalog retains all original cases and adds executable
+actual-lifecycle bindings `Q8-004`–`Q8-027` plus recovery bindings
+`Q9-002`–`Q9-011`. The eight actual producer lanes and twenty registered
+operation scopes remain represented. Unsupported raw security evidence,
+unknown-reader, production-cache, retained-artifact and production-runtime
+transitions remain protected. C2-B resource and allocation evidence is a
+separate required interface, not implied by lifecycle-effect success.
+
+### Actual Dev-PC evidence
+
+A fresh independent clone executed the real `security-assurance` producer for
+a sanitized validation summary and then the existing P3 archive operation in
+an isolated private fixture. The run produced publication digest
+`d56bfd3db9065d6ee10ba0338bf25257f3334a9b96a7d8fd949b63ce5e6f354c`, plan
+`2ff1e124b7b985f81b60649b2643f66e213400a77a8a6c03b2afa2c64ed16d26`, approval
+`19692e98e80a2f4a369d1202243f8679502f6a1b12a53cf47d3d01c901e577a1`, terminal
+outcome `completed` / `archive_published`, and independent observation digest
+`3cdebe1a9324f2dc2ec48de6a62b3cb58763fcda13406b7c595845ccbe06d891`.
+No production root, Server Phone, NAS, real release storage, operational
+signing key, activation or external trust authority was used.
+
+The implementation and focused regressions establish the bounded source
+integration, but this record does not claim every actual lane, mutation
+variant, interruption boundary or operational qualification. Those remain
+explicitly classified in the canonical reconciliation ledger. Local generated
+documentation and the broad final gate remain deferred by the increment
+contract.
