@@ -98,6 +98,7 @@ def verify_migration_history(history, state):
         raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
     scopes = {}
     total = 0
+    associations = set()
     for item in history["scopes"]:
         scope = item["scope"]
         if scope == "trust" or scope in scopes or (scopes and scope <= next(reversed(scopes))):
@@ -120,6 +121,11 @@ def verify_migration_history(history, state):
                 signer = next(key for at, key in reversed(keys) if at is None or at <= timestamp)
                 if evidence is None or evidence["key_id"] != signer or len(evidence["source_head"]) != len(evidence["source_tree"]):
                     raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_INVALID")
+                association = evidence.get("association_digest")
+                if association is not None:
+                    if association in associations:
+                        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_SET_INVALID")
+                    associations.add(association)
             previous, last_at, revoked = event["digest"], timestamp, transition == "revoked"
         scopes[scope] = {"generation": sequence, "head": previous, "revoked": revoked}
     if scopes != state["scopes"]:

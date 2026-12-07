@@ -31,6 +31,7 @@ MAX_EVIDENCE = 32 * 1024
 MAX_VALIDITY = timedelta(days=7)
 MIGRATION_RECEIPT = "p4-anchor-migration-reconciliation.json"
 MIGRATION_INTENT = "p4-anchor-migration-intent.json"
+HISTORICAL_ASSOCIATIONS = "p4-historical-source-associations.json"
 SCENARIOS = tuple("Q" + str(i) for i in range(13))
 
 
@@ -480,13 +481,84 @@ def anchor_status(store, root):
             "execution_authorization": False}
 
 
-def historical_manifest(store, root):
-    """Collect exact historical identities, verifying source-bound evidence.
+def _association_set(store, root):
+    if not exists(store.domain, HISTORICAL_ASSOCIATIONS):
+        return []
+    value = store.unseal(record(store.domain, HISTORICAL_ASSOCIATIONS))
+    p.validate_schema("p4-historical-source-associations", value)
+    return value["associations"]
 
-    Legacy digest-only evidence cannot prove its original Git source. It is
-    retained for already-anchored historical recovery but is not silently
-    adopted into a new migration checkpoint.
-    """
+
+def _historical_association(root, event, scope, association, key):
+    """Verify a scoped independently reviewed source addition, not a new grant."""
+    p.validate_schema("p4-historical-source-association", association)
+    row = association["body"]
+    evidence = event["evidence"]
+    body, binding = evidence["body"], evidence["body"]["binding"]
+    expected = {"event_digest": p.digest(event), "evidence_digest": p.digest(evidence),
+                "scope": scope, "binding": binding, "qualifier_key_id": body["key_id"],
+                "event_at": event["at"], "manifest_digest": body["manifest_digest"],
+                "scenario_evidence_digests": [entry["evidence_digest"] for entry in body["scenarios"]],
+                "review_key_id": hashlib.sha256(_hex(key, 64)).hexdigest()}
+    if (any(row[k] != value for k, value in expected.items())
+            or p.instant(row["reviewed_at"]) < p.instant(event["at"])
+            or len(row["source_head"]) != len(row["source_tree"])
+            or row["supporting_evidence_digests"] != sorted(set(row["supporting_evidence_digests"]))):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_CHANGED")
+    if body["schema_version"] == case_evidence.VERSION and (
+            row["source_head"], row["source_tree"]) != (body["source_head"], body["source_tree"]):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_CHANGED")
+    _verify_signature(key, association["signature"], row,
+                      failure="P4_ANCHOR_HISTORICAL_ASSOCIATION_SIGNATURE_INVALID")
+    source = {**body, "source_head": row["source_head"], "source_tree": row["source_tree"]}
+    case_evidence.validate_historical_schema(root, source, "p4-qualification-evidence", evidence)
+    case_evidence.validate_historical_schema(root, source, "p4-activation-event", event)
+    if (p.digest(case_evidence.historical_contract(root, source, "policy.json")) != binding["policy_digest"]
+            or p.digest(case_evidence.historical_contract(root, source, "producer-registry.json")) != binding["registry_digest"]
+            or case_evidence.historical_schema_digest(root, source) != binding["contract_digest"]):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+    try:
+        reconstructed = case_evidence.historical_implementation_binding(root, source)
+    except p.PolicyError as exc:
+        if str(exc) != "P4_ANCHOR_HISTORICAL_IMPLEMENTATION_UNSUPPORTED":
+            raise
+        # The independent anchor administrator reviewed original supporting
+        # evidence for this exact unsupported format. No guessed source values.
+    else:
+        if any(binding[k] != value for k, value in reconstructed.items()):
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
+    return source
+
+
+def record_historical_associations(store, root, value, intent, at):
+    store.require_clear()
+    p.validate_schema("p4-historical-source-associations", value)
+    if intent != "associate-history:" + p.digest(value):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_INTENT_REQUIRED")
+    state, _ = historical_manifest(store, root, associations=value["associations"])
+    client = anchor.client_for(root)
+    view = client.request(state["workspace"], "read")
+    if any(p.instant(row["body"]["reviewed_at"]) > p.instant(at) for row in value["associations"]):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_FUTURE")
+    if exists(store.domain, HISTORICAL_ASSOCIATIONS):
+        if store.unseal(record(store.domain, HISTORICAL_ASSOCIATIONS)) != value:
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_CHANGED")
+    else:
+        if view["current"] is not None or view["pending"] is not None or exists(store.domain, MIGRATION_INTENT):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+        atomic_record(store.domain, HISTORICAL_ASSOCIATIONS, store.seal(value))
+    return {"association_digest": p.digest(value), "execution_authorization": False}
+
+
+def historical_manifest(store, root, *, associations=None):
+    """Collect exact historical identities, consuming reviewed associations only."""
+    selected = _association_set(store, root) if associations is None else associations
+    ids = [row["body"]["event_digest"] for row in selected]
+    if len(ids) > 64 or ids != sorted(set(ids)):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_SET_INVALID")
+    by_event = dict(zip(ids, selected))
+    consumed = set()
+    key = anchor.client_for(root).key if selected else None
     state = _anchor_state(store, root)
     if state["trust"] is None:
         raise p.PolicyError("P4_ANCHOR_MIGRATION_HISTORY_REQUIRED")
@@ -516,23 +588,35 @@ def historical_manifest(store, root):
                         evidence = event["evidence"]
                         body = evidence["body"]
                         expected = body["binding"]
-                        if body["schema_version"] != case_evidence.VERSION:
-                            raise p.PolicyError("P4_ANCHOR_LEGACY_SOURCE_REVIEW_REQUIRED")
-                        if (expected["workspace"] != state["workspace"]
-                                or p.digest(case_evidence.historical_contract(root, body, "policy.json")) != expected["policy_digest"]
-                                or p.digest(case_evidence.historical_contract(root, body, "producer-registry.json")) != expected["registry_digest"]
-                                or case_evidence.historical_schema_digest(root, body) != expected["contract_digest"]):
+                        association = by_event.get(row["digest"])
+                        if expected["workspace"] != state["workspace"]:
                             raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
-                        reconstructed = case_evidence.historical_implementation_binding(root, body)
-                        if any(expected[k] != v for k, v in reconstructed.items()):
-                            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
+                        if association is not None:
+                            source = _historical_association(root, event,
+                                _anchor_scope(producer, artifact_class, capability), association, key)
+                            consumed.add(row["digest"])
+                        else:
+                            if body["schema_version"] != case_evidence.VERSION:
+                                raise p.PolicyError("P4_ANCHOR_LEGACY_SOURCE_REVIEW_REQUIRED")
+                            source = body
+                            if (p.digest(case_evidence.historical_contract(root, source, "policy.json")) != expected["policy_digest"]
+                                    or p.digest(case_evidence.historical_contract(root, source, "producer-registry.json")) != expected["registry_digest"]
+                                    or case_evidence.historical_schema_digest(root, source) != expected["contract_digest"]):
+                                raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+                            reconstructed = case_evidence.historical_implementation_binding(root, source)
+                            if any(expected[k] != value for k, value in reconstructed.items()):
+                                raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
                         verify(store, root, evidence, expected, event["at"], historical=True)
-                        row["evidence"] = {**{key: body[key] for key in
+                        row["evidence"] = {**{field: source[field] for field in
                             ("source_head", "source_tree", "key_id")}, "digest": p.digest(evidence),
                             "binding_digest": p.digest(expected), "contract_digest": expected["contract_digest"]}
+                        if association is not None:
+                            row["evidence"]["association_digest"] = p.digest(association)
                     rows.append(row)
                 history["scopes"].append({"scope": _anchor_scope(producer, artifact_class, capability),
                                           "events": rows})
+    if consumed != set(ids):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_ASSOCIATION_SET_INVALID")
     history["scopes"].sort(key=lambda row: row["scope"])
     anchor.verify_migration_history(history, state)
     if len(p.canonical(history)) > 48 * 1024 or _anchor_state(store, root) != state:

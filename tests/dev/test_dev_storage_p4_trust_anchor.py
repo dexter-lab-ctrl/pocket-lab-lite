@@ -203,3 +203,48 @@ def test_local_migration_intent_precedes_import_and_reconciliation(tmp_path, mon
         reconciled = activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint)
         assert activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint) == reconciled
         assert p.digest(activation._current_anchor(store, tmp_path, AT)) == checkpoint
+
+def test_historical_association_is_exact_and_signed(monkeypatch, tmp_path):
+    import hashlib
+    import dev_storage_activation as activation
+    key = Ed25519PrivateKey.generate()
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    binding = {"repository": "dexter-lab-ctrl/pocket-lab-lite", "workspace": WORKSPACE,
+               "producer_id": "browser-tests", "artifact_class": "deterministic-completion-summary",
+               "capabilities": ["archive", "recover"], "profile_id": "p4-small-completion-summary/v1",
+               "profile_digest": "a" * 64, "integration_digest": "b" * 64,
+               "policy_digest": p.digest({}), "registry_digest": p.digest({}), "contract_digest": "c" * 64}
+    body = {"schema_version": activation.EVIDENCE_VERSION, "binding": binding,
+            "key_id": "d" * 64, "manifest_digest": "e" * 64,
+            "scenarios": [{"evidence_digest": "f" * 64} for _ in range(13)]}
+    evidence = {"body": body, "signature": "0" * 128}
+    event = {"evidence": evidence, "at": AT}
+    scope = "browser-tests:deterministic-completion-summary:archive:p4-small-completion-summary/v1"
+    row = {"schema_version": "pocketlab-lite.p4-historical-source-association/v1",
+           "event_digest": p.digest(event), "evidence_digest": p.digest(evidence),
+           "scope": scope, "binding": binding, "qualifier_key_id": body["key_id"],
+           "event_at": AT, "manifest_digest": body["manifest_digest"],
+           "scenario_evidence_digests": ["f" * 64] * 13,
+           "source_head": "a" * 40, "source_tree": "b" * 40,
+           "supporting_evidence_digests": ["1" * 64],
+           "review_key_id": hashlib.sha256(bytes.fromhex(public)).hexdigest(),
+           "reviewed_at": AT, "disposition": "historical-source-associated",
+           "execution_authorization": False}
+    sign = lambda value: {"body": value, "signature": key.sign(p.canonical(value)).hex()}
+    monkeypatch.setattr(activation.case_evidence, "validate_historical_schema", lambda *args: None)
+    monkeypatch.setattr(activation.case_evidence, "historical_contract", lambda *args: {})
+    monkeypatch.setattr(activation.case_evidence, "historical_schema_digest", lambda *args: "c" * 64)
+    monkeypatch.setattr(activation.case_evidence, "historical_implementation_binding",
+                        lambda *args: {"integration_digest": "b" * 64, "profile_digest": "a" * 64})
+    assert activation._historical_association(tmp_path, event, scope, sign(row), public)["source_head"] == "a" * 40
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_ASSOCIATION_CHANGED"):
+        activation._historical_association(tmp_path, event, scope, sign({**row, "event_digest": "0" * 64}), public)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_ASSOCIATION_SIGNATURE_INVALID"):
+        activation._historical_association(tmp_path, event, scope,
+            {"body": row, "signature": "0" * 128}, public)
+    with pytest.raises(p.PolicyError, match="SCHEMA_INVALID"):
+        activation._historical_association(tmp_path, event, scope, sign({**row, "supporting_evidence_digests": []}), public)
+    monkeypatch.setattr(activation.case_evidence, "historical_implementation_binding",
+                        lambda *args: {"integration_digest": "0" * 64})
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED"):
+        activation._historical_association(tmp_path, event, scope, sign(row), public)

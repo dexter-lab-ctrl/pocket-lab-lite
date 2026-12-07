@@ -39,7 +39,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("inventory", "explain", "plan", "approve", "apply",
                                          "history", "reconcile", "provider", "capacity", "init-evidence",
-                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-anchor-migration-intent", "producer-package-review", "producer-cache-replacement"))
+                                         "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producers", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold", "producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-anchor-migration-intent", "producer-anchor-history-associate", "producer-package-review", "producer-cache-replacement"))
     cli.add_argument("--producer-id", choices=sorted(summaries.profiles.REAL_PRODUCERS), help="Exact P4 completion-summary producer")
     cli.add_argument("--artifact-class", choices=sorted(summaries.activation.CLASS_PROFILES), help="Exact code-owned P4 artifact class")
     cli.add_argument("--producer-run-id", help="Exact newly produced completion-summary run")
@@ -63,6 +63,7 @@ def parser():
     cli.add_argument("--fixture-id", help="Exact generated qualification run identity; no existing artifact import")
     cli.add_argument("--location", choices=("original", "quarantine"), default="original")
     cli.add_argument("--reference", help="Exact archive/quarantine lineage or unresolved original operation ID for recovery")
+    cli.add_argument("--historical-associations", type=Path, help="Independently signed exact historical source associations")
     cli.add_argument("--migration-review", type=Path, help="Exact independently signed historical migration review")
     cli.add_argument("--package-review", type=Path, help="Independent exact-package sensitivity review; not activation or approval")
     cli.add_argument("--qualification-evidence", type=Path, help="Independently signed P4 evidence JSON")
@@ -144,6 +145,8 @@ def main(argv=None):
             raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
         if args.replacement_run_id is not None and command != "producer-cache-replacement":
             raise p.PolicyError("P4_PRODUCER_SELECTION_COMMAND_INVALID")
+        if args.historical_associations is not None and command != "producer-anchor-history-associate":
+            raise p.PolicyError("P4_ANCHOR_SCOPE_INVALID")
         if args.migration_review is not None and command != "producer-anchor-migration-intent":
             raise p.PolicyError("P4_ANCHOR_SCOPE_INVALID")
         if args.package_review is not None and command != "producer-package-review":
@@ -215,7 +218,7 @@ def main(argv=None):
                 raise p.PolicyError("P4_EXPLICIT_HOLD_REQUIRED")
             with open_store(root) as store, lock(store.domain):
                 result = manager.authority.reference_status(store, exact_run, kind=args.hold_kind, intent=args.intent, at=at)
-        elif command in {"producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-anchor-migration-intent"}:
+        elif command in {"producer-anchor-status", "producer-anchor-reconcile", "producer-anchor-migration-candidate", "producer-anchor-migration-intent", "producer-anchor-history-associate"}:
             if (args.producer_id or args.qualification_root or args.producer_run_id or args.manifest
                     or args.namespace or args.measure or args.plan or args.approval or args.action
                     or args.preview or args.provider != "local" or args.at or args.activation_id
@@ -223,20 +226,23 @@ def main(argv=None):
                     or args.reference or args.artifact_id or args.digest
                     or (command in {"producer-anchor-status", "producer-anchor-migration-candidate"} and args.intent)
                     or (command in {"producer-anchor-reconcile", "producer-anchor-migration-intent"} and not args.intent)
-                    or (command == "producer-anchor-migration-intent" and not args.migration_review)):
+                    or (command == "producer-anchor-migration-intent" and not args.migration_review)
+                    or (command == "producer-anchor-history-associate" and (not args.intent or not args.historical_associations))):
                 raise p.PolicyError("P4_ANCHOR_SCOPE_INVALID")
             with open_store(root) as store, lock(store.domain):
                 if command == "producer-anchor-migration-candidate":
                     result = summaries.migration_candidate(root, store)
-                elif command == "producer-anchor-migration-intent":
-                    path = args.migration_review.absolute()
+                elif command in {"producer-anchor-migration-intent", "producer-anchor-history-associate"}:
+                    path = (args.migration_review or args.historical_associations).absolute()
                     if path.is_relative_to(root):
                         raise p.PolicyError("P4_ANCHOR_INDEPENDENT_REVIEW_REQUIRED")
                     from dev_storage_archive import assert_disjoint_local
                     with absolute_dir(path.parent) as parent:
                         assert_disjoint_local(parent, path, store.root, root)
                         review = p.decode(read_bounded(parent, path.name, 64 * 1024, private=False))
-                    result = summaries.record_migration_intent(root, store, review, args.intent, now_utc())
+                    result = (summaries.record_migration_intent(root, store, review, args.intent, now_utc())
+                              if command == "producer-anchor-migration-intent" else
+                              summaries.record_historical_associations(root, store, review, args.intent, now_utc()))
                 else:
                     result = (summaries.anchor_status(root, store) if command == "producer-anchor-status"
                               else summaries.reconcile_anchor(root, store, args.intent))

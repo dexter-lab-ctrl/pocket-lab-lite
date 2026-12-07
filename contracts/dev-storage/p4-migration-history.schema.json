@@ -171,6 +171,10 @@
                         "contract_digest": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "association_digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
                         }
                       }
                     }

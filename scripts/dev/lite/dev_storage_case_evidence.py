@@ -207,6 +207,32 @@ def historical_contract(root, body, name):
     return p.decode(raw)
 
 
+def validate_historical_schema(root, body, name, value):
+    """Validate against the original local-only schema, never remote references."""
+    from dev_storage_package_integrity import _git
+    historical_contract(root, body, "policy.json")
+    if name not in {"p4-qualification-evidence", "p4-activation-event"}:
+        raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
+    schema = p.decode(_git(root, "cat-file", "blob",
+        body["source_head"] + ":contracts/dev-storage/" + name + ".schema.json",
+        limit=MAX_BUNDLE))
+    def local_only(node):
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if key in {"$ref", "$dynamicRef", "$recursiveRef"} and (
+                        not isinstance(item, str) or not item.startswith("#")):
+                    raise p.PolicyError("P4_ANCHOR_HISTORICAL_SCHEMA_UNSUPPORTED")
+                if key == "$id":
+                    raise p.PolicyError("P4_ANCHOR_HISTORICAL_SCHEMA_UNSUPPORTED")
+                local_only(item)
+        elif isinstance(node, list):
+            for item in node:
+                local_only(item)
+    local_only(schema)
+    if not p.Draft202012Validator(schema, format_checker=p.FormatChecker()).is_valid(value):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+
+
 def historical_schema_digest(root, body):
     """Reconstruct the original schema-set digest from bounded Git objects."""
     from dev_storage_package_integrity import _git
@@ -276,20 +302,31 @@ def historical_implementation_binding(root, body):
                      p.load_json(p.CONTRACT / "producer-registry.json"),
                      [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
                       for path in sorted(p.CONTRACT.glob("*.schema.json"))]])""", mode="eval").body
-    if ast.dump(returns[0]) != ast.dump(known):
+    legacy = ast.parse("""p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
+                     p.load_json(p.CONTRACT / "policy.json"),
+                     p.load_json(p.CONTRACT / "producer-registry.json"),
+                     [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+                      for path in sorted(p.CONTRACT.glob("*.schema.json"))]])""", mode="eval").body
+    expression = ast.dump(returns[0])
+    if expression not in {ast.dump(known), ast.dump(legacy)}:
         reject()
+    legacy_format = expression == ast.dump(legacy)
     schema_names = _git(root, "ls-tree", "-z", "--name-only",
                         head + ":contracts/dev-storage", limit=64 * 1024).decode().split("\0")
     schemas = sorted(n for n in schema_names if n.endswith(".schema.json"))
     if not schemas or len(schemas) > 256 or any(not re.fullmatch(r"[a-z0-9-]+\.schema\.json", n) for n in schemas):
         reject()
     sha = lambda path: hashlib.sha256(blob(path)).hexdigest()
-    digest = p.digest([
-        [(n, sha("scripts/dev/lite/" + n)) for n in names],
-        [(n, sha(n)) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
-        *[historical_contract(root, body, n) for n in
-          ("p4-qualification-scenarios.json", CATALOG, "policy.json", "producer-registry.json")],
-        [(n, sha("contracts/dev-storage/" + n)) for n in schemas]])
+    digest_rows = [[(n, sha("scripts/dev/lite/" + n)) for n in names]]
+    if not legacy_format:
+        digest_rows.extend([
+            [(n, sha(n)) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
+            historical_contract(root, body, "p4-qualification-scenarios.json"),
+            historical_contract(root, body, CATALOG)])
+    digest_rows.extend([historical_contract(root, body, "policy.json"),
+                        historical_contract(root, body, "producer-registry.json"),
+                        [(n, sha("contracts/dev-storage/" + n)) for n in schemas]])
+    digest = p.digest(digest_rows)
     profile_tree = parse("scripts/dev/lite/dev_storage_profiles.py")
     values = {}
 

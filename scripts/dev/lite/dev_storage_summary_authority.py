@@ -231,6 +231,11 @@ def migration_candidate(root, store):
     return activation.migration_candidate(store, root)
 
 
+def record_historical_associations(root, store, value, intent, at):
+    _repository(root, store)
+    return activation.record_historical_associations(store, root, value, intent, at)
+
+
 def record_migration_intent(root, store, review, intent, at):
     _repository(root, store)
     return activation.record_migration_intent(store, root, review, intent, at)
