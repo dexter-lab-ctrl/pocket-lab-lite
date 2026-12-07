@@ -26,7 +26,10 @@ def test_reconciliation_keeps_incomplete_authority_blocked():
     catalog = cases.load_catalog()
     ledger = p.load_json(p.CONTRACT / "p4-source-reconciliation.json")
     assert ledger["qualification_status"] == "INDEPENDENT QUALIFICATION PENDING"
-    assert ledger["disposition"] == "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — FOCUSED DEV-PC VALIDATION PASSED"
+    assert ledger["disposition"] == (
+        "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — "
+        "C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED"
+    )
     assert all(scope["source_coverage"] == "partial" for scope in catalog["scopes"])
     assert {case["scenario_id"] for case in catalog["cases"]} == set(cases.GROUPS)
 
