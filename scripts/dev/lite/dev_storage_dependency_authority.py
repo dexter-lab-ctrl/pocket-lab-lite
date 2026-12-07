@@ -975,7 +975,7 @@ def target_status(root, owner):
     reverse = [row for row in rows if row["source"] == target]
     projection = _reference_projection(rows, target, transaction_records)
     publications = [row for row in direct
-                    if row["relation_type"] == "publication_dependency"
+                    if row["relation_type"] in PUBLICATION_RELATION_TYPES
                     and row["state"] == "active"]
     coverage = [row for row in direct
                 if row["relation_type"] == "reference_coverage"
@@ -1048,7 +1048,7 @@ def record_reference_coverage(root, owner, coverage_id, participants, *, at=None
             or external_reader_closure != "bounded-cooperative"):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_COVERAGE_INVALID")
     publication = [row for row in direct_dependencies(root, target)
-                   if row["relation_type"] == "publication_dependency"
+                   if row["relation_type"] in PUBLICATION_RELATION_TYPES
                    and row["state"] == "active"]
     if len(publication) != 1:
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE")

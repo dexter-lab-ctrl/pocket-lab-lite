@@ -39,6 +39,10 @@ def test_fixed_validation_component(tmp_path, monkeypatch):
         assert b"qualification_granted" in components.payload(owner)
         assert authority.members(owner)[0]["size"] <= 4096
         assert dependencies.require_publication(tmp_path, owner)["relation_type"] == "component_ownership"
+        dependencies.record_reference_coverage(
+            tmp_path, owner, "b" * 32,
+            ["p4-real-case-preservation", "p4-real-case-readback"])
+        assert dependencies.target_status(tmp_path, owner)["reference_complete"] is True
     with pytest.raises(FileExistsError):
         components.publish(tmp_path, producer, upstream)
 
