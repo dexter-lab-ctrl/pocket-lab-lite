@@ -11,6 +11,7 @@ from datetime import timedelta
 import hashlib
 import os
 import re
+import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
@@ -19,7 +20,7 @@ import dev_storage_trust_anchor as anchor
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import relative_dir
 from dev_storage_planning import check_id, now_utc
-from dev_storage_receipts import atomic_record, exists, record
+from dev_storage_receipts import atomic_bytes, atomic_record, exists, record
 
 VERSION = "pocketlab-lite.p4-activation-event/v2"
 EVIDENCE_VERSION = "pocketlab-lite.p4-qualification-evidence/v1"
@@ -31,6 +32,7 @@ MAX_EVIDENCE = 32 * 1024
 MAX_VALIDITY = timedelta(days=7)
 MIGRATION_RECEIPT = "p4-anchor-migration-reconciliation.json"
 MIGRATION_INTENT = "p4-anchor-migration-intent.json"
+MIGRATION_LINEAGE = "p4-anchor-migration-lineage.json"
 HISTORICAL_ASSOCIATIONS = "p4-historical-source-associations.json"
 SCENARIOS = tuple("Q" + str(i) for i in range(13))
 
@@ -164,7 +166,7 @@ def rotate_trust(store, root, event, intent, at):
         candidate = pending if pending is not None else current
         if not exact(candidate) or candidate["state"] != state:
             raise p.PolicyError("P4_TRUST_ROTATION_REPLAY_OR_CLOCK")
-        client.reconcile(state, "reconcile-anchor:" + p.digest(candidate))
+        _reconcile_anchor(store, client, state, "reconcile-anchor:" + p.digest(candidate), candidate)
         return result
 
     expected = rotation_binding(store, root, body["new_key"], body["at"])
@@ -188,7 +190,7 @@ def rotate_trust(store, root, event, intent, at):
         client, candidate = _prepare_anchor(store, root, "trust", event_id, body["previous"], "rotate", at)
     with relative_dir(store.domain, TRUST_EVENTS, create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(event))
-    client.commit(_anchor_state(store, root), candidate)
+    _commit_anchor(store, client, _anchor_state(store, root), candidate)
     return result
 
 
@@ -213,7 +215,7 @@ def provision_trust(store, root, public_key, intent, *, at=None):
             "key": public_key, "key_id": key_id}
     client, candidate = _prepare_anchor(store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc())
     atomic_record(store.domain, TRUST, store.seal(body))
-    client.commit(_anchor_state(store, root), candidate)
+    _commit_anchor(store, client, _anchor_state(store, root), candidate)
     return {"key_id": key_id, "execution_authorization": False}
 
 
@@ -399,10 +401,104 @@ def _prepare_anchor(store, root, scope, head, previous, transition, at):
         generation = old["generation"] + 1 if old else 1
         next_state["scopes"][scope] = {"generation": generation, "head": head,
                                         "revoked": transition == "revoked"}
-    _require_migration_receipt(store, state, client.current(state, at, bootstrap=transition == "bootstrap"), client.key)
+    current = client.current(state, at, bootstrap=transition == "bootstrap")
+    _require_migration_receipt(store, state, current, client.key)
     candidate = client.prepare(state, next_state, scope=scope, generation=generation,
                                transition=transition, at=at, previous_record=previous)
+    if exists(store.domain, MIGRATION_RECEIPT) and current is not None:
+        _write_migration_lineage(store, current, pending=candidate)
     return client, candidate
+
+
+def _replace_record(fd, name, value):
+    """Replace one explicitly versioned progress pointer after staging."""
+    temporary = ".replacement-" + uuid.uuid4().hex
+    atomic_bytes(fd, temporary, p.canonical(value) + b"\n", limit=MAX_EVIDENCE + 4096)
+    os.replace(temporary, name, src_dir_fd=fd, dst_dir_fd=fd)
+    os.fsync(fd)
+
+
+def _migration_receipt(store):
+    if not exists(store.domain, MIGRATION_RECEIPT):
+        return None
+    value = store.unseal(record(store.domain, MIGRATION_RECEIPT))
+    if not isinstance(value, dict):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    try:
+        p.validate_schema("p4-migration-reconciliation", value)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED") from exc
+    return value
+
+
+def _lineage_body(receipt, checkpoint, pending=None, *, migration_checkpoint_digest=None):
+    if migration_checkpoint_digest is None:
+        if checkpoint["schema_version"] != anchor.MIGRATION_VERSION:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
+        migration_checkpoint_digest = p.digest(checkpoint)
+    return {
+        "schema_version": "pocketlab-lite.p4-migration-lineage/v1",
+        "workspace": checkpoint["workspace"],
+        "migration_receipt_digest": p.digest(receipt),
+        "migration_checkpoint_digest": migration_checkpoint_digest,
+        "current_checkpoint_digest": p.digest(checkpoint),
+        "current_sequence": checkpoint["sequence"],
+        "current_state_digest": checkpoint["state_digest"],
+        "current_previous": checkpoint["previous"],
+        "current_transition": checkpoint["transition"],
+        "pending_checkpoint_digest": p.digest(pending) if pending is not None else None,
+        "pending_sequence": pending["sequence"] if pending is not None else None,
+        "pending_state_digest": pending["state_digest"] if pending is not None else None,
+        "pending_previous": pending["previous"] if pending is not None else None,
+        "execution_authorization": False,
+    }
+
+
+def _read_migration_lineage(store):
+    if not exists(store.domain, MIGRATION_LINEAGE):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
+    value = store.unseal(record(store.domain, MIGRATION_LINEAGE))
+    p.validate_schema("p4-migration-lineage", value)
+    receipt = _migration_receipt(store)
+    if receipt is None or value["migration_receipt_digest"] != p.digest(receipt):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+    return value
+
+
+def _write_migration_lineage(store, checkpoint, *, pending=None):
+    receipt = _migration_receipt(store)
+    if receipt is None:
+        return
+    migration_digest = None
+    if checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
+        migration_digest = p.digest(checkpoint)
+    elif exists(store.domain, MIGRATION_LINEAGE):
+        migration_digest = _read_migration_lineage(store)["migration_checkpoint_digest"]
+    body = _lineage_body(receipt, checkpoint, pending,
+                         migration_checkpoint_digest=migration_digest)
+    p.validate_schema("p4-migration-lineage", body)
+    value = store.seal(body)
+    if exists(store.domain, MIGRATION_LINEAGE):
+        _replace_record(store.domain, MIGRATION_LINEAGE, value)
+    else:
+        atomic_record(store.domain, MIGRATION_LINEAGE, value)
+
+
+def _finalize_migration_lineage(store, checkpoint):
+    if exists(store.domain, MIGRATION_RECEIPT) and checkpoint is not None:
+        _write_migration_lineage(store, checkpoint)
+
+
+def _commit_anchor(store, client, state, candidate):
+    result = client.commit(state, candidate)
+    _finalize_migration_lineage(store, candidate)
+    return result
+
+
+def _reconcile_anchor(store, client, state, intent, candidate):
+    result = client.reconcile(state, intent)
+    _finalize_migration_lineage(store, candidate)
+    return result
 
 
 def _migration_receipt_body(state, checkpoint):
@@ -451,21 +547,42 @@ def _require_migration_intent(store, state, checkpoint, key):
 
 
 def _require_migration_receipt(store, state, checkpoint, key):
-    if checkpoint is None or checkpoint["schema_version"] != anchor.MIGRATION_VERSION:
+    if checkpoint is None:
         return
-    if not exists(store.domain, MIGRATION_RECEIPT):
-        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
-    expected = _migration_receipt_body(state, checkpoint)
-    receipt = store.unseal(record(store.domain, MIGRATION_RECEIPT))
-    if receipt.get("schema_version") == "pocketlab-lite.p4-migration-reconciliation/v2":
-        pending = _require_migration_intent(store, state, checkpoint, key)
-        expected.update(schema_version="pocketlab-lite.p4-migration-reconciliation/v2",
-                        intent_digest=p.digest(pending))
-    elif exists(store.domain, MIGRATION_INTENT) or exists(store.domain, HISTORICAL_ASSOCIATIONS):
-        # Do not accept a pre-intent receipt for an association-aware import.
-        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
-    if receipt != expected:
-        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    if checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
+        receipt = _migration_receipt(store)
+        if receipt is None:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+        expected = _migration_receipt_body(state, checkpoint)
+        if receipt.get("schema_version") == "pocketlab-lite.p4-migration-reconciliation/v2":
+            pending = _require_migration_intent(store, state, checkpoint, key)
+            expected.update(schema_version="pocketlab-lite.p4-migration-reconciliation/v2",
+                            intent_digest=p.digest(pending))
+        elif exists(store.domain, MIGRATION_INTENT) or exists(store.domain, HISTORICAL_ASSOCIATIONS):
+            # Do not accept a pre-intent receipt for an association-aware import.
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+        if receipt != expected:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+        return receipt
+    receipt = _migration_receipt(store)
+    if receipt is None:
+        return None
+    lineage = _read_migration_lineage(store)
+    digest = p.digest(checkpoint)
+    if lineage["pending_checkpoint_digest"] == digest:
+        # External commit succeeded but local progress publication was lost.
+        # Promote only the exact observed checkpoint; all other values block.
+        if (lineage["pending_sequence"] != checkpoint["sequence"]
+                or lineage["pending_state_digest"] != checkpoint["state_digest"]
+                or lineage["pending_previous"] != checkpoint["previous"]):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        _write_migration_lineage(store, checkpoint)
+        lineage = _read_migration_lineage(store)
+    if (lineage["current_checkpoint_digest"] != digest
+            or lineage["current_sequence"] != checkpoint["sequence"]
+            or lineage["current_state_digest"] != checkpoint["state_digest"]
+            or lineage["current_previous"] != checkpoint["previous"]):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
     return receipt
 
 
@@ -731,9 +848,15 @@ def reconcile_anchor(store, root, intent):
             atomic_record(store.domain, MIGRATION_RECEIPT, store.seal(expected))
         if client.current(state) != current:
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        # Publish the durable lineage pointer together with the terminal local
+        # receipt. A later ordinary checkpoint must remain bound to this exact
+        # migration even after the external service has advanced its head.
+        _write_migration_lineage(store, current)
         return {"checkpoint_digest": p.digest(current), "migration_reconciliation": p.digest(expected),
                 "execution_authorization": False}
-    return {"checkpoint_digest": client.reconcile(state, intent), "execution_authorization": False}
+    candidate = view["pending"] or current
+    return {"checkpoint_digest": _reconcile_anchor(store, client, state, intent, candidate),
+            "execution_authorization": False}
 
 
 def _append(store, root, producer, events, transition, at, evidence, target, *, capability=None, artifact_class=SUMMARY_CLASS):
@@ -750,7 +873,7 @@ def _append(store, root, producer, events, transition, at, evidence, target, *, 
                                          p.digest(body), body["previous"], transition, at)
     with relative_dir(store.domain, _namespace(producer, capability, artifact_class), create=True, private=True) as fd:
         atomic_record(fd, f"{body['sequence']:03d}.json", store.seal(body), limit=MAX_EVIDENCE + 4096)
-    client.commit(_anchor_state(store, root), candidate)
+    _commit_anchor(store, client, _anchor_state(store, root), candidate)
     return p.digest(body)
 
 

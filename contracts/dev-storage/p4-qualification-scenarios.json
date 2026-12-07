@@ -248,7 +248,7 @@
       "safety": "No Server Phone, NAS, production services or release promotion.",
       "cleanup": "Producer-owned cleanup only; retain qualification records.",
       "recovery": "Do not issue signed qualification until all required cases exist and pass.",
-      "source_coverage": "partial",
+      "source_coverage": "missing",
       "remaining": "C2: Q11-002 resource verifier regression source; eight Q4 actual producer observation lanes retained. Independently provisioned delegated cgroup, exact storage-accounting mechanism, full fixture/effect cases and signer remain.",
       "execution_status": "NOT_EXECUTED"
     },

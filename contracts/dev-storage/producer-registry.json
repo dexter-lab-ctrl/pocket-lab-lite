@@ -345,7 +345,7 @@
         "local_working"
       ],
       "containment": "canonical relative namespace; no symlink or mount traversal",
-      "limitations": "Raw and historical source archives remain protected. Newly produced exact developer packages have a copy-only archive/restore/recovery authority requiring independent signed sensitivity classification, exact namespace closure, qualified capability, external anchor and reviewed P3 plan. No promotion, retirement or extraction authority.",
+      "limitations": "Raw and historical source archives remain protected. New exact developer packages require signed sensitivity, namespace closure, qualified capability, external anchor and reviewed P3 plan for copy-only archive/restore/recovery; no promotion, retirement or extraction.",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1"
     },
     {

@@ -106,7 +106,14 @@ def publish_terminal(repo, run, owner_digest, payload, *, root_removed):
                         "services_stopped": cleanup["run_owned_services_stopped"],
                         "root_removed_at_completion": root_removed, "keep_root": owner["keep_root"],
                         "reference_complete": False, "execution_authorization": False}
-            atomic_record(fd, "terminal.json", terminal, schema="p4-coordinated-run")
+            try:
+                atomic_record(fd, "terminal.json", terminal, schema="p4-coordinated-run")
+            except p.PolicyError as exc:
+                if str(exc) == "P3_DESTINATION_CONFLICT":
+                    # Match publish_start's public no-clobber contract while
+                    # retaining the uncertain .partial record for recovery.
+                    raise FileExistsError("terminal.json already published") from exc
+                raise
     if terminal["cleanup_status"] == "PASS" and terminal["services_stopped"] is True:
         try:
             from dev_storage_component_authority import publish
