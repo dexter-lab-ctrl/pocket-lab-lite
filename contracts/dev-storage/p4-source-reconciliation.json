@@ -1,6 +1,6 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
-  "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED",
+  "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — C2-A/C2-B BOUNDED SOURCE INTEGRATION; PHYSICAL, SERVICE AND WHOLE-CASE ACCOUNTING BLOCKERS REMAIN",
   "qualification_status": "INDEPENDENT QUALIFICATION PENDING",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
@@ -191,6 +191,82 @@
       "C2-B actual allocation, peak, backing-store and whole-case resource accounting",
       "C3 and C4-C8 source obligations",
       "repository-wide generated documentation and final broad gate"
+    ],
+    "operational_status": "NO OPERATIONAL QUALIFICATION, ACTIVATION, MERGE, RELEASE, SERVER PHONE, NAS OR PRODUCTION OPERATION"
+  },
+  "increment_4_c2_b": {
+    "disposition": "C2-B PARTIAL SOURCE IMPLEMENTATION — BOUNDED LOCAL FILESYSTEM ACCOUNTING INTEGRATED; PHYSICAL BACKING, INDEPENDENT SERVICE AND DELEGATED WHOLE-CASE RESOURCE PREREQUISITES REMAIN",
+    "development_validation": "TARGETED DEV-PC VALIDATED FOR CONTRACTS, BOUNDARIES AND ISOLATED ACCOUNTING FIXTURES; FRESH ACTUAL-PRODUCER ACCOUNTING RUN BLOCKED BY MISSING DELEGATED CASE CGROUP",
+    "source_revision_start": "f9d1bf8cd5a9e4a651ce941d36aa49d82527ad69",
+    "scope": [
+      "versioned p4-case-resources/v3 evidence bound to the exact lifecycle case, producer, profile, operation, source revision, workspace, resource scope and lifecycle effect",
+      "descriptor-bound ext4 local filesystem block observation for private producer-state, temporary, staging and archive/restore roots",
+      "sampled transition high-water accounting with initial and terminal root inventories; no claim of continuous physical peak",
+      "monotonic case deadline propagation through producer publication, P3 lifecycle execution and independent observations",
+      "fail-closed physical backing-store, metadata/journal, shared-service and unsupported-filesystem claims",
+      "existing Q8-003 exact virtual fixed-block allocation preserved as a separate synthetic proof",
+      "existing P2/P3 lifecycle, C1 dependency/reference and independent effect authorities reused without ordinary admission or activation changes"
+    ],
+    "actual_producer_lanes": [
+      "docs",
+      "browser",
+      "validation",
+      "package",
+      "cache-github",
+      "cache-pypi",
+      "controller",
+      "runtime"
+    ],
+    "registered_operation_scope_count": 20,
+    "qualification_cases_preserved": {
+      "historical_cases": 25,
+      "catalog_cases": 59,
+      "synthetic_virtual_allocation_case": "Q8-003",
+      "actual_lifecycle_cases": "Existing C2-A actual lifecycle identities remain unchanged; C2-B resource evidence is a separate required binding"
+    },
+    "c2a_carry_forward": [
+      "C2A-03", "C2A-04", "C2A-13", "C2A-15", "C2A-16", "C2A-17", "C2A-18", "C2A-19", "C2A-20",
+      "C2A-21", "C2A-24", "C2A-25", "C2A-27", "C2A-29", "C2A-33", "C2A-34", "C2A-35"
+    ],
+    "source_files": [
+      "scripts/dev/lite/dev_storage_actual_accounting.py",
+      "scripts/dev/lite/dev_storage_case_resources.py",
+      "scripts/dev/lite/dev_storage_case_runner.py",
+      "scripts/dev/lite/dev_storage_case_evidence.py",
+      "scripts/dev/lite/dev_storage_lifecycle_effects.py",
+      "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+      "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+      "tests/dev/test_dev_storage_p4_c2b.py",
+      "Taskfile.yml"
+    ],
+    "resource_evidence": {
+      "version": "pocketlab-lite.p4-case-resources/v3",
+      "accounting_observer": "descriptor-bound-local-filesystem-blocks/v1",
+      "filesystem_status": "bounded_local_filesystem_blocks_sampled",
+      "peak_semantics": "sampled_transition_high_water",
+      "physical_backing_allocation": "unsupported_without_dedicated_independent_boundary",
+      "service_attribution": "not_applicable_local_case; shared service attribution remains unsupported",
+      "evidence_root": "outside exact filesystem allocation boundary because draft construction occurs after accounting finalization; cgroup output and capacity safeguards remain separate"
+    },
+    "validation": {
+      "c2_b_task": "34 passed",
+      "c1_regression": "69 passed",
+      "p3_regression": "175 passed",
+      "p4_regression": "163 passed",
+      "static_qualification": "compile passed; 5 passed",
+      "contract_json_and_schema_metaschema": "229 JSON files parsed; schema metaschema validation passed",
+      "fresh_actual_producer_accounting": "not executed; no delegated writable case cgroup was available on Dev-PC",
+      "physical_backing_accounting": "not validated; no authorized independent physical/backing-store boundary exists",
+      "operational_signing": "not performed; test-only authority remains separate"
+    },
+    "remaining": [
+      "delegated case cgroup/resource-scope provisioning and fresh actual-producer end-to-end accounting execution",
+      "independent physical backing-store and metadata/journal attribution",
+      "independent allocation-service identity and service-side CPU/memory/storage attribution",
+      "continuous or enforcement-grade aggregate storage peak semantics beyond sampled transition high-water",
+      "full whole-case resource boundary including preparation, evidence construction and signer readback",
+      "all-lane actual lifecycle/accounting execution, interrupted recovery execution and independent operational qualification",
+      "C3 and C4-C8 source obligations and repository-wide generated documentation/final gate"
     ],
     "operational_status": "NO OPERATIONAL QUALIFICATION, ACTIVATION, MERGE, RELEASE, SERVER PHONE, NAS OR PRODUCTION OPERATION"
   },

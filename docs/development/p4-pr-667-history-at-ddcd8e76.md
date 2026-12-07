@@ -546,3 +546,68 @@ variant, interruption boundary or operational qualification. Those remain
 explicitly classified in the canonical reconciliation ledger. Local generated
 documentation and the broad final gate remain deferred by the increment
 contract.
+
+## Increment 4 C2-B source update — 2026-12-07
+
+This record preserves the earlier `ddcd8e76` snapshot and the Increment 1,
+Increment 2 and Increment 3 records. It records the forward-only C2-B work
+starting at feature HEAD
+`f9d1bf8cd5a9e4a651ce941d36aa49d82527ad69`; it does not rewrite the prior
+C2-A partial disposition.
+
+### Source result
+
+The actual lifecycle case runner now carries a dedicated, versioned actual
+accounting scope through the existing producer/P3/effect path. The scope binds
+the exact case, qualification run, source commit/tree, producer/profile,
+operation, private workspace, artifact generation, cgroup resource identity,
+initial and terminal filesystem state, and independently observed lifecycle
+effect. The final resource record is emitted only after accounting finalization
+and terminal effect verification. Historical resource versions and synthetic
+Q8-003 exact virtual allocation remain compatible and semantically separate.
+
+The supported actual accounting boundary is descriptor-bound local `ext4`
+filesystem block observation for the private producer-state,
+temporary/staging and archive/restore roots, with initial/final inventories and
+sampled transition high-water peaks. It is not a device-level physical proof,
+continuous peak proof, metadata/journal proof or shared-service attribution.
+Those claims are explicitly unavailable without an independently reviewed
+backing boundary and are rejected rather than guessed. Evidence output is
+outside the exact filesystem allocation boundary because draft construction
+occurs after accounting finalization; cgroup output and capacity observations
+remain separate safeguards.
+
+The implementation does not alter P2/P3 admission, C1 reference protection,
+qualification-only authority, production activation or independent signer
+boundaries. It does not provision cgroups, FUSE, quota, mounts, allocation
+services or physical backing infrastructure.
+
+### Development validation
+
+The final serial focused results were C2-B `34 passed`, C1 `69 passed`, P3
+`175 passed`, P4 `163 passed`, static qualification compile plus `5 passed`,
+and `229` contract JSON files parsed with schema metaschema validation. The
+new C2-B tests cover finalized accounting, independent terminal readback,
+tampering and physical/service fail-closed behavior, actual-lifecycle v3
+resource requirements and preservation of Q8-003 synthetic semantics.
+
+The fresh actual-producer accounting path was not executed because the Dev-PC
+does not expose the required delegated writable case cgroup to the unprivileged
+runner. The source path fails closed with
+`P4_CASE_RESOURCE_DELEGATION_REQUIRED`. No historical C2-A receipt or actual
+producer run is reused as C2-B evidence. Physical backing allocation,
+independent service attribution, all-lane actual accounting, interrupted
+accounting recovery and independent operational qualification remain
+unvalidated or protected as applicable.
+
+### Current disposition
+
+**INCREMENT 4 — C2-B PARTIAL IMPLEMENTATION — MANDATORY C2 SOURCE/VALIDATION
+BLOCKERS REMAIN.** Shared C2 is not closed: the bounded source integration and
+regressions pass, but delegated whole-case resource execution, independent
+physical/service attribution and the remaining actual-producer lifecycle and
+recovery coverage are not established. C3 and C4–C8 remain separate work.
+Local `task lite:docs:generate`, `task lite:docs:check` and `task lite:check`
+remain deferred by the increment boundary. PR #667 remains open, draft and
+unmerged; no operational qualification, activation, merge, release, Server
+Phone, NAS or production operation occurred.

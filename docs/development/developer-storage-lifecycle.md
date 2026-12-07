@@ -1571,3 +1571,89 @@ peak, backing-store, service-resource and whole-case accounting. C3 and C4–C8
 remain separate work. Local `task lite:docs:generate`, `task
 lite:docs:check` and `task lite:check` remain intentionally deferred; no
 generated projection was manually changed.
+
+## Increment 4 C2-B — bounded actual accounting — 2026-12-07
+
+This addendum records the forward-only C2-B source integration starting from
+feature HEAD `f9d1bf8cd5a9e4a651ce941d36aa49d82527ad69`. It preserves the
+historical C2-A partial disposition above and does not claim shared C2 closure,
+independent operational qualification or production activation.
+
+### Accounting boundary
+
+Actual lifecycle cases now have a versioned
+`pocketlab-lite.p4-case-resources/v3` resource record. The record binds the
+qualification case and run, source commit/tree, registered producer/profile,
+operation, artifact generation, private workspace, cgroup resource scope,
+initial and terminal filesystem observations, lifecycle-effect digest and the
+final resource identity. `dev_storage_case_runner.py` finalizes this evidence
+only after the existing P3 effect has been independently observed; an open or
+incomplete accounting snapshot cannot be signed as a successful case.
+
+`dev_storage_actual_accounting.py` uses the existing descriptor-bound
+`dev_storage_fs.measure()` boundary on private local `ext4` roots. It reports
+logical and filesystem-allocated block observations separately, tracks initial
+and terminal root inventories, samples temporary/staging/archive transitions,
+and records a `sampled_transition_high_water` peak. It does not relabel a
+virtual allocator counter or a host free-space delta as physical allocation.
+The evidence explicitly records that device-level physical backing,
+metadata/journal allocation, open-but-unlinked retention, shared service
+overhead, reflink/shared-extent attribution and continuous reserve enforcement
+are unsupported without a dedicated reviewed boundary.
+
+The exact filesystem boundary covers the case-owned producer state,
+temporary/staging state and configured archive/restore root. Draft evidence is
+written after accounting finalization, so the evidence directory is outside
+the exact allocation measurement boundary; cgroup output and capacity
+safeguards remain distinct observations. This limitation is deliberate and
+fail-closed rather than an implied complete whole-case allocation proof.
+
+The existing Q8-003 synthetic exact virtual fixed-block allocation contract is
+unchanged. Virtual allocation, bounded local filesystem blocks, device-level
+physical backing allocation and independent allocation-service resources are
+separate evidence types and cannot substitute for one another.
+
+### Resource and authority integration
+
+Lifecycle resource scopes now carry the accounting scope through actual
+producer publication, P3 lifecycle execution, independent terminal
+observation and preservation verification. One monotonic case deadline is
+propagated through those phases. Existing cgroup CPU, memory, swap, process,
+output and capacity checks remain authoritative; changed or unavailable limits
+remain protective. Qualification-only context, P2/P3 admission, C1 reference
+protection, signer readback and activation boundaries are unchanged.
+
+The source contracts reject a physical or shared-service claim without its
+independent authority, reject an unfinalized actual accounting record, require
+the exact effect/resource binding, and preserve historical v1/v2 resource and
+Q8-003 evidence semantics. The C2-B case task and the established C1, P3, P4
+and static tasks exercise these boundaries.
+
+### Development validation and remaining prerequisites
+
+The final focused serial validation for this increment recorded:
+
+| Check | Result |
+|---|---|
+| `task lite:dev:storage:p4:c2:regression` | `34 passed` |
+| `task lite:dev:storage:p4:c1:regression` | `69 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
+| `task lite:dev:storage:p4:regression` | `163 passed` |
+| `task lite:dev:storage:p4:qualification:static` | compile passed; `5 passed` |
+| Contract JSON and schema validation | `229` files parsed; metaschema validation passed |
+| Actual accounting fixture tests | finalized readback, tamper rejection, v3 schema and Q8-003 separation passed |
+
+No fresh actual-producer accounting case was executed on this Dev-PC because
+the required delegated writable case cgroup (`POCKETLAB_P4_CGROUP_PARENT` and
+its exact identity) is not available to the unprivileged user. The repository
+correctly fails closed with `P4_CASE_RESOURCE_DELEGATION_REQUIRED`; no cgroup,
+mount, quota or privileged accounting service was provisioned. No authorized
+independent physical backing-store or service-accounting boundary is available,
+so those properties remain unvalidated rather than inferred.
+
+The C2-A carry-forward remains explicit: all eight lanes and twenty registered
+scopes stay cataloged, but broader actual-lane execution, interrupted recovery,
+independent operational signing and mutation qualification are not converted
+to PASS by accounting tests. C3 and C4–C8 remain separate work. Local
+`task lite:docs:generate`, `task lite:docs:check` and `task lite:check` remain
+deferred; generated projections were not manually edited.
