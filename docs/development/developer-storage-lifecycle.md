@@ -1353,7 +1353,7 @@ The following repository-owned checks passed against the takeover working tree b
 | focused lifecycle-effect regression | `4 passed` |
 | focused migration/trust/qualification regression | `13 passed` |
 
-These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate`, `task lite:docs:check` and `task lite:check` gates remain intentionally deferred until the source/contract reconciliation and GitHub source validation converge.
+These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate` completed successfully and `task lite:docs:check` passed on the corrected tree. `task lite:check` was executed on the same tree but stopped in the repository-owned protected tool-version gate because Dev-PC Java is `17.0.21.1` while the pinned version is `17.0.20.1`; no project full-gate checks ran after that fail-closed stop. The toolchain was not changed.
 
 ### Authored source additions and boundaries
 
