@@ -260,6 +260,7 @@ def run_capture(argv: list[str], timeout: int = 20) -> tuple[int, str]:
 
 def local_binary(tool: dict[str, Any], install_root: Path) -> Path | None:
     local = install_root / "bin" / str(tool["binary"])
+    reject_managed_installer_root(local)
     if local.is_file() and os.access(local, os.X_OK):
         return local
     return None
@@ -270,15 +271,19 @@ def locate_binary(tool: dict[str, Any], install_root: Path) -> Path | None:
     if local is not None:
         return local
     found = shutil.which(str(tool["binary"]))
+    if found:
+        reject_managed_installer_root(Path(found))
     return Path(found) if found else None
 
 
 def version_matches(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
+    reject_managed_installer_root(binary)
     command = list(tool.get("validation_command") or [])
     if not command:
         return True, "validation not required"
     command[0] = str(binary)
     code, output = run_capture(command)
+    reject_managed_installer_root(binary)
     first = output.splitlines()[0] if output else "no version output"
     expected = str(tool["version"])
     return code == 0 and expected in output, first[:180]
@@ -584,11 +589,13 @@ def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arc
 
 def smoke_test(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
     """Run a bounded post-install command-shape check without scanning the repository."""
+    reject_managed_installer_root(binary)
     smoke = list(tool.get("smoke_command") or [])
     if not smoke:
         return True, "version-validation-only"
     smoke[0] = str(binary)
     code, output = run_capture(smoke, timeout=30)
+    reject_managed_installer_root(binary)
     return code == 0, (output.splitlines()[0] if output else f"exit={code}")[:180]
 
 
@@ -659,7 +666,7 @@ def main() -> int:
         fail("heavy Documentation Platform tooling belongs on WSL2/CI; Termux remains lightweight", 3)
     install_root = Path(args.install_root).expanduser().resolve()
     cache_root = Path(args.cache_root).expanduser().resolve()
-    if args.mode == "install":
+    if args.mode in {"install", "check"}:
         try:
             reject_managed_installer_root(install_root)
             reject_managed_installer_root(cache_root)

@@ -72,9 +72,12 @@ def reject_managed_installer_root(root):
     This is a cooperative lexical/canonical boundary, not evidence about
     arbitrary external readers or bind mounts.
     """
-    root = Path(root).absolute().resolve()
-    managed = MANAGED_GENERATIONS.resolve()
-    if root == managed or root.is_relative_to(managed) or managed.is_relative_to(root):
+    lexical = Path(root).absolute()
+    root = lexical.resolve()
+    managed_lexical = MANAGED_GENERATIONS.absolute()
+    managed = managed_lexical.resolve()
+    if any(a == b or a.is_relative_to(b) or b.is_relative_to(a)
+           for a in (lexical, root) for b in (managed_lexical, managed)):
         raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN")
     if managed.exists():
         # Compare actual mount coordinates, not just path spelling. For a
@@ -86,8 +89,32 @@ def reject_managed_installer_root(root):
             probe = probe.parent
         if probe == Path("/"):
             raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_UNCERTAIN")
-        with absolute_dir(probe) as target, absolute_dir(managed) as protected:
-            assert_disjoint_local(target, root, protected, managed)
+        with absolute_dir(managed) as protected:
+            if probe.is_file():
+                # A file may itself be a bind mount; its parent descriptor
+                # cannot establish the file's mount identity. Ordinary tool
+                # resolution must check the exact executable.
+                with absolute_dir(probe.parent) as parent:
+                    target = os.open(probe.name, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+                    try:
+                        st = os.fstat(target)
+                        if not stat.S_ISREG(st.st_mode):
+                            raise ValueError("P4_MANAGED_CACHE_INSTALLER_SCOPE_UNCERTAIN")
+                        assert_disjoint_local(target, root, protected, managed)
+                    finally:
+                        os.close(target)
+            else:
+                with absolute_dir(probe) as target:
+                    assert_disjoint_local(target, root, protected, managed)
+
+
+def reject_managed_install_targets(tool, root):
+    """Check fixed ordinary consumer destinations, not merely install root."""
+    root = Path(root)
+    for target in (root, root / "bin", root / "bin" / str(tool["binary"]),
+                   root / "receipts", root / "receipts" / (str(tool["id"]) + ".json"),
+                   root / "venvs", root / "venvs" / str(tool["id"])):
+        reject_managed_installer_root(target)
 
 
 @contextmanager
@@ -126,16 +153,16 @@ def cache_scope(root, *, timeout=10):
 def coordinated_install(function):
     @wraps(function)
     def wrapped(tool, install_root, cache_root, arch, offline):
-        reject_managed_installer_root(install_root)
+        reject_managed_install_targets(tool, install_root)
         reject_managed_installer_root(cache_root)
         with cache_scope(Path(cache_root).absolute()):
             # Re-admit the paths after acquiring the actual writer lease.
             # A path changing while waiting must not bypass the generation
             # boundary. This still does not establish external reader closure.
-            reject_managed_installer_root(install_root)
+            reject_managed_install_targets(tool, install_root)
             reject_managed_installer_root(cache_root)
             result = function(tool, install_root, cache_root, arch, offline)
-            reject_managed_installer_root(install_root)
+            reject_managed_install_targets(tool, install_root)
             reject_managed_installer_root(cache_root)
             return result
     return wrapped

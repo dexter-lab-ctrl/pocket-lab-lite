@@ -264,4 +264,33 @@ def test_installer_rechecks_generation_boundary_under_writer_lease(tmp_path, mon
     def install(*args):
         pytest.fail("installer called after managed boundary changed")
     with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
-        install("tool", tmp_path / "install", tmp_path / "cache", "arch", False)
+        install({"id": "tool", "binary": "tool"}, tmp_path / "install", tmp_path / "cache", "arch", False)
+
+
+def test_actual_tool_check_cannot_execute_managed_generation_or_symlink(tmp_path, monkeypatch):
+    managed = tmp_path / "managed"
+    managed.mkdir()
+    generation = managed / ("a" * 32)
+    generation.mkdir()
+    binary = generation / "tool"
+    binary.write_text("fixture")
+    binary.chmod(0o700)
+    install = tmp_path / "install"
+    (install / "bin").mkdir(parents=True)
+    link = install / "bin" / "tool"
+    link.symlink_to(binary)
+    monkeypatch.setattr(coordination, "MANAGED_GENERATIONS", managed)
+    monkeypatch.setattr(tools, "run_capture", lambda *args, **kwargs: pytest.fail("protected executable invoked"))
+    tool = {"id": "tool", "binary": "tool", "version": "1", "validation_command": ["tool", "--version"],
+            "smoke_command": ["tool", "--help"]}
+    for candidate in (binary, link):
+        with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+            tools.version_matches(tool, candidate)
+        with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+            tools.smoke_test(tool, candidate)
+    with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+        tools.local_binary(tool, install)
+    link.unlink()
+    monkeypatch.setattr(tools.shutil, "which", lambda name: str(binary))
+    with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
+        tools.locate_binary(tool, install)

@@ -5,6 +5,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
 import dev_storage_case_runner as runner
+import dev_storage_policy as p
+import pytest
 
 
 def test_capture_does_not_persist_raw_output(tmp_path):
