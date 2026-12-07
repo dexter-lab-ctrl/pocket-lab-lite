@@ -1353,7 +1353,7 @@ The following repository-owned checks passed against the takeover working tree b
 | focused lifecycle-effect regression | `4 passed` |
 | focused migration/trust/qualification regression | `13 passed` |
 
-These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate` completed successfully and `task lite:docs:check` passed on the corrected tree. `task lite:check` was executed on the same tree but stopped in the repository-owned protected tool-version gate because Dev-PC Java is `17.0.21.1` while the pinned version is `17.0.20.1`; no project full-gate checks ran after that fail-closed stop. The toolchain was not changed.
+These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate` and `task lite:docs:check` completed successfully. The repository-owned full gate `task lite:check` also passed against source commit `f64c4eb3104acf68a21536787602d8d096f27ad3`, with all 20 recorded gates passing. Its protected toolchain used the existing local Temurin JDK at `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` (`17.0.20.1`), together with Node `24.16.0`, Python `3.14.4`, Chrome `149.0.7827.102`, Playwright `1.60.0` and Task `3.50.0`. The full gate included `74 passed` documentation browser tests, `2 passed` accessibility tests and `62 passed` backend documentation tests. Warnings remain for protected validation receipts, stale Browserslist data, Redocly's existing 100 warnings, Vite/Storybook chunk sizes and the Material for MkDocs advisory; none changed the gate result.
 
 ### Authored source additions and boundaries
 
