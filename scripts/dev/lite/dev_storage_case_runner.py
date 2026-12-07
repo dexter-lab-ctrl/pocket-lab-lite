@@ -325,7 +325,12 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                         else:
                             synthetic_observation = observation
                     else:
-                        fixture = observation
+                        preservation = observation.get("preservation", {})
+                        if (preservation.get("before") != baseline.get("preserved")
+                                or preservation.get("after_digest") != p.digest(baseline.get("preserved"))):
+                            result = "incomplete"
+                        else:
+                            fixture = observation
             else:
                 result, observed = capture(argv, cwd=root, env=env,
                                            seconds=case["resource_budget"]["seconds"],
@@ -357,7 +362,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if synthetic_observation is not None and "resources" not in observed:
             synthetic_observation = None
             result = "incomplete"
-        body = {"schema_version": cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V3 if fixture is not None else cases.CASE_V1,
+        body = {"schema_version": cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V5 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
                 "scenario_id": case["scenario_id"], "case_id": case_id,
@@ -443,11 +448,18 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
     lane = cases.real_lane(case)
     if lane is not None:
-        from dev_storage_real_case import readback
+        from dev_storage_real_case import readback, preserved_artifacts, namespaces_for
         fixture = draft["fixture_observation"]
+        preservation = fixture["preservation"]
+        published = {k: v for k, v in fixture.items() if k != "preservation"}
         if readback(root, lane, [a["run_id"] for a in fixture["artifacts"]],
-                    review["source_head"]) != fixture:
+                    review["source_head"]) != published:
             raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
+        runs = {base: set() for base, *_ in namespaces_for(lane)}
+        for row in preservation["before"]:
+            runs[row["namespace"]].add(row["run_id"])
+        if preserved_artifacts(root, lane, runs) != preservation["before"]:
+            raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
     key, _ = independent_key(root, key_path, review["executor_id"])
     signed = {"body": draft, "signature": key.sign(p.canonical(draft)).hex()}
     output = Path(output)

@@ -48,7 +48,8 @@ def test_real_fixture_binding_checks_exact_artifact_scope():
                "artifacts": [{"artifact_class": artifact, "profile_id": profile, "run_id": "c" * 32,
                               "allocation_identity": str(index) * 64}
                              for index, (_, _, artifact, profile) in enumerate(real.namespaces_for("docs"))]}
-    row = {"schema_version": cases.CASE_V3, "fixture_digest": p.digest(fixture),
+    fixture["preservation"] = {"before": [], "after_digest": p.digest([])}
+    row = {"schema_version": cases.CASE_V5, "fixture_digest": p.digest(fixture),
            "source_head": fixture["source_head"], "fixture_observation": fixture}
     cases.verify_fixture(row, case, binding)
     fixture["artifacts"].pop()
@@ -89,3 +90,28 @@ def test_run_quiescence_path_boundary_and_fail_closed(tmp_path, monkeypatch):
         raise PermissionError()
     monkeypatch.setattr(q, "scan", uncertain)
     assert q.guarded(tmp_path, "a" * 24) is None
+
+
+def test_actual_observer_rejects_mutation_of_preexisting_registered_payload(monkeypatch, tmp_path):
+    lane = "validation"
+    base = real.namespaces_for(lane)[0][0]
+    old = "a" * 32
+    initial = [{"namespace": base, "run_id": old, "root_identity": "b" * 64, "digest": "c" * 64}]
+    monkeypatch.setattr(real.p, "ROOT", tmp_path)
+    monkeypatch.setattr(real.sys, "platform", "linux")
+    monkeypatch.delenv("TERMUX_VERSION", raising=False)
+    # Exercise the independent after observer on an explicitly isolated root.
+    root = tmp_path / "pocketlab-p4-qualification-test"
+    root.mkdir(mode=0o700)
+    monkeypatch.setattr(real.p, "ROOT", root)
+    monkeypatch.setenv("POCKETLAB_P4_REAL_CASE", lane)
+    monkeypatch.setenv("POCKETLAB_P4_EXPECTED_HEAD", "d" * 40)
+    monkeypatch.setenv("POCKETLAB_P4_OBSERVER_BASELINE", p.canonical({
+        "runs": {base: [old]}, "preserved": initial}).decode())
+    monkeypatch.setattr(real, "observe_delta", lambda *args: {"artifacts": []})
+    monkeypatch.setattr(real, "preserved_artifacts", lambda *args: initial)
+    observed = real.observer(root, lane, "--observe-after")
+    assert observed["preservation"] == {"before": initial, "after_digest": p.digest(initial)}
+    monkeypatch.setattr(real, "preserved_artifacts", lambda *args: [{**initial[0], "digest": "e" * 64}])
+    with pytest.raises(p.PolicyError, match="P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED"):
+        real.observer(root, lane, "--observe-after")

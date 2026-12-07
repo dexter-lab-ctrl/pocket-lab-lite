@@ -22,6 +22,7 @@ CASE_V1 = "pocketlab-lite.p4-qualification-case-receipt/v1"
 CASE_V2 = "pocketlab-lite.p4-qualification-case-receipt/v2"
 CASE_V3 = "pocketlab-lite.p4-qualification-case-receipt/v3"
 CASE_V4 = "pocketlab-lite.p4-qualification-case-receipt/v4"
+CASE_V5 = "pocketlab-lite.p4-qualification-case-receipt/v5"
 
 
 def load_catalog():
@@ -173,7 +174,7 @@ def verify_fixture(row, case, expected, *, historical=False):
         return
     # Historical v1 receipt format remains parseable, but descriptor-observed
     # real fixtures are mandatory in new bundles. No description-only fallback.
-    if row["schema_version"] != CASE_V3 and not (historical and row["schema_version"] == CASE_V2):
+    if row["schema_version"] != CASE_V5 and not (historical and row["schema_version"] in {CASE_V2, CASE_V3}):
         if historical and row["schema_version"] == CASE_V1 and row["fixture_digest"] == p.digest(case["fixture"]):
             return
         raise p.PolicyError("P4_CASE_REAL_FIXTURE_REQUIRED")
@@ -186,6 +187,25 @@ def verify_fixture(row, case, expected, *, historical=False):
             or observation["source_head"] != row["source_head"]):
         raise p.PolicyError("P4_CASE_REAL_FIXTURE_CHANGED")
     artifacts = observation["artifacts"]
+    if row["schema_version"] == CASE_V5:
+        from dev_storage_real_case import MAX_PRESERVED
+        preservation = observation.get("preservation")
+        if not isinstance(preservation, dict) or set(preservation) != {"before", "after_digest"}:
+            raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
+        prior = preservation["before"]
+        bases = {base for base, *_ in namespaces_for(lane)}
+        if (not isinstance(prior, list) or len(prior) > MAX_PRESERVED
+                or preservation["after_digest"] != p.digest(prior)
+                or any(not isinstance(item, dict) or set(item) != {"namespace", "run_id", "root_identity", "digest"}
+                       or item["namespace"] not in bases
+                       or item["run_id"] in {a["run_id"] for a in artifacts}
+                       or not re.fullmatch(r"[a-f0-9]{32}", item["run_id"])
+                       or any(not re.fullmatch(r"[a-f0-9]{64}", item[k]) for k in ("root_identity", "digest"))
+                       for item in prior)):
+            raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
+        targets = [(item["namespace"], item["run_id"]) for item in prior]
+        if targets != sorted(set(targets)):
+            raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
     required = [(artifact, profile) for _, _, artifact, profile in namespaces_for(lane)]
     if ([(a["artifact_class"], a["profile_id"]) for a in artifacts] != required
             or (expected["artifact_class"], expected["profile_id"]) not in required
@@ -436,7 +456,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         observation = row["evidence_payload"]
         if row["evidence_payload_digest"] != p.digest(observation):
             raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_CHANGED")
-        if not historical or row["schema_version"] in {CASE_V3, CASE_V4}:
+        if not historical or row["schema_version"] in {CASE_V3, CASE_V4, CASE_V5}:
             verify_resources(observation.get("resources"), resource_limits(case),
                              context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]

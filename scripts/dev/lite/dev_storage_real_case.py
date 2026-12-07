@@ -17,7 +17,7 @@ import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
-from dev_storage_fs import absolute_dir, identity, open_member, read_bounded, relative_dir, require_private
+from dev_storage_fs import absolute_dir, hash_fd, identity, open_member, read_bounded, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 from dev_storage_receipts import lock, record, reason
 from dev_storage_summary_authority import PRODUCERS
@@ -212,6 +212,86 @@ def readback(root, lane, runs, expected_head):
     return {"producer": producer, "workspace": workspace, "source_head": expected_head, "artifacts": observed}
 
 
+MAX_PRESERVED = 32
+MAX_PRESERVED_METADATA = 256 * 1024
+
+
+def preserved_artifacts(root, lane, runs):
+    """Independently observe pre-existing registered payloads and fixed metadata.
+
+    This is a bounded publication preservation observation, not closure of
+    arbitrary retained roots, installed environments, or external readers.
+    An unsupported/incomplete prior artifact blocks the case.
+    """
+    definitions = {base: (schema, artifact_class, profile)
+                   for base, schema, artifact_class, profile in namespaces_for(lane)}
+    if set(runs) != set(definitions):
+        raise p.PolicyError("P4_REAL_CASE_PRESERVATION_SCOPE_CHANGED")
+    targets = sorted((base, run) for base, items in runs.items() for run in items)
+    if len(targets) > MAX_PRESERVED or len(targets) != len(set(targets)):
+        raise p.PolicyError("P4_REAL_CASE_PRESERVATION_LIMIT")
+    if not targets:
+        return []
+    rows = []
+    with absolute_dir(root) as repo, references.consumer_read_leases(repo, targets) as leased:
+        for base, run in targets:
+            schema, artifact_class, profile = definitions[base]
+            namespace, fd = leased[(base, run)]
+            reject_tracked(root / base / run)
+            if profile == profiles.CACHE:
+                import dev_storage_cache_payload as cache
+                from dev_storage_cache_authority import namespace_entries
+                original, terminal, owner, measured = cache.readback(root, repo, fd, run)
+                namespace_entries(fd, original)
+                skip = set()
+            else:
+                if profile == profiles.PACKAGE:
+                    from dev_storage_package_authority import observe_package
+                    owner = observe_package(root, repo, fd, run)
+                    name = "developer-source.tar.gz"
+                else:
+                    owner = record(fd, "owner.json", schema)
+                    name = "report" if profile == profiles.TREE else "summary.json"
+                if owner["root_identity"] != p.digest(identity(fd)) or owner["run_id"] != run:
+                    raise p.PolicyError("P4_REAL_CASE_PRESERVATION_SCOPE_CHANGED")
+                closure = record(fd, references.NAME, "p4-summary-reference-closure")
+                if closure != references.expected(owner):
+                    raise p.PolicyError("P4_REAL_CASE_PRESERVATION_SCOPE_CHANGED")
+                with profiles.scope(profile), open_member(fd, name, directory=profile == profiles.TREE, private=True) as payload:
+                    measured = tree.observe(payload, name)
+                skip = {name}
+            # Bind the observed top-level metadata contents, including any
+            # existing holds. Proof environments remain outside this inventory.
+            metadata = []
+            with os.scandir(fd) as entries:
+                names = []
+                for entry in entries:
+                    if len(names) >= 512:
+                        raise p.PolicyError("P4_REAL_CASE_PRESERVATION_LIMIT")
+                    names.append(entry.name)
+            for name in sorted(names):
+                if name in skip:
+                    continue
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                import stat
+                if stat.S_ISDIR(info.st_mode) and profile == profiles.CACHE:
+                    with relative_dir(fd, name, private=True) as child:
+                        metadata.append([name, "protected-directory", identity(child)])
+                elif stat.S_ISREG(info.st_mode):
+                    with open_member(fd, name, private=True) as member:
+                        if os.fstat(member).st_size > MAX_PRESERVED_METADATA and name == "sbom.spdx.json" and profile == profiles.PACKAGE:
+                            from release_source_sbom import MAX_SBOM
+                            limit = MAX_SBOM
+                        else:
+                            limit = MAX_PRESERVED_METADATA
+                        metadata.append([name, "file", identity(member), hash_fd(member, limit, seconds=120)])
+                else:
+                    raise p.PolicyError("P4_REAL_CASE_PRESERVATION_SCOPE_CHANGED")
+            rows.append({"namespace": base, "run_id": run, "root_identity": p.digest(identity(fd)),
+                         "digest": p.digest([identity(namespace), owner, measured["fingerprint"], metadata])})
+    return rows
+
+
 def observe_delta(root, lane, before, expected_head):
     after = namespace_snapshot(root, lane)
     if set(before) != set(after):
@@ -235,17 +315,25 @@ def observer(root, lane, command):
     with absolute_dir(root) as fd:
         require_private(fd)
     if command == "--observe-before":
-        return {key: sorted(value) for key, value in namespace_snapshot(root, lane).items()}
+        before = namespace_snapshot(root, lane)
+        return {"runs": {key: sorted(value) for key, value in before.items()},
+                "preserved": preserved_artifacts(root, lane, before)}
     if command == "--observe-after":
         baseline = p.decode(os.environ["POCKETLAB_P4_OBSERVER_BASELINE"].encode())
         expected = {base for base, *_ in namespaces_for(lane)}
-        if (not isinstance(baseline, dict) or set(baseline) != expected
-                or any(not isinstance(rows, list) or len(rows) > 512
+        if (not isinstance(baseline, dict) or set(baseline) != {"runs", "preserved"}
+                or not isinstance(baseline["runs"], dict) or set(baseline["runs"]) != expected
+                or any(not isinstance(rows, list) or len(rows) > MAX_PRESERVED
                        or any(not isinstance(run, str) or not re.fullmatch(r"[a-f0-9]{32}", run) for run in rows)
-                       or rows != sorted(set(rows)) for rows in baseline.values())):
+                       or rows != sorted(set(rows)) for rows in baseline["runs"].values())):
             raise p.PolicyError("P4_CASE_OBSERVER_BASELINE_INVALID")
-        return observe_delta(root, lane, {key: set(rows) for key, rows in baseline.items()},
-                             os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+        runs = {key: set(rows) for key, rows in baseline["runs"].items()}
+        observed = observe_delta(root, lane, runs, os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+        preserved = preserved_artifacts(root, lane, runs)
+        if preserved != baseline["preserved"]:
+            raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
+        observed["preservation"] = {"before": preserved, "after_digest": p.digest(preserved)}
+        return observed
     raise p.PolicyError("P4_CASE_OBSERVER_COMMAND_INVALID")
 
 
