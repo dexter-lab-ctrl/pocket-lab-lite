@@ -11,7 +11,7 @@
     },
     {
       "path": "requirements-dev.txt",
-      "sha256": "f4d2bb8bce877ef307ffa010db5b7e7ad6589d6b67b7a7db7767b4371356fc0c"
+      "sha256": "80fa6aa7d22918ee88af80ad7e1ec2a26d2f90e31dacc97d4cf8f66b0bfb9cd2"
     },
     {
       "path": "requirements-docs.txt",

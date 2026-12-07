@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: bc687d3a3ae450e5a42a4a1196d4807758d750d092f7f7421949de4c690bad94
+source_fingerprint: d01194074e66669bf6f54bc5eee51d6de49c773b15df363fa72db40396e3f348
 schema_revision: 1
 validation_status: generated
 ---
@@ -175,6 +175,19 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:storage:p3:recovery`
 - `lite:dev:storage:p3:regression`
 - `lite:dev:storage:p3:validate`
+- `lite:dev:storage:p4:browser:managed`
+- `lite:dev:storage:p4:c1:regression`
+- `lite:dev:storage:p4:c2:regression`
+- `lite:dev:storage:p4:c3:regression`
+- `lite:dev:storage:p4:cache:regenerate`
+- `lite:dev:storage:p4:qualification:assemble`
+- `lite:dev:storage:p4:qualification:case`
+- `lite:dev:storage:p4:qualification:preflight`
+- `lite:dev:storage:p4:qualification:real-case`
+- `lite:dev:storage:p4:qualification:sign-case`
+- `lite:dev:storage:p4:qualification:static`
+- `lite:dev:storage:p4:regression`
+- `lite:dev:storage:p4:source:managed`
 - `lite:dev:storage:plan`
 - `lite:dev:storage:policy:evaluate`
 - `lite:dev:storage:policy:explain`

@@ -1,10 +1,10 @@
 {
   "counts": {
-    "development": 2249,
-    "direct": 96,
+    "development": 2250,
+    "direct": 97,
     "release": 0,
     "runtime": 24,
-    "total": 2273,
+    "total": 2274,
     "transitive": 2177
   },
   "dependencies": [
@@ -86,6 +86,22 @@
       "transitive": false,
       "upstream_posture": "normalized evidence when promoted",
       "version": "42.0.0",
+      "vulnerability_status": "canonical scanner evidence when promoted"
+    },
+    {
+      "architecture": "platform-dependent",
+      "arm64_support": "verify from package wheel/source metadata; not inferred",
+      "category": "Python dependency",
+      "direct": true,
+      "ecosystem": "PyPI",
+      "license": "unobserved until ScanCode/SBOM evidence",
+      "name": "cryptography",
+      "purpose": "development Python dependency",
+      "release_introduced": "current-release-candidate",
+      "runtime_or_dev": "development",
+      "transitive": false,
+      "upstream_posture": "normalized evidence when promoted",
+      "version": "44.0",
       "vulnerability_status": "canonical scanner evidence when promoted"
     },
     {

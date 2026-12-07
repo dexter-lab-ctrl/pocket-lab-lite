@@ -2889,8 +2889,8 @@
           "performance/parity/edge-readonly.js",
           "performance/parity/wsl-readonly.js",
           "playwright.config.ts",
-          "scripts/dev/lite/run-system-health-android-ui-qualification.py",
-          "scripts/dev/lite/run-ui-performance-android-apps.sh"
+          "scripts/dev/lite/dev_storage_browser.py",
+          "scripts/dev/lite/dev_storage_real_case.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -3210,6 +3210,7 @@
         "source": [
           "Taskfile.yml",
           "playwright.docs.config.ts",
+          "scripts/dev/lite/dev_storage_real_case.py",
           "scripts/docs/lite/generate_docs.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -3264,10 +3265,10 @@
         "source": [
           ".github/workflows/lite-quality.yml",
           "playwright.config.ts",
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py",
           "scripts/dev/lite/run-playwright-mocked.sh",
-          "scripts/dev/lite/run-ui-performance-qualified.py",
-          "scripts/test/parity/promote_runtime_verification.py",
-          "tasks/Taskfile.lite.yml"
+          "scripts/dev/lite/run-ui-performance-qualified.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -3293,6 +3294,8 @@
         "source": [
           "Taskfile.yml",
           "playwright.config.ts",
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py",
           "scripts/docs/lite/generate_docs.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -4903,9 +4906,11 @@
         "secret": false,
         "source": [
           "playwright.config.ts",
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py",
+          "scripts/dev/lite/dev_storage_real_case.py",
           "scripts/dev/lite/run-system-health-android-ui-qualification.py",
-          "scripts/dev/lite/run-ui-performance-qualified.py",
-          "tests/backend/test_lite_system_health_android_qualification.py"
+          "scripts/dev/lite/run-ui-performance-qualified.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -10673,8 +10678,8 @@
           "playwright.docs.config.ts",
           "scripts/dev/check-lite-runtime-resilience.sh",
           "scripts/dev/lite/check-contracts.sh",
-          "scripts/dev/lite/docs_mkdocs_server.py",
-          "scripts/dev/lite/run-gate.sh"
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/docs_mkdocs_server.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -10777,7 +10782,7 @@
           "conftest.py",
           "playwright.docs.config.ts",
           "scripts/dev/lite/dev-scratch.sh",
-          "scripts/dev/lite/docs_scratch_lifecycle.py"
+          "scripts/dev/lite/dev_storage_real_case.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13184,10 +13189,11 @@
         "secret": false,
         "source": [
           "playwright.config.ts",
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py",
+          "scripts/dev/lite/dev_storage_real_case.py",
           "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-          "scripts/dev/lite/run-system-health-android-ui-qualification.py",
-          "scripts/dev/lite/run-ui-performance-qualified.py",
-          "tests/backend/test_lite_ui_performance_runner.py"
+          "scripts/dev/lite/run-system-health-android-ui-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -20527,6 +20533,30 @@
       },
       {
         "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_MANAGED_BROWSER_RUN_ID",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
           "FastAPI",
           "repository tooling"
         ],
@@ -22404,6 +22434,584 @@
         "source": [
           "Taskfile.yml",
           "tests/dev/test_p2_release_contracts.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_ALLOCATION_BINDING",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_allocation.py",
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "redacted/not inferred",
+        "name": "POCKETLAB_P4_ANCHOR_PUBLIC_KEY",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": true,
+        "source": [
+          "scripts/dev/lite/dev_storage_trust_anchor.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_ANCHOR_SOCKET",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_trust_anchor.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CACHE_INTENT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CASE_DRAFT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CASE_ID",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CASE_INTENT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CASE_OUTPUT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CGROUP_IDENTITY",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_CGROUP_PARENT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_EXPECTED_BRANCH",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_EXPECTED_CONTRACTS",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_EXPECTED_HEAD",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "tests/dev/test_dev_storage_p4_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_EXPECTED_TREE",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_EXPECTED_WORKSPACE",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "redacted/not inferred",
+        "name": "POCKETLAB_P4_INDEPENDENT_KEY",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": true,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_OBSERVER_BASELINE",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_synthetic_case.py",
+          "tests/dev/test_dev_storage_p4_case_runner.py",
+          "tests/dev/test_dev_storage_p4_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_PREVIOUS_RECEIPT",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_REAL_CASE",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_controller_case.py",
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "tests/dev/test_dev_storage_p4_real_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_REVIEW",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_SIGNED_DIR",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_SYNTHETIC_REVIEW",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_synthetic_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_SYNTHETIC_SCOPE",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_synthetic_case.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_TOOL_ID",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "Taskfile.yml"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -24882,8 +25490,8 @@
           "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
           "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
           "scripts/dev/lite/coordinated_runtime_promotion.py",
-          "scripts/dev/lite/qualification_controller.py",
-          "scripts/dev/lite/qualification_pm2.py"
+          "scripts/dev/lite/dev_storage_run_quiescence.py",
+          "scripts/dev/lite/qualification_controller.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -29120,6 +29728,7 @@
         "secret": false,
         "source": [
           "playwright.docs.config.ts",
+          "scripts/dev/lite/dev_storage_real_case.py",
           "scripts/dev/lite/run-docs-tests.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -29143,7 +29752,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "playwright.config.ts"
+          "playwright.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -43112,7 +43722,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 555,
+      "page_count": 562,
       "top_level": [
         "start-here",
         "use",
@@ -43808,7 +44418,7 @@
                   "classification": "dependency-added",
                   "ecosystem": "PyPI",
                   "name": "cryptography",
-                  "version": "42.0.0"
+                  "version": "44.0"
                 }
               ],
               "dependencies_removed": [
@@ -47375,7 +47985,7 @@
             "classification": "dependency-added",
             "ecosystem": "PyPI",
             "name": "cryptography",
-            "version": "42.0.0"
+            "version": "44.0"
           }
         ],
         "dependencies_removed": [
@@ -50996,7 +51606,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "e7030844522b74b5ff2dbe456f7022a77a0ef6fe17539d59b22ef01a0cbd12b0",
+        "documentation": "d10d4b02adc8faf9b6001c84866ee1591c88cbd262ea51ee80e4db3b5f0b6882",
         "openapi": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
         "operational_health": "2ce002d0f1595dc311b9fcb68292072190447bce145ecf685553661942718484"
       },
@@ -52936,7 +53546,7 @@
         },
         {
           "path": "requirements-dev.txt",
-          "sha256": "f4d2bb8bce877ef307ffa010db5b7e7ad6589d6b67b7a7db7767b4371356fc0c"
+          "sha256": "80fa6aa7d22918ee88af80ad7e1ec2a26d2f90e31dacc97d4cf8f66b0bfb9cd2"
         },
         {
           "path": "requirements-docs.txt",
@@ -53579,7 +54189,7 @@
           "classification": "dependency-added",
           "ecosystem": "PyPI",
           "name": "cryptography",
-          "version": "42.0.0"
+          "version": "44.0"
         }
       ],
       "dependencies_removed": [
@@ -56737,11 +57347,11 @@
     },
     "supply_chain_inventory": {
       "counts": {
-        "development": 2249,
-        "direct": 96,
+        "development": 2250,
+        "direct": 97,
         "release": 0,
         "runtime": 24,
-        "total": 2273,
+        "total": 2274,
         "transitive": 2177
       },
       "dependencies": [
@@ -56823,6 +57433,22 @@
           "transitive": false,
           "upstream_posture": "normalized evidence when promoted",
           "version": "42.0.0",
+          "vulnerability_status": "canonical scanner evidence when promoted"
+        },
+        {
+          "architecture": "platform-dependent",
+          "arm64_support": "verify from package wheel/source metadata; not inferred",
+          "category": "Python dependency",
+          "direct": true,
+          "ecosystem": "PyPI",
+          "license": "unobserved until ScanCode/SBOM evidence",
+          "name": "cryptography",
+          "purpose": "development Python dependency",
+          "release_introduced": "current-release-candidate",
+          "runtime_or_dev": "development",
+          "transitive": false,
+          "upstream_posture": "normalized evidence when promoted",
+          "version": "44.0",
           "vulnerability_status": "canonical scanner evidence when promoted"
         },
         {
@@ -94104,6 +94730,612 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:browser:managed",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_browser.py"
+        ],
+        "name": "lite:dev:storage:p4:browser:managed",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit opt-in managed mocked browser run (retains protected reports; no live runtime)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:c1:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p4_authority.py",
+          "tests/dev/test_dev_storage_p4_cache_coordination.py",
+          "tests/dev/test_dev_storage_p4_dependencies.py",
+          "tests/dev/test_dev_storage_p4_protected.py"
+        ],
+        "name": "lite:dev:storage:p4:c1:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Cooperative reference and lease regression source (isolated fixtures only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:c2:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p4_allocation_fs.py",
+          "tests/dev/test_dev_storage_p4_case_runner.py",
+          "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+          "tests/dev/test_dev_storage_p4_real_case.py",
+          "tests/dev/test_dev_storage_p4_synthetic_case.py"
+        ],
+        "name": "lite:dev:storage:p4:c2:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Independent resource and synthetic lifecycle observation regression source (isolated fixtures only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:c3:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p4_authority.py",
+          "tests/dev/test_dev_storage_p4_migration_continuity.py",
+          "tests/dev/test_dev_storage_p4_trust_anchor.py"
+        ],
+        "name": "lite:dev:storage:p4:c3:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Historical migration and external trust transition regression source (isolated fixtures only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id \"$POCKETLAB_P4_TOOL_ID\" --intent \"$POCKETLAB_P4_CACHE_INTENT\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_CACHE_INTENT",
+          "POCKETLAB_P4_TOOL_ID"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:cache:regenerate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "generated drift"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_cache_generation.py"
+        ],
+        "name": "lite:dev:storage:p4:cache:regenerate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit fresh bounded GitHub/PyPI tool-cache generation (no retirement)",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py assemble --review \"$POCKETLAB_P4_REVIEW\" --signed-dir \"$POCKETLAB_P4_SIGNED_DIR\" --key \"$POCKETLAB_P4_INDEPENDENT_KEY\" --output \"$POCKETLAB_P4_CASE_OUTPUT\" --intent \"$POCKETLAB_P4_CASE_INTENT\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_CASE_INTENT",
+          "POCKETLAB_P4_CASE_OUTPUT",
+          "POCKETLAB_P4_INDEPENDENT_KEY",
+          "POCKETLAB_P4_REVIEW",
+          "POCKETLAB_P4_SIGNED_DIR"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:qualification:assemble",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:assemble",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit independent signed case bundle assembly; never activates a capability",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review \"$POCKETLAB_P4_REVIEW\" --case-id \"$POCKETLAB_P4_CASE_ID\" --output \"$POCKETLAB_P4_CASE_OUTPUT\" --intent \"$POCKETLAB_P4_CASE_INTENT\" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt \"$POCKETLAB_P4_PREVIOUS_RECEIPT\"}"
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_CASE_ID",
+          "POCKETLAB_P4_CASE_INTENT",
+          "POCKETLAB_P4_CASE_OUTPUT",
+          "POCKETLAB_P4_PREVIOUS_RECEIPT",
+          "POCKETLAB_P4_REVIEW"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:qualification:case",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:case",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit isolated Dev-PC source-owned case collection (unsigned receipt draft only)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_qualification_preflight.py --expected-head \"$POCKETLAB_P4_EXPECTED_HEAD\" --expected-branch \"$POCKETLAB_P4_EXPECTED_BRANCH\" --expected-tree \"$POCKETLAB_P4_EXPECTED_TREE\" --expected-workspace \"$POCKETLAB_P4_EXPECTED_WORKSPACE\" --expected-contracts \"$POCKETLAB_P4_EXPECTED_CONTRACTS\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_EXPECTED_BRANCH",
+          "POCKETLAB_P4_EXPECTED_CONTRACTS",
+          "POCKETLAB_P4_EXPECTED_HEAD",
+          "POCKETLAB_P4_EXPECTED_TREE",
+          "POCKETLAB_P4_EXPECTED_WORKSPACE"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:qualification:preflight",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_qualification_preflight.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:preflight",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only P4 independently reviewed HEAD, tree, branch, workspace and contract fingerprint preflight",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "API-validation loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --real-producer --review \"$POCKETLAB_P4_REVIEW\" --case-id \"$POCKETLAB_P4_CASE_ID\" --output \"$POCKETLAB_P4_CASE_OUTPUT\" --intent \"$POCKETLAB_P4_CASE_INTENT\" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt \"$POCKETLAB_P4_PREVIOUS_RECEIPT\"}"
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_CASE_ID",
+          "POCKETLAB_P4_CASE_INTENT",
+          "POCKETLAB_P4_CASE_OUTPUT",
+          "POCKETLAB_P4_PREVIOUS_RECEIPT",
+          "POCKETLAB_P4_REVIEW"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:qualification:real-case",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:real-case",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Independently reviewed isolated actual producer observation; no operation or activation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py sign-case --review \"$POCKETLAB_P4_REVIEW\" --draft \"$POCKETLAB_P4_CASE_DRAFT\" --key \"$POCKETLAB_P4_INDEPENDENT_KEY\" --output \"$POCKETLAB_P4_CASE_OUTPUT\" --intent \"$POCKETLAB_P4_CASE_INTENT\""
+        ],
+        "dependencies": [],
+        "environment": [
+          "POCKETLAB_P4_CASE_DRAFT",
+          "POCKETLAB_P4_CASE_INTENT",
+          "POCKETLAB_P4_CASE_OUTPUT",
+          "POCKETLAB_P4_INDEPENDENT_KEY",
+          "POCKETLAB_P4_REVIEW"
+        ],
+        "example_invocation": "task lite:dev:storage:p4:qualification:sign-case",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_case_runner.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:sign-case",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit independent case signing; never activates a capability",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py scripts/dev/lite/documentation_security_tools.py scripts/dev/lite/qualification_controller.py scripts/dev/lite/run-docs-tests.py",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_qualification.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:qualification:static",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "generated drift"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_",
+          "scripts/dev/lite/documentation_security_tools.py",
+          "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+          "scripts/dev/lite/run-docs-tests.py",
+          "tests/dev/test_dev_storage_p4_qualification.py"
+        ],
+        "name": "lite:dev:storage:p4:qualification:static",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Independent P4 static and schema-definition qualification; no real producer operations",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py"
+        ],
+        "dependencies": [
+          "lite:dev:scratch:prepare"
+        ],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p4_allocation_fs.py",
+          "tests/dev/test_dev_storage_p4_authority.py",
+          "tests/dev/test_dev_storage_p4_browser.py",
+          "tests/dev/test_dev_storage_p4_cache_coordination.py",
+          "tests/dev/test_dev_storage_p4_case_runner.py",
+          "tests/dev/test_dev_storage_p4_components.py",
+          "tests/dev/test_dev_storage_p4_dependencies.py",
+          "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+          "tests/dev/test_dev_storage_p4_migration_continuity.py",
+          "tests/dev/test_dev_storage_p4_package_integrity.py",
+          "tests/dev/test_dev_storage_p4_producers.py",
+          "tests/dev/test_dev_storage_p4_profiles.py",
+          "tests/dev/test_dev_storage_p4_protected.py",
+          "tests/dev/test_dev_storage_p4_pypi_generation.py",
+          "tests/dev/test_dev_storage_p4_qualification.py",
+          "tests/dev/test_dev_storage_p4_real_case.py",
+          "tests/dev/test_dev_storage_p4_retained_reports.py",
+          "tests/dev/test_dev_storage_p4_synthetic_case.py",
+          "tests/dev/test_dev_storage_p4_trust_anchor.py"
+        ],
+        "name": "lite:dev:storage:p4:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)",
+        "related_tasks": [
+          "lite:dev:scratch:prepare"
+        ],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p4:source:managed",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_package_producer.py"
+        ],
+        "name": "lite:dev:storage:p4:source:managed",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicit managed developer source package; protected local artifact, never a release",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --action \"$POCKETLAB_STORAGE_ACTION\""
         ],
         "dependencies": [],
@@ -126629,7 +127861,7 @@
                   "classification": "dependency-added",
                   "ecosystem": "PyPI",
                   "name": "cryptography",
-                  "version": "42.0.0"
+                  "version": "44.0"
                 }
               ],
               "dependencies_removed": [
@@ -128071,5 +129303,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "3773c51a7a3cbb8ed0ad29fdf4c3cf770972ae4ffa92adce0518906e763f97be"
+  "source_fingerprint": "c017f69d7d289c220cd77bda6fe82690e449f09ab62e408834d859cce80f34c7"
 }

@@ -34256,6 +34256,196 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_allocation_fs.py",
+      "name": "tests/dev/test_dev_storage_p4_allocation_fs.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_allocation_fs.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_authority.py",
+      "name": "tests/dev/test_dev_storage_p4_authority.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_browser.py",
+      "name": "tests/dev/test_dev_storage_p4_browser.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_browser.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_cache_coordination.py",
+      "name": "tests/dev/test_dev_storage_p4_cache_coordination.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_case_runner.py",
+      "name": "tests/dev/test_dev_storage_p4_case_runner.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_case_runner.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_components.py",
+      "name": "tests/dev/test_dev_storage_p4_components.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_components.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_dependencies.py",
+      "name": "tests/dev/test_dev_storage_p4_dependencies.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+      "name": "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_migration_continuity.py",
+      "name": "tests/dev/test_dev_storage_p4_migration_continuity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_migration_continuity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_package_integrity.py",
+      "name": "tests/dev/test_dev_storage_p4_package_integrity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_package_integrity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_producers.py",
+      "name": "tests/dev/test_dev_storage_p4_producers.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_profiles.py",
+      "name": "tests/dev/test_dev_storage_p4_profiles.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_profiles.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_protected.py",
+      "name": "tests/dev/test_dev_storage_p4_protected.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_pypi_generation.py",
+      "name": "tests/dev/test_dev_storage_p4_pypi_generation.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_pypi_generation.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_qualification.py",
+      "name": "tests/dev/test_dev_storage_p4_qualification.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_real_case.py",
+      "name": "tests/dev/test_dev_storage_p4_real_case.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_real_case.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_retained_reports.py",
+      "name": "tests/dev/test_dev_storage_p4_retained_reports.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_retained_reports.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_synthetic_case.py",
+      "name": "tests/dev/test_dev_storage_p4_synthetic_case.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_trust_anchor.py",
+      "name": "tests/dev/test_dev_storage_p4_trust_anchor.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_policy.py",
       "name": "tests/dev/test_dev_storage_policy.py",
       "source_refs": [
@@ -35560,6 +35750,16 @@
       "name": "tests/e2e/lite-visual.spec.ts",
       "source_refs": [
         "tests/e2e/lite-visual.spec.ts"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/e2e/managed-global-setup.ts",
+      "name": "tests/e2e/managed-global-setup.ts",
+      "source_refs": [
+        "tests/e2e/managed-global-setup.ts"
       ],
       "type": "test"
     },
@@ -39086,6 +39286,25 @@
         "test:tests/dev/test_dev_storage_p3_inventory.py",
         "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
         "test:tests/dev/test_dev_storage_p3_recovery.py",
+        "test:tests/dev/test_dev_storage_p4_allocation_fs.py",
+        "test:tests/dev/test_dev_storage_p4_authority.py",
+        "test:tests/dev/test_dev_storage_p4_browser.py",
+        "test:tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "test:tests/dev/test_dev_storage_p4_case_runner.py",
+        "test:tests/dev/test_dev_storage_p4_components.py",
+        "test:tests/dev/test_dev_storage_p4_dependencies.py",
+        "test:tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+        "test:tests/dev/test_dev_storage_p4_migration_continuity.py",
+        "test:tests/dev/test_dev_storage_p4_package_integrity.py",
+        "test:tests/dev/test_dev_storage_p4_producers.py",
+        "test:tests/dev/test_dev_storage_p4_profiles.py",
+        "test:tests/dev/test_dev_storage_p4_protected.py",
+        "test:tests/dev/test_dev_storage_p4_pypi_generation.py",
+        "test:tests/dev/test_dev_storage_p4_qualification.py",
+        "test:tests/dev/test_dev_storage_p4_real_case.py",
+        "test:tests/dev/test_dev_storage_p4_retained_reports.py",
+        "test:tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "test:tests/dev/test_dev_storage_p4_trust_anchor.py",
         "test:tests/dev/test_dev_storage_policy.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
@@ -39217,6 +39436,7 @@
         "test:tests/e2e/lite-visual-overlays.spec.ts",
         "test:tests/e2e/lite-visual-states.spec.ts",
         "test:tests/e2e/lite-visual.spec.ts",
+        "test:tests/e2e/managed-global-setup.ts",
         "test:tests/nats/test_subject_permissions.py",
         "test:tests/parity/test_api_contract_fences.py",
         "test:tests/parity/test_backup_recovery_parity.py",
@@ -40800,6 +41020,25 @@
         "test:tests/dev/test_dev_storage_p3_inventory.py",
         "test:tests/dev/test_dev_storage_p3_provider_evidence.py",
         "test:tests/dev/test_dev_storage_p3_recovery.py",
+        "test:tests/dev/test_dev_storage_p4_allocation_fs.py",
+        "test:tests/dev/test_dev_storage_p4_authority.py",
+        "test:tests/dev/test_dev_storage_p4_browser.py",
+        "test:tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "test:tests/dev/test_dev_storage_p4_case_runner.py",
+        "test:tests/dev/test_dev_storage_p4_components.py",
+        "test:tests/dev/test_dev_storage_p4_dependencies.py",
+        "test:tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+        "test:tests/dev/test_dev_storage_p4_migration_continuity.py",
+        "test:tests/dev/test_dev_storage_p4_package_integrity.py",
+        "test:tests/dev/test_dev_storage_p4_producers.py",
+        "test:tests/dev/test_dev_storage_p4_profiles.py",
+        "test:tests/dev/test_dev_storage_p4_protected.py",
+        "test:tests/dev/test_dev_storage_p4_pypi_generation.py",
+        "test:tests/dev/test_dev_storage_p4_qualification.py",
+        "test:tests/dev/test_dev_storage_p4_real_case.py",
+        "test:tests/dev/test_dev_storage_p4_retained_reports.py",
+        "test:tests/dev/test_dev_storage_p4_synthetic_case.py",
+        "test:tests/dev/test_dev_storage_p4_trust_anchor.py",
         "test:tests/dev/test_dev_storage_policy.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
@@ -40931,6 +41170,7 @@
         "test:tests/e2e/lite-visual-overlays.spec.ts",
         "test:tests/e2e/lite-visual-states.spec.ts",
         "test:tests/e2e/lite-visual.spec.ts",
+        "test:tests/e2e/managed-global-setup.ts",
         "test:tests/nats/test_subject_permissions.py",
         "test:tests/parity/test_api_contract_fences.py",
         "test:tests/parity/test_backup_recovery_parity.py",
@@ -55579,6 +55819,22 @@
         }
       ],
       "test:tests/dev/test_dev_storage_p3_recovery.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_authority.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_browser.py": [
         {
           "source": "reason:interrupted",
           "type": "verified_by"
@@ -76540,6 +76796,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p4_authority.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -77851,6 +78111,14 @@
         },
         {
           "target": "test:tests/dev/test_dev_storage_p3_recovery.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_authority.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_browser.py",
           "type": "verified_by"
         },
         {
@@ -106082,6 +106350,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_p4_browser.py"
+      ],
+      "id": "rel:975ff3a07be7d0ff",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p4_browser.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/docs/test_living_knowledgebase.py"
       ],
       "id": "rel:976b2cd80d7d0389",
@@ -109176,6 +109453,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "id": "rel:ab31150bd14e910c",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p4_authority.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "contracts/generated/lite-sqlite-schema.json"
       ],
       "id": "rel:ab36b05d9facc760",
@@ -111546,6 +111832,15 @@
       "id": "rel:ba7882188ee360c1",
       "source": "domain:security",
       "target": "test:tests/docs/threat-model-enterprise-ux.spec.ts",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "id": "rel:ba9c22242e68210a",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_p4_authority.py",
       "type": "verified_by"
     },
     {
@@ -122496,9 +122791,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "8d4e07968f022fadc869bbc2cfac742a7f138f1d4ca3704ba50d4657e95234a4",
+  "source_fingerprint": "617dc9eed66411ed67b31adbd01e20f180090bc62f0a998feed59fd269248066",
   "statistics": {
-    "entity_count": 1640,
+    "entity_count": 1660,
     "entity_type_counts": {
       "adr": 6,
       "api": 298,
@@ -122515,14 +122810,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 126,
-      "test": 370,
+      "test": 390,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4524,
-    "source_count": 406
+    "relation_count": 4527,
+    "source_count": 426
   }
 }

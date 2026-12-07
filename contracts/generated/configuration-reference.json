@@ -424,6 +424,8 @@
       "runtime_readers": [
         "Taskfile.yml",
         "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/run-system-health-android-ui-qualification.py",
         "scripts/dev/lite/run-ui-performance-android-apps.sh",
         "scripts/dev/lite/run-ui-performance-android-baseline.sh",
@@ -455,6 +457,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/docs/lite/generate_docs.py"
       ],
       "safe_default": "source-defined or empty",
@@ -496,6 +499,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
         "scripts/dev/lite/run-playwright-mocked.sh",
         "scripts/dev/lite/run-ui-performance-qualified.py",
         "scripts/test/parity/promote_runtime_verification.py"
@@ -520,6 +524,7 @@
       "runtime_readers": [
         "Taskfile.yml",
         "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
         "scripts/docs/lite/generate_docs.py"
       ],
       "safe_default": "source-defined or empty",
@@ -971,6 +976,8 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/run-system-health-android-ui-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py"
       ],
@@ -4027,6 +4034,7 @@
         "Taskfile.yml",
         "scripts/dev/check-lite-runtime-resilience.sh",
         "scripts/dev/lite/check-contracts.sh",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/docs_mkdocs_server.py",
         "scripts/dev/lite/run-gate.sh",
         "scripts/dev/lite/run-playwright-mocked.sh",
@@ -4093,6 +4101,7 @@
       "runtime_readers": [
         "Taskfile.yml",
         "scripts/dev/lite/dev-scratch.sh",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/documentation_security_tools.py",
         "scripts/dev/lite/run-docs-tests.py",
@@ -5920,6 +5929,8 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
         "scripts/dev/lite/run-system-health-android-ui-qualification.py",
         "scripts/dev/lite/run-ui-performance-qualified.py"
@@ -11544,6 +11555,24 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_MANAGED_BROWSER_RUN_ID",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_browser.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "pocket-lab-final-structure",
         "scripts"
       ],
@@ -13039,6 +13068,465 @@
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_P2_REAL_SYFT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_ALLOCATION_BINDING",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_allocation.py",
+        "scripts/dev/lite/dev_storage_case_runner.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_ANCHOR_PUBLIC_KEY",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_trust_anchor.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_ANCHOR_SOCKET",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_trust_anchor.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CACHE_INTENT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CASE_DRAFT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CASE_ID",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CASE_INTENT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CASE_OUTPUT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CGROUP_IDENTITY",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_CGROUP_PARENT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml",
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_EXPECTED_BRANCH",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml",
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_EXPECTED_CONTRACTS",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml",
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_EXPECTED_HEAD",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml",
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_EXPECTED_TREE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml",
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_EXPECTED_WORKSPACE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_INDEPENDENT_KEY",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_OBSERVER_BASELINE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_PREVIOUS_RECEIPT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_REAL_CASE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_controller_case.py",
+        "scripts/dev/lite/dev_storage_real_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_REVIEW",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_SIGNED_DIR",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "Taskfile.yml"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_SYNTHETIC_REVIEW",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_SYNTHETIC_SCOPE",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_synthetic_case.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "Taskfile.yml"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_P4_TOOL_ID",
       "production": true,
       "required": false,
       "restart_required": "component-dependent",
@@ -14862,6 +15350,7 @@
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/dev_storage_run_quiescence.py",
         "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/qualification_pm2.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
@@ -18041,6 +18530,7 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/run-docs-tests.py"
       ],
       "safe_default": "source-defined or empty",
@@ -18051,7 +18541,8 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
-        "playwright.config.ts"
+        "playwright.config.ts",
+        "scripts"
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_SKIP_WEB_SERVER",
@@ -18059,7 +18550,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "playwright.config.ts"
+        "playwright.config.ts",
+        "scripts/dev/lite/dev_storage_browser.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20693,6 +21185,7 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/dev_storage_package_authority.py",
         "scripts/dev/lite/release_source_package.py",
         "scripts/dev/lite/release_source_sbom.py"
       ],

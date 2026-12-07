@@ -261,7 +261,7 @@
       "classification": "dependency-added",
       "ecosystem": "PyPI",
       "name": "cryptography",
-      "version": "42.0.0"
+      "version": "44.0"
     }
   ],
   "dependencies_removed": [
