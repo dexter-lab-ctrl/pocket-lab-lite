@@ -314,7 +314,7 @@
       "capability": "all",
       "profile": "all",
       "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
-      "fixture": "Independent in-memory anchor service and nonce/rollback fixtures",
+      "fixture": "Independent in-memory anchor service, nonce/rollback, ordered import, exact signed migration intent, terminal reconciliation continuity and independently reviewed historical association fixtures.",
       "command": [
         "python",
         "-m",
@@ -352,7 +352,7 @@
         "docs"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -381,7 +381,7 @@
         "browser"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -410,7 +410,7 @@
         "validation"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Independent descriptor-bound readback of exact new producer artifacts, source commit and workspace, allocation and content identities, owner and reference digests, actual payload membership and allocated/apparent bytes; v2 receipt binds the actual fixture. Full process/resource and operation evidence remain mandatory before scope completion.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -434,7 +434,7 @@
       "capability": "all",
       "profile": "all",
       "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
-      "fixture": "Actual cross-process cache lock and unexpected wheelhouse members",
+      "fixture": "Actual cross-process cache lock, exact namespace/artifact ordering, nested namespace rejection, managed destination re-admission and ordinary executable alias rejection fixtures.",
       "command": [
         "python",
         "-m",
@@ -539,7 +539,7 @@
         "package"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Descriptor-observed exact package bytes, pinned Git commit/tree, provenance, SBOM, private allocation and closure digests; no operation or activation.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -571,7 +571,7 @@
         "cache-github"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Actual source-bound generation ownership, terminal proof, descriptor-verified payload and allocation identity; not lifecycle qualification.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -603,7 +603,7 @@
         "cache-pypi"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Actual source-bound generation ownership, terminal proof, descriptor-verified payload and allocation identity; not lifecycle qualification.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -632,7 +632,7 @@
         "controller"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Actual protected producer run and terminal derivative, exact source and ownership, descriptor-bound content and measured resources; no lifecycle operation qualification.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -661,7 +661,7 @@
         "runtime"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Actual protected producer run and terminal derivative, exact source and ownership, descriptor-bound content and measured resources; no lifecycle operation qualification.",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
       "resource_budget": {
         "seconds": 1800,
         "output_bytes": 2097152
@@ -725,7 +725,7 @@
         "tests/dev/test_dev_storage_p4_case_runner.py"
       ],
       "expected_outcome": "exit_zero",
-      "expected_evidence": "Bounded subprocess observation and regression assertions for missing/unsupported measurements, budget limits and original schema digest; independently signed case receipt; not exact storage high-water qualification.",
+      "expected_evidence": "Bounded subprocess observation, changed cgroup limits, memory.max event rejection, missing/unsupported measurement, budget and original schema digest regressions; signed receipt only after independent execution. No physical allocation high-water claim.",
       "resource_budget": {
         "seconds": 120,
         "output_bytes": 2097152

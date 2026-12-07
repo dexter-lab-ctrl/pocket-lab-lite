@@ -55,7 +55,8 @@
                   "pocketlab-lite.p4-qualification-case-receipt/v1",
                   "pocketlab-lite.p4-qualification-case-receipt/v2",
                   "pocketlab-lite.p4-qualification-case-receipt/v3",
-                  "pocketlab-lite.p4-qualification-case-receipt/v4"
+                  "pocketlab-lite.p4-qualification-case-receipt/v4",
+                  "pocketlab-lite.p4-qualification-case-receipt/v5"
                 ]
               },
               "binding": {
@@ -664,6 +665,53 @@
                         "allocated_bytes"
                       ]
                     }
+                  },
+                  "preservation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "before",
+                      "after_digest"
+                    ],
+                    "properties": {
+                      "before": {
+                        "type": "array",
+                        "maxItems": 32,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "namespace",
+                            "run_id",
+                            "root_identity",
+                            "digest"
+                          ],
+                          "properties": {
+                            "namespace": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 240
+                            },
+                            "run_id": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{32}$"
+                            },
+                            "root_identity": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "digest": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        }
+                      },
+                      "after_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
                   }
                 }
               },
@@ -844,7 +892,8 @@
                     "schema_version": {
                       "enum": [
                         "pocketlab-lite.p4-qualification-case-receipt/v2",
-                        "pocketlab-lite.p4-qualification-case-receipt/v3"
+                        "pocketlab-lite.p4-qualification-case-receipt/v3",
+                        "pocketlab-lite.p4-qualification-case-receipt/v5"
                       ]
                     }
                   }
@@ -911,6 +960,32 @@
                     "required": [
                       "synthetic_observation"
                     ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "schema_version": {
+                      "const": "pocketlab-lite.p4-qualification-case-receipt/v5"
+                    }
+                  },
+                  "required": [
+                    "schema_version"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "fixture_observation": {
+                      "required": [
+                        "preservation"
+                      ]
+                    },
+                    "evidence_payload": {
+                      "required": [
+                        "resources"
+                      ]
+                    }
                   }
                 }
               }

@@ -1281,3 +1281,46 @@ New trust rotation preparation/commit requires a separately administered signed 
 25 authored subordinate cases, eight actual producer observation lanes, 20 partial real operation scopes, zero newly activated capabilities. The canonical ledger preserves all seventeen requirements, twelve blockers and Q0–Q12. Q8-003 is a synthetic, exact virtual allocation case, not actual-producer coverage. C1–C3 have materially advanced but are not declared fully source-complete. C4–C8 remain engineering. No tests, compilation, static/schema checks, qualification, lifecycle operations, CI inspection/remediation, service provisioning, signing, migration, rotation, activation, generated-output reconciliation or release were executed. Existing targeted regression tasks include the newly authored allocator tests; they remain unexecuted. Source rollback requires reviewed forward reverts, never external trust state rollback.
 
 **GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1–C3 continued implementation — source engineering remains incomplete
+
+**P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — MANDATORY SOURCE BLOCKERS REMAIN.** This is the current source disposition; the previous PR description is retained in [p4-pr-667-history-at-ddcd8e76.md](p4-pr-667-history-at-ddcd8e76.md). Starting feature HEAD `ddcd8e7633d11da703207b0479ff39766ec86bd9`; source changes through `6dafa04dbd18e99be507a0864d3eb19a9bfa590e` plus this reconciliation commit. No source-complete declaration and no qualification-only handover.
+
+### C1 — Actual cooperative consumer and writer integration
+
+The existing P3 manager and registered authority remain the only lifecycle execution path. `consumer_read_leases` rejects overlapping nested namespaces as well as repeated physical identities. `PackageAuthority.publish_classification` acquires the exact artifact writer lock and independently re-observes its source owner and run-root identity before publication; the classification receipt grants no execution authority. Ordinary tool installation re-admits fixed install destinations and cache roots under the existing cache writer lease; ordinary `local_binary`, `locate_binary`, `version_matches` and `smoke_test` reject a managed generation reached through a resolved path or file-mount coordinate. Managed producer-only generation proof remains separate. No arbitrary filesystem scan or automatic tool adoption is introduced.
+
+These checks protect participating code paths, not arbitrary external consumers, concurrent uncooperative same-UID writers, installed-environment internals or unknown bind/hard-link relationships. The current copy-only derivatives, permanent replacement reverse holds, source/destination coordination and fail-closed cache reference view remain. Durable cross-producer dependency identities, the remaining supported reader/writer hooks, full alias/mount and active-reference recovery cases are still mandatory C1/C4–C7 source work.
+
+### C2 — Actual producer publication preservation and resource enforcement
+
+Q4-001–Q4-008 now collect a v5 actual publication observation under the existing independent before/operation/after collector. `preserved_artifacts` uses shared ordered descriptor leases to inventory at most 32 pre-existing registered artifact roots, exact selected payload content/identity and bounded top-level metadata, including observed holds. The separately observed post-publication fingerprints must equal the baseline. The collector binds the observation into the receipt, the verifier checks the exact scope and baseline digest, and the independent signer re-observes the new producer payload and the prior registered payloads. For cache generations, protected proof directories are identity-bound only; their arbitrary internal files are not claimed to be exhaustively measured. Any changed or unsupported pre-existing artifact blocks collection/signing. This does not prove all effects outside the selected namespaces or authorize archive, restore, quarantine, retire or recover.
+
+The existing delegated cgroup scope now rechecks memory.max, memory.swap.max and pids.max before/after attachment and throughout sampling; a memory.max event fails closed even when no OOM kill occurs. The v1 resource receipt remains sampled host capacity and attributable aggregate child-process counters, not exact physical storage high-water. Q8-002 and Q8-003 remain synthetic; the latter is exact **virtual fixed-block** allocation only. Actual-producer lifecycle effects, actual-producer attributable allocation admission/peaks, independent service resource accounting and physical backing attribution remain mandatory C2 engineering. The collector still explicitly rejects exact allocation for non-synthetic lanes. Do not reinterpret Q4 publication or Q8 synthetic evidence as real operation qualification.
+
+### C3 — Reviewed historical association and durable migration progress
+
+`p4-historical-source-association.schema.json` and `p4-historical-source-associations.schema.json` define immutable independent Ed25519-signed original-source associations: exact historical event/evidence digests, scope and binding, qualifier identity, event time, source commit/tree, original contract/manifest and supporting evidence digests. The manager `producer-anchor-history-associate` accepts only an exact signed set from a disjoint external file under the existing domain lock, before migration intent. The verifier reads bounded original Git objects and original local-only schema, reconstructs known historical integration/profile expressions without evaluating historical Python, checks the original digest-only envelope and signs nothing. Unknown formats or missing provenance are fail-closed unless independently supported and accepted by the exact signed association; supporting evidence digests identify independently reviewed external evidence and are not fabricated by the manager. Association digests enter the ordered external migration history; no new activation is granted.
+
+`producer-anchor-migration-intent` verifies the independent exact ordered review and records sealed durable pending intent before offline external import. The v2 local terminal reconciliation receipt binds the exact intent digest, original historical association set, external anchor key, source head/tree and accepted checkpoint. A changed or missing bound intent prevents accepting that v2 receipt. Existing pre-intent v1 terminal receipts retain compatibility only without the new local association/intent records. Existing external atomic prefix replay, independently approved rotation prepare/commit and exact-current retry are retained. Further historical format compatibility, full end-to-end legacy provenance and interruption/rollback cases, and migration reconciliation continuity beyond the initial migration checkpoint remain source work. Independent review, signing, provisioning, migration/rotation and operational qualification are separate prerequisites and have not occurred.
+
+Later-only command shapes (do not execute in this source-only session):
+
+```text
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-history-associate --historical-associations /independent/reviewed-associations.json --intent associate-history:ASSOCIATION_SET_DIGEST
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-migration-candidate
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-migration-intent --migration-review /independent/reviewed-migration.json --intent record-migration-intent:REVIEW_DIGEST
+# Independent administrator reviews and imports the exact ordered history using the existing external anchor service.
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-reconcile --intent reconcile-anchor:CHECKPOINT_DIGEST
+```
+
+These are documented command shapes, not an instruction to execute qualification or migration now. Exact externally reviewed inputs, isolated Dev-PC, trusted service/key separation and future independent checks are required. Never roll back external trust state to match a source revert.
+
+### Reconciliation and qualification boundary
+
+25 authored subordinate cases, eight actual producer publication lanes, 20 partial real operation scopes, zero newly activated capabilities. Q3-002, Q4-001–008, Q6-001 and Q11-002 are extended without executing or signing any cases. The canonical source ledger retains all seventeen P4 requirement identities, twelve blockers and thirteen scenario groups. All real scopes remain partial. C1–C3 still require source engineering; C4–C8 remain separately outstanding. No compilation, tests, lint, static/schema checks, CI inspection/remediation, runtime/device/NAS operations, signing, migration, rotation, activation, generated documentation or release was executed.
+
+**CI ASSESSMENT AND REMEDIATION DEFERRED — NOT ASSESSED IN THIS SESSION.**
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
