@@ -30,6 +30,7 @@ MAX_EVENTS = 128
 MAX_EVIDENCE = 32 * 1024
 MAX_VALIDITY = timedelta(days=7)
 MIGRATION_RECEIPT = "p4-anchor-migration-reconciliation.json"
+MIGRATION_INTENT = "p4-anchor-migration-intent.json"
 SCENARIOS = tuple("Q" + str(i) for i in range(13))
 
 
@@ -417,6 +418,34 @@ def _migration_receipt_body(state, checkpoint):
             "disposition": "reconciled", "execution_authorization": False}
 
 
+def _migration_intent_body(review, key):
+    body = review["body"]
+    return {"schema_version": "pocketlab-lite.p4-migration-intent/v1",
+            "workspace": body["workspace"], "state_digest": body["state_digest"],
+            "history_digest": body["history_digest"], "review_digest": p.digest(review),
+            "source_head": body["source_head"], "source_tree": body["source_tree"],
+            "reviewed_at": body["reviewed_at"], "anchor_key_id": hashlib.sha256(_hex(key, 64)).hexdigest(),
+            "disposition": "pending-external-import", "execution_authorization": False}
+
+
+def _require_migration_intent(store, state, checkpoint, key):
+    if not exists(store.domain, MIGRATION_INTENT):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_REQUIRED")
+    value = store.unseal(record(store.domain, MIGRATION_INTENT))
+    expected = {"schema_version": "pocketlab-lite.p4-migration-intent/v1",
+                "workspace": state["workspace"], "state_digest": p.digest(state),
+                "history_digest": checkpoint["migration_history_digest"],
+                "review_digest": checkpoint["migration_review_digest"],
+                "source_head": checkpoint["migration_source_head"],
+                "source_tree": checkpoint["migration_source_tree"],
+                "reviewed_at": value.get("reviewed_at"),
+                "anchor_key_id": hashlib.sha256(_hex(key, 64)).hexdigest(),
+                "disposition": "pending-external-import", "execution_authorization": False}
+    if value != expected or p.instant(value["reviewed_at"]) > p.instant(checkpoint["at"]):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_CHANGED")
+    return value
+
+
 def _require_migration_receipt(store, state, checkpoint):
     if checkpoint is None or checkpoint["schema_version"] != anchor.MIGRATION_VERSION:
         return
@@ -442,6 +471,7 @@ def anchor_status(store, root):
         _require_migration_receipt(store, state, current)
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
         reconciliation_pending = True
+    reconciliation_pending = reconciliation_pending or (exists(store.domain, MIGRATION_INTENT) and current is None)
     return {"state_digest": p.digest(state),
             "checkpoint_digest": p.digest(current) if current else None,
             "pending_digest": p.digest(pending) if pending else None,
@@ -524,6 +554,52 @@ def migration_candidate(store, root):
             "independent_history_review_required": True, "execution_authorization": False}
 
 
+def record_migration_intent(store, root, review, intent, at):
+    """Persist exact independently signed review before offline anchor import.
+
+    This is local progress evidence, never external authority. The offline
+    administrator still owns import; a different review cannot overwrite intent.
+    """
+    store.require_clear()
+    p.validate_schema("p4-anchor-migration-review", review)
+    body = review["body"]
+    if intent != "record-migration-intent:" + p.digest(review):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+    client = anchor.client_for(root)
+    _verify_signature(client.key, review["signature"], body,
+                      failure="P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+    expected = _migration_intent_body(review, client.key)
+    state, history = historical_manifest(store, root)
+    head, tree = case_evidence.source_identity(root)
+    if (body["schema_version"] != "pocketlab-lite.p4-anchor-migration-review/v2"
+            or body["workspace"] != state["workspace"] or body["state"] != state
+            or body["state_digest"] != p.digest(state) or body["history"] != history
+            or body["history_digest"] != p.digest(history)
+            or (body["source_head"], body["source_tree"]) != (head, tree)):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_INVALID")
+    view = client.request(state["workspace"], "read")
+    if exists(store.domain, MIGRATION_INTENT):
+        if store.unseal(record(store.domain, MIGRATION_INTENT)) != expected:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_CHANGED")
+        if view["pending"] is not None:
+            raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+        if view["current"] is not None:
+            current = view["current"]
+            if current["schema_version"] != anchor.MIGRATION_VERSION or current["state"] != state:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+            _require_migration_intent(store, state, current, client.key)
+        return {"intent_digest": p.digest(expected), "execution_authorization": False}
+    reviewed, now = p.instant(body["reviewed_at"]), p.instant(at)
+    if not reviewed <= now or now - reviewed > timedelta(days=1):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_REVIEW_STALE")
+    if view["current"] is not None or view["pending"] is not None:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_NONEMPTY")
+    # Validate ordered replay shape using the existing authority; do not import.
+    anchor.migration_steps(review, at)
+    atomic_record(store.domain, MIGRATION_INTENT, store.seal(expected))
+    return {"intent_digest": p.digest(expected), "execution_authorization": False}
+
+
 def reconcile_anchor(store, root, intent):
     state = _anchor_state(store, root)
     client = anchor.client_for(root)
@@ -537,6 +613,7 @@ def reconcile_anchor(store, root, intent):
         if exists(store.domain, MIGRATION_RECEIPT):
             _require_migration_receipt(store, state, current)
         else:
+            _require_migration_intent(store, state, current, client.key)
             head, tree = case_evidence.source_identity(root)
             verified, history = historical_manifest(store, root)
             if ((head, tree) != (expected["source_head"], expected["source_tree"])

@@ -1,0 +1,388 @@
+# Pocket Lab Lite | Developer Storage Lifecycle — Phase P4
+
+[![Phase: C1–C3 partial source](https://img.shields.io/static/v1?label=Phase&message=P4-C1–C3%20partial%20source&color=2563eb&style=flat-square&logo=github&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/tree/ddcd8e7633d11da703207b0479ff39766ec86bd9)
+[![Git: Existing feature branch](https://img.shields.io/static/v1?label=Git&message=Existing%20feature%20branch&color=64748b&style=flat-square&logo=git&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/tree/ddcd8e7633d11da703207b0479ff39766ec86bd9)
+[![GitHub Actions: CI assessment deferred](https://img.shields.io/static/v1?label=GitHub%20Actions&message=CI%20assessment%20deferred&color=b45309&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions)
+[![Python: Source authored unvalidated](https://img.shields.io/static/v1?label=Python&message=Source%20authored%20unvalidated&color=3776ab&style=flat-square&logo=python&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_activation.py)
+[![JSON Schema: Contracts authored](https://img.shields.io/static/v1?label=JSON%20Schema&message=Contracts%20authored&color=64748b&style=flat-square&logo=jsonschema&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-evidence.schema.json)
+[![pytest: Tests authored - not run](https://img.shields.io/static/v1?label=pytest&message=Tests%20authored%20-%20not%20run&color=b45309&style=flat-square&logo=pytest&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_authority.py)
+[![Playwright: Managed mocked lane authored](https://img.shields.io/static/v1?label=Playwright&message=Managed%20mocked%20lane%20authored&color=64748b&style=flat-square&logo=playwright&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/playwright.managed.config.ts)
+[![MkDocs: Generation pending](https://img.shields.io/static/v1?label=MkDocs&message=Generation%20pending&color=b45309&style=flat-square&logo=materialformkdocs&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/developer-storage-lifecycle.md)
+[![GitHub: Draft - do not merge](https://img.shields.io/static/v1?label=GitHub&message=Draft%20-%20do%20not%20merge&color=b45309&style=flat-square&logo=github&logoColor=white)](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/667)
+
+## 01 — Executive disposition
+
+**PHASE P4 — C1–C3 CONTINUATION: SUBSTANTIAL SOURCE IMPLEMENTATION PUBLISHED — NOT VALIDATED OR QUALIFIED.**
+
+| Workstream | Current source disposition |
+|---|---|
+| C1 — Shared reference/lease authority | Exact P3 artifact and destination coordination plus multi-namespace readback authored. Remaining actual consumer/dependency and adversarial closure. |
+| C2 — Independent evidence/resource accounting | One-cgroup measured before/operation/after and independently signed exact virtual allocation Q8-003 authored. Actual-producer effects/accounting, independent service resources and mount qualification remain. |
+| C3 — Historical trust | Ordered atomic v3 migration, terminal reconciliation, bounded historical implementation reconstruction and independent rotation review authored. Unsupported legacy association and exhaustive history/recovery coverage remain. |
+| C4–C8 | Remaining source engineering |
+| Qualification and CI | NOT EXECUTED / DEFERRED — not assessed |
+| New activation | Zero |
+
+**9 forward-only commits, 34 changed files in this continuation; 25 authored subordinate cases, eight actual observation lanes, 20 partial real operation scopes.** Do not merge, release, activate or hand over for qualification-only. [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md) preserves the entire previous description. [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json) and [Developer Storage Lifecycle](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/developer-storage-lifecycle.md) are the current authority.
+
+---
+
+## 02 — Verified baseline and publication
+
+| Property | Verified GitHub metadata |
+|---|---|
+| Repository | `dexter-lab-ctrl/pocket-lab-lite` |
+| Base branch | `main` |
+| Feature branch | `feat/dev-storage-p4-producer-integration` |
+| Starting continuation HEAD | [`e75a8290dfb966bc5ed411bcbc465d08e2b10a77`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/e75a8290dfb966bc5ed411bcbc465d08e2b10a77) |
+| Final published HEAD | [`ddcd8e7633d11da703207b0479ff39766ec86bd9`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/ddcd8e7633d11da703207b0479ff39766ec86bd9) |
+| Final tree | `6548cd935ca29de646e42da4cba0601ce3e05463` |
+| Current main | [`8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57) |
+| Continuation commits / files | 9 / 34 |
+| PR total commits / files | 78 / 122 |
+| Ahead / behind main | 78 / 0 |
+| PR | Open, draft, unmerged |
+| History | Forward-only; no rebase, squash or force update |
+
+[Continuation comparison](https://github.com/dexter-lab-ctrl/pocket-lab-lite/compare/e75a8290dfb966bc5ed411bcbc465d08e2b10a77...ddcd8e7633d11da703207b0479ff39766ec86bd9) · [Full comparison](https://github.com/dexter-lab-ctrl/pocket-lab-lite/compare/8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57...ddcd8e7633d11da703207b0479ff39766ec86bd9) · [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md)
+
+---
+
+## 03 — Source authority and architecture
+
+### C1–C3 architecture and authority boundaries
+
+```mermaid
+flowchart TD
+  A[Registered producer / immutable artifact] --> B[Descriptor-bound identity and cooperative references]
+  B --> C[Existing P2 advisory / P3 exact plan]
+  C --> D[Existing capability and external trust admission]
+  D --> E[Existing P3 executor / immutable lineage]
+  E --> F[Independent bounded case observation]
+  F --> G[Existing signed receipt and bundle contracts]
+  H[External monotonic anchor] --> D
+  I[Unknown readers or incomplete exact resource evidence] --> J[Protected / deny applicable authority]
+```
+
+C1 reuses receipt and cache lock domains; C2 adds only a narrowly bounded synthetic fixture/effect observer; C3 extends existing trust and activation authorities. No generic removal engine, second lifecycle manager, parallel registry or production-control-plane changes. All new code is unvalidated. Shared source foundations are partial rather than independent permission grants.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Existing P2 advisory policy and P3 exact-plan manager remain authoritative. No independent generic deletion executor; no production runtime/UI/agent changes. New cache authority uses fresh registered producer identity, independently scoped admission, exact replacement binding, quarantine lineage, immutable receipts and shared recovery. All 20 case scopes remain partial and cannot issue new qualified activation.
+
+</details>
+
+### Continuation boundary
+
+P3 remains the sole lifecycle executor and P2 remains advisory. The new allocation service is a bounded qualification-only virtual filesystem; it is not an independent lifecycle executor or a production runtime. The independent anchor remains authoritative; migration reconciliation and rotation review add denial gates rather than an alternate authority.
+
+---
+
+## 04 — Mandatory requirement reconciliation
+
+All seventeen canonical P4 requirements, the twelve original blocker identities and Q0–Q12 remain in [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json). No real scope is promoted to complete.
+
+| Requirement group | Continuation contribution | Outstanding |
+|---|---|---|
+| P4.0, P4.8, P4.10 | Exact artifact/destination/recovery locks; multi-artifact read transaction | Cross-producer dependencies and actual participant closure; C7 |
+| P4.1, P4.11, P4-Q, P4-R1/R4 | Q8-003 signed exact virtual allocation; one cgroup; ordered historical trust and independent rotation review | Actual producer effects/resources, legacy source association, exhaustive cases; C8 |
+| P4.2–P4.7, P4.9, P4-R2/R3 | Existing derivative observations now share common coordination; no new mutation rights | C4–C6 actual ownership, consumers, effects and sensitivity/retirement closure |
+| Q0–Q12 | 25 authored cases; Q8-003 synthetic scope only | All 20 real operation scopes still partial |
+
+Prior detailed requirement history: [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md). Current file/function/case-level mappings: [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json).
+
+---
+
+## 05 — Registered producers and capabilities
+
+### C1 producer/consumer coverage
+
+| Observation lane | Integrated source | Remaining boundary |
+|---|---|---|
+| Managed documentation | Existing summary publication lock and shared derivative readback | Supported raw/retained-component readers and writers (C5) |
+| Managed browser | Existing report/summary authority, shared view and readback | Retained report/child consumers and external sessions (C5) |
+| Validation evidence | Existing component copy-only summary/view | Audit/investigation and additional eligible assurance derivatives (C5) |
+| Compressed source package | Existing package authority inherits shared view/readback | Promotion/release/package consumers (C6) |
+| GitHub-release cache | Shared namespace/generation lock, ordered compare/replacement | Actual external readers/installer dependencies (C6) |
+| PyPI wheelhouse | Same shared cache scope and replacement lineage | Wheelhouse consumers/active installation closure (C6) |
+| Qualification controller | Existing cleanup-summary view/readback | Actual retained components/consumer authority (C4) |
+| Coordinated runtime | Existing cleanup-summary view/readback | Actual service/keep-root/recovery authority (C4) |
+
+Only supported current derivative/readback paths are integrated. Unowned, raw, production and unresolved external domains remain protected. Shared leases do not prove global closure.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Docs/browser: deterministic summary and sanitized report tree, copy-only archive/restore/recover. Controller/runtime: cleanup summary, not actual component authority. Assurance: validation summary, not all eligible derivatives. Source package: actual compressed artifact copy-only archive/restore/recover. Cache: exact fresh reusable payload archive/quarantine/retire/restore/recover authored, no active grants; ordinary caches and proof environments protected. Synthetic P3 fixture authority preserved.
+
+</details>
+
+### Continuation reader boundary
+
+All existing actual Q4 observation lanes now share a bounded namespace/artifact read transaction across their selected publications. This is not proof of unmanaged reader absence and does not change any capability grant. C4–C6 actual consumer and retained-component hooks remain required.
+
+---
+
+## 06 — Managed browser and documentation lifecycle
+
+The shared `SummaryAuthority.reference_status` and `facts` projection applies to existing managed summary and report derivative authorities. The readback uses shared namespace and artifact locks. Existing upstream ownership and gated-child rules remain. C5 still must integrate actual supported docs/browser consumers, retained artifacts and publication/recovery paths.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Existing dedicated Linux subreaper and protected raw report boundaries preserved. Complete eligible retained components, reader/hold closure and interrupted operation cases remain required.
+
+</details>
+
+## 07 — Qualification controller and coordinated runtime
+
+Existing controller/runtime cleanup summaries inherit the reference view. Their actual retained components, runtime service dependencies and keep-root protection are **not** replaced by summary evidence. C4 must integrate actual component authority and independent effects; same-UID process-reference checks do not prove global reader closure.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+New [scripts/dev/lite/dev_storage_run_quiescence.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/41e17a2076a33a4094263a71564ec90129fddf28/scripts/dev/lite/dev_storage_run_quiescence.py) adds bounded same-UID process-reference observation after existing shutdown; uncertainty preserves owned roots. Q4-007 observes actual controller prepare/retained cleanup with exact first-parent baseline; Q4-008 observes actual isolated runtime retained cleanup. No promotion, production or arbitrary root deletion. Actual eligible component inventory, authority, effects and recovery remain unfinished. The guard does not prove global reader closure.
+
+</details>
+
+## 08 — Security assurance and validation derivatives
+
+Existing sanitized validation summary derivative is within the common view/readback path. Raw assurance output remains protected. C5 must implement exact eligible derivative, audit/investigation and publication consumer closure.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Existing actual validation-summary observation preserved. Other eligible sanitized assurance derivatives, audit/investigation reader integration and interrupted publication recovery remain source blockers.
+
+</details>
+
+## 09 — Managed compressed source-package lifecycle
+
+Existing compressed package copy-only authority inherits the shared view and readback. This does not prove package release/promotion references or real archive/restore qualification. Complete C6 package consumers, exact resource accounting and independent lifecycle effects remain.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Existing exact compressed package authority, independent classification, pinned source/tree and SBOM verification, copy-only operations preserved. Promotion and consumer closure, full resource admission and independently observed actual archive/restore/recovery remain incomplete.
+
+</details>
+
+## 10 — Developer tool cache lifecycle
+
+### C1 cache protection and coordination
+
+[scripts/dev/lite/dev_storage_fs.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_fs.py) defines `descriptor_lease` and `ordered_artifact_leases`. [scripts/dev/lite/dev_storage_receipts.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_receipts.py) and [scripts/dev/lite/dev_storage_cache_coordination.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_cache_coordination.py) reuse the same kernel flock primitive. [scripts/dev/lite/dev_storage_cache_payload.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_cache_payload.py) shares namespace and sibling reader leases; [scripts/dev/lite/dev_storage_cache_authority.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_cache_authority.py) orders replacement sibling writers, preserves existing reverse holds and validates inbound binding. Unresolved external closure now keeps cache `reference_complete=false` and reference status protected; no operation scope is activated. Existing cache 513-member, 256 MiB file, 2 GiB total limits and seven-day grace remain. No automatic retirement. C6 must prove actual active consumer and promotion closure; do not replace the shared foundation or weaken the fail-closed state.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+New [scripts/dev/lite/dev_storage_cache_payload.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/41e17a2076a33a4094263a71564ec90129fddf28/scripts/dev/lite/dev_storage_cache_payload.py) and [scripts/dev/lite/dev_storage_cache_authority.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/41e17a2076a33a4094263a71564ec90129fddf28/scripts/dev/lite/dev_storage_cache_authority.py): fresh GitHub and PyPI payload ownership, descriptor readback, exact later compatible replacement comparison, explicit sealed replacement binding and durable reverse hold. Distinct `managed-cache-generation-payload` / `p4-managed-cache-payload/v1` profile (513 members incl. root; 256 MiB/file; 2 GiB total). Shared manager supports separate archive, quarantine, retire, restore, recover admission source. Verified archive, matching quarantine lineage and seven-day retirement grace required. No whole-generation deletion, ordinary installer/legacy cache adoption or proof-environment retirement. Complete active/external readers and lifecycle/recovery cases remain mandatory.
+
+</details>
+
+## 11 — Operation profiles, execution and historical recovery
+
+### C1 exact plan integration and C7 dependency
+
+[scripts/dev/lite/dev_storage_references.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_references.py) creates a versioned, non-persisted shared view of owner/workspace/root/profile/run, existing hold and reference digests. [scripts/dev/lite/dev_storage_summary_authority.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/e75a8290dfb966bc5ed411bcbc465d08e2b10a77/scripts/dev/lite/dev_storage_summary_authority.py) includes its digest in P2 facts, hence existing P3 exact plan/re-admission material. The existing execution manager and immutable lineage remain authoritative. Reader/writer and hold writers coordinate through the shared descriptor primitive. Domain/namespace/sibling order is authored; a complete destination/recovery/global multi-resource hierarchy and all reader/writer hooks are not. Unknown closure and cache mutation remain fail-closed. C7 must complete shared execution and fenced recovery after remaining C1 and producer work.
+
+<details>
+<summary>Previous cumulative engineering record (historical; current disposition above takes precedence)</summary>
+
+Capability-specific cache qualification, immutable replacement binding and exact shared plan/lineage integrate with original historical recovery path. Full fault injection, independent actual operation receipts, cross-producer concurrency and historical trust/source transitions remain incomplete.
+
+</details>
+
+### Continuation — exact source and destination lock ordering
+
+- P3 manager plan/approve/apply/recover now coordinate the domain, namespace, exact artifact/replacement identities and external provider/internal quarantine and restore destinations.
+- Local provider readback takes a shared lease; mutators take exclusive leases and recheck provider association. The recovery path uses the same hierarchy and original exact-plan admission.
+- Qualification readback holds all selected namespaces and artifacts together, rejects aliases by device/inode and rechecks the pathname association.
+- Unknown readers remain protected; complete durable cross-producer dependency coverage and fault/alias/recovery regressions remain.
+
+---
+
+## 12 — Independent qualification and trust infrastructure
+
+### C2 — One resource scope and exact virtual filesystem allocation
+
+Q8-002 and Q8-003 before/operation/after commands are separately gated into one delegated Linux cgroup with cumulative elapsed/output budgets and original parent-held baseline. Actual Q4 publication lanes use the same observer pattern.
+
+Q8-003 introduces a separate-UID Linux qualification-only fixed-block FUSE allocation filesystem. Each committed mutation and exact virtual data/inode high-water update share a SQLite transaction. Sparse blocks, staging role transfers, retained unlinked inodes and hard limits are explicitly modeled. The independent signed challenge protocol fixes mount identity, candidate, case/run, reviewed scope and allocation key. Version 2 resource evidence carries signed baseline and frozen terminal proof, verified by the receipt verifier and re-read before independent signing.
+
+| Metric | Authored bound |
+|---|---|
+| Data/inode charge | 4096 bytes |
+| Temporary / staging incremental limit | 64 MiB each |
+| Archive/restore incremental limit | 128 MiB |
+| Aggregate incremental limit | 256 MiB |
+| Virtual capacity / inode count | 4 GiB / 8192 |
+| Virtual minimum reserve | 2 GiB / 4096 inodes |
+| Host backing capacity | 4 GiB startup, sampled 2 GiB / 4096 inodes during mutations |
+
+The exact measure is **committed virtual filesystem allocation**, not host physical disk allocation. Unsupported normal filesystems retain v1 unavailable-exact receipts. The independent service itself and underlying physical backing are not included in the exact case attribution. No FUSE installation/mounting/provisioning or qualification occurred. Actual producer-specific operation effects and resource accounting remain open.
+
+### C3 — Historical trust and recovery
+
+- Independently reviewed history yields deterministic v3 initial trust, rotation and activation/revocation checkpoints. Entire ordered prefix and signed review commit atomically; the ledger reconstructs the prefix and rejects incompleteness/change. Exact-current retry is idempotent.
+- The local sealed terminal migration receipt binds exact external state, original source/tree and reviewed history. New admission/rotation and historical recovery are gated on reconciliation when the current external checkpoint is a migration checkpoint.
+- Original Git integration/profile values are reconstructed using a bounded, restricted known-expression grammar without executing historical code. Unsupported historical forms and digest-only records remain blocked from new migration.
+- New rotation prepare/commit requires an independently signed offline review of the exact dual-signed event, old public key, current checkpoint and review time. Exact pending/committed retry is retained.
+- Existing historical authorization remains separate from new activation. No anchor provisioning, review signing, actual migration or rotation occurred.
+
+Independent service/signer and mount prerequisites: [Developer Storage Lifecycle](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/developer-storage-lifecycle.md). Prior detailed trust and resource history: [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md).
+
+---
+
+## 13 — Qualification and regression source
+
+| Case / regression | Continuation disposition |
+|---|---|
+| Q3-001/002 | Ordered atomic historical replay, prefix tamper/rollback, independent rotation review and exact retries authored |
+| Q6-001 | Shared exact multi-namespace/artifact reader transaction and writer/duplicate alias contention authored |
+| Q8-002 | Measured before/operation/after copy observation in one delegated cgroup |
+| Q8-003 | **New:** independently signed exact virtual allocation proof for synthetic P3 archive/restore; not real producer qualification |
+| Q11-002 | Resource verifier and original Git schema/integration/profile association source extended |
+| Q4-001–008 | All eight actual publication observation lanes preserved; measured before/after collector |
+
+Existing case IDs and all twenty partial real operation scopes remain unchanged except Q8-003 association. Targeted and comprehensive Taskfile regression source now includes `tests/dev/test_dev_storage_p4_allocation_fs.py`. New tests cover sparse/transient high-water, role transfer, unlinked open file, budget rollback, signed proof replay/tamper and backing reserve failure. **25 cases authored; zero executed.** Full C8 coverage and independent execution remain.
+
+[Case catalog](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-cases.json) · [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md)
+
+---
+
+## 14 — Original twelve blocker categories
+
+The original blocker IDs remain authoritative; none is globally closed. [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json) records the exact remaining source requirements.
+
+| ID | Updated source contribution | Remaining source |
+|---:|---|---|
+| 1 | Q8-003 signed virtual peaks; one-cgroup observers | Actual producer effects/attribution, full service and host accounting |
+| 2 | Ordered v3 migration, sealed local reconcile, original Git bindings, independent rotation consent | Legacy association, unsupported history formats, comprehensive adversarial interruption source |
+| 3 | Exact artifact/destination coordination and multi-namespace readback | Complete supported actual dependency/consumer closure and alias/recovery coverage |
+| 4 | Managed docs/browser copy derivative read transaction | C5 retained and external consumer closure |
+| 5 | Controller observation coordination | C4 actual component authority/effects |
+| 6 | Runtime observation coordination | C4 actual services/keep-root/recovery |
+| 7 | Package copy derivative source/destination coordination | C6 promotion/sensitivity and actual effects |
+| 8 | Validation-summary coordinated readback | C5 eligible raw-to-derivative/consumer closure |
+| 9 | Ordered cache source/replacement and readback | C6 active/installed/external reader closure |
+| 10 | Protected cache lifecycle, ordered destination locks | C6/C7 actual safe retirement and effects |
+| 11 | Shared P3 exact-plan locks, measured synthetic and historical trust source | C7 actual coordinated recovery and adversarial cases |
+| 12 | 25 authored subordinate cases | C8 complete exact scope coverage |
+
+All remain partial, not executed or validated. [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md) preserves previous detailed twelve-blocker reconciliation.
+
+---
+
+## 15 — Session commit ledger
+
+### Continuation commits (forward-only)
+
+| Commit | Responsibility |
+|---|---|
+| [`2bb8cdfa`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/2bb8cdfaba119d21d68dd98ff29dc55a78b76edf) | P3 exact artifact and destination leases |
+| [`8399a321`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/8399a321a1f360476c18c0b23e3c41fe51774bf5) | Ordered atomic migration and local reconciliation gate |
+| [`af2a71f1`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/af2a71f180205c90f2b138bd1d9e3a740ced8837) | Aggregate measured fixture observers |
+| [`44d9acd1`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/44d9acd1ac839ffb9ce617534b8f4d648e2f5f99) | Bounded exact virtual allocation filesystem |
+| [`6d977bab`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/6d977bab355ae698a14d31100dae2c5c5b81388b) | Independent signed allocation service |
+| [`9b25318c`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/9b25318c09f7434c40a2642dcca53b4d91f475a9) | Q8-003 collector/receipt integration |
+| [`98700715`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/9870071503a4cc1029c2247054b4278a5c9d91cf) | Historical source binding and independent rotation consent |
+| [`950ef08a`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/950ef08ad1b399df9399288097259c5a9203a91b) | Multi-artifact read transaction and accounting contracts |
+| [`ddcd8e76`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/ddcd8e7633d11da703207b0479ff39766ec86bd9) | Canonical reconciliation, prerequisites and prior PR preservation |
+
+[Continuation comparison](https://github.com/dexter-lab-ctrl/pocket-lab-lite/compare/e75a8290dfb966bc5ed411bcbc465d08e2b10a77...ddcd8e7633d11da703207b0479ff39766ec86bd9). Prior six continuation commits and complete earlier history: [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md).
+
+---
+
+## 16 — Changed-file ledger
+
+### Continuation changed-file inventory (34 distinct files)
+
+| Path | GitHub comparison status |
+|---|---|
+| [`Taskfile.yml`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/Taskfile.yml) | modified |
+| [`contracts/dev-storage/p4-allocation-proof.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-allocation-proof.schema.json) | added |
+| [`contracts/dev-storage/p4-anchor-rotation-review.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-anchor-rotation-review.schema.json) | added |
+| [`contracts/dev-storage/p4-qualification-case-bundle.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-case-bundle.schema.json) | modified |
+| [`contracts/dev-storage/p4-qualification-case-catalog.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-case-catalog.schema.json) | modified |
+| [`contracts/dev-storage/p4-qualification-case-receipt.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-case-receipt.schema.json) | modified |
+| [`contracts/dev-storage/p4-qualification-cases.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-qualification-cases.json) | modified |
+| [`contracts/dev-storage/p4-source-reconciliation.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json) | modified |
+| [`contracts/dev-storage/p4-synthetic-copy-observation.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-synthetic-copy-observation.schema.json) | modified |
+| [`contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json) | modified |
+| [`docs/development/developer-storage-lifecycle.md`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/developer-storage-lifecycle.md) | modified |
+| [`docs/development/p4-pr-667-history-at-e75a8290.md`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md) | added |
+| [`scripts/dev/lite/dev_storage_activation.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_activation.py) | modified |
+| [`scripts/dev/lite/dev_storage_allocation.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_allocation.py) | added |
+| [`scripts/dev/lite/dev_storage_allocation_fs.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_allocation_fs.py) | added |
+| [`scripts/dev/lite/dev_storage_anchor_service.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_anchor_service.py) | modified |
+| [`scripts/dev/lite/dev_storage_archive.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_archive.py) | modified |
+| [`scripts/dev/lite/dev_storage_authority.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_authority.py) | modified |
+| [`scripts/dev/lite/dev_storage_cache_authority.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_cache_authority.py) | modified |
+| [`scripts/dev/lite/dev_storage_case_evidence.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_case_evidence.py) | modified |
+| [`scripts/dev/lite/dev_storage_case_runner.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_case_runner.py) | modified |
+| [`scripts/dev/lite/dev_storage_execution.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_execution.py) | modified |
+| [`scripts/dev/lite/dev_storage_provider.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_provider.py) | modified |
+| [`scripts/dev/lite/dev_storage_real_case.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_real_case.py) | modified |
+| [`scripts/dev/lite/dev_storage_recovery.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_recovery.py) | modified |
+| [`scripts/dev/lite/dev_storage_references.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_references.py) | modified |
+| [`scripts/dev/lite/dev_storage_summary_authority.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_summary_authority.py) | modified |
+| [`scripts/dev/lite/dev_storage_synthetic_case.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_synthetic_case.py) | modified |
+| [`scripts/dev/lite/dev_storage_trust_anchor.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/scripts/dev/lite/dev_storage_trust_anchor.py) | modified |
+| [`tests/dev/test_dev_storage_p4_allocation_fs.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_allocation_fs.py) | added |
+| [`tests/dev/test_dev_storage_p4_authority.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_authority.py) | modified |
+| [`tests/dev/test_dev_storage_p4_cache_coordination.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_cache_coordination.py) | modified |
+| [`tests/dev/test_dev_storage_p4_case_runner.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_case_runner.py) | modified |
+| [`tests/dev/test_dev_storage_p4_trust_anchor.py`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/tests/dev/test_dev_storage_p4_trust_anchor.py) | modified |
+
+Full cumulative PR inventory: [Files changed](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/667/files). Previous detailed session file ledger: [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md).
+
+---
+
+## 17 — Documentation and historical records
+
+[Developer Storage Lifecycle](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/developer-storage-lifecycle.md) and [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json) reflect current source and operational boundaries. [Previous complete PR description](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/docs/development/p4-pr-667-history-at-e75a8290.md) preserves the complete previous professional PR description; prior historical records remain immutable. Generated outputs and exact-head CI reconciliation remain pending independent qualification. No generation was performed.
+
+---
+
+## 18 — Validation restrictions, rollback and Dev-PC synchronization
+
+**Source-only restriction preserved.** No compilation, tests, static/schema checks, qualification, real lifecycle work, CI inspection/remediation, trust/allocator provisioning, signing, actual migration, rotation, activation, Server Phone or NAS access, release or merge. Source rollback uses reviewed forward revert commits; never roll back an independently advanced trust state.
+
+Dev-PC synchronization only; preserve local work and stop if fast-forward is unsafe:
+
+```bash
+cd ~/pocket-lab-lite
+git status --short --branch
+git fetch origin --prune
+git switch feat/dev-storage-p4-producer-integration
+git merge --ff-only origin/feat/dev-storage-p4-producer-integration
+git rev-parse HEAD
+git status --short --branch
+git log -10 --oneline
+```
+
+Expected HEAD: `ddcd8e7633d11da703207b0479ff39766ec86bd9`. Do not merge into main, run qualification or enable authority.
+
+---
+
+## 19 — Final disposition
+
+**PARTIAL SOURCE IMPLEMENTATION PUBLISHED — NOT VALIDATED OR QUALIFIED.**
+
+| Gate | Disposition |
+|---|---|
+| C1 | Exact shared coordination and readback authored; remaining actual dependency/consumer and adversarial closure |
+| C2 | Signed exact synthetic virtual allocation path authored; actual-producer accounting/effects and end-to-end qualification remain |
+| C3 | Ordered migration/local reconciliation and independent rotation consent authored; unsupported legacy association/history formats and comprehensive interruption cases remain |
+| C4–C8 | Source engineering remaining |
+| Qualification | Pending |
+| New activation | Zero |
+| PR #667 | Open, draft, unmerged |
+| Qualification-only Codex handover | Not yet ready |
+
+No scope-complete or production-ready claim. [Canonical source-reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/ddcd8e7633d11da703207b0479ff39766ec86bd9/contracts/dev-storage/p4-source-reconciliation.json) is the current reconciliation authority.
+
+---
+

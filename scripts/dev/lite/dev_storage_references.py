@@ -156,6 +156,11 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None):
     if (any(not p.safe_path(base) or not re.fullmatch(r"[a-f0-9]{32}", run)
             for base, run in targets) or len(set(targets)) != len(targets)):
         raise p.PolicyError("P4_LEASE_ALIAS")
+    bases = sorted({base for base, _ in targets})
+    # A namespace must not also contain another selected namespace; otherwise
+    # independent directory locks would describe overlapping authority scopes.
+    if any(right.startswith(left + "/") for left in bases for right in bases if left != right):
+        raise p.PolicyError("P4_LEASE_NAMESPACE_OVERLAP")
     deadline = time.monotonic() + timeout
     with ExitStack() as stack:
         namespaces = {base: stack.enter_context(relative_dir(repo, base, private=True))

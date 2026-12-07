@@ -231,3 +231,17 @@ def test_cross_namespace_read_transaction_blocks_writers_and_rejects_aliases(tmp
         with pytest.raises(PolicyError, match="P4_LEASE_ALIAS"):
             with consumer_read_leases(repo, [("namespace-a", run), ("namespace-a", run)]):
                 pass
+
+def test_read_transaction_rejects_nested_namespaces(tmp_path):
+    from dev_storage_fs import absolute_dir
+    from dev_storage_references import consumer_read_leases
+    import dev_storage_policy as p
+    run = "a" * 32
+    outer = tmp_path / "namespace"
+    inner = outer / "nested"
+    for path in (outer, inner, outer / run, inner / run):
+        path.mkdir(mode=0o700)
+    with absolute_dir(tmp_path) as repo:
+        with pytest.raises(p.PolicyError, match="P4_LEASE_NAMESPACE_OVERLAP"):
+            with consumer_read_leases(repo, [("namespace", run), ("namespace/nested", run)]):
+                pytest.fail("overlapping namespace admitted")

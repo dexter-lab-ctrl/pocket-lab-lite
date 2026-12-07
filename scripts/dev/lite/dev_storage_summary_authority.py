@@ -231,6 +231,11 @@ def migration_candidate(root, store):
     return activation.migration_candidate(store, root)
 
 
+def record_migration_intent(root, store, review, intent, at):
+    _repository(root, store)
+    return activation.record_migration_intent(store, root, review, intent, at)
+
+
 def reconcile_anchor(root, store, intent):
     _repository(root, store)
     return activation.reconcile_anchor(store, root, intent)

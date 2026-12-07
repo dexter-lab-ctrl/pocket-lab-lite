@@ -153,3 +153,53 @@ def test_ordered_migration_is_atomic_and_rejects_partial_prefix(monkeypatch):
     ledger.db.execute("DELETE FROM checkpoints WHERE sequence=3")
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_PREFIX_INCOMPLETE"):
         ledger.state()
+
+def test_local_migration_intent_precedes_import_and_reconciliation(tmp_path, monkeypatch):
+    import dev_storage_activation as activation
+    import dev_storage_anchor_service as service
+    from dev_storage_fs import absolute_dir
+    monkeypatch.setattr(service, "now_utc", lambda: AT)
+    key = Ed25519PrivateKey.generate()
+    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                    lambda request: signed_response(ledger, key, request))
+    state = {"workspace": WORKSPACE, "trust": {"generation": 1, "head": "b" * 64}, "scopes": {}}
+    history = {"schema_version": "pocketlab-lite.p4-migration-history/v1",
+               "workspace": WORKSPACE, "initial_trust_digest": "b" * 64,
+               "initial_key_id": "c" * 64, "rotations": [], "scopes": []}
+    body = {"schema_version": "pocketlab-lite.p4-anchor-migration-review/v2",
+            "workspace": WORKSPACE, "state": state, "state_digest": p.digest(state),
+            "history": history, "history_digest": p.digest(history),
+            "source_head": "d" * 40, "source_tree": "e" * 40, "reviewed_at": AT}
+    review = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+    monkeypatch.setattr(activation.anchor, "client_for", lambda root: client)
+    monkeypatch.setattr(activation, "historical_manifest", lambda store, root: (state, history))
+    monkeypatch.setattr(activation, "_anchor_state", lambda store, root: state)
+    monkeypatch.setattr(activation.case_evidence, "source_identity", lambda root: ("d" * 40, "e" * 40))
+    class LocalStore:
+        def __init__(self, fd):
+            self.domain = fd
+        def require_clear(self):
+            pass
+        def seal(self, body):
+            return {"body": body}
+        def unseal(self, value):
+            return value["body"]
+    with absolute_dir(tmp_path) as fd:
+        store = LocalStore(fd)
+        intent = "record-migration-intent:" + p.digest(review)
+        invalid = {**review, "signature": "0" * 128}
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_REVIEW_INVALID"):
+            activation.record_migration_intent(store, tmp_path, invalid,
+                "record-migration-intent:" + p.digest(invalid), AT)
+        first = activation.record_migration_intent(store, tmp_path, review, intent, AT)
+        assert activation.record_migration_intent(store, tmp_path, review, intent, AT) == first
+        assert ledger.state()[0] is None
+        assert activation.anchor_status(store, tmp_path)["state"] == "owner_review_required"
+        checkpoint = ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED"):
+            activation._current_anchor(store, tmp_path, AT)
+        assert activation.record_migration_intent(store, tmp_path, review, intent, AT) == first
+        reconciled = activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint)
+        assert activation.reconcile_anchor(store, tmp_path, "reconcile-anchor:" + checkpoint) == reconciled
+        assert p.digest(activation._current_anchor(store, tmp_path, AT)) == checkpoint
