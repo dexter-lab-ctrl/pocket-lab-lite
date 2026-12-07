@@ -78,8 +78,8 @@ def _source_identity(root, body):
             or _git(root, "rev-parse", "HEAD^{tree}") != body["source_tree"]
             or _git(root, "symbolic-ref", "--short", "HEAD") != body["branch"]):
         raise p.PolicyError("P4_QUALIFICATION_SOURCE_CHANGED")
-    from dev_storage_summary_authority import _integration_digest
-    if _integration_digest() != body["contracts_digest"]:
+    from dev_storage_qualification_preflight import contracts
+    if p.digest(contracts()) != body["contracts_digest"]:
         raise p.PolicyError("P4_QUALIFICATION_CONTRACTS_CHANGED")
 
 
