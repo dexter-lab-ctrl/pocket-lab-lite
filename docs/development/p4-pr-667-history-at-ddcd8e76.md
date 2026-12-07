@@ -386,3 +386,22 @@ No scope-complete or production-ready claim. [Canonical source-reconciliation le
 
 ---
 
+## Current takeover addendum — C1–C3 update
+
+The historical snapshot above remains preserved as the record at `ddcd8e76`. This addendum records the subsequent single-agent takeover work; it does not rewrite the historical disposition or promote any P4 scope to qualification or activation. The live PR description and its nine badges are the current publication-status surface for PR #667.
+
+### Verified source disposition at `21ded50d3c3bf1599941ed351dc9e70280633ec8`
+
+| Workstream | Current source update | Mandatory boundary that remains |
+|---|---|---|
+| C1 — Consumer and durable reference closure | Supported producer/readback paths now carry exact producer, run, artifact, generation, profile and workspace identity through durable direct/reverse dependency records and consumer-session leases. Package classification/writer participation, managed tool resolution and executable/path identity guards use the existing coordination domains. | The complete supported consumer graph, unknown external readers, filesystem alias/mount transitions and exhaustive changed-reference/interrupted-publication recovery remain protected or incomplete. Cache retirement remains fail-closed. |
+| C2 — Actual producer resources and effects | All eight Q4 publication lanes retain independently observed publication evidence; v5 preservation rejects an empty/incomplete baseline. Whole-case cgroup/resource evidence, bounded synthetic fixed-block allocation proof and read-only exact P3-fixture effect observation are regression-covered. | Publication is not lifecycle-effect evidence. Actual producer archive/restore/quarantine/retirement/recovery effects, exact physical/backing-store allocation and independently attributable service resources remain unsupported. Q8-003 remains synthetic only. |
+| C3 — Historical source and trust continuity | Historical source association, bounded legacy-expression reconstruction, ordered external migration, durable intent, terminal reconciliation and later-checkpoint continuity are bound to exact reviewed identities. Malformed, incomplete, stale, conflicting and ambiguous evidence fails closed. | Broader historical formats, complete independently reviewed association evidence, exhaustive interruption/replay coverage and operationally administered rotation/migration remain open. Historical association never grants activation. |
+
+### Dev-PC evidence and operational boundary
+
+- The existing local Temurin JDK `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` was verified as `17.0.20.1` and used for the Java-dependent repository checks.
+- The bounded P3 regression suite passed `175` tests and the bounded P4 regression suite passed `138` tests. The final full readiness gate recorded `20/20` passing gates at `e4619d861b8040c234a3a3f2e509f69216bed5c8`; the subsequent source corrections were rechecked with focused lifecycle/docs tests, including `74` documentation-browser tests on `21ded50d`.
+- No production Server Phone or NAS operation, privileged infrastructure provisioning, real independent signing, trust migration, qualifier rotation, activation, release or merge occurred. PR #667 remains open, draft and unmerged.
+
+The canonical reconciliation ledger remains authoritative for all 17 requirement identities, all 12 blocker categories, Q0–Q12, the 25 subordinate cases, the 20 registered real operation scopes and the eight actual producer publication lanes. C1–C3 remain a partial implementation with mandatory source blockers; C4–C8 and independent operational qualification remain separate outstanding work.

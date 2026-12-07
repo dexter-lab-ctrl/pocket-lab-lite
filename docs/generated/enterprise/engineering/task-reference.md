@@ -4613,11 +4613,11 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Commands:**
 
-- `npm run test:docs`
+- `{{.PYTHON}} scripts/dev/lite/run-docs-tests.py --config playwright.docs.config.ts`
 
 **Environment:** None source-discovered
 
-**Inputs:** No explicit file inputs discovered
+**Inputs:** scripts/dev/lite/run-docs-tests.py
 
 **Outputs:** No explicit file outputs discovered
 
@@ -4625,7 +4625,7 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
 
-**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+**Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
 
 **Related tasks:** lite:dev:scratch:prepare, lite:playwright:preflight
 

@@ -5655,7 +5655,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "npm run test:docs"
+        "{{.PYTHON}} scripts/dev/lite/run-docs-tests.py --config playwright.docs.config.ts"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare",
@@ -5663,7 +5663,7 @@
       ],
       "environment": [],
       "example_invocation": "task lite:test:docs",
-      "expected_runtime_class": "bounded",
+      "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
         "missing required local tool or evidence",
@@ -5671,7 +5671,9 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [],
+      "inputs": [
+        "scripts/dev/lite/run-docs-tests.py"
+      ],
       "name": "lite:test:docs",
       "outputs": [],
       "promotes_evidence": false,
@@ -5682,11 +5684,11 @@
       ],
       "repository_mutation": false,
       "requires_termux": false,
-      "requires_wsl2": false,
+      "requires_wsl2": true,
       "runtime_mutation": false,
       "safe_local": true,
       "side_effects": {
-        "network_or_external_tools": false,
+        "network_or_external_tools": true,
         "repository_mutation": false,
         "runtime_mutation": false
       },
