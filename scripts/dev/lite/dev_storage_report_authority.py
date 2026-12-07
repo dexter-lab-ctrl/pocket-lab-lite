@@ -14,6 +14,7 @@ import re
 
 import dev_storage_activation as activation
 import dev_storage_adapters as a
+import dev_storage_dependency_authority as dependencies
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_references as references
@@ -120,6 +121,11 @@ def publish_report_tree(root, producer, run):
                 os.fsync(owned)
                 atomic_record(owned, "owner.json", owner, schema="p4-report-owner")
                 references.publish(owned, owner)
+                dependencies.record_publication(
+                    root, owner, owner["source_digest"], "sanitized-projection",
+                    source_producer=producer, source_run=run,
+                    source_artifact_class="producer-report-input",
+                    source_profile="p4-report-input/v1", at=owner["completed_at"])
                 # Ensure publication remains attached to the exact namespace.
                 with relative_dir(repo, base) as current:
                     if identity(current) != identity(namespace):

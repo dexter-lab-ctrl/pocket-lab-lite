@@ -14,7 +14,7 @@ import time
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 from dev_storage_fs import identity, open_member, relative_dir, require_private, ordered_artifact_leases
-from dev_storage_receipts import atomic_record, record
+from dev_storage_receipts import atomic_record, exists, record
 
 VERSION = "pocketlab-lite.p4-summary-reference-closure/v1"
 NAME = "reference-closure.json"
@@ -140,7 +140,8 @@ def shared_view(owner, artifact_class, *, profile_reference_digest, holds,
 
 
 @contextmanager
-def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None):
+def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
+                         consumer_id=None):
     """Hold one bounded, alias-rejected read transaction over registered artifacts.
 
     Caller selects source-owned producer namespaces; this is a cooperative
@@ -188,6 +189,15 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None):
                     if identity(fd) != identity(current):
                         raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
 
+        dependency_scope = None
+        if consumer_id is not None:
+            import dev_storage_dependency_authority as dependencies
+            owners = []
+            for fd in artifacts.values():
+                name = "payload-authority.json" if exists(fd, "payload-authority.json") else "owner.json"
+                owners.append(record(fd, name))
+            dependency_scope = stack.enter_context(
+                dependencies.consumer_scope(repo, owners, consumer_id))
         stable()
         yield {target: (namespaces[target[0]], fd) for target, fd in artifacts.items()}
         stable()

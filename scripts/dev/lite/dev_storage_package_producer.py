@@ -115,9 +115,16 @@ def create(repo, *, intent):
                     atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
+                    import dev_storage_dependency_authority as dependencies
                     import dev_storage_references as references
                     observed = observe_package(repo, repo_fd, fd, run)
                     references.publish(fd, observed)
+                    dependencies.record_publication(
+                        repo, observed, observed["source_digest"], "source-package-input",
+                        source_producer="source-packaging", source_run=run,
+                        source_artifact_class="tracked-source-package-input",
+                        source_profile="p4-source-package-input/v1",
+                        at=observed["completed_at"])
                 return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 

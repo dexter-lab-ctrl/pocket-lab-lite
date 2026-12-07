@@ -713,6 +713,25 @@ class Manager:
                                                                     else "verified_without_final_receipt")
                     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
                         observed["archive_verification"] = "unknown"
+            # P4 producer effects require a second, read-only observation
+            # boundary. The producer authority and P3 receipt remain the
+            # execution authorities; this observer cannot approve or mutate.
+            if (self.authority.producer_id != PRODUCER and receipt is not None
+                    and receipt["outcome"] == "completed"):
+                from dev_storage_lifecycle_effects import observe as observe_effect
+                try:
+                    observed["effect_observation"] = observe_effect(
+                        self.root, plan, receipt, archive_root=self.archive_root)
+                    if observed["effect_observation"]["preservation_status"] != "verified":
+                        evidence_uncertain = True
+                except (OSError, p.PolicyError, ValueError, KeyError, TypeError) as exc:
+                    observed["effect_observation"] = {
+                        "state": "unknown",
+                        "reason": str(exc) if isinstance(exc, p.PolicyError)
+                        else "P4_EFFECT_OBSERVATION_UNAVAILABLE",
+                        "execution_authorization": False,
+                    }
+                    evidence_uncertain = True
             actions = ["owner_review", "preserve_partial_evidence", "fresh_authorization_required"]
             active_pending = False
             try:

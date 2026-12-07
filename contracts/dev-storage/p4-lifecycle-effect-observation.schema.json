@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observation_digest",
+    "operation_id",
+    "plan_id",
+    "receipt_digest",
+    "artifact_id",
+    "producer_id",
+    "producer_run_id",
+    "artifact_class",
+    "profile_id",
+    "action",
+    "effect",
+    "source_state",
+    "destination_state",
+    "source_before",
+    "source_after",
+    "member_digest",
+    "destination_identity",
+    "preservation_status",
+    "observed_at",
+    "observer_authority",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-lifecycle-effect-observation/v1"
+    },
+    "observation_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "receipt_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "producer_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+    },
+    "producer_run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+    },
+    "artifact_class": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"
+    },
+    "action": {
+      "enum": [
+        "archive",
+        "quarantine",
+        "retire",
+        "restore",
+        "recover"
+      ]
+    },
+    "effect": {
+      "enum": [
+        "archive_published",
+        "quarantine_published",
+        "source_retired",
+        "restore_published",
+        "recovery_reconciled"
+      ]
+    },
+    "source_state": {
+      "enum": [
+        "verified_present",
+        "verified_absent",
+        "unknown"
+      ]
+    },
+    "destination_state": {
+      "enum": [
+        "verified_present",
+        "verified_absent",
+        "not_applicable",
+        "unknown"
+      ]
+    },
+    "source_before": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_after": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "member_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "destination_identity": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "preservation_status": {
+      "enum": [
+        "verified",
+        "unproven",
+        "not_applicable"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "observer_authority": {
+      "const": "descriptor-bound-read-only-effect-observer/v1"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

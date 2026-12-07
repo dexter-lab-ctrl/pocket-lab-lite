@@ -143,6 +143,10 @@ def bind_replacement(store, root, old, replacement, *, intent, at):
                 atomic_record(first, REPLACEMENT, store.seal(value))
             if binding(store, root, *left[:3], first) != value:
                 raise p.PolicyError("P4_CACHE_REPLACEMENT_CHANGED")
+            import dev_storage_dependency_authority as dependencies
+            dependencies.record_link(
+                root, left[2], right[2], "replacement_lineage", state="retained",
+                at=at, plan_id=p.digest(comparison))
             with relative_dir(store.root, payload.NAMESPACE, private=True) as current:
                 if identity(current) != identity(namespace):
                     raise p.PolicyError("P4_CACHE_ROOT_CHANGED")

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 
+import dev_storage_dependency_authority as dependencies
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_references as references
@@ -115,6 +116,12 @@ def publish(root, producer, upstream):
                 atomic_bytes(fd, NAME, payload(owner), limit=4096)
                 atomic_record(fd, "owner.json", owner, schema="p4-component-owner")
                 references.publish(fd, owner)
+                dependencies.record_publication(
+                    root, owner, owner["source_digest"], "upstream-component",
+                    source_producer=producer, source_run=upstream,
+                    source_artifact_class="producer-component-input",
+                    source_profile="p4-component-input/v1", at=owner["completed_at"],
+                    relation_type="component_ownership")
                 with relative_dir(repo, base) as current:
                     require_private(current)
                     if identity(current) != identity(namespace):

@@ -17,6 +17,7 @@ import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
+import dev_storage_dependency_authority as dependencies
 from dev_storage_fs import absolute_dir, hash_fd, identity, open_member, read_bounded, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 from dev_storage_receipts import lock, record, reason
@@ -87,7 +88,8 @@ def readback(root, lane, runs, expected_head):
     with absolute_dir(root) as repo:
         workspace = workspace_identity(root, repo)
         targets = [(base, run) for (base, _, _, _), run in zip(namespaces_for(lane), runs)]
-        with references.consumer_read_leases(repo, targets) as leased:
+        with references.consumer_read_leases(
+                repo, targets, consumer_id="p4-real-case-readback") as leased:
             for (base, schema, artifact_class, profile), run in zip(namespaces_for(lane), runs):
                 if not re.fullmatch(r"[a-f0-9]{32}", run):
                     raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
@@ -98,6 +100,7 @@ def readback(root, lane, runs, expected_head):
                     if lane in {"cache-github", "cache-pypi"}:
                         import dev_storage_cache_payload as cache
                         original, terminal, owner, measured = cache.readback(root, repo, fd, run)
+                        dependency = dependencies.require_publication(root, original)
                         expected_tool = "syft" if lane == "cache-github" else "semgrep"
                         if (owner["source_commit"] != expected_head or original["tool_id"] != expected_tool
                                 or original.get("method", "github-release") != ("github-release" if lane == "cache-github" else "pypi-venv")):
@@ -105,6 +108,7 @@ def readback(root, lane, runs, expected_head):
                         observed.append({"artifact_class": artifact_class, "profile_id": profile, "run_id": run,
                             "owner_digest": p.digest(owner), "reference_digest": p.digest([original, terminal, owner["proof_digest"]]),
                             "source_digest": p.digest([owner["source_commit"], owner["source_tree"], original["tool_contract_digest"]]),
+                            "dependency_digest": dependency["relation_id"],
                             "allocation_identity": owner["payload_identity"], "root_identity": owner["root_identity"],
                             "content_digest": owner["member_digest"], "inventory_digest": measured["fingerprint"],
                             "apparent_bytes": measured["apparent"], "allocated_bytes": measured["allocated"]})
@@ -118,6 +122,7 @@ def readback(root, lane, runs, expected_head):
                     if lane == "package":
                         from dev_storage_package_authority import observe_package
                         owner = observe_package(root, repo, fd, run)
+                        dependency = dependencies.require_publication(root, owner)
                         if owner["source_commit"] != expected_head:
                             raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
                         closure = record(fd, references.NAME, "p4-summary-reference-closure")
@@ -131,6 +136,7 @@ def readback(root, lane, runs, expected_head):
                                 "artifact_class": artifact_class, "profile_id": profile, "run_id": run,
                                 "owner_digest": p.digest(owner), "reference_digest": p.digest(closure),
                                 "source_digest": owner["source_digest"], "allocation_identity": p.digest(identity(payload)),
+                                "dependency_digest": dependency["relation_id"],
                                 "root_identity": owner["root_identity"], "content_digest": p.digest(measured["members"]),
                                 "inventory_digest": measured["fingerprint"], "apparent_bytes": measured["apparent"],
                                 "allocated_bytes": measured["allocated"],
@@ -143,6 +149,7 @@ def readback(root, lane, runs, expected_head):
                                 raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
                         continue
                     owner = record(fd, "owner.json", schema)
+                    dependency = dependencies.require_publication(root, owner)
                     allocation_identity = identity(fd)
                     if (owner["producer_id"] != producer or owner["run_id"] != run
                             or owner["workspace"] != workspace or owner["profile"] != profile
@@ -199,6 +206,7 @@ def readback(root, lane, runs, expected_head):
                             "artifact_class": artifact_class, "profile_id": profile, "run_id": run,
                             "owner_digest": p.digest(owner), "reference_digest": p.digest(closure),
                             "source_digest": owner["source_digest"], "allocation_identity": p.digest(identity(payload)),
+                            "dependency_digest": dependency["relation_id"],
                             "root_identity": p.digest(allocation_identity), "content_digest": p.digest(members),
                             "inventory_digest": measured["fingerprint"], "apparent_bytes": measured["apparent"],
                             "allocated_bytes": measured["allocated"],
@@ -233,7 +241,8 @@ def preserved_artifacts(root, lane, runs):
     if not targets:
         return []
     rows = []
-    with absolute_dir(root) as repo, references.consumer_read_leases(repo, targets) as leased:
+    with absolute_dir(root) as repo, references.consumer_read_leases(
+            repo, targets, consumer_id="p4-real-case-preservation") as leased:
         for base, run in targets:
             schema, artifact_class, profile = definitions[base]
             namespace, fd = leased[(base, run)]

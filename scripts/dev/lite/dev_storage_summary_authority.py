@@ -16,6 +16,7 @@ from pathlib import Path
 
 import dev_storage_activation as activation
 import dev_storage_child_session as children
+import dev_storage_dependency_authority as dependencies
 import dev_storage_references as references
 import dev_storage_profiles as profiles
 import dev_storage_adapters as a
@@ -153,6 +154,13 @@ def publish_completion_summary(root, producer, run):
                 }
                 atomic_record(owned, "owner.json", owner, schema="p4-summary-owner")
                 references.publish(owned, owner)
+                # This durable relationship is evidence only; it cannot grant
+                # lifecycle execution or establish closure for unknown readers.
+                dependencies.record_publication(
+                    root, owner, evidence, "producer-terminal",
+                    source_producer=producer, source_run=run,
+                    source_artifact_class="producer-terminal",
+                    source_profile="p4-producer-terminal/v1", at=completed)
     return run
 
 
@@ -167,6 +175,8 @@ def _integration_digest():
              "dev_storage_fs.py", "dev_storage_receipts.py", "dev_storage_capacity.py",
              "dev_storage_provider.py", "run-docs-tests.py", "dev_storage_browser.py",
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
+             "dev_storage_dependency_authority.py",
+             "dev_storage_lifecycle_effects.py",
              "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
              "dev_storage_report_authority.py", "p4-playwright-report.ts",
              "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",

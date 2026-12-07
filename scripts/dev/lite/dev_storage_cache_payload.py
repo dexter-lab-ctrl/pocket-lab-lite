@@ -166,6 +166,14 @@ def publish(root, fd, owner, tool, source, digest, size):
              "artifact_digest": digest, "artifact_bytes": size,
              "execution_authorization": False}
     atomic_record(fd, NAME, value, schema="p4-cache-payload-owner", limit=MAX_RECORD)
+    import dev_storage_dependency_authority as dependencies
+    dependencies.record_publication(
+        root, value,
+        p.digest([source[0], source[1], owner["tool_contract_digest"],
+                  owner["tool_id"], owner["version"], owner["architecture"]]),
+        "git-tool-contract", source_producer="git-source", source_run=source[0],
+        source_artifact_class="tool-source", source_profile="p4-tool-source/v1",
+        at=owner["created_at"])
     return value
 
 
