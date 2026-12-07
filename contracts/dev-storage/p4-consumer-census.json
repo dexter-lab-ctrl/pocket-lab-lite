@@ -1,0 +1,326 @@
+{
+  "schema_version": "pocketlab-lite.p4-consumer-census/v1",
+  "authority": "source-derived-bounded-consumer-census",
+  "entry_points": {
+    "readback": "scripts/dev/lite/dev_storage_real_case.py:readback",
+    "preservation": "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
+    "lease": "scripts/dev/lite/dev_storage_references.py:consumer_read_leases",
+    "dependency": "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope"
+  },
+  "consumers": [
+    {
+      "case_id": "Q4-001",
+      "lane": "docs",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/validation/docs-scratch/p4-summaries",
+          "artifact_class": "deterministic-completion-summary",
+          "profile": "p4-small-completion-summary/v1"
+        },
+        {
+          "namespace": ".pocketlab-dev/validation/docs-scratch/p4-report-trees",
+          "artifact_class": "sanitized-test-report-tree",
+          "profile": "p4-generated-tree/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-002",
+      "lane": "browser",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "browser-tests",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/browser-summaries",
+          "artifact_class": "deterministic-completion-summary",
+          "profile": "p4-small-completion-summary/v1"
+        },
+        {
+          "namespace": ".pocketlab-dev/browser-report-trees",
+          "artifact_class": "sanitized-test-report-tree",
+          "profile": "p4-generated-tree/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-003",
+      "lane": "validation",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "security-assurance",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/validation/p4-validation-summaries",
+          "artifact_class": "sanitized-validation-summary",
+          "profile": "p4-small-completion-summary/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-004",
+      "lane": "package",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "source-packaging",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/releases/p4-developer-packages",
+          "artifact_class": "developer-source-package",
+          "profile": "p4-managed-compressed-package/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-005",
+      "lane": "cache-github",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "developer-tool-cache",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/tools/p4-cache-generations",
+          "artifact_class": "managed-cache-generation-payload",
+          "profile": "p4-managed-cache-payload/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-006",
+      "lane": "cache-pypi",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "developer-tool-cache",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/tools/p4-cache-generations",
+          "artifact_class": "managed-cache-generation-payload",
+          "profile": "p4-managed-cache-payload/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-007",
+      "lane": "controller",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "qualification-controller",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/qualification-components/summaries",
+          "artifact_class": "controller-cleanup-summary",
+          "profile": "p4-small-completion-summary/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    },
+    {
+      "case_id": "Q4-008",
+      "lane": "runtime",
+      "consumer_ids": [
+        "p4-real-case-readback",
+        "p4-real-case-preservation"
+      ],
+      "producer_id": "coordinated-runtime",
+      "entry_points": [
+        "scripts/dev/lite/dev_storage_real_case.py:readback",
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+      ],
+      "artifacts": [
+        {
+          "namespace": ".pocketlab-dev/validation/coordinated-runtime/p4-summaries",
+          "artifact_class": "runtime-cleanup-summary",
+          "profile": "p4-small-completion-summary/v1"
+        }
+      ],
+      "consumption_type": [
+        "read",
+        "retain"
+      ],
+      "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
+      "coordination": "existing domain, namespace, artifact and durable dependency locks",
+      "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
+      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "dependency_types": [
+        "publication_dependency",
+        "active_reference"
+      ],
+      "external_boundary": "unknown or unmanaged readers remain protected and unproven",
+      "regression_tests": [
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "disposition": "integrated-bounded-readback"
+    }
+  ]
+}

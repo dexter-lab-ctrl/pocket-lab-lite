@@ -92,7 +92,8 @@ def object_at(stack, parent, name, members):
     return fd, tree.observe(fd, members[0]["name"])
 
 
-def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=False):
+def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=False,
+            additional_reasons=()):
     from dev_storage_execution import eligible
     original_id = check_id(original_id)
     active = store.active()
@@ -304,6 +305,9 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     if disposition in {"cancel_unstarted", "cancel_no_effect"}:
         candidate = True  # cancellation of intent only; no artifact mutation
     reasons = [] if candidate else ["P3_P2_REVIEW_NOT_ELIGIBLE", *decision["reason_codes"]]
+    if disposition not in {"cancel_unstarted", "cancel_no_effect"}:
+        reasons.extend(additional_reasons)
+    reasons = sorted(set(reasons))
     if receipt and not receipt["recovery_required"] and receipt["outcome"] == "completed":
         if (disposition not in {"confirm_archive", "confirm_quarantine", "confirm_restore", "confirm_retirement"}
                 or receipt["source_after"] != source_after or receipt["archive_digest"] != archive_digest):
@@ -429,8 +433,10 @@ def apply(manager, store, plan, approval):
     with ExitStack() as stack:
         manager._recovery_scope(stack, store, plan["producer_run_id"], original_id)
         manager.authority.coordinate(stack, store, run=plan["producer_run_id"])
+        recovery_owner = manager._owner(store, plan["producer_run_id"])
         current, context = prepare(manager, stack, store, plan["producer_run_id"], original_id,
-                                   at=manager.clock(), created_at=plan["created_at"], mutate=True)
+                                   at=manager.clock(), created_at=plan["created_at"], mutate=True,
+                                   additional_reasons=manager._dependency_reasons(recovery_owner))
         if current != plan or plan["reasons"]:
             raise p.PolicyError("P3_REVALIDATION_CHANGED")
         if context["journal"] is None:

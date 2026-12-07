@@ -15,6 +15,7 @@ import dev_storage_tree as tree
 import dev_storage_capacity as capacity
 import dev_storage_provider as providers
 import dev_storage_recovery as recovery
+import dev_storage_dependency_authority as dependencies
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 from dev_storage_authority import (registered_authority, initialize_qualification, reject_tracked,
@@ -74,6 +75,21 @@ class Manager:
     def _action_scope(self, action):
         return (nullcontext() if self.authority.producer_id == PRODUCER
                 else self.authority.operation(action))
+
+    def _dependency_reasons(self, owner):
+        """Project C1-A facts into P3 admission without granting authority."""
+        if self.authority.producer_id == PRODUCER:
+            return []
+        try:
+            status = dependencies.target_status(self.root, owner)
+        except p.PolicyError:
+            return ["P4_REFERENCE_DEPENDENCY_UNAVAILABLE"]
+        reasons = []
+        if not status["reference_complete"]:
+            reasons.append("P4_REFERENCE_DEPENDENCY_CLOSURE_INCOMPLETE")
+        if status["mutation_blocked"]:
+            reasons.append("P4_REFERENCE_DEPENDENCY_MUTATION_BLOCKED")
+        return sorted(set(reasons))
 
     def _read_coordinate(self, stack, store, action, *, run=None, reference=None):
         stack.enter_context(self._action_scope(action))
@@ -170,14 +186,17 @@ class Manager:
         if action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         if action == "recover":
-            return recovery.prepare(self, stack, store, run, reference, at=at, created_at=created_at, mutate=mutate)
+            owner = self._owner(store, run)
+            return recovery.prepare(self, stack, store, run, reference, at=at,
+                                    created_at=created_at, mutate=mutate,
+                                    additional_reasons=self._dependency_reasons(owner))
         if action not in MUTATIONS or action not in self.authority.capabilities:
             raise p.PolicyError("P3_ACTION_UNSUPPORTED")
         owner = self._owner(store, run)
         if profiles.owner_profile(self.authority.producer_id, owner) != profiles.active():
             raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
         self._unresolved(store, run, exclude=exclude)
-        reasons = []
+        reasons = self._dependency_reasons(owner)
         # Retirement always acts on the previously quarantined exact file;
         # restore does not overwrite the original or restart a producer.
         source = self._source(stack, store, owner, quarantine=(action == "retire"),
@@ -738,8 +757,10 @@ class Manager:
                 active_pending = store.active()["operation_id"] == oid
                 if active_pending:
                     with ExitStack() as stack:
+                        recovery_owner = self._owner(store, run)
                         candidate, _ = recovery.prepare(self, stack, store, run, oid,
-                                                       at=self.clock(), created_at=self.clock())
+                                                       at=self.clock(), created_at=self.clock(),
+                                                       additional_reasons=self._dependency_reasons(recovery_owner))
                         if not candidate["reasons"]:
                             actions = [candidate["details"]["recovery"]["disposition"]]
             except (OSError, p.PolicyError, ValueError, KeyError, TypeError):

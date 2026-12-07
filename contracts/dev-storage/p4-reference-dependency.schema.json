@@ -34,7 +34,8 @@
         "audit_dependency",
         "recovery_dependency",
         "replacement_lineage",
-        "interrupted_publication"
+        "interrupted_publication",
+        "reference_coverage"
       ]
     },
     "state": {
@@ -85,6 +86,58 @@
               "type": "null"
             }
           ]
+        },
+        "acquisition_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "coverage_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+        },
+        "coverage_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "participant_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "external_reader_closure": {
+          "enum": [
+            "bounded-cooperative",
+            "unknown",
+            "unsupported"
+          ]
+        },
+        "transaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transaction_id",
+            "operation",
+            "participant_count",
+            "participant_index"
+          ],
+          "properties": {
+            "transaction_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "operation": {
+              "enum": ["acquire", "release"]
+            },
+            "participant_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "participant_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            }
+          }
         }
       }
     },

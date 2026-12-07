@@ -40,6 +40,8 @@ LANES = {
     "controller": "qualification-controller",
     "runtime": "coordinated-runtime",
 }
+READBACK_CONSUMER_ID = "p4-real-case-readback"
+PRESERVATION_CONSUMER_ID = "p4-real-case-preservation"
 
 
 def snapshot(root, base):
@@ -89,7 +91,7 @@ def readback(root, lane, runs, expected_head):
         workspace = workspace_identity(root, repo)
         targets = [(base, run) for (base, _, _, _), run in zip(namespaces_for(lane), runs)]
         with references.consumer_read_leases(
-                repo, targets, consumer_id="p4-real-case-readback") as leased:
+                repo, targets, consumer_id=READBACK_CONSUMER_ID) as leased:
             for (base, schema, artifact_class, profile), run in zip(namespaces_for(lane), runs):
                 if not re.fullmatch(r"[a-f0-9]{32}", run):
                     raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
@@ -242,7 +244,7 @@ def preserved_artifacts(root, lane, runs):
         return []
     rows = []
     with absolute_dir(root) as repo, references.consumer_read_leases(
-            repo, targets, consumer_id="p4-real-case-preservation") as leased:
+            repo, targets, consumer_id=PRESERVATION_CONSUMER_ID) as leased:
         for base, run in targets:
             schema, artifact_class, profile = definitions[base]
             namespace, fd = leased[(base, run)]

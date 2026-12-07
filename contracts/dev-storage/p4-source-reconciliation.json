@@ -6,6 +6,37 @@
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
   "reviewed_predecessor": "ddcd8e7633d11da703207b0479ff39766ec86bd9",
   "authority": "Source reconciliation plus bounded focused Dev-PC validation; no independent qualification, activation, release, merge or operational lifecycle authority.",
+  "increment_1_c1_a": {
+    "disposition": "SOURCE-COMPLETE FOR BOUNDED Q4 READBACK INTEGRATION",
+    "development_validation": "TARGETED DEV-PC VALIDATED",
+    "consumer_census": "contracts/dev-storage/p4-consumer-census.json",
+    "census_source": "scripts/dev/lite/dev_storage_consumer_census.py",
+    "consumer_entry_points": [
+      "scripts/dev/lite/dev_storage_real_case.py:readback",
+      "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
+      "scripts/dev/lite/dev_storage_references.py:consumer_read_leases",
+      "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope"
+    ],
+    "actual_lanes": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q4-005", "Q4-006", "Q4-007", "Q4-008"],
+    "reference_semantics": {
+      "publication_alone": "incomplete",
+      "bounded_coverage": "required for reference_complete",
+      "active_or_retained_reference": "mutation_blocked",
+      "execution_authorization": false,
+      "unknown_external_readers": "protected"
+    },
+    "validation": [
+      "tests/dev/test_dev_storage_p4_dependencies.py",
+      "tests/dev/test_dev_storage_p4_real_case.py",
+      "tests/dev/test_dev_storage_p4_cache_coordination.py",
+      "tests/dev/test_dev_storage_p4_authority.py",
+      "tests/dev/test_dev_storage_p4_protected.py",
+      "tests/dev/test_dev_storage_p3_execution.py",
+      "tests/dev/test_dev_storage_p3_recovery.py"
+    ],
+    "deferred": ["C1-B filesystem and reference recovery", "C2-C8 producer-specific closure", "repository-wide generated projections"],
+    "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
+  },
   "requirements": [
     {
       "requirement_id": "P4.0",
@@ -36,7 +67,8 @@
         "scripts/dev/lite/dev_storage_recovery.py",
         "scripts/dev/lite/dev_storage_authority.py",
         "scripts/dev/lite/dev_storage_package_authority.py",
-        "scripts/dev/lite/dev_storage_dependency_authority.py"
+        "scripts/dev/lite/dev_storage_dependency_authority.py",
+        "scripts/dev/lite/dev_storage_consumer_census.py"
       ],
       "functions_or_classes": [
         "producer_catalog",
@@ -76,6 +108,8 @@
         ,"direct_dependencies"
         ,"reverse_references"
         ,"target_status"
+        ,"record_reference_coverage"
+        ,"entries"
       ],
       "integration_entry_points": [
         "producer_catalog",
@@ -105,7 +139,9 @@
       "contract_files": [
         "contracts/dev-storage/producer-registry.json",
         "contracts/dev-storage/p4-shared-reference-view.schema.json",
-        "contracts/dev-storage/p4-reference-dependency.schema.json"
+        "contracts/dev-storage/p4-reference-dependency.schema.json",
+        "contracts/dev-storage/p4-consumer-census.schema.json",
+        "contracts/dev-storage/p4-consumer-census.json"
       ],
       "test_files": [
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
