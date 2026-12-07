@@ -1349,6 +1349,7 @@ The following repository-owned checks passed against the takeover working tree b
 | `task lite:dev:storage:p4:c2:regression` | `29 passed` |
 | `task lite:dev:storage:p4:c3:regression` | `28 passed` |
 | `task lite:dev:storage:p4:regression` | `138 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
 | focused lifecycle-effect regression | `4 passed` |
 | focused migration/trust/qualification regression | `13 passed` |
 
@@ -1359,6 +1360,8 @@ These are source and development checks, not independent qualification evidence.
 The takeover adds versioned contracts for durable cross-producer dependencies, independently observed lifecycle effects, migration reconciliation and migration lineage. It wires the dependency authority into supported publication and readback paths, adds consumer-session reference leases, binds replacement lineage, and adds focused adversarial coverage. It also corrects the duplicate terminal-publication error boundary, rejects empty preservation inventories as proof of a complete baseline, and enforces schema validation for migration reconciliation receipts.
 
 The additions do not create a second lifecycle manager, grant production activation, treat a producer success message as independent effect evidence, treat Q8-003 virtual fixed-block accounting as physical storage proof, or infer that unknown readers are absent. Unsupported or unverified conditions remain protected and fail closed.
+
+A final-head CI regression exposed an authority-boundary defect in the P3/P4 integration: the Q8-003 allocation-mount guard was being evaluated for ordinary P3 provider paths, and a producer authority could be selected without the required artifact-class boundary. The correction keeps the allocation guard behind the explicit allocation binding, preserves P3 provider-owned rejection for ordinary non-local paths, and permits the legacy no-class summary lookup only inside an initialized repository evidence domain. The P3 and P4 regression suites above pass after this correction. This fixes integration behavior; it does not establish actual-producer physical allocation proof or close the remaining C1–C3 gates.
 
 ### Qualification and operational boundary
 
