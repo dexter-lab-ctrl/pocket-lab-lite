@@ -133,7 +133,9 @@ def local_provider(root, workspace, *, qualification=False):
         if details["filesystem"] not in LOCAL_DURABLE_FS:
             if not qualification:
                 raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
-            from dev_storage_allocation import require_active_mount
+            from dev_storage_allocation import allocation_binding_active, require_active_mount
+            if not allocation_binding_active():
+                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
             require_active_mount(fd)
         yield fd, provider_identity(fd, path)
 

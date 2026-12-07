@@ -98,7 +98,9 @@ def initialize_qualification(root, *, at, kind="file"):
         os.fsync(parent)
         with open_member(parent, root.name, directory=True, private=True) as repo:
             if archive.mount_details(repo)["filesystem"] not in archive.LOCAL_DURABLE_FS:
-                from dev_storage_allocation import require_active_mount
+                from dev_storage_allocation import allocation_binding_active, require_active_mount
+                if not allocation_binding_active():
+                    raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
                 require_active_mount(repo)
             with relative_dir(repo, DOMAIN, create=True, private=True) as domain:
                 marker = {"schema_version": FIXTURE_VERSION, "workspace": workspace_identity(root, repo),
@@ -217,8 +219,9 @@ class QualificationAuthority:
         require_private(store.root)
         store.stable()
         if archive.mount_details(store.root)["filesystem"] not in archive.LOCAL_DURABLE_FS:
-            from dev_storage_allocation import require_active_mount
-            require_active_mount(store.root)
+            from dev_storage_allocation import allocation_binding_active, require_active_mount
+            if allocation_binding_active():
+                require_active_mount(store.root)
         if exists(store.root, ".git"):
             raise p.PolicyError("P3_REAL_PRODUCER_AUTHORITY_REQUIRED")
         with absolute_dir(self.root) as current:
@@ -321,7 +324,10 @@ def registered_authority(root, producer_id=PRODUCER, *, artifact_class=None):
         return QualificationAuthority(root)
     from dev_storage_summary_authority import PRODUCERS, SummaryAuthority
     from dev_storage_activation import SUMMARY_CLASS, REPORT_CLASS
-    if producer_id in PRODUCERS and artifact_class in {None, SUMMARY_CLASS}:
+    repository_marker = Path(root) / DOMAIN / "repository.json"
+    if (producer_id in PRODUCERS
+            and (artifact_class == SUMMARY_CLASS
+                 or (artifact_class is None and repository_marker.is_file()))):
         return SummaryAuthority(root, producer_id)
     if producer_id in PRODUCERS and artifact_class == REPORT_CLASS:
         from dev_storage_report_authority import ReportAuthority

@@ -174,6 +174,11 @@ def binding(cfg, expected_scope, initial):
         ACTIVE.reset(token)
 
 
+def allocation_binding_active():
+    """Return whether the explicit Q8-003 allocation boundary is active."""
+    return ACTIVE.get() is not None or bool(os.environ.get("POCKETLAB_P4_ALLOCATION_BINDING"))
+
+
 def require_active_mount(fd):
     """Only the reviewed synthetic fixture path may enter the P3 exception."""
     from dev_storage_archive import mount_details
