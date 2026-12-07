@@ -3,8 +3,9 @@
 
 Only exact source-owned case commands are executed. The canonical catalog
 currently has incomplete real-producer scopes; no passing manifest can be
-issued for them. Collection does not provision trust, activate, or mutate
-real producer payloads.
+issued for them. Lifecycle collection may run one bounded actual producer
+publication in the isolated case checkout, but never provisions production
+trust or activates a producer.
 """
 from __future__ import annotations
 
@@ -175,7 +176,7 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
 
 
 def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_scope,
-                          before, after):
+                          before, after, combined_digest=None):
     """Three source-owned phases under one cgroup and one cumulative budget."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -193,7 +194,8 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
         data = bytearray() if phase != "operation" else None
         result, payload = capture(command, cwd=cwd, env=phase_env,
             seconds=remaining, output_limit=output_limit - total,
-            resource_scope=resource_scope, combined_digest=digest, structured=data)
+            resource_scope=resource_scope,
+            combined_digest=combined_digest or digest, structured=data)
         total += payload["output_bytes"]
         complete = complete and payload["output_complete"]
         if result != "passed":
@@ -236,6 +238,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     case = _case(catalog, scope, case_id)
     argv = case["command"]
     lane = None
+    lifecycle_action = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
         argv = [sys.executable, *argv[1:]]
@@ -247,6 +250,23 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if not real_producer or LANES.get(lane) != binding["producer_id"]:
             raise p.PolicyError("P4_REAL_CASE_EXPLICIT_ISOLATION_REQUIRED")
         argv = [sys.executable, *argv[1:]]
+    elif cases.lifecycle_lane(case) is not None:
+        from dev_storage_real_case import LANES
+        lane, lifecycle_action = cases.lifecycle_lane(case)
+        if not real_producer or LANES.get(lane) != binding["producer_id"]:
+            raise p.PolicyError("P4_REAL_CASE_EXPLICIT_ISOLATION_REQUIRED")
+        context_path = os.environ.get("POCKETLAB_P4_QUALIFICATION_CONTEXT")
+        archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
+        if not context_path or not archive_root:
+            raise p.PolicyError("P4_QUALIFICATION_CONTEXT_REQUIRED")
+        context_path, archive_root = Path(context_path), Path(archive_root)
+        if (not context_path.is_absolute() or not archive_root.is_absolute()
+                or context_path.is_relative_to(root) or archive_root.is_relative_to(root)):
+            raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ISOLATION_INVALID")
+        argv = [sys.executable, *argv[1:], "--context", str(context_path),
+                "--archive-root", str(archive_root),
+                "--artifact-class", binding["artifact_class"],
+                "--profile", binding["profile_id"], "--case-id", case_id]
     elif argv[0] != "task" or len(argv) != 2 or argv[1] not in {
             "lite:dev:storage:p4:qualification:preflight",
             "lite:dev:storage:p4:qualification:static",
@@ -280,6 +300,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             env["POCKETLAB_P4_REAL_CASE"] = lane
         fixture = None
         synthetic_observation = None
+        lifecycle_observation = None
         from dev_storage_archive import assert_disjoint_local
         with absolute_dir(root) as repo_fd:
             assert_disjoint_local(fd, output, repo_fd, root)
@@ -310,7 +331,88 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
         with resources.scope(parent, expected_parent, {**budget, "exact_storage_required": False}, root, fixture_output) as resource_scope:
-            if synthetic or lane is not None:
+            if lifecycle_action is not None:
+                # Publication is an actual producer phase. Only after its
+                # descriptor-bound readback is complete is the disposable
+                # qualification context issued for the exact generation.
+                from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+                import dev_storage_qualification_authority as qualification
+                publication_digest = hashlib.sha256()
+                publication_script = [sys.executable,
+                                      "scripts/dev/lite/dev_storage_real_case.py", lane]
+                publication_before = [sys.executable,
+                                      "scripts/dev/lite/dev_storage_real_case.py",
+                                      "--observe-before", lane]
+                publication_after = [sys.executable,
+                                     "scripts/dev/lite/dev_storage_real_case.py",
+                                     "--observe-after", lane]
+                publication_result, publication_observed, publication_baseline, publication_terminal = capture_observed_case(
+                    publication_script, cwd=root, env=env,
+                    seconds=case["resource_budget"]["seconds"],
+                    output_limit=case["resource_budget"]["output_bytes"],
+                    resource_scope=resource_scope, before=publication_before,
+                    after=publication_after, combined_digest=publication_digest)
+                result, observed = publication_result, publication_observed
+                if result == "passed":
+                    preservation = publication_terminal.get("preservation", {})
+                    if (preservation.get("before") != publication_baseline.get("preserved")
+                            or preservation.get("after_digest") != p.digest(publication_baseline.get("preserved"))):
+                        result = "incomplete"
+                if result == "passed":
+                    target = [row for row in publication_terminal.get("artifacts", [])
+                              if row["artifact_class"] == binding["artifact_class"]
+                              and row["profile_id"] == binding["profile_id"]]
+                    if len(target) != 1 or context_path.exists():
+                        result = "incomplete"
+                    else:
+                        key = Ed25519PrivateKey.generate()
+                        context = qualification.issue(
+                            key, root=root,
+                            qualification_run_id=review["qualification_run_id"],
+                            case_id=case_id, source_head=review["source_head"],
+                            source_tree=review["source_tree"], branch=review["branch"],
+                            contracts_digest=review["contracts_digest"],
+                            producer_id=binding["producer_id"],
+                            artifact_class=binding["artifact_class"],
+                            profile_id=binding["profile_id"], action=lifecycle_action,
+                            producer_run_id=target[0]["run_id"],
+                            artifact_generation=target[0]["run_id"])
+                        with absolute_dir(context_path.parent) as context_parent:
+                            require_private(context_parent)
+                            atomic_record(context_parent, context_path.name, context,
+                                          schema="p4-qualification-execution", limit=32 * 1024)
+                        observation_path = output / "lifecycle-observation.json"
+                        publication_observation_path = output / "publication-observation.json"
+                        atomic_record(fd, publication_observation_path.name,
+                                      publication_terminal, limit=64 * 1024)
+                        operation_argv = [*argv, "--observation-output", str(observation_path),
+                                          "--publication-digest", p.digest(publication_terminal),
+                                          "--publication-observation",
+                                          str(publication_observation_path)]
+                        remaining_seconds = case["resource_budget"]["seconds"] - publication_observed["elapsed_ms"] / 1000
+                        remaining_output = case["resource_budget"]["output_bytes"] - publication_observed["output_bytes"]
+                        if remaining_seconds <= 0 or remaining_output <= 0:
+                            result = "interrupted"
+                        else:
+                            op_result, op_observed = capture(
+                                operation_argv, cwd=root, env=env,
+                                seconds=remaining_seconds, output_limit=remaining_output,
+                                resource_scope=resource_scope,
+                                combined_digest=publication_digest)
+                            result, observed = op_result, op_observed
+                            observed["output_bytes"] += publication_observed["output_bytes"]
+                            observed["elapsed_ms"] = min(
+                                3600000, observed["elapsed_ms"] + publication_observed["elapsed_ms"])
+                            observed["output_complete"] = (
+                                publication_observed["output_complete"]
+                                and observed["output_complete"])
+                            observed["output_digest"] = publication_digest.hexdigest()
+                            if result == "passed":
+                                try:
+                                    lifecycle_observation = p.load_json(observation_path, limit=64 * 1024)
+                                except (OSError, ValueError, KeyError, TypeError):
+                                    result = "incomplete"
+            elif synthetic or lane is not None:
                 script = argv[1]
                 before = [sys.executable, script, "--observe-before"] + ([] if synthetic else [lane])
                 after = [sys.executable, script, "--observe-after"] + ([] if synthetic else [lane])
@@ -359,14 +461,18 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if fixture is not None and "resources" not in observed:
             fixture = None
             result = "incomplete"
+        if lifecycle_action is not None and (lifecycle_observation is None
+                                             or "resources" not in observed):
+            lifecycle_observation = None
+            result = "incomplete"
         if synthetic_observation is not None and "resources" not in observed:
             synthetic_observation = None
             result = "incomplete"
-        body = {"schema_version": cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V5 if fixture is not None else cases.CASE_V1,
+        body = {"schema_version": cases.CASE_V6 if lifecycle_observation is not None else cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V5 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
                 "scenario_id": case["scenario_id"], "case_id": case_id,
-                "definition_digest": p.digest(case), "fixture_digest": p.digest(synthetic_observation if synthetic_observation is not None else fixture if fixture is not None else case["fixture"]),
+                "definition_digest": p.digest(case), "fixture_digest": p.digest(lifecycle_observation if lifecycle_observation is not None else synthetic_observation if synthetic_observation is not None else fixture if fixture is not None else case["fixture"]),
                 "executor_id": review["executor_id"], "started_at": began, "completed_at": ended,
                 "result": result, "expected_outcome": case["expected_outcome"],
                 "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
@@ -376,6 +482,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             cases.verify_fixture(body, case, binding)
         if fixture is not None:
             body["fixture_observation"] = fixture
+            cases.verify_fixture(body, case, binding)
+        if lifecycle_observation is not None:
+            body["lifecycle_observation"] = lifecycle_observation
             cases.verify_fixture(body, case, binding)
         if previous is not None and p.instant(began) < p.instant(previous["body"]["completed_at"]):
             raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
@@ -446,6 +555,71 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             observation = readback(output, case_review)
         if observation != draft["synthetic_observation"]:
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
+    lifecycle = cases.lifecycle_lane(case)
+    if lifecycle is not None:
+        lane, action = lifecycle
+        from dev_storage_lifecycle_effects import observe, observe_recovery
+        import dev_storage_recovery as recovery
+        from dev_storage_real_case import preserved_artifacts
+        from dev_storage_real_lifecycle_case import preservation_envelope
+        from dev_storage_receipts import open_store
+        observation = draft.get("lifecycle_observation")
+        archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
+        if not isinstance(observation, dict) or not archive_root:
+            raise p.PolicyError("P4_CASE_LIFECYCLE_SIGNER_READBACK_REQUIRED")
+        baseline = observation.get("independent_baseline")
+        before_preserved = observation.get("preservation_baseline")
+        if not isinstance(baseline, dict) or not isinstance(before_preserved, dict):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_SIGNER_READBACK_REQUIRED")
+        items = before_preserved.get("items")
+        if not isinstance(items, list):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_PRESERVATION_INVALID")
+        runs = {base: set() for base, *_ in __import__("dev_storage_real_case").namespaces_for(lane)}
+        for item in items:
+            runs[item["namespace"]].add(item["run_id"])
+        after_items = preserved_artifacts(root, lane, runs)
+        after_preserved = preservation_envelope(after_items, boundary=before_preserved["boundary"])
+        if after_preserved != observation.get("preservation_terminal"):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_PRESERVATION_CHANGED")
+        with open_store(root) as store:
+            _, plan = store.load_approval(observation["plan_id"])
+            if action == "recover":
+                original_id = plan["details"]["recovery"]["original_id"]
+                _, original_plan = store.load_approval(original_id)
+                linked = recovery.linked_record(store, original_id)
+                effective = recovery.effective_receipt(store, original_id)
+                current = observe_recovery(
+                    root, original_plan, plan, effective, linked,
+                    archive_root=archive_root, preserved=before_preserved,
+                    preserved_after=after_preserved, independent_before=baseline)
+            else:
+                receipt = store.read_effective_receipt(observation["operation_id"])
+                current = observe(root, plan, receipt, archive_root=archive_root,
+                                  preserved=before_preserved,
+                                  preserved_after=after_preserved,
+                                  independent_before=baseline,
+                                  require_independent=True)
+        publication = observation.get("publication_observation")
+        if (not isinstance(publication, dict)
+                or p.digest(publication) != observation.get("publication_observation_digest")
+                or publication.get("producer") != observation.get("producer_id")
+                or publication.get("source_head") != observation.get("source_head")
+                or not any(row.get("run_id") == observation.get("producer_run_id")
+                           and row.get("artifact_class") == observation.get("artifact_class")
+                           and row.get("profile_id") == observation.get("profile_id")
+                           for row in publication.get("artifacts", []) if isinstance(row, dict))):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_PUBLICATION_OBSERVATION_CHANGED")
+        current["publication_observation_digest"] = observation["publication_observation_digest"]
+        compare = ("operation_id", "plan_id", "receipt_digest", "artifact_id",
+                   "producer_id", "producer_run_id", "artifact_class", "profile_id",
+                   "action", "effect", "source_state", "destination_state",
+                   "source_before", "source_after", "member_digest",
+                   "destination_identity", "preservation_status",
+                   "preservation_before_digest", "preservation_after_digest",
+                   "preservation_complete", "independent_before_digest",
+                   "independent_after_digest", "publication_observation_digest")
+        if any(current.get(key) != observation.get(key) for key in compare):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
     lane = cases.real_lane(case)
     if lane is not None:
         from dev_storage_real_case import readback, preserved_artifacts, namespaces_for

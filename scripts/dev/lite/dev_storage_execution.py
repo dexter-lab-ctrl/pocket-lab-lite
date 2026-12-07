@@ -372,6 +372,9 @@ class Manager:
             return plan
 
     def _readmit(self, stack, store, plan, *, at, mutate=False):
+        from dev_storage_qualification_authority import current as qualification_context, require_plan
+        if qualification_context() is not None:
+            require_plan(plan)
         self._check_class(plan)
         admit_plan(plan, at=at, expected=plan["plan_id"])
         if plan["producer_id"] != self.authority.producer_id or plan["action"] not in MUTATIONS or plan["reasons"]:
@@ -396,6 +399,9 @@ class Manager:
         at = self.clock()
         self._check_class(plan)
         admit_plan(plan, at=at, expected=digest)
+        from dev_storage_qualification_authority import current as qualification_context, require_plan
+        if qualification_context() is not None:
+            require_plan(plan)
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         with profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain), ExitStack() as stack:
@@ -547,6 +553,9 @@ class Manager:
         check_id(approval_id)
         self._check_class(plan)
         admit_plan(plan, expected=digest)
+        from dev_storage_qualification_authority import current as qualification_context, require_plan
+        if qualification_context() is not None:
+            require_plan(plan)
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]

@@ -56,7 +56,8 @@
                   "pocketlab-lite.p4-qualification-case-receipt/v2",
                   "pocketlab-lite.p4-qualification-case-receipt/v3",
                   "pocketlab-lite.p4-qualification-case-receipt/v4",
-                  "pocketlab-lite.p4-qualification-case-receipt/v5"
+                  "pocketlab-lite.p4-qualification-case-receipt/v5",
+                  "pocketlab-lite.p4-qualification-case-receipt/v6"
                 ]
               },
               "binding": {
@@ -715,6 +716,29 @@
                   }
                 }
               },
+              "lifecycle_observation": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "schema_version", "observation_digest", "operation_id", "plan_id",
+                  "receipt_digest", "artifact_id", "producer_id", "producer_run_id",
+                  "artifact_class", "profile_id", "action", "effect", "source_state",
+                  "destination_state", "member_digest", "preservation_status",
+                  "preservation_complete", "independent_before_digest",
+                  "independent_after_digest", "execution_authorization"
+                ],
+                "properties": {
+                  "schema_version": {"enum": [
+                    "pocketlab-lite.p4-lifecycle-effect-observation/v1",
+                    "pocketlab-lite.p4-lifecycle-effect-observation/v2"
+                  ]},
+                  "action": {"enum": ["archive", "quarantine", "retire", "restore", "recover"]},
+                  "effect": {"enum": ["archive_published", "quarantine_published", "source_retired", "restore_published", "recovery_reconciled"]},
+                  "preservation_status": {"enum": ["verified", "unproven", "not_applicable"]},
+                  "preservation_complete": {"type": "boolean"},
+                  "execution_authorization": {"const": false}
+                }
+              },
               "synthetic_observation": {
                 "type": "object",
                 "additionalProperties": false,
@@ -886,6 +910,17 @@
               }
             },
             "allOf": [
+              {
+                "if": {
+                  "properties": {"schema_version": {"const": "pocketlab-lite.p4-qualification-case-receipt/v6"}},
+                  "required": ["schema_version"]
+                },
+                "then": {
+                  "required": ["lifecycle_observation"],
+                  "properties": {"evidence_payload": {"required": ["resources"]}}
+                },
+                "else": {"not": {"required": ["lifecycle_observation"]}}
+              },
               {
                 "if": {
                   "properties": {

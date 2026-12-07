@@ -28,7 +28,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "pocketlab-lite.p4-lifecycle-effect-observation/v1"
+      "enum": [
+        "pocketlab-lite.p4-lifecycle-effect-observation/v1",
+        "pocketlab-lite.p4-lifecycle-effect-observation/v2"
+      ]
     },
     "observation_digest": {
       "type": "string",
@@ -150,13 +153,106 @@
         "not_applicable"
       ]
     },
+    "preservation_before_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "preservation_after_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "preservation_complete": {"type": "boolean"},
+    "independent_before_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "independent_after_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "case_id": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"},
+    "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "contract_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "resource_observation_identity": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "publication_observation_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "publication_observation": {"type": ["object", "null"]},
+    "independent_baseline": {"type": ["object", "null"]},
+    "preservation_baseline": {"type": ["object", "array", "null"]},
+    "preservation_terminal": {"type": ["object", "array", "null"]},
+    "original_operation_id": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "original_action": {
+      "anyOf": [
+        {"enum": ["archive", "quarantine", "retire", "restore"]},
+        {"type": "null"}
+      ]
+    },
+    "recovery_plan_id": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "recovery_receipt_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "recovery_lineage_digest": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "recovery_disposition": {
+      "anyOf": [
+        {"type": "string", "minLength": 1, "maxLength": 64},
+        {"type": "null"}
+      ]
+    },
+    "recovery_terminal_state": {
+      "anyOf": [
+        {"enum": ["completed_effect", "blocked_protective"]},
+        {"type": "null"}
+      ]
+    },
+    "recovery_effect_verified": {"type": "boolean"},
     "observed_at": {
       "type": "string",
       "format": "date-time",
       "maxLength": 40
     },
     "observer_authority": {
-      "const": "descriptor-bound-read-only-effect-observer/v1"
+      "enum": [
+        "descriptor-bound-read-only-effect-observer/v1",
+        "descriptor-bound-read-only-effect-observer/v2"
+      ]
     },
     "execution_authorization": {
       "const": false

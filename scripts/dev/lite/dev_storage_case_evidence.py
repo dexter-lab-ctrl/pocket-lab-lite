@@ -23,6 +23,7 @@ CASE_V2 = "pocketlab-lite.p4-qualification-case-receipt/v2"
 CASE_V3 = "pocketlab-lite.p4-qualification-case-receipt/v3"
 CASE_V4 = "pocketlab-lite.p4-qualification-case-receipt/v4"
 CASE_V5 = "pocketlab-lite.p4-qualification-case-receipt/v5"
+CASE_V6 = "pocketlab-lite.p4-qualification-case-receipt/v6"
 
 
 def load_catalog():
@@ -145,6 +146,15 @@ def real_lane(case):
     return None
 
 
+def lifecycle_lane(case):
+    command = case["command"]
+    if (len(command) == 4
+            and command[:2] == ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py"]
+            and command[3] in {"archive", "restore", "quarantine", "retire", "recover"}):
+        return command[2], command[3]
+    return None
+
+
 def synthetic_lane(case):
     return case["case_id"] in {"Q8-002", "Q8-003"} and case["command"] == [
         "python", "scripts/dev/lite/dev_storage_synthetic_case.py", "copy"]
@@ -166,6 +176,47 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or observation["source_before"] != observation["source_after"]
                 or observation["source_content_digest"] != observation["restore_content_digest"]):
             raise p.PolicyError("P4_CASE_SYNTHETIC_OBSERVATION_CHANGED")
+        return
+    lifecycle = lifecycle_lane(case)
+    if lifecycle is not None:
+        lane, action = lifecycle
+        if row["schema_version"] != CASE_V6:
+            raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_REQUIRED")
+        observation = row.get("lifecycle_observation")
+        if not isinstance(observation, dict) or row["fixture_digest"] != p.digest(observation):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
+        p.validate_schema("p4-lifecycle-effect-observation", observation)
+        from dev_storage_real_case import LANES
+        if (LANES.get(lane) != expected["producer_id"]
+                or observation["producer_id"] != expected["producer_id"]
+                or observation["artifact_class"] != expected["artifact_class"]
+                or observation["profile_id"] != expected["profile_id"]
+                or observation["action"] != action
+                or observation.get("qualification_run_id") != row["qualification_run_id"]
+                or observation.get("case_id") != row["case_id"]
+                or observation.get("source_head") != row["source_head"]
+                or observation.get("source_tree") != row["source_tree"]
+                or observation.get("workspace") != expected["workspace"]
+                or observation.get("contract_digest") != expected["contract_digest"]
+                or not re.fullmatch(r"[a-f0-9]{64}", observation.get("publication_observation_digest", ""))
+                or not isinstance(observation.get("publication_observation"), dict)
+                or p.digest(observation["publication_observation"]) != observation["publication_observation_digest"]
+                or not isinstance(observation.get("independent_baseline"), dict)
+                or not isinstance(observation.get("preservation_baseline"), dict)
+                or not isinstance(observation.get("preservation_terminal"), dict)):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
+        if (observation["preservation_status"] != "verified"
+                or observation.get("preservation_complete") is not True
+                or not observation.get("independent_before_digest")
+                or not observation.get("independent_after_digest")
+                or observation.get("execution_authorization") is not False):
+            raise p.PolicyError("P4_CASE_LIFECYCLE_EFFECT_UNPROVEN")
+        if action == "recover" and (
+                observation.get("recovery_effect_verified") is not True
+                or observation.get("original_operation_id") is None
+                or observation.get("recovery_plan_id") is None
+                or observation.get("recovery_lineage_digest") is None):
+            raise p.PolicyError("P4_CASE_RECOVERY_EFFECT_UNPROVEN")
         return
     lane = real_lane(case)
     if lane is None:

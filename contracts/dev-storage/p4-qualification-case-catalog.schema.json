@@ -143,6 +143,38 @@
           },
           "execution_status": {
             "const": "AUTHORED — NOT EXECUTED"
+          },
+          "implementation_status": {
+            "type": "string",
+            "enum": [
+              "SOURCE_AUTHORED",
+              "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING",
+              "DEV-PC_FIXTURE_VALIDATED — OPERATIONAL_PREREQUISITE_PENDING"
+            ]
+          },
+          "lifecycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lane",
+              "operation",
+              "entry_point",
+              "qualification_context",
+              "effect",
+              "preservation",
+              "recovery",
+              "c2b_accounting"
+            ],
+            "properties": {
+              "lane": {"type": "string"},
+              "operation": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
+              "entry_point": {"const": "dev_storage_real_lifecycle_case.py"},
+              "qualification_context": {"const": "p4-qualification-execution/v1"},
+              "effect": {"type": "string"},
+              "preservation": {"const": "independent-before-after"},
+              "recovery": {"type": "string"},
+              "c2b_accounting": {"const": "required-separate-evidence"}
+            }
           }
         }
       }

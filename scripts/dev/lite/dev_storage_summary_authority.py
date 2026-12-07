@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import dev_storage_activation as activation
+import dev_storage_qualification_authority as qualification
 import dev_storage_child_session as children
 import dev_storage_dependency_authority as dependencies
 import dev_storage_references as references
@@ -177,6 +178,7 @@ def _integration_digest():
              "dev_storage_policy.py", "dev_storage_adapters.py", "dev_storage_inventory.py",
              "dev_storage_dependency_authority.py",
              "dev_storage_lifecycle_effects.py",
+             "dev_storage_qualification_authority.py",
              "dev_storage_protected.py", "dev_storage_activation.py", "dev_storage_references.py",
              "dev_storage_report_authority.py", "p4-playwright-report.ts",
              "dev_storage_case_evidence.py", "dev_storage_qualification_preflight.py",
@@ -186,7 +188,7 @@ def _integration_digest():
              "dev_storage_retained_reports.py", "dev_storage_component_authority.py",
              "validation_evidence.py", "qualification_controller.py", "dev_storage_runtime_provenance.py",
              "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py", "dev_storage_cache_payload.py", "dev_storage_cache_authority.py",
-             "dev_storage_real_case.py", "dev_storage_controller_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
+             "dev_storage_real_case.py", "dev_storage_real_lifecycle_case.py", "dev_storage_controller_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
              "release_source_package.py", "release_source_sbom.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
@@ -322,6 +324,16 @@ class SummaryAuthority:
         # Select only the immutable generation recorded in the authenticated
         # original plan. A new grant cannot authorize an interrupted operation.
         original_action = plan["action"]
+        if qualification.current() is not None:
+            # Qualification recovery is bound to the exact case context. It
+            # does not manufacture or consult a production activation event;
+            # the original P3 plan still supplies the immutable operation and
+            # checkpoint lineage.
+            return qualification.admit(
+                self.root, producer_id=self.producer_id,
+                artifact_class=self.artifact_class, action="recover",
+                producer_run_id=plan["producer_run_id"],
+                profile_id=profiles.plan_profile(plan))
         activation_id = plan["details"]["authority"]["activation_id"]
         approved_at = approval["approved_at"]
         for capability in (original_action, None):
@@ -369,6 +381,19 @@ class SummaryAuthority:
 
     def admit(self, store):
         recovery = _RECOVERY.get()
+        if qualification.current() is not None:
+            selected = _ACTION.get()
+            action = "recover" if recovery is not None else (
+                selected[2] if selected is not None and selected[:2] ==
+                (self.producer_id, self.artifact_class) else None)
+            if action is None:
+                raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ACTION_REQUIRED")
+            return qualification.admit(
+                self.root, producer_id=self.producer_id,
+                artifact_class=self.artifact_class, action=action,
+                producer_run_id=(recovery[1] if recovery is not None else
+                                 self._qualification_run(store)),
+                profile_id=self.profile)
         if recovery is not None:
             producer, run, oid, activation_id, approved_at, original_action, artifact_class = recovery
             active = store.active()
@@ -399,6 +424,13 @@ class SummaryAuthority:
             raise p.PolicyError("P4_PRODUCER_ACTIVATION_REQUIRED")
         return activation.admit(store, self.root, self.producer_id,
             _binding(self.root, store, self.producer_id, artifact_class=self.artifact_class), now_utc())
+
+    def _qualification_run(self, store):
+        """Read the run bound by the active case, never caller metadata."""
+        body = qualification.current_body()
+        if body is None or body["producer_id"] != self.producer_id:
+            raise p.PolicyError("P4_QUALIFICATION_CONTEXT_REQUIRED")
+        return body["producer_run_id"]
 
     def coordinate(self, stack, store, *, run=None, shared=False):
         self.admit(store)

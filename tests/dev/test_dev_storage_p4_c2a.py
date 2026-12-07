@@ -1,0 +1,132 @@
+"""C2-A qualification-context, effect-attribution and preservation regressions."""
+
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+from p3_storage_fixture import create_workspace
+import dev_storage_lifecycle_effects as effects
+import dev_storage_policy as p
+import dev_storage_qualification_authority as qualification
+from dev_storage_real_lifecycle_case import preservation_envelope
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    return create_workspace(tmp_path, monkeypatch)
+
+
+def _context(tmp_path, *, action="archive", root_name="pocketlab-p4-qualification-c2a"):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    root = tmp_path / root_name
+    root.mkdir(mode=0o700)
+    return root, qualification.issue(
+        Ed25519PrivateKey.generate(), root=root,
+        qualification_run_id="a" * 32, case_id="Q8-004",
+        source_head="b" * 40, source_tree="c" * 40,
+        branch="feat/dev-storage-p4-producer-integration",
+        contracts_digest="d" * 64,
+        producer_id="source-packaging",
+        artifact_class="developer-source-package",
+        profile_id="p4-managed-compressed-package/v1", action=action,
+        producer_run_id="e" * 32, artifact_generation="e" * 32)
+
+
+def test_qualification_context_is_signed_exact_and_consumable_once(tmp_path):
+    root, context = _context(tmp_path)
+    body = qualification.verify(context, root=root,
+                                expected={"producer_id": "source-packaging",
+                                          "action": "archive"})
+    assert body["production_activation"] is False
+    assert body["execution_authorization"] is False
+    with qualification.scope(context, root):
+        assert qualification.admit(
+            root, producer_id="source-packaging",
+            artifact_class="developer-source-package", action="archive",
+            producer_run_id="e" * 32,
+            profile_id="p4-managed-compressed-package/v1") == body["context_id"]
+        assert qualification.current_body()["case_id"] == "Q8-004"
+        qualification.consume()
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CONTEXT_REPLAYED"):
+        with qualification.scope(context, root):
+            pass
+
+
+@pytest.mark.parametrize("field,value", [
+    ("action", "retire"),
+    ("producer_id", "browser-tests"),
+    ("artifact_class", "managed-cache-generation-payload"),
+    ("profile_id", "p4-small-completion-summary/v1"),
+    ("producer_run_id", "f" * 32),
+])
+def test_qualification_context_rejects_scope_substitution(tmp_path, field, value):
+    root, context = _context(tmp_path)
+    with qualification.scope(context, root):
+        expected = {
+            "producer_id": "source-packaging",
+            "artifact_class": "developer-source-package",
+            "action": "archive",
+            "producer_run_id": "e" * 32,
+            "profile_id": "p4-managed-compressed-package/v1",
+        }
+        expected[field] = value
+        with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CONTEXT_BINDING_INVALID"):
+            qualification.admit(root, **expected)
+
+
+def test_qualification_context_rejects_production_root_and_tampered_signature(tmp_path):
+    root, context = _context(tmp_path)
+    tampered = deepcopy(context)
+    tampered["body"]["action"] = "retire"
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CONTEXT_DIGEST_INVALID"):
+        qualification.verify(tampered, root=root)
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_WORKSPACE_INVALID"):
+        qualification.verify(context, root=Path("/home/dj/pocket-lab-lite"))
+
+
+def test_complete_empty_preservation_inventory_is_distinct_from_unproven_list(workspace):
+    plan = workspace.manager.plan(workspace.run, "archive")
+    before = effects.baseline(workspace.root, plan,
+                              preserved=preservation_envelope([], boundary="c2a"))
+    approval = workspace.manager.approve(
+        plan, digest=plan["plan_id"],
+        intent="authorize:archive:" + plan["plan_id"])
+    receipt = workspace.manager.apply(plan, digest=plan["plan_id"],
+                                      approval_id=approval["approval_id"])
+    inventory = preservation_envelope([], boundary="c2a")
+    observed = effects.observe(
+        workspace.root, plan, receipt, archive_root=workspace.archive,
+        preserved=before["preservation"], preserved_after=inventory,
+        independent_before=before, require_independent=True)
+    assert observed["preservation_status"] == "verified"
+    assert observed["preservation_complete"] is True
+    assert observed["independent_before_digest"] == p.digest(before)
+    assert observed["independent_after_digest"]
+
+
+def test_changed_terminal_preservation_is_rejected(workspace):
+    plan = workspace.manager.plan(workspace.run, "archive")
+    before_inventory = preservation_envelope([], boundary="c2a")
+    before = effects.baseline(workspace.root, plan, preserved=before_inventory)
+    approval = workspace.manager.approve(
+        plan, digest=plan["plan_id"],
+        intent="authorize:archive:" + plan["plan_id"])
+    receipt = workspace.manager.apply(plan, digest=plan["plan_id"],
+                                      approval_id=approval["approval_id"])
+    changed = preservation_envelope([], boundary="different-boundary")
+    with pytest.raises(p.PolicyError, match="P4_EFFECT_PRESERVATION_CHANGED"):
+        effects.observe(workspace.root, plan, receipt,
+                        archive_root=workspace.archive,
+                        preserved=before_inventory, preserved_after=changed,
+                        independent_before=before, require_independent=True)
+
+
+def test_recovery_observer_rejects_unbound_generic_success(workspace):
+    plan = workspace.manager.plan(workspace.run, "archive")
+    with pytest.raises(p.PolicyError, match="P4_RECOVERY_OBSERVATION_ACTION_INVALID"):
+        effects.observe_recovery(workspace.root, plan, plan, {}, {},
+                                  archive_root=workspace.archive,
+                                  preserved=preservation_envelope([], boundary="c2a"),
+                                  preserved_after=preservation_envelope([], boundary="c2a"))
