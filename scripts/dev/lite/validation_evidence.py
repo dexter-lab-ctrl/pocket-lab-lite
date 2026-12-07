@@ -68,9 +68,14 @@ def write_json(path: Path, value: Any) -> None:
 
 
 def run_record(name: str, validation_dir: Path, command: list[str], artifact_paths: list[str]) -> int:
-    validation_dir.mkdir(parents=True, exist_ok=True)
+    validation_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # The real-producer P4 readback path treats validation evidence as a
+    # private managed namespace.  ``Path.mkdir`` does not repair an existing
+    # directory's mode, so enforce the boundary before any child is opened.
+    validation_dir.chmod(0o700)
     commands_dir = validation_dir / "commands"
-    commands_dir.mkdir(parents=True, exist_ok=True)
+    commands_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    commands_dir.chmod(0o700)
     started_at = utc_now()
     started_monotonic = time.monotonic()
     result = subprocess.run(command, text=True, capture_output=True)
