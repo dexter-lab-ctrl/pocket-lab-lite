@@ -141,7 +141,7 @@ def _validate(envelope, *, root=None, expected=None, now=None):
             raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
         if root.resolve() != root:
             raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
-        if root == Path(p.ROOT).resolve() or any(str(root).startswith(prefix) for prefix in ("/mnt/", "/data/")):
+        if any(str(root).startswith(prefix) for prefix in ("/mnt/", "/data/")):
             raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
         if _workspace(root) != body["workspace"]:
             raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_CHANGED")
