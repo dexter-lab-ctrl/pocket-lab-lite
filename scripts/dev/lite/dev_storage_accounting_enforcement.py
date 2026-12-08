@@ -85,16 +85,23 @@ def capability_discovery(path):
     subtree = []
     cgroup_type = None
     cgroup_writable = False
-    try:
-        cgroup_mount = str(CGROUP_ROOT) if CGROUP_ROOT.is_dir() else None
-        if cgroup_mount:
+    if CGROUP_ROOT.is_dir():
+        cgroup_mount = str(CGROUP_ROOT)
+        try:
             controllers = Path(CGROUP_ROOT / "cgroup.controllers").read_text(encoding="ascii").split()
+        except (OSError, UnicodeError):
+            controllers = []
+        try:
             subtree = Path(CGROUP_ROOT / "cgroup.subtree_control").read_text(encoding="ascii").split()
+        except (OSError, UnicodeError):
+            subtree = []
+        try:
             cgroup_type = Path(CGROUP_ROOT / "cgroup.type").read_text(encoding="ascii").strip()
-            cgroup_writable = os.access(CGROUP_ROOT, os.W_OK)
-    except (OSError, UnicodeError):
-        cgroup_mount = None
-        controllers, subtree, cgroup_type = [], [], None
+        except (FileNotFoundError, OSError, UnicodeError):
+            # Some WSL kernels omit this optional descriptor.  Preserve the
+            # other read-only observations while remaining fail-closed.
+            cgroup_type = None
+        cgroup_writable = os.access(CGROUP_ROOT, os.W_OK)
     quota_options = []
     try:
         for line in Path("/proc/self/mountinfo").read_text(encoding="ascii").splitlines():
@@ -122,7 +129,7 @@ def capability_discovery(path):
         "cgroup_v2": {"mount": cgroup_mount, "controllers": sorted(set(controllers)),
                       "delegated_controllers": sorted(set(subtree)), "type": cgroup_type,
                       "root_writable": cgroup_writable,
-                      "service_limits_supported": {"memory", "pids"} <= set(subtree)},
+                      "service_limits_supported": cgroup_writable and {"memory", "pids"} <= set(subtree)},
         "unprivileged_provisioning": {"directory": True, "quota": False,
                                        "cgroup": False},
     }

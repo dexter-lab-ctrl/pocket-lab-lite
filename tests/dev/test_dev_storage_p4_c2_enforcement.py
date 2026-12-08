@@ -37,6 +37,27 @@ def test_physical_adapter_fails_closed_without_kernel_quota(tmp_path):
         adapter.reserve({"aggregate_storage_bytes": 1})
 
 
+def test_discovery_preserves_readable_cgroup_facts_when_type_file_is_absent(tmp_path, monkeypatch):
+    os.chmod(tmp_path, 0o700)
+    cgroup = tmp_path / "cgroup"
+    cgroup.mkdir(mode=0o700)
+    (cgroup / "cgroup.controllers").write_text("memory pids\n", encoding="ascii")
+    (cgroup / "cgroup.subtree_control").write_text("memory pids\n", encoding="ascii")
+    os.chmod(cgroup / "cgroup.controllers", 0o444)
+    os.chmod(cgroup / "cgroup.subtree_control", 0o444)
+    os.chmod(cgroup, 0o555)
+    monkeypatch.setattr(enforcement, "CGROUP_ROOT", cgroup)
+    monkeypatch.setattr(enforcement, "_mount_type", lambda path: ("/", "ext4"))
+
+    value = enforcement.capability_discovery(tmp_path)
+
+    assert value["cgroup_v2"]["mount"] == str(cgroup)
+    assert value["cgroup_v2"]["controllers"] == ["memory", "pids"]
+    assert value["cgroup_v2"]["delegated_controllers"] == ["memory", "pids"]
+    assert value["cgroup_v2"]["type"] is None
+    assert value["cgroup_v2"]["service_limits_supported"] is False
+
+
 def test_marker_owned_workspace_has_explicit_teardown(tmp_path):
     os.chmod(tmp_path, 0o700)
     run_id = "c" * 32
