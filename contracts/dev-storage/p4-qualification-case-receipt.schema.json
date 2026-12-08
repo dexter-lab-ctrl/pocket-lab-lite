@@ -990,6 +990,12 @@
             "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
             "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
             "contract_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "approval_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "assurance_profile": {"enum": ["standard", "enhanced", null]},
+            "assurance_classification": {"enum": [
+              "STANDARD_REQUIRED", "ENHANCED_REQUIRED", "SHARED_REQUIRED",
+              "PROTECTED_REJECTION_REQUIRED", "HISTORICAL_COMPATIBILITY", "NOT_APPLICABLE", null
+            ]},
             "qualification_context_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
             "resource_observation_identity": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
             "publication_observation_digest": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},

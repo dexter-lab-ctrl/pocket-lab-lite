@@ -62,6 +62,14 @@ def test_profile_cannot_be_lowered_by_an_unreviewed_case_argument():
     assert assurance.requires_enhanced([enhanced]) is True
 
 
+def test_lifecycle_receipt_schema_accepts_profile_and_approval_bindings():
+    schema = p.load_json(p.CONTRACT / "p4-qualification-case-receipt.schema.json")
+    properties = schema["properties"]["body"]["properties"]["lifecycle_observation"]["properties"]
+    assert properties["approval_id"]["pattern"] == "^[a-f0-9]{64}$"
+    assert properties["assurance_profile"]["enum"] == ["standard", "enhanced", None]
+    assert "STANDARD_REQUIRED" in properties["assurance_classification"]["enum"]
+
+
 def test_standard_activation_branch_rejects_enhanced_substitution():
     case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-001")
     required = {case["case_id"]: case}
