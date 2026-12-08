@@ -848,6 +848,10 @@
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
                   },
+                  "dependency_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
                   "allocation_identity": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"

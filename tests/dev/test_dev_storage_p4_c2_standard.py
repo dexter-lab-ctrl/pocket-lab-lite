@@ -65,9 +65,11 @@ def test_profile_cannot_be_lowered_by_an_unreviewed_case_argument():
 def test_lifecycle_receipt_schema_accepts_profile_and_approval_bindings():
     schema = p.load_json(p.CONTRACT / "p4-qualification-case-receipt.schema.json")
     properties = schema["properties"]["body"]["properties"]["lifecycle_observation"]["properties"]
+    artifact_properties = schema["properties"]["body"]["properties"]["fixture_observation"]["properties"]["artifacts"]["items"]["properties"]
     assert properties["approval_id"]["pattern"] == "^[a-f0-9]{64}$"
     assert properties["assurance_profile"]["enum"] == ["standard", "enhanced", None]
     assert "STANDARD_REQUIRED" in properties["assurance_classification"]["enum"]
+    assert artifact_properties["dependency_digest"]["pattern"] == "^[a-f0-9]{64}$"
 
 
 def test_standard_real_publication_uses_reviewed_scope_profile_for_reservation():
