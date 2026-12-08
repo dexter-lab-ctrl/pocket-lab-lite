@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 import dev_storage_policy as p
 import dev_storage_qualification_preflight as preflight
+import dev_storage_qualification_authority as qualification
 
 
 def test_qualification_catalog_is_not_evidence():
@@ -76,3 +77,23 @@ def test_group_manifest_cannot_label_absent_or_failed_receipts_passed():
         receipts.group_rows([])
     with pytest.raises(p.PolicyError, match="P4_CASE_QUALIFICATION_NOT_PASSED"):
         receipts.group_rows([{"body": {"scenario_id": "Q0", "case_id": "Q0-001", "result": "failed"}}])
+
+
+def test_copy_only_qualification_allows_exact_restore_action(monkeypatch):
+    monkeypatch.setattr(qualification, "current_body", lambda: {"action": "restore"})
+    decision = {
+        "record_type": "exact",
+        "ownership": "verified",
+        "sensitivity": "routine",
+        "missing_evidence": [],
+        "reference_ids": [],
+        "reason_codes": [],
+        "protection": "retain",
+        "advisory_action": "no_action",
+        "retention": {"review_due": False},
+        "artifact_type": "regenerable_scratch",
+        "execution_authorization": False,
+    }
+    assert qualification.permits_copy_only(decision, "restore") is True
+    assert qualification.permits_copy_only(decision, "archive") is False
+    assert qualification.permits_copy_only(decision, "quarantine") is False

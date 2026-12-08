@@ -235,14 +235,15 @@ def permits_copy_only(decision, action):
 
     P2 remains the source of the decision. This predicate does not turn a
     protected or incomplete decision into an eligible lifecycle mutation; it
-    only lets a signed, exact qualification case observe an otherwise clean
-    regenerable artifact before its ordinary retention review is due.
+    only lets a signed, exact qualification case archive or restore an
+    otherwise clean regenerable artifact before its ordinary retention review
+    is due. P3 still validates the exact archive reference and destination.
     """
     body = current_body()
     return bool(
         body is not None
-        and action == "archive"
-        and body.get("action") == "archive"
+        and action in {"archive", "restore"}
+        and body.get("action") == action
         and decision.get("record_type") == "exact"
         and decision.get("ownership") == "verified"
         and decision.get("sensitivity") == "routine"
