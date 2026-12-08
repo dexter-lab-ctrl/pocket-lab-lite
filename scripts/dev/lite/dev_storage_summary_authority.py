@@ -202,8 +202,20 @@ def _integration_digest():
 
 
 def _repository(root, store):
+    root = Path(root)
     if root != p.ROOT:
-        raise p.PolicyError("P4_REPOSITORY_REQUIRED")
+        # Actual-producer qualification runs use a clean, case-owned clone.
+        # The ordinary production authority remains rooted at p.ROOT; the
+        # only additional admission is an already active exact qualification
+        # context whose workspace identity matches this private domain.
+        from dev_storage_qualification_authority import current_body
+        context = current_body()
+        if (context is None
+                or not root.name.startswith("pocketlab-p4-qualification-")
+                or context.get("workspace") != workspace_identity(root, store.root)
+                or context.get("production_activation") is not False
+                or context.get("execution_authorization") is not False):
+            raise p.PolicyError("P4_REPOSITORY_REQUIRED")
     store.stable()
     marker = record(store.domain, "repository.json")
     expected = {"schema_version": "pocketlab-lite.dev-storage-domain/v1",

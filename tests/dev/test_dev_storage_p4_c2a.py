@@ -123,6 +123,7 @@ def test_actual_lifecycle_domain_is_empty_p3_authority_not_synthetic_fixture(tmp
     domain = root / ".pocketlab-dev" / "storage-p3"
     assert (domain / "approval-key").is_file()
     assert (domain / "active.json").is_file()
+    assert (domain / "repository.json").is_file()
     assert (domain / "quarantine").is_dir()
     assert (domain / "restores").is_dir()
     assert not (domain / "qualification.json").exists()

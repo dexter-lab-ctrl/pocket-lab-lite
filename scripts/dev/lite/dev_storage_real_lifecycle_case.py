@@ -30,7 +30,8 @@ from dev_storage_fs import absolute_dir, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 import dev_storage_recovery as recovery
 import dev_storage_qualification_authority as qualification
-from dev_storage_authority import reject_tracked
+from dev_storage_authority import reject_tracked, workspace_identity
+from dev_storage_fs import identity
 
 
 def initialize_case_lifecycle_domain(root):
@@ -64,6 +65,11 @@ def initialize_case_lifecycle_domain(root):
                 # run directory or payload, so this remains an actual-
                 # producer case rather than a synthetic artifact.
                 initialize_domain(domain, qualification=True)
+                atomic_record(domain, "repository.json", {
+                    "schema_version": "pocketlab-lite.dev-storage-domain/v1",
+                    "repository": "dexter-lab-ctrl/pocket-lab-lite",
+                    "workspace": workspace_identity(root, repo),
+                    "domain": p.digest(identity(domain))})
     return True
 
 
