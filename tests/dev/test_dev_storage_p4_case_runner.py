@@ -112,6 +112,38 @@ def test_observer_phases_share_resource_scope_and_budgets(monkeypatch, tmp_path)
         p.canonical(baseline) + b"operation" + p.canonical(observation)).hexdigest()
 
 
+def test_prepared_reference_readback_does_not_sample_mutating_registry(monkeypatch, tmp_path):
+    import dev_storage_case_runner as runner
+    import dev_storage_policy as p
+
+    class Scope:
+        accounting = object()
+        filesystem_sampling = True
+
+    scope = Scope()
+    calls = []
+    baseline = {"identity": "before"}
+    observation = {"identity": "after"}
+
+    def fake_capture(argv, *, cwd, env, seconds, output_limit, resource_scope,
+                     combined_digest, structured):
+        calls.append((argv, resource_scope.filesystem_sampling))
+        raw = p.canonical(baseline) if argv == ["before"] else p.canonical(observation)
+        combined_digest.update(raw)
+        if structured is not None:
+            structured.extend(raw)
+        return "passed", {"exit_code": 0, "output_bytes": len(raw),
+                          "output_complete": True, "resources": {"ok": True}}
+
+    monkeypatch.setattr(runner, "capture", fake_capture)
+    result, _, first, last = runner.capture_observed_case(
+        ["operation"], cwd=tmp_path, env={}, seconds=60, output_limit=4096,
+        resource_scope=scope, before=["before"], after=["after"],
+        operation_filesystem_sampling=False)
+    assert result == "passed" and first == baseline and last == observation
+    assert [sampling for _, sampling in calls] == [False, False, False]
+
+
 def test_actual_case_scope_rejects_changed_kernel_limits(monkeypatch):
     import dev_storage_case_resources as resources
     scope = resources.Scope.__new__(resources.Scope)

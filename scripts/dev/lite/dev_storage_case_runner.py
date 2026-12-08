@@ -188,7 +188,8 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
 
 
 def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_scope,
-                          before, after, combined_digest=None, deadline=None):
+                          before, after, combined_digest=None, deadline=None,
+                          operation_filesystem_sampling=True):
     """Three source-owned phases under one cgroup and one cumulative budget."""
     started = time.monotonic()
     digest = hashlib.sha256()
@@ -222,7 +223,8 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
             # with them; capture() performs a terminal accounting sample after
             # the observer exits.  The producer operation keeps transition
             # sampling enabled for temporary/staging peak attribution.
-            resource_scope.filesystem_sampling = phase == "operation"
+            resource_scope.filesystem_sampling = (
+                phase == "operation" and operation_filesystem_sampling)
         try:
             result, payload = capture(command, **kwargs)
         finally:
@@ -434,7 +436,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     output_limit=case["resource_budget"]["output_bytes"],
                     resource_scope=resource_scope, before=publication_before,
                     after=publication_after, combined_digest=publication_digest,
-                    deadline=case_deadline)
+                    deadline=case_deadline,
+                    operation_filesystem_sampling=not prepared_reference)
                 result, observed = publication_result, publication_observed
                 if result == "passed":
                     preservation = publication_terminal.get("preservation", {})
@@ -603,13 +606,26 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 elif isinstance(observed.get("resources"), dict):
                     # An open actual-accounting snapshot is never emitted as a
                     # successful or signable lifecycle resource receipt.
-                    observed["resources"].pop("accounting", None)
-                    observed["resources"].pop("staging_peak_bytes", None)
-                    observed["resources"].pop("aggregate_peak_bytes", None)
-                    observed["resources"]["schema_version"] = resources.VERSION
-                    observed["resources"]["temporary_peak_bytes"] = None
-                    observed["resources"]["archive_restore_peak_bytes"] = None
-                    observed["resources"]["filesystem_peak_status"] = "unavailable_shared_filesystem"
+                    # Keep only the historical v1 fields.  A v3 snapshot has
+                    # additional accounting fields that are intentionally not
+                    # valid in an incomplete receipt; mutating its version
+                    # alone would make the failure draft schema-invalid.
+                    value = observed["resources"]
+                    fields = (
+                        "scope_identity", "cpu_usec", "peak_memory_bytes",
+                        "peak_processes", "oom_kills", "process_limit_events",
+                        "population_drained", "capacity_samples", "capacity_before",
+                        "capacity_minimum_sampled", "memory_limit_bytes", "process_limit")
+                    if all(field in value for field in fields):
+                        observed["resources"] = {
+                            "schema_version": resources.VERSION,
+                            **{field: value[field] for field in fields},
+                            "temporary_peak_bytes": None,
+                            "archive_restore_peak_bytes": None,
+                            "filesystem_peak_status": "unavailable_shared_filesystem",
+                        }
+                    else:
+                        observed.pop("resources", None)
         if exact:
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
