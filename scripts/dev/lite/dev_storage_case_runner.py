@@ -123,7 +123,7 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
                 if not chunk:
                     code = process.wait(timeout=max(0.01, remaining))
                     if resource_scope is not None:
-                        while resource_scope.populated():
+                        while resource_scope.child_populated():
                             if (time.monotonic() - started >= seconds
                                     or (deadline is not None and time.monotonic() >= deadline)):
                                 raise subprocess.TimeoutExpired(argv, seconds)
@@ -154,7 +154,7 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
         if process is not None:
             # Signal only the group of a still-live child that this collector
             # created. Never signal an unknown group after parent exit.
-            if resource_scope is not None:
+            if resource_scope is not None and not getattr(resource_scope, "whole_case", False):
                 try:
                     resource_scope.stop()
                 except (OSError, ValueError, KeyError):
@@ -352,18 +352,20 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
         if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
-        if lifecycle_action is not None:
-            accounting_scope = actual_accounting.begin(
-                root=root, case_id=case_id,
-                qualification_run_id=review["qualification_run_id"],
-                source_head=review["source_head"], source_tree=review["source_tree"],
-                binding=binding, operation=lifecycle_action, output=output,
-                archive_root=archive_root, context_parent=context_path.parent,
-                budget=budget, deadline=case_deadline)
         with resources.scope(parent, expected_parent,
                              {**budget, "exact_storage_required": False}, root,
-                             fixture_output, accounting_scope=accounting_scope,
-                             deadline=case_deadline) as resource_scope:
+                             fixture_output, accounting_scope=None,
+                             deadline=case_deadline,
+                             whole_case=budget.get("whole_case_resource_required", False)) as resource_scope:
+            if lifecycle_action is not None:
+                accounting_scope = actual_accounting.begin(
+                    root=root, case_id=case_id,
+                    qualification_run_id=review["qualification_run_id"],
+                    source_head=review["source_head"], source_tree=review["source_tree"],
+                    binding=binding, operation=lifecycle_action, output=output,
+                    archive_root=archive_root, context_parent=context_path.parent,
+                    budget=budget, deadline=case_deadline)
+                resource_scope.accounting = accounting_scope
             if lifecycle_action is not None:
                 # Publication is an actual producer phase. Only after its
                 # descriptor-bound readback is complete is the disposable
@@ -488,15 +490,25 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 final_accounting = accounting_scope.finish(
                     resource_scope_identity=resource_value["scope_identity"],
                     lifecycle_observation=lifecycle_observation)
-                resource_value.update({
-                    "schema_version": "pocketlab-lite.p4-case-resources/v3",
-                    "temporary_peak_bytes": final_accounting["peaks"]["temporary_bytes"],
-                    "staging_peak_bytes": final_accounting["peaks"]["staging_bytes"],
-                    "archive_restore_peak_bytes": final_accounting["peaks"]["archive_restore_bytes"],
-                    "aggregate_peak_bytes": final_accounting["peaks"]["aggregate_incremental_bytes"],
-                    "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
-                    "accounting": final_accounting,
-                })
+                # A lifecycle case keeps the delegated parent alive through
+                # accounting finalization.  Re-observe it after the terminal
+                # storage snapshot so preparation, publication, P3 execution,
+                # observer readback and proof finalization share one resource
+                # boundary.  The ordinary child-only path retains its
+                # historical observation semantics.
+                if resource_scope.whole_case:
+                    resource_value = resource_scope.observation()
+                else:
+                    resource_value.update({
+                        "schema_version": "pocketlab-lite.p4-case-resources/v3",
+                        "temporary_peak_bytes": final_accounting["peaks"]["temporary_bytes"],
+                        "staging_peak_bytes": final_accounting["peaks"]["staging_bytes"],
+                        "archive_restore_peak_bytes": final_accounting["peaks"]["archive_restore_bytes"],
+                        "aggregate_peak_bytes": final_accounting["peaks"]["aggregate_incremental_bytes"],
+                        "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
+                        "accounting": final_accounting,
+                    })
+                observed["resources"] = resource_value
                 lifecycle_observation["resource_observation_identity"] = p.digest(resource_value)
                 lifecycle_observation["observation_digest"] = p.digest({
                     key: value for key, value in lifecycle_observation.items()

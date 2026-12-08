@@ -317,11 +317,23 @@ def observe(source, destination, at, req, *, provider, source_path=None, destina
         if destination is not None:
             targets.append(("destination", destination, destination_path or _path_for_fd(destination)))
         seen = set()
+        host_cache = {}
         for role, fd, path in targets:
             if fd is None:
                 continue
             try:
-                host = host_observer(path, at=at)
+                # Source and destination commonly share one WSL volume.  A
+                # single capacity observation is authoritative for that
+                # volume at this transition; re-running PowerShell for the
+                # second descriptor both slows P3 revalidation and creates a
+                # needless interval in which the two readings can disagree.
+                mode, windows_path, distribution = _physical_mapping(path)
+                volume_key = (os.fstat(fd).st_dev, identity(fd)["mount"],
+                              mode, windows_path[:3] if windows_path else distribution)
+                host = host_cache.get(volume_key)
+                if host is None:
+                    host = host_observer(path, at=at)
+                    host_cache[volume_key] = host
                 # Keep source/destination roles even when they share a
                 # physical volume; the aggregate is a minimum, never a sum.
                 key = (role, host["volume_identity"])

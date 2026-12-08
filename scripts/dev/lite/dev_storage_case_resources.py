@@ -65,20 +65,22 @@ def parent_binding(path, fd):
 
 class Scope:
     def __init__(self, parent, fd, name, budget, root_fd, output_fd,
-                 accounting_scope=None, deadline=None):
+                 accounting_scope=None, deadline=None, *, whole_case=False):
         self.parent, self.fd, self.name = parent, fd, name
         self.group = identity(fd)
         self.budget = budget
         self.root_fd, self.output_fd = root_fd, output_fd
         self.accounting = accounting_scope
         self.deadline = deadline
+        self.whole_case = whole_case
+        self.owner_pid = os.getpid() if whole_case else None
         self.before = [capacity(root_fd), capacity(output_fd)]
         self.minima = [dict(row) for row in self.before]
         self.samples = 1
         self.cpu_start = counters(read(fd, "cpu.stat"))["usage_usec"]
         self.memory_start = counters(read(fd, "memory.events"))
         self.pids_start = counters(read(fd, "pids.events"))
-        if self.populated():
+        if self.child_populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
 
     def stable(self):
@@ -97,6 +99,17 @@ class Scope:
             if read(self.fd, key) != str(value):
                 raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_CHANGED")
 
+    def process_ids(self):
+        values = read(self.fd, "cgroup.procs").splitlines()
+        if any(not value.isdigit() or int(value) <= 0 for value in values):
+            raise p.PolicyError("P4_CASE_RESOURCE_COUNTER_INVALID")
+        return {int(value) for value in values}
+
+    def child_populated(self):
+        if not self.whole_case:
+            return self.populated()
+        return bool(self.process_ids() - {self.owner_pid})
+
     def populated(self):
         self.stable()
         value = counters(read(self.fd, "cgroup.events"))["populated"]
@@ -107,10 +120,15 @@ class Scope:
     def attach(self, pid):
         self.deadline_stable()
         self.limits_stable()
-        if self.populated():
+        current = self.process_ids() if self.whole_case else set()
+        if self.whole_case:
+            if current != {self.owner_pid}:
+                raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
+        elif self.populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
         write(self.fd, "cgroup.procs", pid)
-        if read(self.fd, "cgroup.procs").splitlines() != [str(pid)]:
+        expected = {self.owner_pid, pid} if self.whole_case else {pid}
+        if self.process_ids() != expected:
             raise p.PolicyError("P4_CASE_RESOURCE_ATTACHMENT_CHANGED")
         self.limits_stable()
 
@@ -146,6 +164,14 @@ class Scope:
         # This is a fresh, exact, independently delegated case cgroup. Never
         # signal a stale PID or an arbitrary existing cgroup.
         self.stable()
+        if self.whole_case:
+            if self.child_populated():
+                raise p.PolicyError("P4_CASE_RESOURCE_DRAIN_UNPROVEN")
+            # The whole-case mode observes a transient systemd-delegated
+            # parent.  The parent owns the collector itself, so it must not be
+            # killed or removed by this helper; systemd reaps it with the
+            # exact case unit after the collector exits.
+            return
         if self.populated():
             write(self.fd, "cgroup.kill", "1")
         deadline = time.monotonic() + 5
@@ -169,9 +195,10 @@ class Scope:
         result = {"schema_version": VERSION, "scope_identity": p.digest(self.group),
                 "cpu_usec": cpu, "peak_memory_bytes": peak, "peak_processes": processes,
                 "oom_kills": oom, "process_limit_events": denied,
-                "population_drained": not self.populated(), "capacity_samples": self.samples,
+                "population_drained": not self.child_populated(), "capacity_samples": self.samples,
                 "capacity_before": self.before, "capacity_minimum_sampled": self.minima,
-                "coverage_status": "delegated_child_processes_only",
+                "coverage_status": ("complete_case_boundary" if self.whole_case
+                                    else "delegated_child_processes_only"),
                 "temporary_peak_bytes": None, "archive_restore_peak_bytes": None,
                 "filesystem_peak_status": "unavailable_shared_filesystem",
                 "memory_limit_bytes": self.budget["memory_bytes"],
@@ -194,13 +221,40 @@ class Scope:
 
 @contextmanager
 def scope(path, expected, budget, root, output, accounting_scope=None,
-          deadline=None):
+          deadline=None, *, whole_case=False):
     path = Path(path)
     if sys.platform != "linux" or not path.is_absolute() or path == CGROUP or not path.is_relative_to(CGROUP):
         raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
-    with absolute_dir(CGROUP) as mount, absolute_dir(path) as parent, absolute_dir(root) as root_fd, absolute_dir(output) as output_fd:
+    with absolute_dir(CGROUP) as mount, absolute_dir(path.parent) as parent, absolute_dir(path) as selected, absolute_dir(root) as root_fd, absolute_dir(output) as output_fd:
         same_mount(parent, mount)
-        if parent_binding(path, parent) != expected or read(parent, "cgroup.type") != "domain":
+        if parent_binding(path, selected) != expected or read(selected, "cgroup.type") != "domain":
+            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_CHANGED")
+        controllers = set(read(selected, "cgroup.controllers").split())
+        if whole_case:
+            if not {"cpu", "memory", "pids"} <= controllers:
+                raise p.PolicyError("P4_CASE_RESOURCE_CONTROLLERS_UNAVAILABLE")
+            if set(read(selected, "cgroup.procs").split()) != {str(os.getpid())}:
+                raise p.PolicyError("P4_CASE_RESOURCE_WHOLE_CASE_OWNER_REQUIRED")
+            for key, value in (("memory.max", budget["memory_bytes"]),
+                               ("memory.swap.max", 0), ("pids.max", budget["processes"])):
+                write(selected, key, value)
+                if integer(read(selected, key)) != value:
+                    raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_CHANGED")
+            integer(read(selected, "memory.peak"))
+            integer(read(selected, "pids.peak"))
+            item = Scope(parent, selected, path.name, budget, root_fd, output_fd,
+                         accounting_scope, deadline, whole_case=True)
+            item.limits_stable()
+            item.sample()
+            try:
+                yield item
+            finally:
+                item.stop()
+            return
+        # The ordinary mode creates a new child and never adopts a pre-existing
+        # developer or service cgroup.
+        parent = selected
+        if read(parent, "cgroup.type") != "domain":
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_CHANGED")
         if not {"cpu", "memory", "pids"} <= set(read(parent, "cgroup.subtree_control").split()):
             raise p.PolicyError("P4_CASE_RESOURCE_CONTROLLERS_UNAVAILABLE")
