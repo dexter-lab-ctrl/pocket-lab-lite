@@ -512,59 +512,57 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                            output_limit=case["resource_budget"]["output_bytes"],
                                            resource_scope=resource_scope,
                                            deadline=case_deadline)
-        if lifecycle_action is not None and accounting_scope is not None:
-            if result == "passed" and lifecycle_observation is not None:
-                resource_value = observed.get("resources")
-                if not isinstance(resource_value, dict):
-                    raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_OBSERVATION_REQUIRED")
-                final_accounting = accounting_scope.finish(
-                    resource_scope_identity=resource_value["scope_identity"],
-                    lifecycle_observation=lifecycle_observation)
-                # A lifecycle case keeps the delegated parent alive through
-                # accounting finalization.  Re-observe it after the terminal
-                # storage snapshot so preparation, publication, P3 execution,
-                # observer readback and proof finalization share one resource
-                # boundary.  The ordinary child-only path retains its
-                # historical observation semantics.
-                if resource_scope.whole_case:
-                    resource_value = resource_scope.observation()
-                else:
-                    resource_value.update({
-                        "schema_version": "pocketlab-lite.p4-case-resources/v3",
-                        "temporary_peak_bytes": final_accounting["peaks"]["temporary_bytes"],
-                        "staging_peak_bytes": final_accounting["peaks"]["staging_bytes"],
-                        "archive_restore_peak_bytes": final_accounting["peaks"]["archive_restore_bytes"],
-                        "aggregate_peak_bytes": final_accounting["peaks"]["aggregate_incremental_bytes"],
-                        "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
-                        "accounting": final_accounting,
-                    })
-                observed["resources"] = resource_value
-                lifecycle_observation["resource_observation_identity"] = p.digest(resource_value)
-                lifecycle_observation["observation_digest"] = p.digest({
-                    key: value for key, value in lifecycle_observation.items()
-                    if key != "observation_digest"})
-                accounting_expected = cases._actual_accounting_expected(
-                    {"case_id": case_id,
-                     "qualification_run_id": review["qualification_run_id"],
-                     "source_head": review["source_head"],
-                     "source_tree": review["source_tree"],
-                     "lifecycle_observation": lifecycle_observation},
-                    case, binding, resource_value)
-                cases.verify_resources(
-                    resource_value, budget,
-                    accounting_context=accounting_expected,
-                    lifecycle_observation=lifecycle_observation,
-                    accounting_authority=review.get("accounting_authority"))
-            elif isinstance(observed.get("resources"), dict):
-                # An open actual-accounting snapshot is never emitted as a
-                # successful or signable lifecycle resource receipt.
-                observed["resources"].pop("accounting", None)
-                observed["resources"].pop("staging_peak_bytes", None)
-                observed["resources"].pop("aggregate_peak_bytes", None)
-                observed["resources"]["schema_version"] = resources.VERSION
-                observed["resources"]["temporary_peak_bytes"] = None
-                observed["resources"]["archive_restore_peak_bytes"] = None
-                observed["resources"]["filesystem_peak_status"] = "unavailable_shared_filesystem"
+            if lifecycle_action is not None and accounting_scope is not None:
+                if result == "passed" and lifecycle_observation is not None:
+                    resource_value = observed.get("resources")
+                    if not isinstance(resource_value, dict):
+                        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_OBSERVATION_REQUIRED")
+                    final_accounting = accounting_scope.finish(
+                        resource_scope_identity=resource_value["scope_identity"],
+                        lifecycle_observation=lifecycle_observation)
+                    # Keep finalization and the terminal cgroup observation
+                    # inside the scope context.  The scope owns descriptor
+                    # leases that are closed when the context exits; observing
+                    # it afterward would turn a valid case into EBADF.
+                    if resource_scope.whole_case:
+                        resource_value = resource_scope.observation()
+                    else:
+                        resource_value.update({
+                            "schema_version": "pocketlab-lite.p4-case-resources/v3",
+                            "temporary_peak_bytes": final_accounting["peaks"]["temporary_bytes"],
+                            "staging_peak_bytes": final_accounting["peaks"]["staging_bytes"],
+                            "archive_restore_peak_bytes": final_accounting["peaks"]["archive_restore_bytes"],
+                            "aggregate_peak_bytes": final_accounting["peaks"]["aggregate_incremental_bytes"],
+                            "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
+                            "accounting": final_accounting,
+                        })
+                    observed["resources"] = resource_value
+                    lifecycle_observation["resource_observation_identity"] = p.digest(resource_value)
+                    lifecycle_observation["observation_digest"] = p.digest({
+                        key: value for key, value in lifecycle_observation.items()
+                        if key != "observation_digest"})
+                    accounting_expected = cases._actual_accounting_expected(
+                        {"case_id": case_id,
+                         "qualification_run_id": review["qualification_run_id"],
+                         "source_head": review["source_head"],
+                         "source_tree": review["source_tree"],
+                         "lifecycle_observation": lifecycle_observation},
+                        case, binding, resource_value)
+                    cases.verify_resources(
+                        resource_value, budget,
+                        accounting_context=accounting_expected,
+                        lifecycle_observation=lifecycle_observation,
+                        accounting_authority=review.get("accounting_authority"))
+                elif isinstance(observed.get("resources"), dict):
+                    # An open actual-accounting snapshot is never emitted as a
+                    # successful or signable lifecycle resource receipt.
+                    observed["resources"].pop("accounting", None)
+                    observed["resources"].pop("staging_peak_bytes", None)
+                    observed["resources"].pop("aggregate_peak_bytes", None)
+                    observed["resources"]["schema_version"] = resources.VERSION
+                    observed["resources"]["temporary_peak_bytes"] = None
+                    observed["resources"]["archive_restore_peak_bytes"] = None
+                    observed["resources"]["filesystem_peak_status"] = "unavailable_shared_filesystem"
         if exact:
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
