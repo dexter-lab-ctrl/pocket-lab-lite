@@ -1706,3 +1706,15 @@ recovery execution, independent operational signing and C3/C4-C8 remain
 separate validation or engineering work. Q8-003 remains synthetic virtual
 allocation evidence. Local `task lite:docs:generate`, `task lite:docs:check` and
 `task lite:check` remain deferred; no generated projection was hand-edited.
+
+The final fresh cases were bound to source `7d784048265212febf411e548428561eb9d145e1`,
+tree `52fe44f74309309f0adfb1a36d4cad355d5625b7` and qualification run
+`cf006afd92da402c828b9201649da35f`. Q8-012 archive completed with operation
+`7dc0f64426a8f31e69851eec140463984a5fb89a116f17bcedbb117ceda4c358`,
+`303104` bytes sampled aggregate incremental peak and complete-case resource
+coverage. Q8-013 restore consumed that exact producer generation and completed
+with operation `b87975df15a25bc9006efe3e3461432fbd474aab4964b376382a646a3e2d7c53`,
+`270336` bytes sampled aggregate incremental peak and complete-case coverage.
+Both operation-specific preservation observations were verified and both
+development test-key signer readbacks passed; neither test key nor local ext4
+block sampling is independent operational physical/service authority.

@@ -709,3 +709,14 @@ by their stated prerequisites. Q8-003 remains synthetic virtual allocation
 evidence and cannot satisfy those physical claims. Local broad documentation
 generation/checks and `task lite:check` remain deferred by the increment
 boundary.
+
+The fresh exact-head run used source `7d784048265212febf411e548428561eb9d145e1`
+and tree `52fe44f74309309f0adfb1a36d4cad355d5625b7`. Q8-012 archive and Q8-013
+restore both finalized `pocketlab-lite.p4-case-resources/v3` evidence under
+`complete_case_boundary`; their sampled aggregate incremental peaks were
+`303104` and `270336` bytes respectively. The archive and restore operation
+identities, effect observations, producer generation, preservation readbacks
+and test-key signer readbacks were exact-bound and verified. The authoritative
+record remains limited to the supported local ext4 accounting boundary and
+does not claim physical backing, metadata/journal, shared-service or
+independent operational qualification.
