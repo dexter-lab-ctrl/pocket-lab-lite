@@ -286,6 +286,58 @@
     ],
     "operational_status": "NO OPERATIONAL QUALIFICATION, ACTIVATION, MERGE, RELEASE, SERVER PHONE, NAS OR PRODUCTION OPERATION"
   },
+  "increment_4_c2_b_follow_up": {
+    "disposition": "C2-B SOURCE ENGINEERING COMPLETE FOR THE SUPPORTED BOUNDED PATH — INDEPENDENT PHYSICAL/SERVICE ATTRIBUTION AND BROADER OPERATIONAL VALIDATION PREREQUISITES REMAIN",
+    "source_revision": "1ddb7eece9cc1bf0a33ce4d279914a35639d9925",
+    "source_tree": "d0fe3200fbf0d75b83ae801710df0e535d919c7a",
+    "corrections": [
+      "prepared archive-reference readback is now read-only with filesystem accounting sampling suppressed while durable reference leases are held",
+      "incomplete actual-accounting snapshots are downgraded to schema-valid historical resource evidence or omitted rather than emitting a v3 record with v1 semantics",
+      "qualification-scoped summary restore admission is bound to the exact restore action without changing ordinary production admission",
+      "the bounded C2 Taskfile selection now includes the existing C2-A effect and qualification suites",
+      "the existing delegated whole-case resource boundary and descriptor-bound actual-accounting scope are exercised through the actual producer/P3 path"
+    ],
+    "validation": {
+      "fresh_actual_archive": {
+        "case_id": "Q8-012",
+        "producer_lane": "validation",
+        "operation": "archive",
+        "result": "passed",
+        "effect": "archive_published",
+        "coverage_status": "complete_case_boundary",
+        "aggregate_peak_bytes": 303104,
+        "archive_restore_peak_bytes": 12288,
+        "physical_backing_allocation_measured": false,
+        "service_attribution_status": "not_applicable_local_case"
+      },
+      "fresh_actual_restore": {
+        "case_id": "Q8-013",
+        "producer_lane": "validation",
+        "operation": "restore",
+        "result": "passed",
+        "effect": "restore_published",
+        "coverage_status": "complete_case_boundary",
+        "aggregate_peak_bytes": 270336,
+        "archive_restore_peak_bytes": 0,
+        "physical_backing_allocation_measured": false,
+        "service_attribution_status": "not_applicable_local_case",
+        "test_key_signed_readback": "passed"
+      },
+      "task_lite_dev_storage_p4_c2_regression": "rerun required after authored-record update",
+      "whole_case_resource_boundary": "validated in isolated systemd delegated case units",
+      "physical_backing_accounting": "source verifier and fail-closed contract implemented; no authorized independent boundary available",
+      "service_attribution": "source verifier and fail-closed contract implemented; no independently administered service available",
+      "operational_signing": "not performed; test-only signer readback only"
+    },
+    "remaining": [
+      "independent physical backing-store, metadata/journal and service-resource validation",
+      "enforcement-grade continuous aggregate storage peaks beyond sampled transition high-water",
+      "broader actual-lane execution, supported quarantine/retirement and interrupted recovery validation",
+      "independently administered operational signing and qualification",
+      "C3 and C4-C8 source obligations and deferred repository-wide generated projections"
+    ],
+    "operational_status": "NO OPERATIONAL QUALIFICATION, ACTIVATION, MERGE, RELEASE, SERVER PHONE, NAS OR PRODUCTION OPERATION"
+  },
   "requirements": [
     {
       "requirement_id": "P4.0",

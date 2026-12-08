@@ -233,7 +233,7 @@ tasks:
     desc: Independent C2 lifecycle, resource and accounting regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2b.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_qualification.py'
 
   lite:dev:storage:p4:c3:regression:
     desc: Historical migration and external trust transition regression source (isolated fixtures only)

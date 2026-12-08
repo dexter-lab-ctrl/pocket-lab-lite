@@ -674,3 +674,38 @@ resource enforcement, physical/service attribution, broader actual-lane and
 interrupted recovery execution, and independent operational signing remain
 unvalidated or protected. Broad local generation and `task lite:check` remain
 deferred; PR #667 remains open, draft and unmerged.
+
+## Increment 4 C2-B source-closure continuation — 2026-12-08
+
+This forward-only record preserves both preceding C2-B partial dispositions
+and records the completion-order corrections required before shared C2 can be
+described as source-closed. It does not promote development evidence to
+independent operational qualification or production activation.
+
+The prepared-reference path now performs read-only exact publication readback
+without sampling the mutable lifecycle reference registry while its durable
+read leases are held. An incomplete actual-accounting snapshot is reduced to
+the schema-valid historical resource shape, or omitted, rather than emitting a
+v3 record with v1 semantics. Qualification-scoped summary restore admission
+is bound to the exact restore action. The bounded C2 Taskfile selection now
+includes the existing C2-A effect and qualification suites, so the carry-forward
+gate cannot pass while those tests are omitted.
+
+The fresh isolated `security-assurance` path then executed both sides of the
+supported copy boundary through the actual producer and existing P3 manager:
+Q8-012 archive produced `archive_published`, and Q8-013 consumed that exact
+archive lineage and produced `restore_published`. Both receipts carried
+`pocketlab-lite.p4-case-resources/v3` with `complete_case_boundary`, independent
+descriptor-bound filesystem accounting and operation-specific effect
+readback. Q8-013 also passed test-key signer readback. The test key is not an
+independently administered operational authority.
+
+These results close the shared source path for the supported bounded local
+accounting boundary. Physical backing allocation, metadata/journal attribution,
+independent service resources, enforcement-grade continuous filesystem peaks,
+broader lane execution, interrupted mutation/recovery execution and independent
+operational qualification remain explicitly unvalidated, protected or blocked
+by their stated prerequisites. Q8-003 remains synthetic virtual allocation
+evidence and cannot satisfy those physical claims. Local broad documentation
+generation/checks and `task lite:check` remain deferred by the increment
+boundary.

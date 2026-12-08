@@ -1673,3 +1673,36 @@ independent operational signing and mutation qualification are not converted
 to PASS by accounting tests. C3 and C4–C8 remain separate work. Local
 `task lite:docs:generate`, `task lite:docs:check` and `task lite:check` remain
 deferred; generated projections were not manually edited.
+
+## Increment 4 C2-B source-closure continuation — 2026-12-08
+
+This continuation preserves the earlier C2-B partial record and documents the
+completion order used to establish shared C2 source closure for the supported
+bounded path. It does not grant operational qualification or activation.
+
+Prepared archive-reference readback is now a read-only observer phase: it does
+not sample the mutable reference transaction registry while durable read leases
+are held. Failed actual-accounting snapshots cannot be emitted with a v3
+schema version and v1 fields. The qualification-only authority admits the
+exact reviewed summary restore action, and the bounded C2 task now includes
+the existing C2-A effect and qualification suites.
+
+A fresh isolated security-assurance producer case exercised the real producer,
+the existing P3 archive/restore path, independent before/after effect
+observation, protected-artifact readback and the complete delegated case
+resource boundary. Q8-012 archive and Q8-013 restore both passed with finalized
+v3 resource evidence; Q8-013 passed test-key signer readback. The resulting
+local accounting is descriptor-bound ext4 filesystem-block observation with
+sampled transition high-water semantics. It is not a physical backing-store,
+metadata/journal or shared-service proof.
+
+Accordingly, shared C2 source engineering is closed for the implemented
+bounded local path: the actual-producer adapter, P2/P3 lifecycle authority,
+independent effect observer, actual accounting scope, whole-case resource
+boundary, external physical/service proof verifier and fail-closed evidence
+integration are present and regression-covered. Physical/service attribution,
+continuous enforcement-grade peaks, broader actual-lane and interrupted
+recovery execution, independent operational signing and C3/C4-C8 remain
+separate validation or engineering work. Q8-003 remains synthetic virtual
+allocation evidence. Local `task lite:docs:generate`, `task lite:docs:check` and
+`task lite:check` remain deferred; no generated projection was hand-edited.
