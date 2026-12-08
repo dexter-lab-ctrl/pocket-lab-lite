@@ -407,6 +407,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     context_path = None
     archive_root = None
     prepared_reference = None
+    prepared_reference_run = None
     managed_reservation = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
@@ -433,7 +434,6 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 or context_path.is_relative_to(root) or archive_root.is_relative_to(root)):
             raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ISOLATION_INVALID")
         prepared_reference = os.environ.get("POCKETLAB_P4_LIFECYCLE_REFERENCE")
-        prepared_reference_run = None
         if prepared_reference is not None:
             if (lifecycle_action not in {"restore", "recover"}
                     or not re.fullmatch(r"[a-f0-9]{64}", prepared_reference)):
