@@ -313,7 +313,7 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
             publication_observation_digest=(publication_observation_digest
                                             or p.digest(publication)),
             publication_observation=publication_observation,
-            contract_digest=contract_digest)
+            contract_digest=contract_digest, approval_id=approval["approval_id"])
         qualification.consume()
     return {"producer": producer, "lane": lane, "artifact": artifact,
             "plan": plan, "approval": approval, "receipt": receipt,

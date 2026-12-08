@@ -375,6 +375,34 @@
             "executor_id": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "operational_accounting": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["policy_id", "policy_version", "policy_digest", "root_key_id",
+                            "authority_ids", "qualification_key_id", "bundle_digest",
+                            "source_head", "source_tree", "development_only",
+                            "execution_authorization"],
+              "properties": {
+                "policy_id": {"type": "string", "minLength": 1, "maxLength": 160},
+                "policy_version": {"type": "integer", "minimum": 1},
+                "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "root_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "authority_ids": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["physical_backing", "service_resource"],
+                  "properties": {
+                    "physical_backing": {"type": "string", "minLength": 1, "maxLength": 160},
+                    "service_resource": {"type": "string", "minLength": 1, "maxLength": 160}
+                  }
+                },
+                "qualification_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+                "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+                "development_only": {"const": false},
+                "execution_authorization": {"const": false}
+              }
             }
           }
         },

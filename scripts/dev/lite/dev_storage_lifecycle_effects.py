@@ -227,7 +227,7 @@ def _state_digest(source_state, source_observed, destination_state, destination_
 
 def bind_case(observation, context, *, case_id=None, resource_observation_identity=None,
               publication_observation_digest=None, publication_observation=None,
-              contract_digest=None):
+              contract_digest=None, approval_id=None):
     """Bind an already observed effect to the reviewed case without re-signing it."""
     if not isinstance(observation, dict) or not isinstance(context, dict):
         raise p.PolicyError("P4_EFFECT_CASE_BINDING_INVALID")
@@ -252,6 +252,10 @@ def bind_case(observation, context, *, case_id=None, resource_observation_identi
              "publication_observation_digest": publication_observation_digest}
     if publication_observation is not None:
         bound["publication_observation"] = publication_observation
+    if approval_id is not None:
+        if not re.fullmatch(r"[a-f0-9]{64}", approval_id):
+            raise p.PolicyError("P4_EFFECT_APPROVAL_BINDING_INVALID")
+        bound["approval_id"] = approval_id
     bound["observation_digest"] = p.digest({key: value for key, value in bound.items()
                                               if key != "observation_digest"})
     p.validate_schema(SCHEMA, bound)

@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
 
 import dev_storage_accounting_protocol as protocol
+import dev_storage_case_evidence as cases
 import dev_storage_policy as p
 
 
@@ -15,6 +16,15 @@ def test_required_physical_or_service_authority_fails_before_allocation():
         with pytest.raises(p.PolicyError, match="AUTHORITY_UNAVAILABLE"):
             protocol.require_authorities({key: True})
     protocol.require_authorities({})
+
+
+def test_current_lifecycle_catalog_requires_paired_accounting_but_history_does_not():
+    catalog = cases.load_catalog()
+    case = next(row for row in catalog["cases"] if row["case_id"] == "Q8-012")
+    assert cases.resource_limits(case)["accounting_transaction_required"] is True
+    assert cases.resource_limits(case, historical=True)["accounting_transaction_required"] is False
+    with pytest.raises(p.PolicyError, match="AUTHORITY_UNAVAILABLE"):
+        protocol.require_authorities(cases.resource_limits(case))
 
 
 def test_signed_transaction_and_adversarial_terminal_proofs():

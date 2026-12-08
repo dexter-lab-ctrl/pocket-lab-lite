@@ -236,10 +236,22 @@ tasks:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_qualification.py'
 
   lite:dev:storage:p4:c2:authority:regression:
-    desc: Dedicated C2 accounting protocol regression (disposable test authority only)
+    desc: Dedicated C2 accounting, transport, journal, enforcement and trust regression (disposable fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py'
+
+  lite:dev:storage:p4:c2:enforcement:discover:
+    desc: Read-only Dev-PC enforcement capability discovery for an explicitly private workspace
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_accounting_enforcement.py discover "$POCKETLAB_P4_ENFORCEMENT_WORKSPACE"'
+
+  lite:dev:storage:p4:c2:source:
+    desc: Bounded C2 source compile and accounting/lifecycle regression suite
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_accounting_protocol.py scripts/dev/lite/dev_storage_accounting_client.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_accounting_service.py scripts/dev/lite/dev_storage_accounting_transport.py scripts/dev/lite/dev_storage_accounting_trust.py scripts/dev/lite/dev_storage_activation.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_lifecycle_effects.py scripts/dev/lite/dev_storage_real_lifecycle_case.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py'
 
   lite:dev:storage:p4:c3:regression:
     desc: Historical migration and external trust transition regression source (isolated fixtures only)

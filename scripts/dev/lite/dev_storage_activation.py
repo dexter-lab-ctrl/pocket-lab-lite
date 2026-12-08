@@ -16,6 +16,7 @@ import uuid
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_case_evidence as case_evidence
+import dev_storage_accounting_trust as accounting_trust
 import dev_storage_trust_anchor as anchor
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import relative_dir
@@ -34,6 +35,7 @@ MIGRATION_RECEIPT = "p4-anchor-migration-reconciliation.json"
 MIGRATION_INTENT = "p4-anchor-migration-intent.json"
 MIGRATION_LINEAGE = "p4-anchor-migration-lineage.json"
 HISTORICAL_ASSOCIATIONS = "p4-historical-source-associations.json"
+ACCOUNTING_TRUST_POLICY = "p4-accounting-trust-policy.json"
 SCENARIOS = tuple("Q" + str(i) for i in range(13))
 
 
@@ -272,6 +274,34 @@ def verify(store, root, evidence, expected, at, *, historical=False, case_bundle
         # historical recovery only. They cannot authorize new operations.
         raise p.PolicyError("P4_QUALIFICATION_CASE_RECEIPTS_REQUIRED")
     return p.digest(evidence)
+
+
+def _require_operational_accounting(store, root, evidence, bundle, at):
+    """Admit actual-lifecycle activation only through protected policy readback."""
+    metadata = evidence.get("body", {}).get("operational_accounting")
+    if not isinstance(metadata, dict):
+        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_TRUST_REQUIRED")
+    if (metadata.get("development_only") is not False
+            or metadata.get("execution_authorization") is not False
+            or metadata.get("bundle_digest") != p.digest(bundle)
+            or metadata.get("source_head") != evidence["body"].get("source_head")
+            or metadata.get("source_tree") != evidence["body"].get("source_tree")):
+        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_TRUST_INVALID")
+    try:
+        policy = store.unseal(record(store.domain, ACCOUNTING_TRUST_POLICY))
+    except (FileNotFoundError, OSError, ValueError, KeyError, TypeError) as exc:
+        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_TRUST_REQUIRED") from exc
+    accounting_trust.validate_policy(policy, expected_root_key_id=metadata["root_key_id"])
+    if (metadata["policy_id"] != policy["policy_id"]
+            or metadata["policy_version"] != policy["policy_version"]
+            or metadata["policy_digest"] != p.digest(policy)
+            or metadata["qualification_key_id"] != policy["authorities"]["qualification"]["key_id"]):
+        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_TRUST_INVALID")
+    for kind in ("physical_backing", "service_resource"):
+        authority = accounting_trust.authority_for(policy, kind, at=at, new_operation=True)
+        if metadata["authority_ids"].get(kind) != authority["authority_id"]:
+            raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_AUTHORITY_CHANGED")
+    return True
 
 
 SCOPES = frozenset({"archive", "restore"})
@@ -892,14 +922,10 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
         if legacy and legacy[-1]["transition"] != "revoked":
             raise p.PolicyError("P4_LEGACY_ACTIVATION_REVOCATION_REQUIRED")
     evidence_id = verify(store, root, evidence, expected, at, case_bundle=case_bundle)
-    # This is the existing activation path, not a second grant mechanism.
-    # New actual-lifecycle activation requires the protected operational
-    # accounting and signer integrations. They are not provisioned by a
-    # qualification context or development proof. Historical admission and
-    # existing ordinary admission retain their separate paths.
     required = case_evidence.required_cases(expected, case_evidence.load_catalog())
     if any(case_evidence.lifecycle_lane(case) is not None for case in required.values()):
-        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_AUTHORITY_UNAVAILABLE")
+        bundle = case_bundle if case_bundle is not None else case_evidence.load_bundle(store, evidence)
+        _require_operational_accounting(store, root, evidence, bundle, at)
     events = _events(store, producer, capability, artifact_class)
     latest = p.digest(events[-1]) if events else None
     if previous is None:

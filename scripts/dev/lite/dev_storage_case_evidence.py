@@ -91,7 +91,7 @@ def group_rows(receipts):
             for group in GROUPS]
 
 
-def resource_limits(case):
+def resource_limits(case, *, historical=False):
     seconds = case["resource_budget"]["seconds"]
     # Deterministic source-owned budgets. Explicit overrides are not accepted.
     budget = {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
@@ -103,6 +103,15 @@ def resource_limits(case):
         profile = PROFILES.get(case["profile"])
         if profile is None:
             raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
+        # The current catalog's lifecycle contract explicitly says that C2-B
+        # accounting is separate evidence.  Treat that declaration as a
+        # mandatory paired transaction for current collection and signing.
+        # Historical envelopes retain the exact predecessor semantics and do
+        # not acquire a new requirement merely because this verifier is newer.
+        accounting_required = case["resource_budget"].get(
+            "accounting_transaction_required",
+            not historical and case.get("lifecycle", {}).get("c2b_accounting")
+            == "required-separate-evidence")
         budget.update({
             "actual_accounting_required": True,
             "whole_case_resource_required": True,
@@ -114,6 +123,7 @@ def resource_limits(case):
                 "physical_backing_required", False),
             "service_attribution_required": case["resource_budget"].get(
                 "service_attribution_required", False),
+            "accounting_transaction_required": accounting_required,
         })
     else:
         budget["actual_accounting_required"] = False
@@ -162,6 +172,7 @@ def _actual_accounting_expected(row, case, expected, measured):
         "producer_run_id": observation["producer_run_id"],
         "artifact_generation": observation["artifact_generation"],
         "qualification_context_digest": observation.get("qualification_context_digest"),
+        "contract_digest": expected.get("contract_digest"),
         "resource_scope_identity": measured.get("scope_identity"),
         "scope_identity": accounting.get("scope_identity"),
         "boundary_identity": accounting.get("boundary_identity"),
@@ -169,10 +180,32 @@ def _actual_accounting_expected(row, case, expected, measured):
 
 
 def _verify_independent_accounting(value, budget, expected, lifecycle_observation,
-                                   accounting_authority):
+                                   accounting_authority, accounting_client=None):
     proof = value.get("independent_accounting")
     required = (budget.get("physical_backing_required", False)
-                or budget.get("service_attribution_required", False))
+                or budget.get("service_attribution_required", False)
+                or budget.get("accounting_transaction_required", False))
+    pair = value.get("independent_accounting_transactions")
+    if pair is not None:
+        if accounting_client is None:
+            raise p.PolicyError("P4_ACCOUNTING_CLIENT_TRUST_REQUIRED")
+        from dev_storage_accounting_client import terminal_binding
+        import dev_storage_accounting_protocol as protocol
+        budgets = {kind: {key: budget[key] for key in protocol.LIMITS}
+                   for kind in protocol.TYPES}
+        expected_pair = {key: expected[key] for key in (
+            "case_id", "qualification_run_id", "executor_id", "source_head", "source_tree",
+            "producer_id", "artifact_class", "profile_id", "operation", "workspace",
+            "contract_digest", "resource_scope_identity", "producer_run_id",
+            "artifact_generation")}
+        if expected.get("qualification_context_digest"):
+            expected_pair["qualification_context_digest"] = expected["qualification_context_digest"]
+        accounting_client.verify_pair_evidence(
+            pair, expected=expected_pair, budgets=budgets,
+            terminal_bindings={kind: terminal_binding(lifecycle_observation)
+                               for kind in protocol.TYPES},
+            now=observed_now(lifecycle_observation))
+        return
     if proof is None:
         if required:
             raise p.PolicyError("P4_INDEPENDENT_ACCOUNTING_PROOF_REQUIRED")
@@ -195,9 +228,16 @@ def _verify_independent_accounting(value, budget, expected, lifecycle_observatio
     return result
 
 
+def observed_now(observation):
+    value = observation.get("observed_at") if isinstance(observation, dict) else None
+    if not isinstance(value, str):
+        raise p.PolicyError("P4_ACCOUNTING_TERMINAL_TIME_REQUIRED")
+    return value
+
+
 def verify_resources(value, budget, *, context=None, allocation_key=None,
                      accounting_context=None, lifecycle_observation=None,
-                     accounting_authority=None):
+                     accounting_authority=None, accounting_client=None):
     if budget.get("actual_accounting_required", False):
         if (not isinstance(value, dict)
                 or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v3"
@@ -209,7 +249,7 @@ def verify_resources(value, budget, *, context=None, allocation_key=None,
                           lifecycle_observation=lifecycle_observation)
         _verify_independent_accounting(value, budget, accounting_context,
                                        lifecycle_observation,
-                                       accounting_authority)
+                                       accounting_authority, accounting_client)
         _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v3")
         if value.get("coverage_status") != "complete_case_boundary":
             raise p.PolicyError("P4_CASE_WHOLE_CASE_RESOURCE_BOUNDARY_REQUIRED")
@@ -272,7 +312,7 @@ def synthetic_lane(case):
 
 
 def verify_fixture(row, case, expected, *, historical=False,
-                   accounting_authority=None):
+                   accounting_authority=None, accounting_client=None):
     if synthetic_lane(case):
         observation = row.get("synthetic_observation")
         if row["schema_version"] != CASE_V4 or not isinstance(observation, dict):
@@ -345,10 +385,11 @@ def verify_fixture(row, case, expected, *, historical=False,
         accounting_context = _actual_accounting_expected(row, case, expected, measured)
         if observation["resource_observation_identity"] != p.digest(measured):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_BINDING_CHANGED")
-        verify_resources(measured, resource_limits(case),
+        verify_resources(measured, resource_limits(case, historical=historical),
                          accounting_context=accounting_context,
                          lifecycle_observation=observation,
-                         accounting_authority=accounting_authority)
+                         accounting_authority=accounting_authority,
+                         accounting_client=accounting_client)
         return
     lane = real_lane(case)
     if lane is None:
@@ -596,7 +637,7 @@ def historical_plan_binding(root, evidence, plan):
 
 
 def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=False,
-                  accounting_authority=None):
+                  accounting_authority=None, accounting_client=None):
     if not isinstance(bundle, dict) or len(p.canonical(bundle)) >= MAX_BUNDLE:
         raise p.PolicyError("P4_CASE_BUNDLE_LIMIT")
     p.validate_schema("p4-qualification-case-bundle", bundle)
@@ -633,7 +674,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
         verify_fixture(row, case, expected, historical=historical,
-                       accounting_authority=accounting_authority)
+                       accounting_authority=accounting_authority,
+                       accounting_client=accounting_client)
         started, completed = p.instant(row["started_at"]), p.instant(row["completed_at"])
         if (not started <= completed <= issued <= now or issued - started > timedelta(days=7)
                 or (previous_completed is not None and started < previous_completed)):
@@ -647,12 +689,13 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 accounting_context = _actual_accounting_expected(
                     row, case, expected, measured)
                 verify_resources(
-                    measured, resource_limits(case),
+                    measured, resource_limits(case, historical=historical),
                     accounting_context=accounting_context,
                     lifecycle_observation=row.get("lifecycle_observation"),
-                    accounting_authority=accounting_authority)
+                    accounting_authority=accounting_authority,
+                    accounting_client=accounting_client)
             else:
-                verify_resources(observation.get("resources"), resource_limits(case),
+                verify_resources(observation.get("resources"), resource_limits(case, historical=historical),
                                  context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0

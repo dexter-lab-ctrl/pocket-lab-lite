@@ -76,23 +76,59 @@ def verify_begin(message, *, expected, boundary, trust, budget, now):
         _deny("LIMITS_CHANGED")
     if begin["measurement"] is not None:
         _deny("BEGIN_MEASUREMENT_INVALID")
+    expected_semantics = ("exclusive_physical_categories/v1"
+                          if trust["authority_type"] == "physical_backing"
+                          else "exclusive_service_scope/v1")
     if (begin["enforcement"] != "allocation_time"
             or boundary["authority_mode"] != "dedicated"
-            or boundary["semantics"] != "exclusive_physical_categories/v1"
+            or boundary["semantics"] != expected_semantics
             or boundary["storage_identity"] == boundary["source_identity"]):
         _deny("UNSUPPORTED_BOUNDARY")
     reserve = begin["reservation"]
-    if (reserve["reserved_incremental_bytes"] != budget["aggregate_storage_bytes"]
-            or reserve["minimum_free_bytes"] != budget["free_bytes_reserve"]
-            or reserve["minimum_free_inodes"] != budget["free_inode_reserve"]
-            or reserve["initial_bytes"] + reserve["reserved_incremental_bytes"]
-                + reserve["minimum_free_bytes"] > reserve["capacity_bytes"]):
+    if (trust["authority_type"] == "physical_backing" and
+            (reserve["reserved_incremental_bytes"] != budget["aggregate_storage_bytes"]
+             or reserve["minimum_free_bytes"] != budget["free_bytes_reserve"]
+             or reserve["minimum_free_inodes"] != budget["free_inode_reserve"]
+             or reserve["initial_bytes"] + reserve["reserved_incremental_bytes"]
+                 + reserve["minimum_free_bytes"] > reserve["capacity_bytes"])):
         _deny("RESERVATION_INVALID")
+    if (trust["authority_type"] == "service_resource"
+            and any(reserve[key] != 0 for key in
+                    ("initial_bytes", "reserved_incremental_bytes", "minimum_free_inodes"))):
+        _deny("SERVICE_RESERVATION_INVALID")
     return begin
 
 
+def verify_generation_reservation(message, *, transaction_id,
+                                  reservation_id, begin_binding,
+                                  expected_binding, trust, now):
+    """Verify the signed exact producer-generation finalization record."""
+    if not isinstance(message, dict) or set(message) != {"body", "signature"}:
+        _deny("GENERATION_RESERVATION_REQUIRED")
+    p.validate_schema("p4-generation-reservation", message)
+    body = message["body"]
+    required = {"schema_version", "transaction_id", "generation_reservation_id",
+                "begin_binding_digest", "binding", "authority_id",
+                "authority_type", "key_id", "at"}
+    if (set(body) != required or body["schema_version"] != "pocketlab-lite.p4-generation-reservation/v1"
+            or body["transaction_id"] != transaction_id
+            or body["generation_reservation_id"] != reservation_id
+            or body["begin_binding_digest"] != p.digest(begin_binding)
+            or body["binding"] != expected_binding
+            or body["authority_id"] != trust["authority_id"]
+            or body["authority_type"] != trust["authority_type"]
+            or body["key_id"] != trust["key_id"]):
+        _deny("GENERATION_BINDING_CHANGED")
+    issued = p.instant(body["at"])
+    current = p.instant(now)
+    if issued > current or current - issued > timedelta(hours=2):
+        _deny("GENERATION_STALE")
+    _verify_signature(trust["public_key"], message["signature"], body)
+    return body
+
+
 def verify_transaction(transaction, *, expected, boundary, trust, budget,
-                       expected_terminal, now, seen=None):
+                       expected_terminal, now, seen=None, begin_expected=None):
     """Verify begin, optional recovery and terminal receipts.
 
     The caller must obtain the begin receipt before any producer allocation
@@ -101,19 +137,29 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
     an OS or storage service actually implements the claimed controls.
     Re-reading immutable evidence is distinct from accepting a new transaction.
     """
-    if not isinstance(transaction, dict) or set(transaction) != {
-            "begin", "recovery", "finish"}:
+    if (not isinstance(transaction, dict)
+            or set(transaction) not in ({"begin", "recovery", "finish"},
+                                        {"begin", "generation", "recovery", "finish"})):
         _deny("REQUIRED")
-    begin = verify_begin(transaction["begin"], expected=expected,
+    begin_expected = begin_expected or expected
+    begin = verify_begin(transaction["begin"], expected=begin_expected,
                          boundary=boundary, trust=trust, budget=budget, now=now)
     prior = transaction["begin"]
+    if "generation" in transaction:
+        generation = verify_generation_reservation(
+            transaction["generation"], transaction_id=begin["transaction_id"],
+            reservation_id=begin.get("generation_reservation_id"),
+            begin_binding=begin["binding"], expected_binding=expected,
+            trust=trust, now=now)
+        prior = transaction["generation"]
     recovery = transaction["recovery"]
     if not isinstance(recovery, list) or len(recovery) > 16:
         _deny("RECOVERY_INVALID")
+    recovery_expected = expected if "generation" in transaction else begin_expected
     for index, message in enumerate(recovery, 1):
-        recovered = _message(message, trust, expected, boundary,
+        recovered = _message(message, trust, recovery_expected, boundary,
                              phase="recover", previous=p.digest(prior),
-                             sequence=index, now=now)
+                             sequence=index + (1 if "generation" in transaction else 0), now=now)
         if (recovered["transaction_id"] != begin["transaction_id"]
                 or recovered["limits"] != begin["limits"]
                 or recovered["reservation"] != begin["reservation"]
@@ -124,13 +170,19 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
         prior = message
     finish = _message(transaction["finish"], trust, expected, boundary,
                       phase="finish", previous=p.digest(prior),
-                      sequence=len(recovery) + 1, now=now)
+                      sequence=len(recovery) + 1 + (1 if "generation" in transaction else 0), now=now)
     if (finish["transaction_id"] != begin["transaction_id"]
             or finish["limits"] != begin["limits"]
             or finish["reservation"] != begin["reservation"]
             or finish["enforcement"] != begin["enforcement"]
             or p.instant(finish["issued_at"]) < p.instant(prior["body"]["issued_at"])):
         _deny("FINALIZATION_CHANGED")
+    if begin_expected != expected:
+        reservation_id = begin.get("generation_reservation_id")
+        if (not isinstance(reservation_id, str)
+                or not re.fullmatch(r"[a-f0-9]{32}", reservation_id)
+                or finish.get("generation_reservation_id") != reservation_id):
+            _deny("GENERATION_RESERVATION_REQUIRED")
     m = finish["measurement"]
     if not isinstance(m, dict):
         _deny("MEASUREMENT_REQUIRED")
@@ -143,7 +195,9 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
         _deny("TERMINAL_BINDING_CHANGED")
     initial, terminal, peak = (m[key] for key in
                                ("initial_bytes", "final_bytes", "absolute_peak_bytes"))
-    if (initial != begin["reservation"]["initial_bytes"]
+    if trust["authority_type"] == "physical_backing":
+        physical_invalid = (
+            initial != begin["reservation"]["initial_bytes"]
             or m["capacity_bytes"] != begin["reservation"]["capacity_bytes"]
             or peak < max(initial, terminal)
             or m["incremental_peak_bytes"] != peak - initial
@@ -151,14 +205,21 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
             or peak - initial > budget["aggregate_storage_bytes"]
             or m["minimum_free_bytes"] < budget["free_bytes_reserve"]
             or m["minimum_free_inodes"] < budget["free_inode_reserve"]
-            or peak + m["minimum_free_bytes"] > m["capacity_bytes"]
-            or m["residual_bytes"] != 0 or m["residual_processes"] != 0
+            or peak + m["minimum_free_bytes"] > m["capacity_bytes"])
+    else:
+        physical_invalid = any(m[key] != 0 for key in
+                               ("initial_bytes", "final_bytes", "absolute_peak_bytes",
+                                "incremental_peak_bytes", "capacity_bytes",
+                                "minimum_free_bytes", "minimum_free_inodes"))
+    if (physical_invalid or m["residual_bytes"] != 0
+            or m["residual_processes"] != 0
             or m["violations"] or m["unsupported_conditions"]):
         _deny("MEASUREMENT_OR_RESERVE_INVALID")
     categories = m["category_peaks"]
     if (set(categories) != set(CATEGORIES)
             or any(not _integer(v) or v > peak for v in categories.values())
-            or categories["temporary"] > budget["temporary_storage_bytes"]
+            or (trust["authority_type"] == "physical_backing"
+                and categories["temporary"] > budget["temporary_storage_bytes"])
             or categories["staging"] > budget["staging_storage_bytes"]
             or categories["archive_restore"] > budget["archive_restore_storage_bytes"]
             or m["service_cpu_usec"] > budget["cpu_usec"]
@@ -179,13 +240,14 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
 
 def require_authorities(budget, *, configured=False):
     """Fail before side effects when a required transport is not configured."""
-    if (budget.get("physical_backing_required") or
-            budget.get("service_attribution_required")) and not configured:
+    if (budget.get("physical_backing_required")
+            or budget.get("service_attribution_required")
+            or budget.get("accounting_transaction_required")) and not configured:
         _deny("AUTHORITY_UNAVAILABLE")
 
 
 def verify_pair(transactions, *, expected, boundaries, authorities, budgets,
-                terminal_bindings, now, seen=None):
+                terminal_bindings, now, seen=None, begin_expected=None):
     """Require both independently trusted dimensions, atomically on acceptance.
 
     The caller must supply reviewed trust and boundary records, not records
@@ -208,7 +270,9 @@ def verify_pair(transactions, *, expected, boundaries, authorities, budgets,
         results[kind] = verify_transaction(
             transactions[kind], expected=expected, boundary=boundaries[kind],
             trust=authorities[kind], budget=budgets[kind],
-            expected_terminal=terminal_bindings[kind], now=now, seen=staged)
+            expected_terminal=terminal_bindings[kind], now=now, seen=staged,
+            begin_expected=(begin_expected[kind] if isinstance(begin_expected, dict)
+                            and kind in begin_expected else None))
     if seen is not None:
         seen.update(staged)
     return results

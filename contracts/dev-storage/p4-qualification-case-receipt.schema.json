@@ -694,6 +694,27 @@
                     "independent_accounting": {
                       "type": "object",
                       "description": "Signed proof from a separately administered physical or service accounting authority; verified by source code before use."
+                    },
+                    "independent_accounting_transactions": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["schema_version", "transaction_id", "generation_reservation_id",
+                                    "transactions", "pair_digest", "execution_authorization"],
+                      "properties": {
+                        "schema_version": {"const": "pocketlab-lite.p4-paired-accounting/v1"},
+                        "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                        "generation_reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+                        "transactions": {
+                          "type": "object", "additionalProperties": false,
+                          "required": ["physical_backing", "service_resource"],
+                          "properties": {
+                            "physical_backing": {"type": "object"},
+                            "service_resource": {"type": "object"}
+                          }
+                        },
+                        "pair_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                        "execution_authorization": {"const": false}
+                      }
                     }
                   }
                 }

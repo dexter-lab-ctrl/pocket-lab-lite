@@ -37,6 +37,7 @@ REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspac
                  "contracts_digest", "qualification_run_id", "executor_id",
                  "producer_id", "artifact_class", "capabilities", "profile_id"}
 OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
+OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
 
 
@@ -52,6 +53,10 @@ def reviewed(root, review):
     if "accounting_authority" in review:
         from dev_storage_accounting_authority import validate_trust
         validate_trust(review["accounting_authority"])
+    if "accounting_client_config" in review:
+        config = Path(review["accounting_client_config"])
+        if (not config.is_absolute() or config.is_symlink() or not config.is_file()):
+            raise p.PolicyError("P4_ACCOUNTING_CLIENT_CONFIG_INVALID")
     root = Path(root)
     if (sys.platform != "linux" or os.environ.get("TERMUX_VERSION")
             or not root.name.startswith("pocketlab-p4-qualification-")
@@ -75,6 +80,29 @@ def reviewed(root, review):
     if len(scopes) != 1:
         raise p.PolicyError("P4_CASE_SCOPE_UNSUPPORTED")
     return result, binding, catalog, scopes[0]
+
+
+def accounting_client_for(root, review, budget):
+    required = (budget.get("physical_backing_required", False)
+                or budget.get("service_attribution_required", False)
+                or budget.get("accounting_transaction_required", False))
+    config_path = review.get("accounting_client_config")
+    if config_path is None:
+        from dev_storage_accounting_protocol import require_authorities
+        require_authorities(budget, configured=False)
+        return None
+    config_path = Path(config_path)
+    if config_path.is_relative_to(Path(root)):
+        raise p.PolicyError("P4_ACCOUNTING_CLIENT_CONFIG_ISOLATION_INVALID")
+    from dev_storage_accounting_client import PairedAccountingClient
+    client = PairedAccountingClient.from_path(config_path)
+    from dev_storage_accounting_protocol import require_authorities
+    require_authorities(budget, configured=True)
+    if not required:
+        # A configured pair is allowed only as an explicit reviewed fixture;
+        # it never silently upgrades historical sampled cases.
+        return client
+    return client
 
 
 def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
@@ -270,10 +298,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         raise p.PolicyError("P4_CASE_EXPLICIT_COLLECTION_REQUIRED")
     _, binding, catalog, scope = reviewed(root, review)
     case = _case(catalog, scope, case_id)
-    # No independently administered allocation transport is provisioned.
-    # Do not begin a mandatory physical/service case on the sampled path.
-    from dev_storage_accounting_protocol import require_authorities
-    require_authorities(cases.resource_limits(case))
+    budget = cases.resource_limits(case)
+    accounting_client = accounting_client_for(root, review, budget)
     argv = case["command"]
     lane = None
     lifecycle_action = None
@@ -360,7 +386,6 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         synthetic_observation = None
         lifecycle_observation = None
         began = now_utc()
-        budget = cases.resource_limits(case)
         case_deadline = case_started_monotonic + case["resource_budget"]["seconds"]
         case_review = {**review, "case_id": case_id}
         fixture_output = output
@@ -396,6 +421,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(fixture_output / name(review["qualification_run_id"]))
             env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(case_review).decode()
         accounting_scope = None
+        accounting_pair = None
         with resources.scope(parent, expected_parent,
                              {**budget, "exact_storage_required": False}, root,
                              fixture_output, accounting_scope=None,
@@ -412,6 +438,38 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     archive_root=archive_root, context_parent=context_path.parent,
                     budget=budget, deadline=case_deadline)
                 resource_scope.accounting = accounting_scope
+            if accounting_client is not None:
+                if lifecycle_action is None:
+                    raise p.PolicyError("P4_ACCOUNTING_LIFECYCLE_CASE_REQUIRED")
+                from dev_storage_accounting_protocol import LIMITS, TYPES
+                capabilities = accounting_client.capabilities()
+                if (set(capabilities) != set(TYPES)
+                        or any(capabilities[kind].get("development_only") is not True
+                               or capabilities[kind].get("adapter", {}).get("supported") is not True
+                               for kind in TYPES)):
+                    raise p.PolicyError("P4_ACCOUNTING_ENFORCEMENT_UNAVAILABLE")
+                resource_scope_identity = p.digest(resource_scope.group)
+                accounting_expected = {
+                    "case_id": case_id,
+                    "qualification_run_id": review["qualification_run_id"],
+                    "executor_id": review["executor_id"],
+                    "source_head": review["source_head"],
+                    "source_tree": review["source_tree"],
+                    "producer_id": binding["producer_id"],
+                    "artifact_class": binding["artifact_class"],
+                    "profile_id": binding["profile_id"],
+                    "operation": lifecycle_action,
+                    "workspace": binding["workspace"],
+                    "contract_digest": binding["contract_digest"],
+                    "resource_scope_identity": resource_scope_identity,
+                    "producer_run_id": "0" * 32,
+                    "artifact_generation": "0" * 32,
+                }
+                pair_budgets = {kind: {key: budget[key] for key in LIMITS}
+                                for kind in TYPES}
+                accounting_pair = accounting_client.reserve_and_begin(
+                    expected=accounting_expected, budgets=pair_budgets,
+                    expires_at=p.utc((p.instant(now_utc()) + timedelta(minutes=30)).isoformat()))
             if lifecycle_action is not None:
                 # Publication is an actual producer phase. Only after its
                 # descriptor-bound readback is complete is the disposable
@@ -484,6 +542,15 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             atomic_record(context_parent, context_path.name, context,
                                           schema="p4-qualification-execution", limit=32 * 1024)
                         accounting_scope.bind_context(context)
+                        if accounting_pair is not None:
+                            generation_binding = {
+                                **accounting_pair.expected,
+                                "qualification_context_digest": p.digest(context),
+                                "producer_run_id": target[0]["run_id"],
+                                "artifact_generation": target[0]["run_id"],
+                            }
+                            accounting_pair.finalize_generation(generation_binding)
+                            accounting_expected = generation_binding
                         observation_path = observation_output / "lifecycle-observation.json"
                         publication_observation_path = observation_output / "publication-observation.json"
                         with absolute_dir(observation_output) as observation_fd:
@@ -589,6 +656,18 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
                             "accounting": final_accounting,
                         })
+                    if accounting_pair is not None:
+                        from dev_storage_accounting_client import measurements_from_case
+                        accounting_pair.finish(
+                            measurements=measurements_from_case(
+                                final_accounting, resource_value, lifecycle_observation,
+                                accounting_pair.reservations),
+                            terminal_bindings={kind: __import__(
+                                "dev_storage_accounting_client", fromlist=["terminal_binding"]
+                            ).terminal_binding(lifecycle_observation)
+                                             for kind in ("physical_backing", "service_resource")},
+                            now=lifecycle_observation["observed_at"])
+                        resource_value["independent_accounting_transactions"] = accounting_pair.evidence()
                     observed["resources"] = resource_value
                     lifecycle_observation["resource_observation_identity"] = p.digest(resource_value)
                     lifecycle_observation["observation_digest"] = p.digest({
@@ -606,7 +685,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                         resource_value, budget,
                         accounting_context=accounting_expected,
                         lifecycle_observation=lifecycle_observation,
-                        accounting_authority=review.get("accounting_authority"))
+                        accounting_authority=review.get("accounting_authority"),
+                        accounting_client=accounting_client)
                 elif isinstance(observed.get("resources"), dict):
                     # An open actual-accounting snapshot is never emitted as a
                     # successful or signable lifecycle resource receipt.
@@ -630,6 +710,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                         }
                     else:
                         observed.pop("resources", None)
+            if (accounting_pair is not None and not accounting_pair.committed
+                    and (result != "passed" or lifecycle_observation is None)):
+                accounting_pair.abort("case-" + str(result))
         if exact:
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
@@ -680,10 +763,12 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             cases.verify_fixture(body, case, binding)
         if fixture is not None:
             body["fixture_observation"] = fixture
-            cases.verify_fixture(body, case, binding)
+            cases.verify_fixture(body, case, binding,
+                                 accounting_client=accounting_client)
         if lifecycle_observation is not None:
             body["lifecycle_observation"] = lifecycle_observation
-            cases.verify_fixture(body, case, binding)
+            cases.verify_fixture(body, case, binding,
+                                 accounting_client=accounting_client)
         if previous is not None and p.instant(began) < p.instant(previous["body"]["completed_at"]):
             raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
         p.validate_schema("p4-qualification-case-receipt", {"body": body, "signature": "0" * 128})
@@ -722,11 +807,13 @@ def sign_case(root, review, draft, key_path, output, *, intent,
             or draft["definition_digest"] != p.digest(case)
             or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
         raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
+    budget = cases.resource_limits(case)
+    accounting_client = accounting_client_for(root, review, budget)
     cases.verify_fixture(draft, case, binding,
-                         accounting_authority=review.get("accounting_authority"))
+                         accounting_authority=review.get("accounting_authority"),
+                         accounting_client=accounting_client)
     if draft["result"] != "passed":
         raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
-    budget = cases.resource_limits(case)
     exact = budget.get("exact_storage_required", False)
     measured = draft["evidence_payload"].get("resources")
     cfg = allocation.config(review) if exact else None
@@ -740,7 +827,8 @@ def sign_case(root, review, draft, key_path, output, *, intent,
         cases.verify_resources(
             measured, budget, accounting_context=accounting_context,
             lifecycle_observation=lifecycle_observation,
-            accounting_authority=review.get("accounting_authority"))
+            accounting_authority=review.get("accounting_authority"),
+            accounting_client=accounting_client)
         context_path = os.environ.get("POCKETLAB_P4_QUALIFICATION_CONTEXT")
         archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
         if not context_path or not archive_root or evidence_output is None:
@@ -883,6 +971,14 @@ def sign_case(root, review, draft, key_path, output, *, intent,
 
 def assemble(root, review, signed_dir, key_path, output, *, intent):
     _, binding, catalog, _ = reviewed(root, review)
+    lifecycle_cases = [case for case in catalog["cases"]
+                       if case["case_id"] in {
+                           row["case_id"] for row in catalog["cases"]
+                       } and cases.lifecycle_lane(case) is not None]
+    accounting_client = None
+    if lifecycle_cases:
+        accounting_client = accounting_client_for(
+            root, review, cases.resource_limits(lifecycle_cases[0]))
     required = cases.required_cases(binding, catalog)
     signed_dir = Path(signed_dir)
     output = Path(output)
@@ -919,7 +1015,8 @@ def assemble(root, review, signed_dir, key_path, output, *, intent):
     cases.verify_bundle(
         root, envelope, bundle, binding,
         {"key_id": review["executor_id"], "key": public}, at,
-        accounting_authority=review.get("accounting_authority"))
+        accounting_authority=review.get("accounting_authority"),
+        accounting_client=accounting_client)
     envelope["signature"] = key.sign(p.canonical(body)).hex()
     with absolute_dir(output) as fd:
         require_private(fd)

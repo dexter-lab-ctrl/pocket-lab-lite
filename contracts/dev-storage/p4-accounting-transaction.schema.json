@@ -159,6 +159,10 @@
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             },
+            "qualification_context_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
             "producer_run_id": {
               "type": "string",
               "pattern": "^[a-f0-9]{32}$"
@@ -217,7 +221,7 @@
               "const": "dedicated"
             },
             "semantics": {
-              "const": "exclusive_physical_categories/v1"
+              "enum": ["exclusive_physical_categories/v1", "exclusive_service_scope/v1"]
             }
           }
         },
@@ -488,6 +492,10 @@
               "minimum": 0
             }
           }
+        },
+        "generation_reservation_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
         }
       }
     },
