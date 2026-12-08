@@ -27,7 +27,7 @@ import dev_storage_actual_accounting as actual_accounting
 import dev_storage_case_resources as resources
 import dev_storage_policy as p
 from dev_storage_activation import binding_for_workspace
-from dev_storage_fs import absolute_dir, read_bounded, require_private
+from dev_storage_fs import absolute_dir, read_bounded, relative_dir, require_private
 from dev_storage_planning import now_utc
 from dev_storage_qualification_preflight import preflight
 from dev_storage_receipts import atomic_record, record, reason
@@ -323,6 +323,10 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     case_started_monotonic = time.monotonic()
     with absolute_dir(output) as fd:
         require_private(fd)
+        with relative_dir(fd, actual_accounting.OBSERVATION_DIRECTORY,
+                          create=True, private=True):
+            pass
+        observation_output = actual_accounting.observation_root(output)
         env = {name: os.environ[name] for name in SAFE_ENV if name in os.environ}
         env.update(HOME=str(output), TMPDIR=str(output), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
                    GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
@@ -377,7 +381,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     root=root, case_id=case_id,
                     qualification_run_id=review["qualification_run_id"],
                     source_head=review["source_head"], source_tree=review["source_tree"],
-                    binding=binding, operation=lifecycle_action, output=output,
+                    binding=binding, operation=lifecycle_action,
+                    output=observation_output,
                     archive_root=archive_root, context_parent=context_path.parent,
                     budget=budget, deadline=case_deadline)
                 resource_scope.accounting = accounting_scope
@@ -435,10 +440,11 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             atomic_record(context_parent, context_path.name, context,
                                           schema="p4-qualification-execution", limit=32 * 1024)
                         accounting_scope.bind_context(context)
-                        observation_path = output / "lifecycle-observation.json"
-                        publication_observation_path = output / "publication-observation.json"
-                        atomic_record(fd, publication_observation_path.name,
-                                      publication_terminal, limit=64 * 1024)
+                        observation_path = observation_output / "lifecycle-observation.json"
+                        publication_observation_path = observation_output / "publication-observation.json"
+                        with absolute_dir(observation_output) as observation_fd:
+                            atomic_record(observation_fd, publication_observation_path.name,
+                                          publication_terminal, limit=64 * 1024)
                         operation_argv = [*argv, "--observation-output", str(observation_path),
                                           "--publication-digest", p.digest(publication_terminal),
                                           "--publication-observation",
@@ -691,7 +697,8 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             raise p.PolicyError("P4_ACCOUNTING_AUTHORITY_CONTEXT_CHANGED")
         actual_accounting.verify_terminal_readback(
             measured["accounting"], root=root, archive_root=archive_root,
-            output=Path(output), context_parent=Path(context_path).parent)
+            output=actual_accounting.observation_root(output),
+            context_parent=Path(context_path).parent)
     else:
         cases.verify_resources(measured, budget,
             context=draft.get("synthetic_observation", {}).get("context"),

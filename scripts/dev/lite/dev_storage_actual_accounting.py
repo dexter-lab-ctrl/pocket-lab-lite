@@ -31,6 +31,21 @@ MAX_SAMPLES = 4096
 PARTIAL_RE = re.compile(r"^\.partial-[a-f0-9]{16,64}$")
 ROOT_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
+OBSERVATION_DIRECTORY = "observations"
+
+
+def observation_root(output):
+    """Return the immutable observation sub-root of a case evidence directory.
+
+    Final receipt envelopes are written after accounting is finalized. Keeping
+    them outside this measured root avoids a self-referential terminal
+    allocation while the enclosing cgroup and output budget still account for
+    their execution and bytes.
+    """
+    output = Path(output)
+    if not output.is_absolute() or output.name in {"", ".", ".."}:
+        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_ROOT_INVALID")
+    return output / OBSERVATION_DIRECTORY
 
 
 def effect_digest(observation):

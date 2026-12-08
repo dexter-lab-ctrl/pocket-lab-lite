@@ -14,12 +14,14 @@ import dev_storage_case_evidence as cases
 import dev_storage_policy as p
 
 
-def _scope(tmp_path):
+def _scope(tmp_path, *, observation_output=None):
     root = tmp_path / "pocketlab-p4-qualification-c2b"
     output = tmp_path / "p4-c2b-output"
     archive = tmp_path / "p4-c2b-archive"
     context_parent = tmp_path / "p4-c2b-context"
-    for path in (root, output, archive, context_parent):
+    observation_output = observation_output or output
+    paths = (root, output, archive, context_parent)
+    for path in paths + (() if observation_output == output else (observation_output,)):
         path.mkdir(mode=0o700)
     binding = {
         "repository": "dexter-lab-ctrl/pocket-lab-lite",
@@ -39,7 +41,7 @@ def _scope(tmp_path):
     scope = accounting.begin(
         root=root, case_id="Q8-004", qualification_run_id="a" * 32,
         source_head="b" * 40, source_tree="c" * 40, binding=binding,
-        operation="archive", output=output, archive_root=archive,
+        operation="archive", output=observation_output, archive_root=archive,
         context_parent=context_parent, budget=budget,
         deadline=None)
     scope.bind_artifact("d" * 32, "d" * 32)
@@ -99,6 +101,17 @@ def test_actual_accounting_is_finalized_and_terminal_readback_is_independent(tmp
         accounting.verify_terminal_readback(
             value, root=root, archive_root=archive, output=tmp_path / "p4-c2b-output",
             context_parent=context_parent)
+
+
+def test_receipt_envelope_is_outside_terminal_observation_root(tmp_path):
+    observation_output = tmp_path / "p4-c2b-observations"
+    scope, value, _, effect, root, archive, context_parent = _scope(
+        tmp_path, observation_output=observation_output)
+    receipt_output = tmp_path / "p4-c2b-output"
+    (receipt_output / "Q8-004.draft.json").write_text("receipt envelope")
+    assert accounting.verify_terminal_readback(
+        value, root=root, archive_root=archive, output=observation_output,
+        context_parent=context_parent)
 
 
 def test_actual_accounting_receipt_contract_accepts_only_finalized_shape(tmp_path):
