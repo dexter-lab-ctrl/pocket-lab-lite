@@ -92,7 +92,7 @@ def initialize_case_lifecycle_domain(root, *, reuse=False):
     return True
 
 
-def verify_prepared_reference(root, reference, *, producer, run, action):
+def verify_prepared_reference(root, reference, *, producer, run=None, action):
     """Verify a same-workspace P3 reference before reusing its domain.
 
     Restore and recovery cases are intentionally dependent on an exact prior
@@ -108,7 +108,7 @@ def verify_prepared_reference(root, reference, *, producer, run, action):
         approval, plan = store.load_approval(reference)
         receipt = store.read_effective_receipt(reference)
         if (plan["producer_id"] != producer
-                or plan["producer_run_id"] != run
+                or (run is not None and plan["producer_run_id"] != run)
                 or approval["plan_id"] != plan["plan_id"]
                 or approval["action"] != plan["action"]):
             raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_BINDING_INVALID")

@@ -318,6 +318,18 @@ def observe_delta(root, lane, before, expected_head):
     return readback(root, lane, runs, expected_head)
 
 
+def _observer_baseline(root, lane):
+    baseline = p.decode(os.environ["POCKETLAB_P4_OBSERVER_BASELINE"].encode())
+    expected = {base for base, *_ in namespaces_for(lane)}
+    if (not isinstance(baseline, dict) or set(baseline) != {"runs", "preserved"}
+            or not isinstance(baseline["runs"], dict) or set(baseline["runs"]) != expected
+            or any(not isinstance(rows, list) or len(rows) > MAX_PRESERVED
+                   or any(not isinstance(run, str) or not re.fullmatch(r"[a-f0-9]{32}", run) for run in rows)
+                   or rows != sorted(set(rows)) for rows in baseline["runs"].values())):
+        raise p.PolicyError("P4_CASE_OBSERVER_BASELINE_INVALID")
+    return baseline, {key: set(rows) for key, rows in baseline["runs"].items()}
+
+
 def observer(root, lane, command):
     if (lane not in LANES or root != p.ROOT or sys.platform != "linux"
             or os.environ.get("TERMUX_VERSION")
@@ -331,17 +343,22 @@ def observer(root, lane, command):
         before = namespace_snapshot(root, lane)
         return {"runs": {key: sorted(value) for key, value in before.items()},
                 "preserved": preserved_artifacts(root, lane, before)}
-    if command == "--observe-after":
-        baseline = p.decode(os.environ["POCKETLAB_P4_OBSERVER_BASELINE"].encode())
-        expected = {base for base, *_ in namespaces_for(lane)}
-        if (not isinstance(baseline, dict) or set(baseline) != {"runs", "preserved"}
-                or not isinstance(baseline["runs"], dict) or set(baseline["runs"]) != expected
-                or any(not isinstance(rows, list) or len(rows) > MAX_PRESERVED
-                       or any(not isinstance(run, str) or not re.fullmatch(r"[a-f0-9]{32}", run) for run in rows)
-                       or rows != sorted(set(rows)) for rows in baseline["runs"].values())):
-            raise p.PolicyError("P4_CASE_OBSERVER_BASELINE_INVALID")
-        runs = {key: set(rows) for key, rows in baseline["runs"].items()}
-        observed = observe_delta(root, lane, runs, os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+    if command in {"--observe-after", "--observe-reference"}:
+        baseline, runs = _observer_baseline(root, lane)
+        if command == "--observe-reference":
+            reference_run = os.environ.get("POCKETLAB_P4_REAL_CASE_REFERENCE_RUN")
+            if not isinstance(reference_run, str) or not re.fullmatch(r"[a-f0-9]{32}", reference_run):
+                raise p.PolicyError("P4_CASE_REFERENCE_RUN_INVALID")
+            if any(reference_run not in rows for rows in runs.values()):
+                raise p.PolicyError("P4_CASE_REFERENCE_RUN_MISSING")
+            if namespace_snapshot(root, lane) != runs:
+                raise p.PolicyError("P4_REAL_CASE_PUBLICATION_UNCERTAIN")
+            observed = readback(
+                root, lane,
+                [reference_run for _ in namespaces_for(lane)],
+                os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
+        else:
+            observed = observe_delta(root, lane, runs, os.environ["POCKETLAB_P4_EXPECTED_HEAD"])
         preserved = preserved_artifacts(root, lane, runs)
         if preserved != baseline["preserved"]:
             raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
@@ -416,7 +433,8 @@ def observe(root, lane):
 
 def main():
     try:
-        if len(sys.argv) == 3 and sys.argv[1] in {"--observe-before", "--observe-after"}:
+        if len(sys.argv) == 3 and sys.argv[1] in {
+                "--observe-before", "--observe-after", "--observe-reference"}:
             value = observer(p.ROOT, sys.argv[2], sys.argv[1])
         elif len(sys.argv) == 2:
             value = observe(p.ROOT, sys.argv[1])

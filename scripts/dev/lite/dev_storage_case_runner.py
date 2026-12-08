@@ -299,10 +299,15 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 or context_path.is_relative_to(root) or archive_root.is_relative_to(root)):
             raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ISOLATION_INVALID")
         prepared_reference = os.environ.get("POCKETLAB_P4_LIFECYCLE_REFERENCE")
+        prepared_reference_run = None
         if prepared_reference is not None:
             if (lifecycle_action not in {"restore", "recover"}
                     or not re.fullmatch(r"[a-f0-9]{64}", prepared_reference)):
                 raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_INVALID")
+            from dev_storage_real_lifecycle_case import verify_prepared_reference
+            prepared_reference_run = verify_prepared_reference(
+                root, prepared_reference, producer=binding["producer_id"],
+                action=lifecycle_action)["plan"]["producer_run_id"]
         argv = [sys.executable, *argv[1:], "--context", str(context_path),
                 "--archive-root", str(archive_root),
                 "--artifact-class", binding["artifact_class"],
@@ -343,6 +348,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                    POCKETLAB_P4_EXPECTED_CONTRACTS=review["contracts_digest"])
         if lane is not None:
             env["POCKETLAB_P4_REAL_CASE"] = lane
+        if prepared_reference_run is not None:
+            env["POCKETLAB_P4_REAL_CASE_REFERENCE_RUN"] = prepared_reference_run
         fixture = None
         synthetic_observation = None
         lifecycle_observation = None
@@ -411,7 +418,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                       "--observe-before", lane]
                 publication_after = [sys.executable,
                                      "scripts/dev/lite/dev_storage_real_case.py",
-                                     "--observe-after", lane]
+                                     ("--observe-reference" if prepared_reference
+                                      else "--observe-after"), lane]
                 # A restore/recovery case may consume a prior exact P3
                 # reference prepared by a separate actual-producer archive
                 # case.  In that mode the current case performs independent
