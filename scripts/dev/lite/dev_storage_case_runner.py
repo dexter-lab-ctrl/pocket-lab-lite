@@ -340,17 +340,18 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         fixture = None
         synthetic_observation = None
         lifecycle_observation = None
-        from dev_storage_archive import assert_disjoint_local
-        with absolute_dir(root) as repo_fd:
-            assert_disjoint_local(fd, output, repo_fd, root)
         began = now_utc()
         budget = cases.resource_limits(case)
-        exact = budget.get("exact_storage_required", False)
         case_deadline = case_started_monotonic + case["resource_budget"]["seconds"]
         case_review = {**review, "case_id": case_id}
         fixture_output = output
         initial = None
-        accounting_scope = None
+        cfg = None
+        initial_resource_state = None
+        from dev_storage_archive import assert_disjoint_local
+        with absolute_dir(root) as repo_fd:
+            assert_disjoint_local(fd, output, repo_fd, root)
+        exact = budget.get("exact_storage_required", False)
         if exact:
             if not synthetic or case_id != allocation.CASE:
                 raise p.PolicyError("P4_CASE_EXACT_STORAGE_ACCOUNTING_UNSUPPORTED")
@@ -358,8 +359,16 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             mount = Path(cfg["mount"])
             with absolute_dir(mount) as mounted:
                 assert_disjoint_local(mounted, mount, fd, output)
-            initial = allocation.begin(root, review)
             fixture_output = mount / "output"
+        parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
+        expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
+        if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
+            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
+        if budget.get("whole_case_resource_required", False):
+            initial_resource_state = resources.prepare_whole_case(
+                parent, expected_parent, budget, root, fixture_output)
+        if exact:
+            initial = allocation.begin(root, review)
             env.update(HOME=str(mount / "temporary"), TMPDIR=str(mount / "temporary"),
                        PYTHONDONTWRITEBYTECODE="1",
                        POCKETLAB_P4_ALLOCATION_BINDING=p.canonical([cfg, allocation.scope(review), initial]).decode())
@@ -367,15 +376,13 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             from dev_storage_synthetic_case import name
             env["POCKETLAB_P4_SYNTHETIC_SCOPE"] = str(fixture_output / name(review["qualification_run_id"]))
             env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(case_review).decode()
-        parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
-        expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
-        if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
-            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
+        accounting_scope = None
         with resources.scope(parent, expected_parent,
                              {**budget, "exact_storage_required": False}, root,
                              fixture_output, accounting_scope=None,
                              deadline=case_deadline,
-                             whole_case=budget.get("whole_case_resource_required", False)) as resource_scope:
+                             whole_case=budget.get("whole_case_resource_required", False),
+                             initial_state=initial_resource_state) as resource_scope:
             if lifecycle_action is not None:
                 accounting_scope = actual_accounting.begin(
                     root=root, case_id=case_id,
@@ -651,7 +658,8 @@ def independent_key(root, path, executor_id):
     return key, public.hex()
 
 
-def sign_case(root, review, draft, key_path, output, *, intent):
+def sign_case(root, review, draft, key_path, output, *, intent,
+              evidence_output=None):
     _, binding, catalog, scope = reviewed(root, review)
     p.validate_schema("p4-qualification-case-receipt", {"body": draft, "signature": "0" * 128})
     case = _case(catalog, scope, draft["case_id"])
@@ -683,8 +691,14 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             accounting_authority=review.get("accounting_authority"))
         context_path = os.environ.get("POCKETLAB_P4_QUALIFICATION_CONTEXT")
         archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
-        if not context_path or not archive_root:
+        if not context_path or not archive_root or evidence_output is None:
             raise p.PolicyError("P4_CASE_LIFECYCLE_SIGNER_READBACK_REQUIRED")
+        evidence_output = Path(evidence_output)
+        if (not evidence_output.is_absolute()
+                or evidence_output.is_relative_to(root)):
+            raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+        with absolute_dir(evidence_output) as evidence_fd:
+            require_private(evidence_fd)
         context = p.load_json(context_path, limit=32 * 1024)
         qualification.verify(context, root=root, expected={
             "producer_id": binding["producer_id"],
@@ -697,7 +711,7 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             raise p.PolicyError("P4_ACCOUNTING_AUTHORITY_CONTEXT_CHANGED")
         actual_accounting.verify_terminal_readback(
             measured["accounting"], root=root, archive_root=archive_root,
-            output=actual_accounting.observation_root(output),
+            output=actual_accounting.observation_root(evidence_output),
             context_parent=Path(context_path).parent)
     else:
         cases.verify_resources(measured, budget,
@@ -889,7 +903,8 @@ def main():
             if args.real_producer or not args.draft or not args.key or args.case_id or args.previous_receipt or args.signed_dir:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
             result = sign_case(p.ROOT, review, p.load_json(args.draft, limit=16 * 1024), args.key,
-                               args.output, intent=args.intent)
+                               args.output, intent=args.intent,
+                               evidence_output=args.draft.parent)
         else:
             if args.real_producer or not args.signed_dir or not args.key or args.case_id or args.previous_receipt or args.draft:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")

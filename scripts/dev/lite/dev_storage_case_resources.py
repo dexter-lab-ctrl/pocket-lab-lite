@@ -65,7 +65,8 @@ def parent_binding(path, fd):
 
 class Scope:
     def __init__(self, parent, fd, name, budget, root_fd, output_fd,
-                 accounting_scope=None, deadline=None, *, whole_case=False):
+                 accounting_scope=None, deadline=None, *, whole_case=False,
+                 initial_state=None):
         self.parent, self.fd, self.name = parent, fd, name
         self.group = identity(fd)
         self.budget = budget
@@ -74,12 +75,21 @@ class Scope:
         self.deadline = deadline
         self.whole_case = whole_case
         self.owner_pid = os.getpid() if whole_case else None
-        self.before = [capacity(root_fd), capacity(output_fd)]
+        if initial_state is not None:
+            if (not whole_case or initial_state.get("group") != self.group
+                    or initial_state.get("owner_pid") != self.owner_pid):
+                raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
+            self.before = initial_state["before"]
+        else:
+            self.before = [capacity(root_fd), capacity(output_fd)]
         self.minima = [dict(row) for row in self.before]
         self.samples = 1
-        self.cpu_start = counters(read(fd, "cpu.stat"))["usage_usec"]
-        self.memory_start = counters(read(fd, "memory.events"))
-        self.pids_start = counters(read(fd, "pids.events"))
+        self.cpu_start = (initial_state["cpu_start"] if initial_state is not None
+                          else counters(read(fd, "cpu.stat"))["usage_usec"])
+        self.memory_start = (initial_state["memory_start"] if initial_state is not None
+                             else counters(read(fd, "memory.events")))
+        self.pids_start = (initial_state["pids_start"] if initial_state is not None
+                           else counters(read(fd, "pids.events")))
         if self.child_populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
 
@@ -231,7 +241,7 @@ class Scope:
 
 @contextmanager
 def scope(path, expected, budget, root, output, accounting_scope=None,
-          deadline=None, *, whole_case=False):
+          deadline=None, *, whole_case=False, initial_state=None):
     path = Path(path)
     if sys.platform != "linux" or not path.is_absolute() or path == CGROUP or not path.is_relative_to(CGROUP):
         raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
@@ -253,7 +263,8 @@ def scope(path, expected, budget, root, output, accounting_scope=None,
             integer(read(selected, "memory.peak"))
             integer(read(selected, "pids.peak"))
             item = Scope(parent, selected, path.name, budget, root_fd, output_fd,
-                         accounting_scope, deadline, whole_case=True)
+                         accounting_scope, deadline, whole_case=True,
+                         initial_state=initial_state)
             item.limits_stable()
             item.sample()
             try:
@@ -298,6 +309,48 @@ def scope(path, expected, budget, root, output, accounting_scope=None,
                     if identity(fd) != group:
                         raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
                 os.rmdir(name, dir_fd=parent)
+
+
+def prepare_whole_case(path, expected, budget, root, output):
+    """Establish and snapshot a delegated whole-case boundary before setup.
+
+    The collector already owns the reviewed delegated cgroup when it enters
+    this function.  Limits and baseline counters are established before
+    qualification context, allocation, producer and observer preparation so
+    those phases consume the same resource interval as the lifecycle itself.
+    The descriptor is deliberately closed; ``scope`` reopens the exact group
+    and verifies the returned identity before using the snapshot.
+    """
+    path = Path(path)
+    if (sys.platform != "linux" or not path.is_absolute()
+            or path == CGROUP or not path.is_relative_to(CGROUP)):
+        raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
+    with (absolute_dir(CGROUP) as mount,
+          absolute_dir(path.parent) as parent,
+          absolute_dir(path) as selected,
+          absolute_dir(root) as root_fd,
+          absolute_dir(output) as output_fd):
+        same_mount(parent, mount)
+        if (parent_binding(path, selected) != expected
+                or read(selected, "cgroup.type") != "domain"):
+            raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_CHANGED")
+        if not {"cpu", "memory", "pids"} <= set(read(selected, "cgroup.controllers").split()):
+            raise p.PolicyError("P4_CASE_RESOURCE_CONTROLLERS_UNAVAILABLE")
+        if set(read(selected, "cgroup.procs").split()) != {str(os.getpid())}:
+            raise p.PolicyError("P4_CASE_RESOURCE_WHOLE_CASE_OWNER_REQUIRED")
+        for key, value in (("memory.max", budget["memory_bytes"]),
+                           ("memory.swap.max", 0), ("pids.max", budget["processes"])):
+            write(selected, key, value)
+            if integer(read(selected, key)) != value:
+                raise p.PolicyError("P4_CASE_RESOURCE_LIMIT_CHANGED")
+        return {
+            "group": identity(selected),
+            "owner_pid": os.getpid(),
+            "before": [capacity(root_fd), capacity(output_fd)],
+            "cpu_start": counters(read(selected, "cpu.stat"))["usage_usec"],
+            "memory_start": counters(read(selected, "memory.events")),
+            "pids_start": counters(read(selected, "pids.events")),
+        }
 
 
 def gated(argv):
