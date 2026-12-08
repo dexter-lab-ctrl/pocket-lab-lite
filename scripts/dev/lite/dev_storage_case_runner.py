@@ -453,6 +453,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                 operation_argv, cwd=root, env=env,
                                 seconds=min(remaining_seconds,
                                             max(0, operation_deadline - time.monotonic())),
+                                output_limit=remaining_output,
                                 resource_scope=resource_scope,
                                 combined_digest=publication_digest,
                                 deadline=operation_deadline)
