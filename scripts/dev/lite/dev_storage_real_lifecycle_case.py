@@ -267,7 +267,12 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
     if reference is not None:
         verify_prepared_reference(root, reference, producer=producer, run=run,
                                   action=action)
-    initialize_case_lifecycle_domain(root, reuse=reference is not None)
+    # Producer publication may have initialized the same exact P3 repository
+    # domain before this lifecycle phase.  Reuse is allowed only through the
+    # function's descriptor, repository, workspace and active-state checks;
+    # an unexpected or malformed existing domain still fails closed.
+    initialize_case_lifecycle_domain(
+        root, reuse=reference is not None or (root / DOMAIN).is_dir())
     dependencies.record_source_reference_coverage(root, owner, uuid.uuid4().hex)
     boundary = _boundary(lane, artifact)
     publication_rows = publication.get("preservation", {}).get("before", [])

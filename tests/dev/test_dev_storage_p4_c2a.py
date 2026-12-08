@@ -141,6 +141,16 @@ def test_actual_lifecycle_domain_reuse_requires_the_existing_private_domain(tmp_
     assert initialize_case_lifecycle_domain(root, reuse=True) is True
 
 
+def test_actual_lifecycle_domain_reuse_is_the_only_existing_domain_path(tmp_path):
+    root = tmp_path / "pocketlab-p4-qualification-existing-domain"
+    root.mkdir(mode=0o700)
+    initialize_case_lifecycle_domain(root)
+    # The actual execution adapter uses the same validated reuse path after
+    # producer publication; it must not create a second lifecycle domain.
+    assert (root / ".pocketlab-dev" / "storage-p3").is_dir()
+    assert initialize_case_lifecycle_domain(root, reuse=True) is True
+
+
 def test_complete_empty_preservation_inventory_is_distinct_from_unproven_list(workspace):
     plan = workspace.manager.plan(workspace.run, "archive")
     before = effects.baseline(workspace.root, plan,
