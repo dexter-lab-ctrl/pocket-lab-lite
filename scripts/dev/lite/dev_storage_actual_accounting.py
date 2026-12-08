@@ -30,6 +30,7 @@ MAX_ROOTS = 8
 MAX_SAMPLES = 4096
 PARTIAL_RE = re.compile(r"^\.partial-[a-f0-9]{16,64}$")
 ROOT_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+HEX64 = re.compile(r"^[a-f0-9]{64}$")
 
 
 def effect_digest(observation):
@@ -310,10 +311,22 @@ class Scope:
         if not isinstance(lifecycle_observation, dict):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EFFECT_REQUIRED")
         required = ("operation_id", "plan_id", "receipt_digest", "effect",
-                    "producer_id", "producer_run_id", "artifact_class", "profile_id")
-        if any(not lifecycle_observation.get(name) for name in required):
+                    "producer_id", "producer_run_id", "artifact_generation", "artifact_class", "profile_id",
+                    "action", "artifact_id", "source_state", "destination_state",
+                    "source_before", "source_after", "member_digest",
+                    "destination_identity")
+        if any(name not in lifecycle_observation for name in required):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EFFECT_BINDING_REQUIRED")
+        if any(not lifecycle_observation.get(name) for name in (
+                "operation_id", "plan_id", "receipt_digest", "effect", "producer_id",
+                "producer_run_id", "artifact_generation", "artifact_class", "profile_id", "action", "artifact_id",
+                "source_state", "destination_state")):
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EFFECT_BINDING_REQUIRED")
+        if lifecycle_observation["action"] != self.case_binding["operation"]:
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_OPERATION_CHANGED")
         if lifecycle_observation["producer_run_id"] != self.case_binding["producer_run_id"]:
+            raise p.PolicyError("P4_ACTUAL_ACCOUNTING_GENERATION_CHANGED")
+        if lifecycle_observation["artifact_generation"] != self.case_binding["artifact_generation"]:
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_GENERATION_CHANGED")
         if lifecycle_observation["producer_id"] != self.case_binding["producer_id"]:
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_PRODUCER_CHANGED")
@@ -326,6 +339,14 @@ class Scope:
             "plan_id": lifecycle_observation["plan_id"],
             "receipt_digest": lifecycle_observation["receipt_digest"],
             "effect_observation_digest": effect_digest(lifecycle_observation),
+            "action": lifecycle_observation["action"],
+            "artifact_id": lifecycle_observation["artifact_id"],
+            "source_state": lifecycle_observation["source_state"],
+            "destination_state": lifecycle_observation["destination_state"],
+            "source_before": lifecycle_observation["source_before"],
+            "source_after": lifecycle_observation["source_after"],
+            "member_digest": lifecycle_observation["member_digest"],
+            "destination_identity": lifecycle_observation["destination_identity"],
             "effect": lifecycle_observation["effect"],
         }
         self.finalized = True
@@ -362,6 +383,9 @@ class Scope:
                 "producer_state_bytes": self.peak.get("producer_state", 0),
             },
             "root_inventory_digest": p.digest([self.baseline, current]),
+            # This is an exact observation of the listed descriptor-bound
+            # roots, not a claim about every process phase or device block.
+            "coverage_status": "case_owned_filesystem_roots_only",
             "physical_backing_allocation_measured": False,
             "physical_backing_status": "unavailable_without_dedicated_boundary",
             "service_attribution_status": "not_applicable_local_case",
@@ -371,6 +395,8 @@ class Scope:
                 "metadata_and_journal_allocation",
                 "shared_service_overhead",
                 "continuous_device_reserve_enforcement",
+                "sampled_peak_not_enforcement_grade",
+                "collector_and_signer_resource_phases",
                 "open_but_unlinked_files",
                 "reflinks_and_shared_extents",
                 "external_writers",
@@ -385,7 +411,8 @@ def begin(*, root, case_id, qualification_run_id, source_head, source_tree,
           deadline):
     prepare_case_roots(root)
     roots = [("producer_state", Path(root) / ".pocketlab-dev"),
-             ("archive_restore", Path(archive_root))]
+             ("archive_restore", Path(archive_root)),
+             ("evidence_output", Path(output))]
     if context_parent is not None:
         candidate = Path(context_parent)
         if candidate not in {path for _, path in roots}:
@@ -395,18 +422,20 @@ def begin(*, root, case_id, qualification_run_id, source_head, source_tree,
                  operation=operation, roots=roots, budget=budget, deadline=deadline)
 
 
-def verify_terminal_readback(value, *, root, archive_root, context_parent=None):
+def verify_terminal_readback(value, *, root, archive_root, output=None,
+                             context_parent=None):
     """Re-observe the exact lifecycle roots during independent signing.
 
-    Evidence files are intentionally outside this filesystem-allocation
-    boundary because the collector writes the draft after accounting is
-    finalized.  Lifecycle producer state, archive/restore state and the
+    The evidence output is part of the descriptor-bound case-owned boundary.
+    Lifecycle producer state, archive/restore state, evidence output and the
     qualification-context parent remain immutable readback boundaries.
     """
     if not isinstance(value, dict) or value.get("schema_version") != VERSION:
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_REQUIRED")
     paths = [("producer_state", Path(root) / ".pocketlab-dev"),
              ("archive_restore", Path(archive_root))]
+    if output is not None:
+        paths.append(("evidence_output", Path(output)))
     if context_parent is not None:
         candidate = Path(context_parent)
         if candidate not in {path for _, path in paths}:
@@ -433,6 +462,8 @@ def verify_observation(value, expected, *, lifecycle_observation):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_INCOMPLETE")
     if value.get("peak_semantics") != PEAK_SEMANTICS:
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_PEAK_SEMANTICS_UNSUPPORTED")
+    if value.get("coverage_status") != "case_owned_filesystem_roots_only":
+        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_COVERAGE_INVALID")
     if value.get("physical_backing_allocation_measured") is not False:
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_PHYSICAL_CLAIM_UNSUPPORTED")
     if value.get("physical_backing_status") != "unavailable_without_dedicated_boundary":
@@ -462,8 +493,18 @@ def verify_observation(value, expected, *, lifecycle_observation):
            for key, source in (("operation_id", "operation_id"),
                                ("plan_id", "plan_id"),
                                ("receipt_digest", "receipt_digest"),
+                               ("action", "action"),
+                               ("artifact_id", "artifact_id"),
+                               ("source_state", "source_state"),
+                               ("destination_state", "destination_state"),
+                               ("source_before", "source_before"),
+                               ("source_after", "source_after"),
+                               ("member_digest", "member_digest"),
+                               ("destination_identity", "destination_identity"),
                                ("effect", "effect"))):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EFFECT_CHANGED")
+    if effect.get("action") != binding.get("operation"):
+        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_OPERATION_CHANGED")
     if any(value.get(key) != expected.get(key) for key in ("scope_identity", "boundary_identity")):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_SCOPE_CHANGED")
     initial, terminal, peaks = value.get("initial"), value.get("terminal"), value.get("peaks")
@@ -474,6 +515,7 @@ def verify_observation(value, expected, *, lifecycle_observation):
     for state in (initial, terminal):
         roots = state.get("roots")
         if (not isinstance(roots, list) or not roots
+                or len({row.get("label") for row in roots if isinstance(row, dict)}) != len(roots)
                 or state.get("digest") != p.digest(roots)
                 or state.get("allocated") != sum(row.get("allocated_bytes", -1) for row in roots)
                 or state.get("apparent") != sum(row.get("apparent_bytes", -1) for row in roots)
@@ -482,6 +524,12 @@ def verify_observation(value, expected, *, lifecycle_observation):
                        or not isinstance(row.get("root_identity"), str)
                        or not isinstance(row.get("filesystem_identity"), str)
                        or row.get("filesystem_type") != "ext4"
+                       or not isinstance(row.get("path_digest"), str)
+                       or not HEX64.fullmatch(row["path_digest"])
+                       or not isinstance(row.get("fingerprint"), str)
+                       or not HEX64.fullmatch(row["fingerprint"])
+                       or type(row.get("entries")) is not int
+                       or row["entries"] < 1
                        or not isinstance(row.get("allocated_bytes"), int)
                        or row["allocated_bytes"] < 0
                        or not isinstance(row.get("apparent_bytes"), int)
@@ -490,6 +538,8 @@ def verify_observation(value, expected, *, lifecycle_observation):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_INCOMPLETE")
         states.append(roots)
     if ([row["label"] for row in states[0]] != [row["label"] for row in states[1]]
+            or not {"producer_state", "archive_restore", "evidence_output"}.issubset(
+                {row["label"] for row in states[0]})
             or any(before["root_identity"] != after["root_identity"]
                    or before["filesystem_identity"] != after["filesystem_identity"]
                    for before, after in zip(states[0], states[1]))

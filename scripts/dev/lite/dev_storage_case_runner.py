@@ -36,16 +36,22 @@ from dev_storage_summary_authority import _integration_digest
 REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspace",
                  "contracts_digest", "qualification_run_id", "executor_id",
                  "producer_id", "artifact_class", "capabilities", "profile_id"}
+OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
 
 
 def reviewed(root, review):
-    if (not isinstance(review, dict) or set(review) not in (REVIEW_FIELDS, REVIEW_FIELDS | {"allocation"})
+    if (not isinstance(review, dict)
+            or not set(review).issuperset(REVIEW_FIELDS)
+            or not set(review).issubset(REVIEW_FIELDS | OPTIONAL_REVIEW_FIELDS)
             or review["repository"] != "dexter-lab-ctrl/pocket-lab-lite"
             or not re.fullmatch(r"[a-f0-9]{32}", review["qualification_run_id"])
             or not re.fullmatch(r"[a-f0-9]{64}", review["executor_id"])
             or review["capabilities"] not in (["archive", "recover"], ["recover", "restore"], ["quarantine", "recover"], ["recover", "retire"])):
         raise p.PolicyError("P4_CASE_REVIEW_INVALID")
+    if "accounting_authority" in review:
+        from dev_storage_accounting_authority import validate_trust
+        validate_trust(review["accounting_authority"])
     root = Path(root)
     if (sys.platform != "linux" or os.environ.get("TERMUX_VERSION")
             or not root.name.startswith("pocketlab-p4-qualification-")
@@ -299,6 +305,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     output = Path(output)
     if not output.is_absolute() or output.is_relative_to(root):
         raise p.PolicyError("P4_CASE_EVIDENCE_DIRECTORY_REQUIRED")
+    case_started_monotonic = time.monotonic()
     with absolute_dir(output) as fd:
         require_private(fd)
         env = {name: os.environ[name] for name in SAFE_ENV if name in os.environ}
@@ -320,7 +327,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         began = now_utc()
         budget = cases.resource_limits(case)
         exact = budget.get("exact_storage_required", False)
-        case_deadline = time.monotonic() + case["resource_budget"]["seconds"]
+        case_deadline = case_started_monotonic + case["resource_budget"]["seconds"]
         case_review = {**review, "case_id": case_id}
         fixture_output = output
         initial = None
@@ -355,7 +362,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 budget=budget, deadline=case_deadline)
         with resources.scope(parent, expected_parent,
                              {**budget, "exact_storage_required": False}, root,
-                             fixture_output, accounting_scope=accounting_scope) as resource_scope:
+                             fixture_output, accounting_scope=accounting_scope,
+                             deadline=case_deadline) as resource_scope:
             if lifecycle_action is not None:
                 # Publication is an actual producer phase. Only after its
                 # descriptor-bound readback is complete is the disposable
@@ -403,7 +411,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             artifact_class=binding["artifact_class"],
                             profile_id=binding["profile_id"], action=lifecycle_action,
                             producer_run_id=target[0]["run_id"],
-                            artifact_generation=target[0]["run_id"])
+                            artifact_generation=target[0]["run_id"],
+                            accounting_authority=review.get("accounting_authority"))
                         with absolute_dir(context_path.parent) as context_parent:
                             require_private(context_parent)
                             atomic_record(context_parent, context_path.name, context,
@@ -502,7 +511,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 cases.verify_resources(
                     resource_value, budget,
                     accounting_context=accounting_expected,
-                    lifecycle_observation=lifecycle_observation)
+                    lifecycle_observation=lifecycle_observation,
+                    accounting_authority=review.get("accounting_authority"))
             elif isinstance(observed.get("resources"), dict):
                 # An open actual-accounting snapshot is never emitted as a
                 # successful or signable lifecycle resource receipt.
@@ -527,6 +537,10 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             else:
                 result = "incomplete"
         if time.monotonic() >= case_deadline:
+            raise p.PolicyError("P4_CASE_DEADLINE_EXCEEDED")
+        observed["case_elapsed_ms"] = min(
+            3600000, max(0, int((time.monotonic() - case_started_monotonic) * 1000)))
+        if observed["case_elapsed_ms"] > case["resource_budget"]["seconds"] * 1000:
             raise p.PolicyError("P4_CASE_DEADLINE_EXCEEDED")
         try:
             reviewed(root, review)
@@ -600,7 +614,8 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             or draft["definition_digest"] != p.digest(case)
             or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
         raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
-    cases.verify_fixture(draft, case, binding)
+    cases.verify_fixture(draft, case, binding,
+                         accounting_authority=review.get("accounting_authority"))
     if draft["result"] != "passed":
         raise p.PolicyError("P4_CASE_QUALIFICATION_NOT_PASSED")
     budget = cases.resource_limits(case)
@@ -616,7 +631,8 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             draft, case, binding, measured)
         cases.verify_resources(
             measured, budget, accounting_context=accounting_context,
-            lifecycle_observation=lifecycle_observation)
+            lifecycle_observation=lifecycle_observation,
+            accounting_authority=review.get("accounting_authority"))
         context_path = os.environ.get("POCKETLAB_P4_QUALIFICATION_CONTEXT")
         archive_root = os.environ.get("POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT")
         if not context_path or not archive_root:
@@ -627,10 +643,13 @@ def sign_case(root, review, draft, key_path, output, *, intent):
             "artifact_class": binding["artifact_class"],
             "profile_id": binding["profile_id"], "action": action,
             "producer_run_id": lifecycle_observation["producer_run_id"],
+            "artifact_generation": lifecycle_observation["artifact_generation"],
         })
+        if context["body"].get("accounting_authority") != review.get("accounting_authority"):
+            raise p.PolicyError("P4_ACCOUNTING_AUTHORITY_CONTEXT_CHANGED")
         actual_accounting.verify_terminal_readback(
             measured["accounting"], root=root, archive_root=archive_root,
-            context_parent=Path(context_path).parent)
+            output=Path(output), context_parent=Path(context_path).parent)
     else:
         cases.verify_resources(measured, budget,
             context=draft.get("synthetic_observation", {}).get("context"),
@@ -782,7 +801,10 @@ def assemble(root, review, signed_dir, key_path, output, *, intent):
             "expires_at": p.utc((p.instant(at) + timedelta(days=1)).isoformat()),
             "origin": "independent-qualification", "scenarios": rows, "manifest_digest": p.digest(rows)}
     envelope = {"body": body, "signature": "0" * 128}
-    cases.verify_bundle(root, envelope, bundle, binding, {"key_id": review["executor_id"], "key": public}, at)
+    cases.verify_bundle(
+        root, envelope, bundle, binding,
+        {"key_id": review["executor_id"], "key": public}, at,
+        accounting_authority=review.get("accounting_authority"))
     envelope["signature"] = key.sign(p.canonical(body)).hex()
     with absolute_dir(output) as fd:
         require_private(fd)

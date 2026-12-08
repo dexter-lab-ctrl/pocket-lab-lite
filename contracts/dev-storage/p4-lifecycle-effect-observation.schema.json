@@ -11,6 +11,7 @@
     "artifact_id",
     "producer_id",
     "producer_run_id",
+    "artifact_generation",
     "artifact_class",
     "profile_id",
     "action",
@@ -60,6 +61,10 @@
     "producer_run_id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+    },
+    "artifact_generation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
     },
     "artifact_class": {
       "type": "string",

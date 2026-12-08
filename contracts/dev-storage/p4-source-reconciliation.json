@@ -201,8 +201,13 @@
     "scope": [
       "versioned p4-case-resources/v3 evidence bound to the exact lifecycle case, producer, profile, operation, source revision, workspace, resource scope and lifecycle effect",
       "descriptor-bound ext4 local filesystem block observation for private producer-state, temporary, staging and archive/restore roots",
+      "case-owned evidence-output root is included in the same descriptor-bound accounting boundary and independently read back before signing",
       "sampled transition high-water accounting with initial and terminal root inventories; no claim of continuous physical peak",
       "monotonic case deadline propagation through producer publication, P3 lifecycle execution and independent observations",
+      "lifecycle accounting binds the exact action, artifact identity, artifact generation, source/destination state and member/destination digests",
+      "reviewed qualification contexts may carry a separately trusted accounting-authority identity; self-declared, mis-keyed and replayed proofs fail closed",
+      "independent accounting proof verifier accepts physical or service claims only from an exact trusted external authority",
+      "whole-case lifecycle resource qualification requires an explicit complete-case boundary; delegated child-only cgroup evidence is rejected",
       "fail-closed physical backing-store, metadata/journal, shared-service and unsupported-filesystem claims",
       "existing Q8-003 exact virtual fixed-block allocation preserved as a separate synthetic proof",
       "existing P2/P3 lifecycle, C1 dependency/reference and independent effect authorities reused without ordinary admission or activation changes"
@@ -230,12 +235,19 @@
     ],
     "source_files": [
       "scripts/dev/lite/dev_storage_actual_accounting.py",
+      "scripts/dev/lite/dev_storage_accounting_authority.py",
       "scripts/dev/lite/dev_storage_case_resources.py",
       "scripts/dev/lite/dev_storage_case_runner.py",
       "scripts/dev/lite/dev_storage_case_evidence.py",
       "scripts/dev/lite/dev_storage_lifecycle_effects.py",
+      "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+      "scripts/dev/lite/dev_storage_qualification_authority.py",
       "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
       "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+      "contracts/dev-storage/p4-qualification-execution.schema.json",
+      "contracts/dev-storage/p4-lifecycle-effect-observation.schema.json",
+      "contracts/dev-storage/p4-accounting-authority.schema.json",
+      "contracts/dev-storage/p4-independent-accounting-proof.schema.json",
       "tests/dev/test_dev_storage_p4_c2b.py",
       "Taskfile.yml"
     ],
@@ -246,16 +258,20 @@
       "peak_semantics": "sampled_transition_high_water",
       "physical_backing_allocation": "unsupported_without_dedicated_independent_boundary",
       "service_attribution": "not_applicable_local_case; shared service attribution remains unsupported",
-      "evidence_root": "outside exact filesystem allocation boundary because draft construction occurs after accounting finalization; cgroup output and capacity safeguards remain separate"
+      "evidence_root": "case-owned evidence output is included in the descriptor-bound root inventory; cgroup output and capacity safeguards remain separate",
+      "external_authority_protocol": "p4-independent-accounting-proof/v1; signed physical_backing or service_resource proof with exact case, lifecycle, boundary and authority binding",
+      "whole_case_resource_boundary": "required for lifecycle qualification; current delegated_child_processes_only observation is rejected as incomplete"
     },
     "validation": {
-      "c2_b_task": "34 passed",
+      "c2_b_task": "40 passed",
       "c1_regression": "69 passed",
       "p3_regression": "175 passed",
-      "p4_regression": "163 passed",
+      "p4_regression": "170 passed",
       "static_qualification": "compile passed; 5 passed",
-      "contract_json_and_schema_metaschema": "229 JSON files parsed; schema metaschema validation passed",
+      "contract_json_and_schema_metaschema": "231 JSON files parsed; 60 schema metaschemas valid",
       "fresh_actual_producer_accounting": "not executed; no delegated writable case cgroup was available on Dev-PC",
+      "accounting_authority_protocol": "focused positive, binding, executor-identity, replay, trusted-key and context-binding regressions passed",
+      "whole_case_resource_boundary": "delegated child-only evidence is explicitly rejected; complete-case authority unavailable",
       "physical_backing_accounting": "not validated; no authorized independent physical/backing-store boundary exists",
       "operational_signing": "not performed; test-only authority remains separate"
     },
@@ -264,7 +280,7 @@
       "independent physical backing-store and metadata/journal attribution",
       "independent allocation-service identity and service-side CPU/memory/storage attribution",
       "continuous or enforcement-grade aggregate storage peak semantics beyond sampled transition high-water",
-      "full whole-case resource boundary including preparation, evidence construction and signer readback",
+      "complete whole-case resource enforcement including collector preparation, evidence construction and signer readback requires an authorized complete-case boundary; child-only evidence is fail-closed",
       "all-lane actual lifecycle/accounting execution, interrupted recovery execution and independent operational qualification",
       "C3 and C4-C8 source obligations and repository-wide generated documentation/final gate"
     ],

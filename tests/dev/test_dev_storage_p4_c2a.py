@@ -54,6 +54,34 @@ def test_qualification_context_is_signed_exact_and_consumable_once(tmp_path):
             pass
 
 
+def test_qualification_context_can_bind_reviewed_accounting_authority(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    import hashlib
+
+    authority_key = Ed25519PrivateKey.generate()
+    public = authority_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    authority = {
+        "authority_id": "dedicated-dev-physical-authority",
+        "authority_type": "physical_backing",
+        "key_id": hashlib.sha256(bytes.fromhex(public)).hexdigest(),
+        "public_key": public,
+        "boundary_identity": "f" * 64,
+    }
+    root, context = _context(tmp_path)
+    context = qualification.issue(
+        Ed25519PrivateKey.generate(), root=root,
+        qualification_run_id="a" * 32, case_id="Q8-004",
+        source_head="b" * 40, source_tree="c" * 40,
+        branch="feat/dev-storage-p4-producer-integration",
+        contracts_digest="d" * 64,
+        producer_id="source-packaging", artifact_class="developer-source-package",
+        profile_id="p4-managed-compressed-package/v1", action="archive",
+        producer_run_id="e" * 32, artifact_generation="e" * 32,
+        accounting_authority=authority)
+    assert qualification.verify(context, root=root)["accounting_authority"] == authority
+
+
 @pytest.mark.parametrize("field,value", [
     ("action", "retire"),
     ("producer_id", "browser-tests"),

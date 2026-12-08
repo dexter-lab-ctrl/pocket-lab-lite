@@ -105,10 +105,15 @@ def resource_limits(case):
             raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
         budget.update({
             "actual_accounting_required": True,
+            "whole_case_resource_required": True,
             "aggregate_storage_bytes": profile["max_archive_bytes"],
             "temporary_storage_bytes": profile["max_total_bytes"],
             "staging_storage_bytes": profile["max_archive_bytes"],
             "archive_restore_storage_bytes": profile["max_archive_bytes"],
+            "physical_backing_required": case["resource_budget"].get(
+                "physical_backing_required", False),
+            "service_attribution_required": case["resource_budget"].get(
+                "service_attribution_required", False),
         })
     else:
         budget["actual_accounting_required"] = False
@@ -145,15 +150,17 @@ def _actual_accounting_expected(row, case, expected, measured):
     return {
         "case_id": row["case_id"],
         "qualification_run_id": row["qualification_run_id"],
+        "executor_id": row["executor_id"],
         "source_head": row["source_head"],
         "source_tree": row["source_tree"],
         "binding_digest": p.digest(expected),
         "producer_id": expected["producer_id"],
         "artifact_class": expected["artifact_class"],
         "profile_id": expected["profile_id"],
+        "workspace": expected["workspace"],
         "operation": observation["action"],
         "producer_run_id": observation["producer_run_id"],
-        "artifact_generation": observation["producer_run_id"],
+        "artifact_generation": observation["artifact_generation"],
         "qualification_context_digest": observation.get("qualification_context_digest"),
         "resource_scope_identity": measured.get("scope_identity"),
         "scope_identity": accounting.get("scope_identity"),
@@ -161,8 +168,37 @@ def _actual_accounting_expected(row, case, expected, measured):
     }
 
 
+def _verify_independent_accounting(value, budget, expected, lifecycle_observation,
+                                   accounting_authority):
+    proof = value.get("independent_accounting")
+    required = (budget.get("physical_backing_required", False)
+                or budget.get("service_attribution_required", False))
+    if proof is None:
+        if required:
+            raise p.PolicyError("P4_INDEPENDENT_ACCOUNTING_PROOF_REQUIRED")
+        return
+    if accounting_authority is None:
+        raise p.PolicyError("P4_ACCOUNTING_AUTHORITY_TRUST_REQUIRED")
+    from dev_storage_actual_accounting import effect_digest
+    from dev_storage_accounting_authority import verify
+    proof_expected = {
+        **expected,
+        "lifecycle_operation_id": lifecycle_observation["operation_id"],
+        "lifecycle_receipt_digest": lifecycle_observation["receipt_digest"],
+        "effect_observation_digest": effect_digest(lifecycle_observation),
+    }
+    result = verify(proof, proof_expected, accounting_authority)
+    if (budget.get("physical_backing_required", False)
+            and result["authority_type"] != "physical_backing"):
+        raise p.PolicyError("P4_ACCOUNTING_PHYSICAL_PROOF_REQUIRED")
+    if (budget.get("service_attribution_required", False)
+            and result["authority_type"] != "service_resource"):
+        raise p.PolicyError("P4_ACCOUNTING_SERVICE_PROOF_REQUIRED")
+
+
 def verify_resources(value, budget, *, context=None, allocation_key=None,
-                     accounting_context=None, lifecycle_observation=None):
+                     accounting_context=None, lifecycle_observation=None,
+                     accounting_authority=None):
     if budget.get("actual_accounting_required", False):
         if (not isinstance(value, dict)
                 or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v3"
@@ -172,7 +208,12 @@ def verify_resources(value, budget, *, context=None, allocation_key=None,
         from dev_storage_actual_accounting import verify_observation
         verify_observation(value.get("accounting"), accounting_context,
                           lifecycle_observation=lifecycle_observation)
+        _verify_independent_accounting(value, budget, accounting_context,
+                                       lifecycle_observation,
+                                       accounting_authority)
         _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v3")
+        if value.get("coverage_status") != "complete_case_boundary":
+            raise p.PolicyError("P4_CASE_WHOLE_CASE_RESOURCE_BOUNDARY_REQUIRED")
         peaks = value["accounting"]["peaks"]
         if (value.get("temporary_peak_bytes") != peaks["temporary_bytes"]
                 or value.get("staging_peak_bytes") != peaks["staging_bytes"]
@@ -231,7 +272,8 @@ def synthetic_lane(case):
         "python", "scripts/dev/lite/dev_storage_synthetic_case.py", "copy"]
 
 
-def verify_fixture(row, case, expected, *, historical=False):
+def verify_fixture(row, case, expected, *, historical=False,
+                   accounting_authority=None):
     if synthetic_lane(case):
         observation = row.get("synthetic_observation")
         if row["schema_version"] != CASE_V4 or not isinstance(observation, dict):
@@ -268,6 +310,7 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or observation.get("source_head") != row["source_head"]
                 or observation.get("source_tree") != row["source_tree"]
                 or observation.get("workspace") != expected["workspace"]
+                or not re.fullmatch(r"[a-f0-9]{32}", observation.get("artifact_generation", ""))
                 or observation.get("contract_digest") != expected["contract_digest"]
                 or not re.fullmatch(r"[a-f0-9]{64}", observation.get("publication_observation_digest", ""))
                 or not isinstance(observation.get("publication_observation"), dict)
@@ -276,6 +319,11 @@ def verify_fixture(row, case, expected, *, historical=False):
                 or not isinstance(observation.get("preservation_baseline"), dict)
                 or not isinstance(observation.get("preservation_terminal"), dict)):
             raise p.PolicyError("P4_CASE_LIFECYCLE_OBSERVATION_CHANGED")
+        if (not isinstance(row.get("evidence_payload", {}).get("case_elapsed_ms"), int)
+                or row["evidence_payload"]["case_elapsed_ms"] < 0
+                or row["evidence_payload"]["case_elapsed_ms"]
+                > case["resource_budget"]["seconds"] * 1000):
+            raise p.PolicyError("P4_CASE_DEADLINE_EVIDENCE_INVALID")
         if (not re.fullmatch(r"[a-f0-9]{64}", observation.get("qualification_context_digest", ""))
                 or not re.fullmatch(r"[a-f0-9]{64}", observation.get("resource_observation_identity", ""))
                 or observation["observation_digest"] != p.digest({
@@ -300,7 +348,8 @@ def verify_fixture(row, case, expected, *, historical=False):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_BINDING_CHANGED")
         verify_resources(measured, resource_limits(case),
                          accounting_context=accounting_context,
-                         lifecycle_observation=observation)
+                         lifecycle_observation=observation,
+                         accounting_authority=accounting_authority)
         return
     lane = real_lane(case)
     if lane is None:
@@ -547,7 +596,8 @@ def historical_plan_binding(root, evidence, plan):
         raise p.PolicyError("P4_RECOVERY_HISTORICAL_BINDING_CHANGED")
 
 
-def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=False):
+def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=False,
+                  accounting_authority=None):
     if not isinstance(bundle, dict) or len(p.canonical(bundle)) >= MAX_BUNDLE:
         raise p.PolicyError("P4_CASE_BUNDLE_LIMIT")
     p.validate_schema("p4-qualification-case-bundle", bundle)
@@ -583,7 +633,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["definition_digest"] != p.digest(case)
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
-        verify_fixture(row, case, expected, historical=historical)
+        verify_fixture(row, case, expected, historical=historical,
+                       accounting_authority=accounting_authority)
         started, completed = p.instant(row["started_at"]), p.instant(row["completed_at"])
         if (not started <= completed <= issued <= now or issued - started > timedelta(days=7)
                 or (previous_completed is not None and started < previous_completed)):
@@ -599,7 +650,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 verify_resources(
                     measured, resource_limits(case),
                     accounting_context=accounting_context,
-                    lifecycle_observation=row.get("lifecycle_observation"))
+                    lifecycle_observation=row.get("lifecycle_observation"),
+                    accounting_authority=accounting_authority)
             else:
                 verify_resources(observation.get("resources"), resource_limits(case),
                                  context=row.get("synthetic_observation", {}).get("context"))

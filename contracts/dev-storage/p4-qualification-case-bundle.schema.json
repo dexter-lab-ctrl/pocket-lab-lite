@@ -17,7 +17,7 @@
       "required": ["schema_version", "status", "observer_authority", "scope_identity",
                     "boundary_identity", "resource_scope_identity", "filesystem_type",
                     "measurement_complete", "peak_semantics", "samples", "initial", "terminal", "peaks",
-                    "root_inventory_digest", "physical_backing_allocation_measured",
+                    "root_inventory_digest", "coverage_status", "physical_backing_allocation_measured",
                     "physical_backing_status", "service_attribution_status",
                     "metadata_journal_attribution", "unsupported_conditions",
                     "case_binding", "effect_binding"],
@@ -50,6 +50,7 @@
           }
         },
         "root_inventory_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "coverage_status": {"const": "case_owned_filesystem_roots_only"},
         "physical_backing_allocation_measured": {"const": false},
         "physical_backing_status": {"const": "unavailable_without_dedicated_boundary"},
         "service_attribution_status": {"const": "not_applicable_local_case"},
@@ -299,6 +300,11 @@
                     "maximum": 255
                   },
                   "elapsed_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600000
+                  },
+                  "case_elapsed_ms": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 3600000
@@ -603,6 +609,7 @@
                     "schema_version", "scope_identity", "cpu_usec", "peak_memory_bytes",
                     "peak_processes", "oom_kills", "process_limit_events", "population_drained",
                     "capacity_samples", "capacity_before", "capacity_minimum_sampled",
+                    "coverage_status",
                     "temporary_peak_bytes", "archive_restore_peak_bytes", "filesystem_peak_status",
                     "memory_limit_bytes", "process_limit", "staging_peak_bytes",
                     "aggregate_peak_bytes", "accounting"
@@ -621,6 +628,9 @@
                                          "items": {"$ref": "#/$defs/p4_capacity_sample"}},
                     "capacity_minimum_sampled": {"type": "array", "minItems": 2, "maxItems": 2,
                                                   "items": {"$ref": "#/$defs/p4_capacity_sample"}},
+                    "coverage_status": {
+                      "enum": ["delegated_child_processes_only", "complete_case_boundary"]
+                    },
                     "temporary_peak_bytes": {"type": "integer", "minimum": 0},
                     "archive_restore_peak_bytes": {"type": "integer", "minimum": 0},
                     "filesystem_peak_status": {"const": "bounded_local_filesystem_blocks_sampled"},
@@ -628,7 +638,11 @@
                     "process_limit": {"type": "integer", "minimum": 0},
                     "staging_peak_bytes": {"type": "integer", "minimum": 0},
                     "aggregate_peak_bytes": {"type": "integer", "minimum": 0},
-                    "accounting": {"$ref": "#/$defs/p4_actual_accounting"}
+                    "accounting": {"$ref": "#/$defs/p4_actual_accounting"},
+                    "independent_accounting": {
+                      "type": "object",
+                      "description": "Signed proof from a separately administered physical or service accounting authority; verified by source code before use."
+                    }
                   }
                 }
               ]

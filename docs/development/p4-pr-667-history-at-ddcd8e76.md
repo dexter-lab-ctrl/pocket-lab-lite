@@ -611,3 +611,66 @@ Local `task lite:docs:generate`, `task lite:docs:check` and `task lite:check`
 remain deferred by the increment boundary. PR #667 remains open, draft and
 unmerged; no operational qualification, activation, merge, release, Server
 Phone, NAS or production operation occurred.
+
+## Increment 4 C2-B blocker continuation — 2026-12-08
+
+This forward-only continuation preserves the preceding C2-B partial
+disposition. It records targeted corrections made after the first C2-B
+validation pass; it does not convert unavailable infrastructure or unexecuted
+actual-producer cases into qualification evidence.
+
+The descriptor-bound actual accounting scope now includes the case-owned
+evidence-output root and requires independent terminal readback of producer,
+archive/restore, evidence and qualification-context roots. Finalization binds
+the exact lifecycle action, artifact identity, source/destination state,
+member digest and destination identity in addition to the existing plan,
+approval/receipt and effect digests. The resource scope consumes the same
+monotonic case deadline used by the collector, and new case evidence records a
+whole-case elapsed bound without claiming that the collector or signer has
+been placed inside the delegated child cgroup.
+
+`p4-independent-accounting-proof/v1` is now an executable verifier boundary
+for a future separately administered physical-backend or service-resource
+authority. It requires a trusted authority key, exact case/source/tree,
+producer/generation, lifecycle receipt/effect, resource scope and backing
+boundary binding; incomplete, self-declared, mis-bound and replayed proofs
+are rejected. The current Dev-PC has no authorized physical backing or
+independent service authority, so no physical or service proof was produced.
+
+The focused C2-B task passes `38` tests; serial C1, P3 and P4 regressions pass
+with `69`, `175` and `167` tests respectively; static qualification passes
+compilation plus `5` tests; and `230` contract JSON files parse with `59`
+schema metaschemas valid. A fresh actual-producer accounting case remains
+blocked by the unavailable delegated writable case cgroup. Full collector and
+signer resource enforcement, independent physical/service attribution,
+all-lane actual lifecycle/accounting execution, interrupted recovery and
+independent operational qualification remain open. Local broad generation and
+`task lite:check` remain deferred; PR #667 remains open, draft and unmerged.
+
+## Increment 4 C2-B blocker continuation — 2026-12-08 (boundary and authority correction)
+
+This continuation records the next forward-only correction without rewriting
+the preceding partial disposition. The reviewed qualification context now
+accepts a separately trusted accounting-authority identity only after exact
+public-key and boundary validation. Signer readback requires the same authority
+binding, and lifecycle accounting binds the exact artifact generation in both
+the qualification context and independent effect evidence.
+
+The actual resource contract now distinguishes
+`delegated_child_processes_only` from `complete_case_boundary`. Lifecycle
+qualification rejects the former, so a child-only cgroup cannot be presented
+as complete whole-case CPU, memory, process, deadline or output enforcement.
+The accounting verifier also rejects missing, self-declared, replayed or
+mis-bound physical/backing-store and service-resource proofs. No privileged
+cgroup, physical backing boundary or independent service authority was
+provisioned on Dev-PC.
+
+The current focused validation is `40` C2-B tests, `69` C1 tests, `175` P3
+tests, `170` P4 tests, static compilation plus `5` tests, `231` contract JSON
+files parsed with `60` schema metaschemas valid, and `10` direct actual-accounting
+fixture tests. A fresh actual-producer accounting run remains unexecuted because
+the required delegated writable case cgroup is unavailable; complete-case
+resource enforcement, physical/service attribution, broader actual-lane and
+interrupted recovery execution, and independent operational signing remain
+unvalidated or protected. Broad local generation and `task lite:check` remain
+deferred; PR #667 remains open, draft and unmerged.

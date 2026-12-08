@@ -149,3 +149,12 @@ def test_actual_case_scope_rejects_memory_max_event_without_oom(monkeypatch):
     monkeypatch.setattr(resources, "read", lambda fd, name: values[name])
     with pytest.raises(p.PolicyError, match="P4_CASE_RESOURCE_LIMIT_EVENT"):
         scope.sample()
+
+
+def test_actual_case_scope_consumes_the_shared_monotonic_deadline(monkeypatch):
+    import dev_storage_case_resources as resources
+    scope = resources.Scope.__new__(resources.Scope)
+    scope.deadline = 10
+    monkeypatch.setattr(resources.time, "monotonic", lambda: 11)
+    with pytest.raises(p.PolicyError, match="P4_CASE_DEADLINE_EXCEEDED"):
+        scope.deadline_stable()

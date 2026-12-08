@@ -159,6 +159,7 @@ def issue(private_key, *, root, qualification_run_id, case_id, source_head,
           source_tree, branch, contracts_digest, producer_id, artifact_class,
           profile_id, action, producer_run_id, artifact_generation,
           artifact_id=None, destination_identity=None, plan_id=None,
+          accounting_authority=None,
           issued_at=None, expires_at=None):
     """Create a disposable signed context for one reviewed case.
 
@@ -210,6 +211,9 @@ def issue(private_key, *, root, qualification_run_id, case_id, source_head,
         "execution_authorization": False,
         "context_id": "0" * 64,
     }
+    if accounting_authority is not None:
+        from dev_storage_accounting_authority import validate_trust
+        body["accounting_authority"] = validate_trust(accounting_authority)
     body["context_id"] = _context_id(body)
     envelope = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
     p.validate_schema(SCHEMA, envelope)

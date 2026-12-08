@@ -160,6 +160,7 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
     qualification.verify(context, root=root, expected={
         "producer_id": producer, "artifact_class": artifact_class,
         "profile_id": profile_id, "action": action, "producer_run_id": run,
+        "artifact_generation": run,
     })
     owner = _owner(root, lane, artifact)
     dependencies.record_source_reference_coverage(root, owner, uuid.uuid4().hex)

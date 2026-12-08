@@ -64,12 +64,14 @@ def parent_binding(path, fd):
 
 
 class Scope:
-    def __init__(self, parent, fd, name, budget, root_fd, output_fd, accounting_scope=None):
+    def __init__(self, parent, fd, name, budget, root_fd, output_fd,
+                 accounting_scope=None, deadline=None):
         self.parent, self.fd, self.name = parent, fd, name
         self.group = identity(fd)
         self.budget = budget
         self.root_fd, self.output_fd = root_fd, output_fd
         self.accounting = accounting_scope
+        self.deadline = deadline
         self.before = [capacity(root_fd), capacity(output_fd)]
         self.minima = [dict(row) for row in self.before]
         self.samples = 1
@@ -83,6 +85,10 @@ class Scope:
         with relative_dir(self.parent, self.name) as current:
             if identity(current) != self.group:
                 raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
+
+    def deadline_stable(self):
+        if getattr(self, "deadline", None) is not None and time.monotonic() >= self.deadline:
+            raise p.PolicyError("P4_CASE_DEADLINE_EXCEEDED")
 
     def limits_stable(self):
         self.stable()
@@ -99,6 +105,7 @@ class Scope:
         return bool(value)
 
     def attach(self, pid):
+        self.deadline_stable()
         self.limits_stable()
         if self.populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
@@ -108,6 +115,7 @@ class Scope:
         self.limits_stable()
 
     def sample(self):
+        self.deadline_stable()
         self.limits_stable()
         self.samples += 1
         for old, new in zip(self.minima, (capacity(self.root_fd), capacity(self.output_fd))):
@@ -147,6 +155,7 @@ class Scope:
             time.sleep(0.05)
 
     def observation(self):
+        self.deadline_stable()
         self.sample()
         memory = counters(read(self.fd, "memory.events"))
         pids = counters(read(self.fd, "pids.events"))
@@ -162,6 +171,7 @@ class Scope:
                 "oom_kills": oom, "process_limit_events": denied,
                 "population_drained": not self.populated(), "capacity_samples": self.samples,
                 "capacity_before": self.before, "capacity_minimum_sampled": self.minima,
+                "coverage_status": "delegated_child_processes_only",
                 "temporary_peak_bytes": None, "archive_restore_peak_bytes": None,
                 "filesystem_peak_status": "unavailable_shared_filesystem",
                 "memory_limit_bytes": self.budget["memory_bytes"],
@@ -183,7 +193,8 @@ class Scope:
 
 
 @contextmanager
-def scope(path, expected, budget, root, output, accounting_scope=None):
+def scope(path, expected, budget, root, output, accounting_scope=None,
+          deadline=None):
     path = Path(path)
     if sys.platform != "linux" or not path.is_absolute() or path == CGROUP or not path.is_relative_to(CGROUP):
         raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
@@ -208,7 +219,8 @@ def scope(path, expected, budget, root, output, accounting_scope=None):
                 # Require actual aggregate high-water counters, not per-process RSS.
                 integer(read(fd, "memory.peak"))
                 integer(read(fd, "pids.peak"))
-                item = Scope(parent, fd, name, budget, root_fd, output_fd, accounting_scope)
+                item = Scope(parent, fd, name, budget, root_fd, output_fd,
+                             accounting_scope, deadline)
                 item.sample()
                 try:
                     yield item

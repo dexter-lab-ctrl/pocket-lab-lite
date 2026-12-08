@@ -1572,7 +1572,7 @@ remain separate work. Local `task lite:docs:generate`, `task
 lite:docs:check` and `task lite:check` remain intentionally deferred; no
 generated projection was manually changed.
 
-## Increment 4 C2-B — bounded actual accounting — 2026-12-07
+## Increment 4 C2-B — bounded actual accounting — 2026-12-08
 
 This addendum records the forward-only C2-B source integration starting from
 feature HEAD `f9d1bf8cd5a9e4a651ce941d36aa49d82527ad69`. It preserves the
@@ -1602,11 +1602,22 @@ overhead, reflink/shared-extent attribution and continuous reserve enforcement
 are unsupported without a dedicated reviewed boundary.
 
 The exact filesystem boundary covers the case-owned producer state,
-temporary/staging state and configured archive/restore root. Draft evidence is
-written after accounting finalization, so the evidence directory is outside
-the exact allocation measurement boundary; cgroup output and capacity
-safeguards remain distinct observations. This limitation is deliberate and
+temporary/staging state, configured archive/restore root and the case-owned
+evidence-output root. The independent signer re-reads that same terminal root
+inventory. Cgroup output and capacity safeguards remain distinct observations;
+collector preparation, signer CPU/memory and continuous peak enforcement are
+still outside the delegated child boundary. This limitation is deliberate and
 fail-closed rather than an implied complete whole-case allocation proof.
+
+The reviewed qualification context may carry a separately trusted accounting
+authority identity, including its public-key identity and exact boundary. The
+authority is verified before it is embedded in the context and is compared
+again during signer readback; it cannot be self-declared by the producer or
+executor. Lifecycle observations also bind the exact artifact generation, not
+only the producer run. The resource record explicitly reports
+`delegated_child_processes_only` until a complete reviewed case boundary is
+available, and lifecycle qualification rejects that coverage status rather
+than treating child-only cgroup evidence as whole-case enforcement.
 
 The existing Q8-003 synthetic exact virtual fixed-block allocation contract is
 unchanged. Virtual allocation, bounded local filesystem blocks, device-level
@@ -1625,9 +1636,11 @@ protection, signer readback and activation boundaries are unchanged.
 
 The source contracts reject a physical or shared-service claim without its
 independent authority, reject an unfinalized actual accounting record, require
-the exact effect/resource binding, and preserve historical v1/v2 resource and
-Q8-003 evidence semantics. The C2-B case task and the established C1, P3, P4
-and static tasks exercise these boundaries.
+the exact action/artifact/state/effect binding, and preserve historical v1/v2
+resource and Q8-003 evidence semantics. The new
+`p4-independent-accounting-proof/v1` verifier rejects self-declared,
+mis-bound, incomplete and replayed physical/service proofs. The C2-B case task
+and the established C1, P3, P4 and static tasks exercise these boundaries.
 
 ### Development validation and remaining prerequisites
 
@@ -1635,21 +1648,24 @@ The final focused serial validation for this increment recorded:
 
 | Check | Result |
 |---|---|
-| `task lite:dev:storage:p4:c2:regression` | `34 passed` |
+| `task lite:dev:storage:p4:c2:regression` | `40 passed` |
 | `task lite:dev:storage:p4:c1:regression` | `69 passed` |
 | `task lite:dev:storage:p3:regression` | `175 passed` |
-| `task lite:dev:storage:p4:regression` | `163 passed` |
+| `task lite:dev:storage:p4:regression` | `170 passed` |
 | `task lite:dev:storage:p4:qualification:static` | compile passed; `5 passed` |
-| Contract JSON and schema validation | `229` files parsed; metaschema validation passed |
-| Actual accounting fixture tests | finalized readback, tamper rejection, v3 schema and Q8-003 separation passed |
+| Contract JSON and schema validation | `231` files parsed; `60` schema metaschemas valid |
+| Actual accounting fixture tests | `10 passed`; finalized readback, exact effect/generation binding, deadline, trusted-authority proof, child-only boundary rejection and Q8-003 separation |
 
 No fresh actual-producer accounting case was executed on this Dev-PC because
 the required delegated writable case cgroup (`POCKETLAB_P4_CGROUP_PARENT` and
 its exact identity) is not available to the unprivileged user. The repository
 correctly fails closed with `P4_CASE_RESOURCE_DELEGATION_REQUIRED`; no cgroup,
-mount, quota or privileged accounting service was provisioned. No authorized
-independent physical backing-store or service-accounting boundary is available,
-so those properties remain unvalidated rather than inferred.
+mount, quota or privileged accounting service was provisioned. Even if a
+child-only cgroup were supplied, its `delegated_child_processes_only` evidence
+would be rejected for lifecycle qualification until collector, evidence and
+signer phases are covered by an explicitly reviewed complete-case boundary. No
+authorized independent physical backing-store or service-accounting boundary
+is available, so those properties remain unvalidated rather than inferred.
 
 The C2-A carry-forward remains explicit: all eight lanes and twenty registered
 scopes stay cataloged, but broader actual-lane execution, interrupted recovery,
