@@ -122,11 +122,16 @@ class Scope:
         self.limits_stable()
         current = self.process_ids() if self.whole_case else set()
         if self.whole_case:
-            if current != {self.owner_pid}:
+            # A child inherits the collector's cgroup before the gate opens;
+            # unlike the ordinary child-cgroup mode it is already inside the
+            # exact whole-case boundary.  Accept only that one gated child,
+            # never an unrelated resident process.
+            if current not in ({self.owner_pid}, {self.owner_pid, pid}):
                 raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
         elif self.populated():
             raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_NONEMPTY")
-        write(self.fd, "cgroup.procs", pid)
+        if not self.whole_case or current == {self.owner_pid}:
+            write(self.fd, "cgroup.procs", pid)
         expected = {self.owner_pid, pid} if self.whole_case else {pid}
         if self.process_ids() != expected:
             raise p.PolicyError("P4_CASE_RESOURCE_ATTACHMENT_CHANGED")
