@@ -188,12 +188,11 @@ def _verify_independent_accounting(value, budget, expected, lifecycle_observatio
         "effect_observation_digest": effect_digest(lifecycle_observation),
     }
     result = verify(proof, proof_expected, accounting_authority)
-    if (budget.get("physical_backing_required", False)
-            and result["authority_type"] != "physical_backing"):
-        raise p.PolicyError("P4_ACCOUNTING_PHYSICAL_PROOF_REQUIRED")
-    if (budget.get("service_attribution_required", False)
-            and result["authority_type"] != "service_resource"):
-        raise p.PolicyError("P4_ACCOUNTING_SERVICE_PROOF_REQUIRED")
+    # Legacy terminal-only proofs are compatible readback evidence, but cannot
+    # establish allocation-time enforcement or satisfy a mandatory C2 boundary.
+    if required:
+        raise p.PolicyError("P4_ACCOUNTING_TRANSACTION_REQUIRED")
+    return result
 
 
 def verify_resources(value, budget, *, context=None, allocation_key=None,
@@ -646,7 +645,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
             if lifecycle_lane(case) is not None:
                 measured = observation.get("resources")
                 accounting_context = _actual_accounting_expected(
-                    row, case, binding, measured)
+                    row, case, expected, measured)
                 verify_resources(
                     measured, resource_limits(case),
                     accounting_context=accounting_context,

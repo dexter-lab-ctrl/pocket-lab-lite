@@ -92,10 +92,8 @@ def verify(proof, expected, trusted, *, seen=None):
     if body["proof_id"] != p.digest({key: value for key, value in body.items()
                                       if key != "proof_id"}):
         raise p.PolicyError("P4_ACCOUNTING_PROOF_ID_CHANGED")
-    if seen is not None:
-        if body["proof_id"] in seen:
-            raise p.PolicyError("P4_ACCOUNTING_PROOF_REPLAYED")
-        seen.add(body["proof_id"])
+    if seen is not None and body["proof_id"] in seen:
+        raise p.PolicyError("P4_ACCOUNTING_PROOF_REPLAYED")
     if body["case_binding"] != _binding(expected):
         raise p.PolicyError("P4_ACCOUNTING_PROOF_BINDING_CHANGED")
     if body["boundary"]["boundary_identity"] != expected["boundary_identity"]:
@@ -126,6 +124,9 @@ def verify(proof, expected, trusted, *, seen=None):
                      "service_process_peak", "service_storage_allocated_bytes"):
             _nonnegative(measurement[name], name)
     _verify_signature(trusted["public_key"], proof["signature"], body)
+    # Rejected or unauthenticated input must never consume a replay slot.
+    if seen is not None:
+        seen.add(body["proof_id"])
     return {
         "proof_id": body["proof_id"],
         "authority_id": body["authority_id"],

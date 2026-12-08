@@ -126,6 +126,14 @@
               "exact_storage_required": {
                 "type": "boolean",
                 "description": "Requires independently signed exact virtual fixed-block allocation high-water proof; v1 sampled resource evidence is insufficient."
+              },
+              "physical_backing_required": {
+                "type": "boolean",
+                "description": "Requires independently enforced physical allocation transaction, not sampled local blocks."
+              },
+              "service_attribution_required": {
+                "type": "boolean",
+                "description": "Requires independent service resource and allocation authority."
               }
             }
           },
@@ -166,14 +174,36 @@
               "c2b_accounting"
             ],
             "properties": {
-              "lane": {"type": "string"},
-              "operation": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
-              "entry_point": {"const": "dev_storage_real_lifecycle_case.py"},
-              "qualification_context": {"const": "p4-qualification-execution/v1"},
-              "effect": {"type": "string"},
-              "preservation": {"const": "independent-before-after"},
-              "recovery": {"type": "string"},
-              "c2b_accounting": {"const": "required-separate-evidence"}
+              "lane": {
+                "type": "string"
+              },
+              "operation": {
+                "enum": [
+                  "archive",
+                  "restore",
+                  "quarantine",
+                  "retire",
+                  "recover"
+                ]
+              },
+              "entry_point": {
+                "const": "dev_storage_real_lifecycle_case.py"
+              },
+              "qualification_context": {
+                "const": "p4-qualification-execution/v1"
+              },
+              "effect": {
+                "type": "string"
+              },
+              "preservation": {
+                "const": "independent-before-after"
+              },
+              "recovery": {
+                "type": "string"
+              },
+              "c2b_accounting": {
+                "const": "required-separate-evidence"
+              }
             }
           }
         }

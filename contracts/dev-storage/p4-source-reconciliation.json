@@ -19,7 +19,16 @@
       "scripts/dev/lite/dev_storage_references.py:consumer_read_leases",
       "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope"
     ],
-    "actual_lanes": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q4-005", "Q4-006", "Q4-007", "Q4-008"],
+    "actual_lanes": [
+      "Q4-001",
+      "Q4-002",
+      "Q4-003",
+      "Q4-004",
+      "Q4-005",
+      "Q4-006",
+      "Q4-007",
+      "Q4-008"
+    ],
     "reference_semantics": {
       "publication_alone": "incomplete",
       "bounded_coverage": "required for reference_complete",
@@ -44,7 +53,11 @@
       "static_qualification": "5 passed",
       "contract_json": "4 documents parsed"
     },
-    "deferred": ["C1-B filesystem and reference recovery", "C2-C8 producer-specific closure", "repository-wide generated projections"],
+    "deferred": [
+      "C1-B filesystem and reference recovery",
+      "C2-C8 producer-specific closure",
+      "repository-wide generated projections"
+    ],
     "operational_status": "NO QUALIFICATION, ACTIVATION, MERGE, RELEASE OR PRODUCTION OPERATION"
   },
   "increment_2_c1_b": {
@@ -138,8 +151,44 @@
     "qualification_cases": {
       "historical_cases_preserved": 25,
       "catalog_cases": 59,
-      "actual_lifecycle_cases_added": ["Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-014", "Q8-015", "Q8-016", "Q8-017", "Q8-018", "Q8-019", "Q8-020", "Q8-021", "Q8-022", "Q8-023", "Q8-024", "Q8-025", "Q8-026", "Q8-027"],
-      "recovery_cases_added": ["Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-006", "Q9-007", "Q9-008", "Q9-009", "Q9-010", "Q9-011"],
+      "actual_lifecycle_cases_added": [
+        "Q8-004",
+        "Q8-005",
+        "Q8-006",
+        "Q8-007",
+        "Q8-008",
+        "Q8-009",
+        "Q8-010",
+        "Q8-011",
+        "Q8-012",
+        "Q8-013",
+        "Q8-014",
+        "Q8-015",
+        "Q8-016",
+        "Q8-017",
+        "Q8-018",
+        "Q8-019",
+        "Q8-020",
+        "Q8-021",
+        "Q8-022",
+        "Q8-023",
+        "Q8-024",
+        "Q8-025",
+        "Q8-026",
+        "Q8-027"
+      ],
+      "recovery_cases_added": [
+        "Q9-002",
+        "Q9-003",
+        "Q9-004",
+        "Q9-005",
+        "Q9-006",
+        "Q9-007",
+        "Q9-008",
+        "Q9-009",
+        "Q9-010",
+        "Q9-011"
+      ],
       "case_status": "Executable bindings are authored. The validation lane archive case is development-validated; the remaining actual lanes, mutation variants and interrupted recovery cases remain unexecuted in this increment."
     },
     "actual_dev_pc_run": {
@@ -182,7 +231,11 @@
       "other_actual_lanes": "source-bound and cataloged; not independently executed in this increment",
       "interrupted_recovery": "observer and negative paths implemented; actual interrupted operation execution remains unvalidated",
       "bounded_regressions": "rerun required after final authored-record update",
-      "deferred_local_gates": ["task lite:docs:generate", "task lite:docs:check", "task lite:check"]
+      "deferred_local_gates": [
+        "task lite:docs:generate",
+        "task lite:docs:check",
+        "task lite:check"
+      ]
     },
     "remaining": [
       "actual producer execution and independent lifecycle qualification for the other lanes and supported operation variants",
@@ -230,8 +283,23 @@
       "actual_lifecycle_cases": "Existing C2-A actual lifecycle identities remain unchanged; C2-B resource evidence is a separate required binding"
     },
     "c2a_carry_forward": [
-      "C2A-03", "C2A-04", "C2A-13", "C2A-15", "C2A-16", "C2A-17", "C2A-18", "C2A-19", "C2A-20",
-      "C2A-21", "C2A-24", "C2A-25", "C2A-27", "C2A-29", "C2A-33", "C2A-34", "C2A-35"
+      "C2A-03",
+      "C2A-04",
+      "C2A-13",
+      "C2A-15",
+      "C2A-16",
+      "C2A-17",
+      "C2A-18",
+      "C2A-19",
+      "C2A-20",
+      "C2A-21",
+      "C2A-24",
+      "C2A-25",
+      "C2A-27",
+      "C2A-29",
+      "C2A-33",
+      "C2A-34",
+      "C2A-35"
     ],
     "source_files": [
       "scripts/dev/lite/dev_storage_actual_accounting.py",
@@ -434,15 +502,15 @@
         "local_binary",
         "locate_binary",
         "version_matches",
-        "smoke_test"
-        ,"record_publication"
-        ,"record_consumer_reference"
-        ,"consumer_scope"
-        ,"direct_dependencies"
-        ,"reverse_references"
-        ,"target_status"
-        ,"record_reference_coverage"
-        ,"entries"
+        "smoke_test",
+        "record_publication",
+        "record_consumer_reference",
+        "consumer_scope",
+        "direct_dependencies",
+        "reverse_references",
+        "target_status",
+        "record_reference_coverage",
+        "entries"
       ],
       "integration_entry_points": [
         "producer_catalog",
@@ -632,9 +700,9 @@
         "tests/dev/test_dev_storage_p4_qualification.py",
         "tests/dev/test_dev_storage_p4_real_case.py",
         "tests/dev/test_dev_storage_p4_synthetic_case.py",
-        "tests/dev/test_dev_storage_p4_allocation_fs.py"
-        ,"tests/dev/test_dev_storage_p4_migration_continuity.py"
-        ,"tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+        "tests/dev/test_dev_storage_p4_allocation_fs.py",
+        "tests/dev/test_dev_storage_p4_migration_continuity.py",
+        "tests/dev/test_dev_storage_p4_lifecycle_effects.py"
       ],
       "qualification_case_ids": [
         "Q3-001",
@@ -5689,5 +5757,33 @@
       "protection": "No newly activated real operations; protected or unresolved classes retain existing boundaries.",
       "qualification_status": "AUTHORED — NOT EXECUTED"
     }
-  ]
+  ],
+  "increment_4_c2_remaining_source": {
+    "disposition": "PARTIAL SOURCE — DEDICATED ACCOUNTING TRANSACTION INTERFACE; VALIDATION DEFERRED",
+    "source_revision_start": "7cb6cd3f9cbc5661308ba64db4a89f546d3b6e0a",
+    "source_tree_start": "63883edba08f93e030bb8df12d7f03860267dd95",
+    "source_files": [
+      "scripts/dev/lite/dev_storage_accounting_authority.py",
+      "scripts/dev/lite/dev_storage_accounting_protocol.py",
+      "contracts/dev-storage/p4-accounting-transaction.schema.json",
+      "scripts/dev/lite/dev_storage_case_evidence.py",
+      "scripts/dev/lite/dev_storage_case_runner.py",
+      "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+      "Taskfile.yml",
+      "tests/dev/test_dev_storage_p4_c2_authority.py",
+      "scripts/dev/lite/dev_storage_activation.py",
+      "contracts/dev-storage/p4-source-reconciliation.json",
+      "docs/development/developer-storage-lifecycle.md",
+      "docs/development/p4-pr-667-history-at-ddcd8e76.md"
+    ],
+    "remaining": [
+      "Independent allocation enforcement service and protected operational trust provisioning",
+      "Connect authenticated reservation and begin/finish/recovery transport to case runner; no configured transport",
+      "Bind pair verifier to terminal receipt and approval readback at the actual resource/bundle boundary; no protected trust loader or durable replay journal",
+      "All-lane interruption execution and qualification",
+      "Independent operational signer readback and activation prerequisites"
+    ],
+    "validation": "NOT RUN — implementation-only",
+    "operational_status": "No physical/service authority provisioned; new actual lifecycle activation denied; no activation or signing"
+  }
 }

@@ -720,3 +720,9 @@ and test-key signer readbacks were exact-bound and verified. The authoritative
 record remains limited to the supported local ext4 accounting boundary and
 does not claim physical backing, metadata/journal, shared-service or
 independent operational qualification.
+
+## C2 remaining source continuation — dedicated accounting protocol (unvalidated)
+
+Starting HEAD `7cb6cd3f9cbc5661308ba64db4a89f546d3b6e0a`, tree `63883edba08f93e030bb8df12d7f03860267dd95`. Added an independently signed begin/recover/finish transaction interface, reviewed mount/storage and exact case binding, exclusive category peak semantics, capacity and reserve rejection, residual allocation/process rejection, and terminal replay/conflict handling. Local sampled ext4 blocks and synthetic Q8-003 remain separate. Legacy terminal-only proofs cannot satisfy mandatory allocation-time enforcement. The existing case runner rejects mandatory physical/service cases before collection because no independent transport is provisioned. The interface is not a quota implementation or evidence of operational enforcement.
+
+The transaction verifier is a source building block, not completed C2 closure: protected trust and external transport, durable service journal, complete terminal receipt/approval/preservation readback, dual physical/service proof composition, broader actual producer interruption/recovery cases and operational qualification remain prerequisites. No production capabilities activated. No tests, CI, builds, generators or qualification executed. Focused source test task: `task lite:dev:storage:p4:c2:authority:regression` (deferred).

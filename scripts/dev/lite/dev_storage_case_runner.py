@@ -270,6 +270,10 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         raise p.PolicyError("P4_CASE_EXPLICIT_COLLECTION_REQUIRED")
     _, binding, catalog, scope = reviewed(root, review)
     case = _case(catalog, scope, case_id)
+    # No independently administered allocation transport is provisioned.
+    # Do not begin a mandatory physical/service case on the sampled path.
+    from dev_storage_accounting_protocol import require_authorities
+    require_authorities(cases.resource_limits(case))
     argv = case["command"]
     lane = None
     lifecycle_action = None

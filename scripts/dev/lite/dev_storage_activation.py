@@ -892,6 +892,14 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
         if legacy and legacy[-1]["transition"] != "revoked":
             raise p.PolicyError("P4_LEGACY_ACTIVATION_REVOCATION_REQUIRED")
     evidence_id = verify(store, root, evidence, expected, at, case_bundle=case_bundle)
+    # This is the existing activation path, not a second grant mechanism.
+    # New actual-lifecycle activation requires the protected operational
+    # accounting and signer integrations. They are not provisioned by a
+    # qualification context or development proof. Historical admission and
+    # existing ordinary admission retain their separate paths.
+    required = case_evidence.required_cases(expected, case_evidence.load_catalog())
+    if any(case_evidence.lifecycle_lane(case) is not None for case in required.values()):
+        raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_AUTHORITY_UNAVAILABLE")
     events = _events(store, producer, capability, artifact_class)
     latest = p.digest(events[-1]) if events else None
     if previous is None:
