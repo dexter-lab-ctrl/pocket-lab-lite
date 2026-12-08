@@ -38,6 +38,24 @@ from dev_storage_fs import identity
 _OPERATION_ID = re.compile(r"^[a-f0-9]{64}$")
 
 
+def _ensure_qualification_directories(domain):
+    """Add only the P3 support directories absent from a trusted domain.
+
+    Repository evidence setup creates the common P3 journal with the
+    non-qualification initializer.  Actual producer restore cases need the
+    same private ``restores`` and ``quarantine`` directories as a fresh
+    qualification domain.  This is a narrowly scoped forward extension, not
+    adoption or repair of an unverified domain.
+    """
+    for name in ("quarantine", "restores"):
+        try:
+            os.mkdir(name, 0o700, dir_fd=domain)
+            os.fsync(domain)
+        except FileExistsError:
+            with relative_dir(domain, name, private=True):
+                pass
+
+
 def initialize_case_lifecycle_domain(root, *, reuse=False):
     """Create the empty P3 domain required by an actual producer case.
 
@@ -71,6 +89,7 @@ def initialize_case_lifecycle_domain(root, *, reuse=False):
                     require_private(domain)
                     with open_store(root) as store:
                         store.active()
+                    _ensure_qualification_directories(domain)
                     return True
             except FileNotFoundError:
                 if reuse:

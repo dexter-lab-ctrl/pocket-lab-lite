@@ -151,6 +151,34 @@ def test_actual_lifecycle_domain_reuse_is_the_only_existing_domain_path(tmp_path
     assert initialize_case_lifecycle_domain(root, reuse=True) is True
 
 
+def test_actual_lifecycle_reuse_adds_only_missing_p3_support_directories(tmp_path):
+    from dev_storage_authority import workspace_identity
+    from dev_storage_fs import absolute_dir, identity, relative_dir
+    from dev_storage_receipts import atomic_record, initialize_domain
+    import os
+
+    root = tmp_path / "pocketlab-p4-qualification-preinitialized"
+    root.mkdir(mode=0o700)
+    with absolute_dir(root) as repo:
+        os.mkdir(".pocketlab-dev", 0o700, dir_fd=repo)
+        with relative_dir(repo, ".pocketlab-dev", private=True) as parent:
+            os.mkdir("storage-p3", 0o700, dir_fd=parent)
+            with relative_dir(parent, "storage-p3", private=True) as domain:
+                initialize_domain(domain)
+                atomic_record(domain, "repository.json", {
+                    "schema_version": "pocketlab-lite.dev-storage-domain/v1",
+                    "repository": "dexter-lab-ctrl/pocket-lab-lite",
+                    "workspace": workspace_identity(root, repo),
+                    "domain": p.digest(identity(domain)),
+                })
+    domain = root / ".pocketlab-dev" / "storage-p3"
+    assert not (domain / "restores").exists()
+    assert not (domain / "quarantine").exists()
+    assert initialize_case_lifecycle_domain(root, reuse=True) is True
+    assert (domain / "restores").is_dir()
+    assert (domain / "quarantine").is_dir()
+
+
 def test_complete_empty_preservation_inventory_is_distinct_from_unproven_list(workspace):
     plan = workspace.manager.plan(workspace.run, "archive")
     before = effects.baseline(workspace.root, plan,
