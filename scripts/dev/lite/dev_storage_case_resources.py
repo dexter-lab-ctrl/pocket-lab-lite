@@ -137,7 +137,9 @@ class Scope:
             raise p.PolicyError("P4_CASE_RESOURCE_ATTACHMENT_CHANGED")
         self.limits_stable()
 
-    def sample(self):
+    def sample(self, *, accounting=None):
+        filesystem_sampling = (getattr(self, "filesystem_sampling", True)
+                               if accounting is None else accounting)
         self.deadline_stable()
         self.limits_stable()
         self.samples += 1
@@ -162,7 +164,7 @@ class Scope:
                or row["free_inodes"] < self.budget["free_inode_reserve"] for row in self.minima):
             raise p.PolicyError("P4_CASE_CAPACITY_RESERVE_EXCEEDED")
         accounting = getattr(self, "accounting", None)
-        if accounting is not None:
+        if accounting is not None and filesystem_sampling:
             accounting.sample()
 
     def stop(self):
@@ -187,7 +189,10 @@ class Scope:
 
     def observation(self):
         self.deadline_stable()
-        self.sample()
+        # A read-only observer phase may suppress concurrent filesystem
+        # enumeration, but its terminal observation must always include one
+        # post-process accounting sample after the observer has exited.
+        self.sample(accounting=True)
         memory = counters(read(self.fd, "memory.events"))
         pids = counters(read(self.fd, "pids.events"))
         cpu = counters(read(self.fd, "cpu.stat"))["usage_usec"] - self.cpu_start

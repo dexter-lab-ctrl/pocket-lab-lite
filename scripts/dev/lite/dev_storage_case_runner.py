@@ -212,7 +212,22 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
                   "combined_digest": combined_digest or digest, "structured": data}
         if deadline is not None:
             kwargs["deadline"] = deadline
-        result, payload = capture(command, **kwargs)
+        scoped_sampling = (resource_scope is not None
+                           and getattr(resource_scope, "accounting", None) is not None)
+        previous_sampling = (getattr(resource_scope, "filesystem_sampling", True)
+                             if scoped_sampling else None)
+        if scoped_sampling:
+            # The before/after commands are independent read-only observers.
+            # Avoid enumerating the same mutable producer root concurrently
+            # with them; capture() performs a terminal accounting sample after
+            # the observer exits.  The producer operation keeps transition
+            # sampling enabled for temporary/staging peak attribution.
+            resource_scope.filesystem_sampling = phase == "operation"
+        try:
+            result, payload = capture(command, **kwargs)
+        finally:
+            if scoped_sampling:
+                resource_scope.filesystem_sampling = previous_sampling
         total += payload["output_bytes"]
         complete = complete and payload["output_complete"]
         if result != "passed":
