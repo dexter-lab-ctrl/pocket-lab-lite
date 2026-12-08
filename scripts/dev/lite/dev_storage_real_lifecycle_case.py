@@ -13,6 +13,7 @@ import argparse
 from contextlib import ExitStack
 import os
 from pathlib import Path
+import re
 import sys
 import uuid
 
@@ -34,7 +35,10 @@ from dev_storage_authority import reject_tracked, workspace_identity
 from dev_storage_fs import identity
 
 
-def initialize_case_lifecycle_domain(root):
+_OPERATION_ID = re.compile(r"^[a-f0-9]{64}$")
+
+
+def initialize_case_lifecycle_domain(root, *, reuse=False):
     """Create the empty P3 domain required by an actual producer case.
 
     Actual-producer qualification workspaces are not synthetic P3 fixtures:
@@ -54,10 +58,25 @@ def initialize_case_lifecycle_domain(root):
         reject_tracked(root / DOMAIN)
         with relative_dir(repo, ".pocketlab-dev", create=True, private=True) as state:
             try:
+                with relative_dir(state, "storage-p3", private=True) as domain:
+                    if not reuse:
+                        raise p.PolicyError("P4_REAL_LIFECYCLE_DOMAIN_EXISTS")
+                    stored = record(domain, "repository.json")
+                    if (not isinstance(stored, dict)
+                            or stored.get("schema_version") != "pocketlab-lite.dev-storage-domain/v1"
+                            or stored.get("repository") != "dexter-lab-ctrl/pocket-lab-lite"
+                            or stored.get("workspace") != workspace_identity(root, repo)
+                            or stored.get("domain") != p.digest(identity(domain))):
+                        raise p.PolicyError("P4_REAL_LIFECYCLE_DOMAIN_UNCERTAIN")
+                    require_private(domain)
+                    with open_store(root) as store:
+                        store.active()
+                    return True
+            except FileNotFoundError:
+                if reuse:
+                    raise p.PolicyError("P4_REAL_LIFECYCLE_DOMAIN_REQUIRED")
                 os.mkdir("storage-p3", 0o700, dir_fd=state)
-            except FileExistsError as exc:
-                raise p.PolicyError("P4_REAL_LIFECYCLE_DOMAIN_EXISTS") from exc
-            os.fsync(state)
+                os.fsync(state)
             with relative_dir(state, "storage-p3", private=True) as domain:
                 # qualification=True supplies only the lifecycle support
                 # directories needed by archive/restore/recovery.  Unlike
@@ -71,6 +90,44 @@ def initialize_case_lifecycle_domain(root):
                     "workspace": workspace_identity(root, repo),
                     "domain": p.digest(identity(domain))})
     return True
+
+
+def verify_prepared_reference(root, reference, *, producer, run, action):
+    """Verify a same-workspace P3 reference before reusing its domain.
+
+    Restore and recovery cases are intentionally dependent on an exact prior
+    P3 lineage.  The reference is never accepted merely because a caller
+    supplied a 64-character identifier: the plan, approval, terminal receipt
+    and active recovery fence are read back from this case-owned domain.
+    """
+    if not isinstance(reference, str) or not _OPERATION_ID.fullmatch(reference):
+        raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_INVALID")
+    if action not in {"restore", "recover", "retire"}:
+        raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_UNEXPECTED")
+    with open_store(root) as store:
+        approval, plan = store.load_approval(reference)
+        receipt = store.read_effective_receipt(reference)
+        if (plan["producer_id"] != producer
+                or plan["producer_run_id"] != run
+                or approval["plan_id"] != plan["plan_id"]
+                or approval["action"] != plan["action"]):
+            raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_BINDING_INVALID")
+        if plan["action"] not in {"archive", "quarantine", "retire", "restore"}:
+            raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_ACTION_INVALID")
+        if action == "restore":
+            if (plan["action"] not in {"archive", "quarantine"}
+                    or receipt is None or receipt["outcome"] != "completed"
+                    or receipt["verification"] != "verified"
+                    or receipt["recovery_required"]):
+                raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_NOT_VERIFIED")
+        else:
+            active = store.active()
+            if (active["operation_id"] != reference
+                    or receipt is None or not receipt["recovery_required"]):
+                raise p.PolicyError("P4_REAL_LIFECYCLE_RECOVERY_REFERENCE_INVALID")
+        if not _OPERATION_ID.fullmatch(approval["approval_id"]):
+            raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_APPROVAL_INVALID")
+        return {"approval": approval, "plan": plan, "receipt": receipt}
 
 
 def preservation_envelope(items, *, boundary):
@@ -207,7 +264,10 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
         "artifact_generation": run,
     })
     owner = _owner(root, lane, artifact)
-    initialize_case_lifecycle_domain(root)
+    if reference is not None:
+        verify_prepared_reference(root, reference, producer=producer, run=run,
+                                  action=action)
+    initialize_case_lifecycle_domain(root, reuse=reference is not None)
     dependencies.record_source_reference_coverage(root, owner, uuid.uuid4().hex)
     boundary = _boundary(lane, artifact)
     publication_rows = publication.get("preservation", {}).get("before", [])

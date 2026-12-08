@@ -133,6 +133,14 @@ def test_actual_lifecycle_domain_is_empty_p3_authority_not_synthetic_fixture(tmp
         initialize_case_lifecycle_domain(root)
 
 
+def test_actual_lifecycle_domain_reuse_requires_the_existing_private_domain(tmp_path):
+    root = tmp_path / "pocketlab-p4-qualification-real-reuse"
+    root.mkdir(mode=0o700)
+
+    initialize_case_lifecycle_domain(root)
+    assert initialize_case_lifecycle_domain(root, reuse=True) is True
+
+
 def test_complete_empty_preservation_inventory_is_distinct_from_unproven_list(workspace):
     plan = workspace.manager.plan(workspace.run, "archive")
     before = effects.baseline(workspace.root, plan,

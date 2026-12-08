@@ -273,6 +273,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     lifecycle_action = None
     context_path = None
     archive_root = None
+    prepared_reference = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
         argv = [sys.executable, *argv[1:]]
@@ -297,6 +298,11 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if (not context_path.is_absolute() or not archive_root.is_absolute()
                 or context_path.is_relative_to(root) or archive_root.is_relative_to(root)):
             raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ISOLATION_INVALID")
+        prepared_reference = os.environ.get("POCKETLAB_P4_LIFECYCLE_REFERENCE")
+        if prepared_reference is not None:
+            if (lifecycle_action not in {"restore", "recover"}
+                    or not re.fullmatch(r"[a-f0-9]{64}", prepared_reference)):
+                raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_INVALID")
         argv = [sys.executable, *argv[1:], "--context", str(context_path),
                 "--archive-root", str(archive_root),
                 "--artifact-class", binding["artifact_class"],
@@ -400,14 +406,20 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
                 import dev_storage_qualification_authority as qualification
                 publication_digest = hashlib.sha256()
-                publication_script = [sys.executable,
-                                      "scripts/dev/lite/dev_storage_real_case.py", lane]
                 publication_before = [sys.executable,
                                       "scripts/dev/lite/dev_storage_real_case.py",
                                       "--observe-before", lane]
                 publication_after = [sys.executable,
                                      "scripts/dev/lite/dev_storage_real_case.py",
                                      "--observe-after", lane]
+                # A restore/recovery case may consume a prior exact P3
+                # reference prepared by a separate actual-producer archive
+                # case.  In that mode the current case performs independent
+                # readback only; it must not publish a second generation or
+                # silently create a second lifecycle domain.
+                publication_script = (publication_after if prepared_reference
+                                       else [sys.executable,
+                                             "scripts/dev/lite/dev_storage_real_case.py", lane])
                 publication_result, publication_observed, publication_baseline, publication_terminal = capture_observed_case(
                     publication_script, cwd=root, env=env,
                     seconds=case["resource_budget"]["seconds"],
@@ -425,6 +437,16 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     target = [row for row in publication_terminal.get("artifacts", [])
                               if row["artifact_class"] == binding["artifact_class"]
                               and row["profile_id"] == binding["profile_id"]]
+                    if prepared_reference:
+                        from dev_storage_real_lifecycle_case import verify_prepared_reference
+                        try:
+                            verify_prepared_reference(
+                                root, prepared_reference,
+                                producer=binding["producer_id"],
+                                run=target[0]["run_id"] if len(target) == 1 else None,
+                                action=lifecycle_action)
+                        except (OSError, ValueError, KeyError, TypeError, p.PolicyError):
+                            target = []
                     if len(target) != 1 or context_path.exists():
                         result = "incomplete"
                     else:
@@ -457,6 +479,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                                           "--publication-observation",
                                           str(publication_observation_path),
                                           "--contract-digest", binding["contract_digest"]]
+                        if prepared_reference:
+                            operation_argv.extend(["--reference", prepared_reference])
                         remaining_seconds = case["resource_budget"]["seconds"] - publication_observed["elapsed_ms"] / 1000
                         remaining_output = case["resource_budget"]["output_bytes"] - publication_observed["output_bytes"]
                         if remaining_seconds <= 0 or remaining_output <= 0:
