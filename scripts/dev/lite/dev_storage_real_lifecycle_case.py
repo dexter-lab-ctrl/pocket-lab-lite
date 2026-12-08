@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack
+import os
 from pathlib import Path
 import sys
 import uuid
@@ -23,11 +24,47 @@ from dev_storage_execution import Manager
 from dev_storage_real_case import (LANES, namespace_snapshot, namespaces_for,
                                    observe as publish_actual, preserved_artifacts,
                                    readback)
-from dev_storage_receipts import atomic_record, open_store, reason, record
+from dev_storage_receipts import (DOMAIN, atomic_record, initialize_domain,
+                                  open_store, reason, record)
 from dev_storage_fs import absolute_dir, relative_dir, require_private
 from dev_storage_qualification_preflight import preflight
 import dev_storage_recovery as recovery
 import dev_storage_qualification_authority as qualification
+from dev_storage_authority import reject_tracked
+
+
+def initialize_case_lifecycle_domain(root):
+    """Create the empty P3 domain required by an actual producer case.
+
+    Actual-producer qualification workspaces are not synthetic P3 fixtures:
+    the producer owns the artifact and its ``owner.json``.  The lifecycle
+    authority still needs its private receipt domain, however, so it can
+    issue exact plans, approvals and receipts.  Initialize that domain only
+    once, without creating a fixture marker or payload, and never adopt an
+    existing domain after an interrupted or ambiguous run.
+    """
+    root = Path(root)
+    if (not root.is_absolute() or root.name.startswith(".")
+            or root.name in {"", "."}
+            or not root.name.startswith("pocketlab-p4-qualification-")):
+        raise p.PolicyError("P4_REAL_LIFECYCLE_WORKSPACE_INVALID")
+    with absolute_dir(root) as repo:
+        require_private(repo)
+        reject_tracked(root / DOMAIN)
+        with relative_dir(repo, ".pocketlab-dev", create=True, private=True) as state:
+            try:
+                os.mkdir("storage-p3", 0o700, dir_fd=state)
+            except FileExistsError as exc:
+                raise p.PolicyError("P4_REAL_LIFECYCLE_DOMAIN_EXISTS") from exc
+            os.fsync(state)
+            with relative_dir(state, "storage-p3", private=True) as domain:
+                # qualification=True supplies only the lifecycle support
+                # directories needed by archive/restore/recovery.  Unlike
+                # initialize_qualification(), it creates no fixture marker,
+                # run directory or payload, so this remains an actual-
+                # producer case rather than a synthetic artifact.
+                initialize_domain(domain, qualification=True)
+    return True
 
 
 def preservation_envelope(items, *, boundary):
@@ -163,6 +200,7 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
         "artifact_generation": run,
     })
     owner = _owner(root, lane, artifact)
+    initialize_case_lifecycle_domain(root)
     dependencies.record_source_reference_coverage(root, owner, uuid.uuid4().hex)
     boundary = _boundary(lane, artifact)
     publication_rows = publication.get("preservation", {}).get("before", [])

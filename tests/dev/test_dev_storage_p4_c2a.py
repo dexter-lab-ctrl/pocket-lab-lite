@@ -9,7 +9,8 @@ from p3_storage_fixture import create_workspace
 import dev_storage_lifecycle_effects as effects
 import dev_storage_policy as p
 import dev_storage_qualification_authority as qualification
-from dev_storage_real_lifecycle_case import preservation_envelope
+from dev_storage_real_lifecycle_case import (initialize_case_lifecycle_domain,
+                                              preservation_envelope)
 
 
 @pytest.fixture
@@ -112,6 +113,23 @@ def test_qualification_context_rejects_production_root_and_tampered_signature(tm
         qualification.verify(tampered, root=root)
     with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_WORKSPACE_INVALID"):
         qualification.verify(context, root=Path("/home/dj/pocket-lab-lite"))
+
+
+def test_actual_lifecycle_domain_is_empty_p3_authority_not_synthetic_fixture(tmp_path):
+    root = tmp_path / "pocketlab-p4-qualification-real-domain"
+    root.mkdir(mode=0o700)
+
+    assert initialize_case_lifecycle_domain(root) is True
+    domain = root / ".pocketlab-dev" / "storage-p3"
+    assert (domain / "approval-key").is_file()
+    assert (domain / "active.json").is_file()
+    assert (domain / "quarantine").is_dir()
+    assert (domain / "restores").is_dir()
+    assert not (domain / "qualification.json").exists()
+    assert not any((domain / "fixtures").iterdir())
+
+    with pytest.raises(p.PolicyError, match="P4_REAL_LIFECYCLE_DOMAIN_EXISTS"):
+        initialize_case_lifecycle_domain(root)
 
 
 def test_complete_empty_preservation_inventory_is_distinct_from_unproven_list(workspace):
