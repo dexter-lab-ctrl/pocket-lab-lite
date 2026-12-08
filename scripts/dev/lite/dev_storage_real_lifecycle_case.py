@@ -143,7 +143,8 @@ def _owner(root, lane, artifact):
 def execute(root, lane, action, context, *, archive_root, artifact_class,
             profile_id, reference=None, expected_head=None, publish=False,
             case_id=None, resource_observation_identity=None,
-            publication_observation_digest=None, publication_observation=None):
+            publication_observation_digest=None, publication_observation=None,
+            contract_digest=None):
     """Run one exact actual-producer case and return private observation data.
 
     ``publish`` is opt-in because a reviewed context may bind a producer run
@@ -251,7 +252,8 @@ def execute(root, lane, action, context, *, archive_root, artifact_class,
             resource_observation_identity=resource_observation_identity,
             publication_observation_digest=(publication_observation_digest
                                             or p.digest(publication)),
-            publication_observation=publication_observation)
+            publication_observation=publication_observation,
+            contract_digest=contract_digest)
         qualification.consume()
     return {"producer": producer, "lane": lane, "artifact": artifact,
             "plan": plan, "approval": approval, "receipt": receipt,
@@ -272,6 +274,7 @@ def main():
     parser.add_argument("--observation-output", type=Path)
     parser.add_argument("--publication-digest")
     parser.add_argument("--publication-observation", type=Path)
+    parser.add_argument("--contract-digest")
     parser.add_argument("--publish", action="store_true")
     args = parser.parse_args()
     try:
@@ -283,7 +286,8 @@ def main():
                          case_id=args.case_id,
                          resource_observation_identity=None,
                          publication_observation_digest=args.publication_digest,
-                         publication_observation=args.publication_observation)
+                         publication_observation=args.publication_observation,
+                         contract_digest=args.contract_digest)
         if args.observation_output is not None:
             output = args.observation_output.absolute()
             if output.is_relative_to(p.ROOT):

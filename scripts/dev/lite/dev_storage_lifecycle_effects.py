@@ -10,6 +10,7 @@ from __future__ import annotations
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import os
+import re
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
@@ -225,13 +226,16 @@ def _state_digest(source_state, source_observed, destination_state, destination_
 
 
 def bind_case(observation, context, *, case_id=None, resource_observation_identity=None,
-              publication_observation_digest=None, publication_observation=None):
+              publication_observation_digest=None, publication_observation=None,
+              contract_digest=None):
     """Bind an already observed effect to the reviewed case without re-signing it."""
     if not isinstance(observation, dict) or not isinstance(context, dict):
         raise p.PolicyError("P4_EFFECT_CASE_BINDING_INVALID")
     body = context.get("body")
     if not isinstance(body, dict):
         raise p.PolicyError("P4_EFFECT_CASE_BINDING_INVALID")
+    if contract_digest is not None and not re.fullmatch(r"[a-f0-9]{64}", contract_digest):
+        raise p.PolicyError("P4_EFFECT_CONTRACT_BINDING_INVALID")
     bound = {**observation,
              "qualification_run_id": body["qualification_run_id"],
              "case_id": case_id or body["case_id"],
@@ -239,7 +243,10 @@ def bind_case(observation, context, *, case_id=None, resource_observation_identi
              "source_tree": body["source_tree"],
              "workspace": body["workspace"],
              "artifact_generation": body["artifact_generation"],
-             "contract_digest": body["contracts_digest"],
+             # The qualification context binds the reviewed preflight
+             # fingerprint. The lifecycle observation binds the registered
+             # operation contract fingerprint supplied by the case runner.
+             "contract_digest": contract_digest or body["contracts_digest"],
              "qualification_context_digest": p.digest(context),
              "resource_observation_identity": resource_observation_identity,
              "publication_observation_digest": publication_observation_digest}

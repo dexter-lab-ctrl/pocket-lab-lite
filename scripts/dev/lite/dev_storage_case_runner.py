@@ -442,7 +442,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                         operation_argv = [*argv, "--observation-output", str(observation_path),
                                           "--publication-digest", p.digest(publication_terminal),
                                           "--publication-observation",
-                                          str(publication_observation_path)]
+                                          str(publication_observation_path),
+                                          "--contract-digest", binding["contract_digest"]]
                         remaining_seconds = case["resource_budget"]["seconds"] - publication_observed["elapsed_ms"] / 1000
                         remaining_output = case["resource_budget"]["output_bytes"] - publication_observed["output_bytes"]
                         if remaining_seconds <= 0 or remaining_output <= 0:
