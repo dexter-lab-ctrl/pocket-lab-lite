@@ -74,6 +74,15 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"
     },
+    "assurance_profile": {
+      "enum": ["standard", "enhanced", null]
+    },
+    "assurance_classification": {
+      "enum": [
+        "STANDARD_REQUIRED", "ENHANCED_REQUIRED", "SHARED_REQUIRED",
+        "PROTECTED_REJECTION_REQUIRED", "HISTORICAL_COMPATIBILITY", "NOT_APPLICABLE", null
+      ]
+    },
     "action": {
       "enum": [
         "archive",

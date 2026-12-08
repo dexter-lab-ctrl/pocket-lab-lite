@@ -20,7 +20,9 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 
+import dev_storage_assurance as assurance
 import dev_storage_case_evidence as cases
 import dev_storage_allocation as allocation
 import dev_storage_actual_accounting as actual_accounting
@@ -37,11 +39,12 @@ REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspac
                  "contracts_digest", "qualification_run_id", "executor_id",
                  "producer_id", "artifact_class", "capabilities", "profile_id"}
 OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
-OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config"}
+OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_journal"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
 
 
 def reviewed(root, review):
+    root = Path(root)
     if (not isinstance(review, dict)
             or not set(review).issuperset(REVIEW_FIELDS)
             or not set(review).issubset(REVIEW_FIELDS | OPTIONAL_REVIEW_FIELDS)
@@ -57,7 +60,12 @@ def reviewed(root, review):
         config = Path(review["accounting_client_config"])
         if (not config.is_absolute() or config.is_symlink() or not config.is_file()):
             raise p.PolicyError("P4_ACCOUNTING_CLIENT_CONFIG_INVALID")
-    root = Path(root)
+    if "standard_reservation_journal" in review:
+        journal = Path(review["standard_reservation_journal"])
+        if (not journal.is_absolute() or journal.is_relative_to(root)
+                or journal.is_symlink() or not journal.parent.is_dir()
+                or journal.parent.stat().st_mode & 0o077):
+            raise p.PolicyError("P4_STANDARD_RESERVATION_JOURNAL_INVALID")
     if (sys.platform != "linux" or os.environ.get("TERMUX_VERSION")
             or not root.name.startswith("pocketlab-p4-qualification-")
             or root.is_relative_to(Path("/data")) or root.is_relative_to(Path("/mnt"))):
@@ -83,6 +91,11 @@ def reviewed(root, review):
 
 
 def accounting_client_for(root, review, budget):
+    if budget.get("assurance_profile") == assurance.STANDARD:
+        # A Standard operation never turns a locally configured pair into an
+        # Enhanced admission.  Enhanced proof is accepted only for a case
+        # whose reviewed catalog classification requires it.
+        return None
     required = (budget.get("physical_backing_required", False)
                 or budget.get("service_attribution_required", False)
                 or budget.get("accounting_transaction_required", False))
@@ -103,6 +116,94 @@ def accounting_client_for(root, review, budget):
         # it never silently upgrades historical sampled cases.
         return client
     return client
+
+
+class _ManagedReservation:
+    def __init__(self, journal, reservation_id):
+        self.journal = journal
+        self.reservation_id = reservation_id
+        self.row = journal.get(reservation_id)
+
+    def begin(self):
+        self.row = self.journal.transition(self.reservation_id, "executing")
+        return self.row
+
+    def interrupted(self, reason):
+        state = self.row.get("state") if isinstance(self.row, dict) else None
+        if state in {"reserved", "executing", "recovering"}:
+            self.row = self.journal.transition(self.reservation_id, "interrupted", reason=reason)
+        return self.row
+
+    def complete(self, terminal):
+        self.row = self.journal.complete(self.reservation_id, terminal)
+        return self.row
+
+    def release(self):
+        try:
+            self.row = self.journal.release(self.reservation_id)
+            return self.row
+        finally:
+            self.journal.close()
+
+    def close(self):
+        self.journal.close()
+
+
+def standard_reservation_for(root, output, archive_root, review, case, budget):
+    """Reserve reviewed Standard capacity before producer publication."""
+    if not budget.get("managed_reservation_required"):
+        return None
+    journal_path = review.get("standard_reservation_journal")
+    if journal_path is None:
+        raise p.PolicyError("P4_STANDARD_RESERVATION_JOURNAL_REQUIRED")
+    from dev_storage_accounting_enforcement import native_boundary
+    from dev_storage_accounting_journal import ManagedReservationJournal
+    paths = [Path(root), Path(output)]
+    if archive_root is not None:
+        paths.append(Path(archive_root))
+    observed = [native_boundary(path) for path in paths]
+    grouped = {}
+    for row in observed:
+        grouped.setdefault(row["filesystem_identity"], []).append(row)
+    boundaries = []
+    for filesystem_identity, rows in sorted(grouped.items()):
+        sample = rows[0]
+        boundaries.append({
+            "filesystem_identity": filesystem_identity,
+            "free_bytes": min(row["free_bytes"] for row in rows),
+            "free_inodes": min(row["free_inodes"] for row in rows),
+            "protected_free_bytes": budget["free_bytes_reserve"],
+            "protected_free_inodes": budget["free_inode_reserve"],
+            "required_bytes": budget["managed_peak_bytes"],
+            "required_inodes": budget["managed_inode_budget"],
+        })
+    reservation_id = uuid.uuid4().hex
+    binding = {
+        "case_id": case["case_id"],
+        "qualification_run_id": review["qualification_run_id"],
+        "executor_id": review["executor_id"],
+        "source_head": review["source_head"],
+        "source_tree": review["source_tree"],
+        "workspace": review["workspace"],
+        "producer_id": review["producer_id"],
+        "artifact_class": review["artifact_class"],
+        "producer_profile": review["profile_id"],
+        "assurance_profile": budget["assurance_profile"],
+        "assurance_classification": budget["assurance_classification"],
+        "operation": (case.get("lifecycle") or {}).get("operation", "publish"),
+        "boundary_digests": sorted(p.digest(row) for row in observed),
+        "filesystem_identities": sorted(grouped),
+    }
+    from datetime import datetime, timezone
+    expires = p.utc((datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
+    journal = ManagedReservationJournal(journal_path)
+    try:
+        journal.reserve(reservation_id=reservation_id, binding=binding,
+                        boundaries=boundaries, expires_at=expires)
+    except Exception:
+        journal.close()
+        raise
+    return _ManagedReservation(journal, reservation_id)
 
 
 def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
@@ -306,6 +407,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     context_path = None
     archive_root = None
     prepared_reference = None
+    managed_reservation = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
         argv = [sys.executable, *argv[1:]]
@@ -406,7 +508,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             fixture_output = mount / "output"
         parent = os.environ.get("POCKETLAB_P4_CGROUP_PARENT")
         expected_parent = os.environ.get("POCKETLAB_P4_CGROUP_IDENTITY")
-        if not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent):
+        if budget.get("assurance_profile") == assurance.ENHANCED and (
+                not parent or not expected_parent or not re.fullmatch(r"[a-f0-9]{64}", expected_parent)):
             raise p.PolicyError("P4_CASE_RESOURCE_DELEGATION_REQUIRED")
         if budget.get("whole_case_resource_required", False):
             initial_resource_state = resources.prepare_whole_case(
@@ -422,12 +525,22 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             env["POCKETLAB_P4_SYNTHETIC_REVIEW"] = p.canonical(case_review).decode()
         accounting_scope = None
         accounting_pair = None
-        with resources.scope(parent, expected_parent,
-                             {**budget, "exact_storage_required": False}, root,
-                             fixture_output, accounting_scope=None,
-                             deadline=case_deadline,
-                             whole_case=budget.get("whole_case_resource_required", False),
-                             initial_state=initial_resource_state) as resource_scope:
+        if lifecycle_action is not None or lane is not None:
+            managed_reservation = standard_reservation_for(
+                root, fixture_output, archive_root, review, case, budget)
+            if managed_reservation is not None:
+                managed_reservation.begin()
+        resource_context = (
+            resources.scope(parent, expected_parent,
+                            {**budget, "exact_storage_required": False}, root,
+                            fixture_output, accounting_scope=None,
+                            deadline=case_deadline,
+                            whole_case=budget.get("whole_case_resource_required", False),
+                            initial_state=initial_resource_state)
+            if budget.get("assurance_profile") == assurance.ENHANCED else
+            resources.standard_scope(root, fixture_output, budget,
+                                    accounting_scope=None, deadline=case_deadline))
+        with resource_context as resource_scope:
             if lifecycle_action is not None:
                 accounting_scope = actual_accounting.begin(
                     root=root, case_id=case_id,
@@ -536,6 +649,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             profile_id=binding["profile_id"], action=lifecycle_action,
                             producer_run_id=target[0]["run_id"],
                             artifact_generation=target[0]["run_id"],
+                            assurance_profile=budget["assurance_profile"],
+                            assurance_classification=budget["assurance_classification"],
                             accounting_authority=review.get("accounting_authority"))
                         with absolute_dir(context_path.parent) as context_parent:
                             require_private(context_parent)
@@ -713,6 +828,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             if (accounting_pair is not None and not accounting_pair.committed
                     and (result != "passed" or lifecycle_observation is None)):
                 accounting_pair.abort("case-" + str(result))
+            if managed_reservation is not None and result != "passed":
+                managed_reservation.interrupted("case-" + str(result))
+                managed_reservation.close()
         if exact:
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
@@ -758,6 +876,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 "result": result, "expected_outcome": case["expected_outcome"],
                 "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
                 "previous_receipt": p.digest(previous) if previous is not None else None}
+        assurance_value = assurance.for_case(case, catalog)
+        body["assurance_profile"] = assurance_value["profile"]
+        body["assurance_classification"] = assurance_value["classification"]
         if synthetic_observation is not None:
             body["synthetic_observation"] = synthetic_observation
             cases.verify_fixture(body, case, binding)
@@ -769,10 +890,26 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             body["lifecycle_observation"] = lifecycle_observation
             cases.verify_fixture(body, case, binding,
                                  accounting_client=accounting_client)
+        if managed_reservation is not None and result == "passed":
+            terminal = {
+                "case_id": case_id,
+                "evidence_payload_digest": p.digest(observed),
+                "lifecycle_observation_digest": p.digest(lifecycle_observation)
+                if lifecycle_observation is not None else None,
+            }
+            completed = managed_reservation.complete(terminal)
+            body["managed_reservation"] = {
+                "reservation_id": managed_reservation.reservation_id,
+                "terminal_digest": p.digest(completed["terminal"]),
+                "journal_version": "pocketlab-lite.p4-standard-reservation-journal/v1",
+                "state": "released",
+            }
         if previous is not None and p.instant(began) < p.instant(previous["body"]["completed_at"]):
             raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
         p.validate_schema("p4-qualification-case-receipt", {"body": body, "signature": "0" * 128})
         atomic_record(fd, case_id + ".draft.json", body, limit=16 * 1024)
+        if managed_reservation is not None and result == "passed":
+            managed_reservation.release()
     return {"case_id": case_id, "disposition": result, "draft_digest": p.digest(body),
             "qualification_granted": False, "execution_authorization": False}
 

@@ -248,6 +248,26 @@
                 "type": "string",
                 "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"
               },
+              "assurance_profile": {
+                "enum": ["standard", "enhanced"]
+              },
+              "assurance_classification": {
+                "enum": [
+                  "STANDARD_REQUIRED", "ENHANCED_REQUIRED", "SHARED_REQUIRED",
+                  "PROTECTED_REJECTION_REQUIRED", "HISTORICAL_COMPATIBILITY", "NOT_APPLICABLE"
+                ]
+              },
+              "managed_reservation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reservation_id", "terminal_digest", "journal_version", "state"],
+                "properties": {
+                  "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+                  "terminal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                  "journal_version": {"const": "pocketlab-lite.p4-standard-reservation-journal/v1"},
+                  "state": {"const": "released"}
+                }
+              },
               "definition_digest": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
@@ -451,6 +471,15 @@
                           "process_limit": {
                             "type": "integer",
                             "minimum": 0
+                          },
+                          "coverage_status": {
+                            "enum": ["managed_process_group_observed"]
+                          },
+                          "service_enforcement_status": {
+                            "const": "sampled_process_group_no_kernel_limit"
+                          },
+                          "kernel_enforced": {
+                            "const": false
                           }
                         }
                       },
@@ -629,13 +658,18 @@
                     "capacity_minimum_sampled": {"type": "array", "minItems": 2, "maxItems": 2,
                                                   "items": {"$ref": "#/$defs/p4_capacity_sample"}},
                     "coverage_status": {
-                      "enum": ["delegated_child_processes_only", "complete_case_boundary"]
+                      "enum": ["delegated_child_processes_only", "complete_case_boundary",
+                               "managed_process_group_observed"]
                     },
                     "temporary_peak_bytes": {"type": "integer", "minimum": 0},
                     "archive_restore_peak_bytes": {"type": "integer", "minimum": 0},
                     "filesystem_peak_status": {"const": "bounded_local_filesystem_blocks_sampled"},
                     "memory_limit_bytes": {"type": "integer", "minimum": 0},
                     "process_limit": {"type": "integer", "minimum": 0},
+                    "service_enforcement_status": {
+                      "const": "sampled_process_group_no_kernel_limit"
+                    },
+                    "kernel_enforced": {"const": false},
                     "staging_peak_bytes": {"type": "integer", "minimum": 0},
                     "aggregate_peak_bytes": {"type": "integer", "minimum": 0},
                     "accounting": {"$ref": "#/$defs/p4_actual_accounting"},

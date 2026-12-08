@@ -15,6 +15,7 @@ import uuid
 
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
+import dev_storage_assurance as assurance
 import dev_storage_case_evidence as case_evidence
 import dev_storage_accounting_trust as accounting_trust
 import dev_storage_trust_anchor as anchor
@@ -301,6 +302,28 @@ def _require_operational_accounting(store, root, evidence, bundle, at):
         authority = accounting_trust.authority_for(policy, kind, at=at, new_operation=True)
         if metadata["authority_ids"].get(kind) != authority["authority_id"]:
             raise p.PolicyError("P4_OPERATIONAL_ACCOUNTING_AUTHORITY_CHANGED")
+    return True
+
+
+def _require_standard_assurance(bundle, required):
+    """Require a complete Standard bundle without accepting Enhanced proof."""
+    receipts = bundle.get("receipts") if isinstance(bundle, dict) else None
+    if not isinstance(receipts, list) or not receipts:
+        raise p.PolicyError("P4_STANDARD_QUALIFICATION_REQUIRED")
+    for receipt in receipts:
+        body = receipt.get("body") if isinstance(receipt, dict) else None
+        if not isinstance(body, dict) or body.get("assurance_profile") != assurance.STANDARD:
+            raise p.PolicyError("P4_STANDARD_ENHANCED_SUBSTITUTION")
+        case_id = body.get("case_id")
+        case = required.get(case_id)
+        if case is None:
+            raise p.PolicyError("P4_STANDARD_CASE_UNKNOWN")
+        if isinstance(body.get("managed_reservation"), dict):
+            if body["managed_reservation"].get("state") != "released":
+                raise p.PolicyError("P4_STANDARD_RESERVATION_UNRESOLVED")
+        elif (case_evidence.lifecycle_lane(case) is not None
+              or case_evidence.real_lane(case) is not None):
+            raise p.PolicyError("P4_STANDARD_RESERVATION_EVIDENCE_REQUIRED")
     return True
 
 
@@ -925,7 +948,10 @@ def activate(store, root, producer, evidence, expected, intent, at, *, previous=
     required = case_evidence.required_cases(expected, case_evidence.load_catalog())
     if any(case_evidence.lifecycle_lane(case) is not None for case in required.values()):
         bundle = case_bundle if case_bundle is not None else case_evidence.load_bundle(store, evidence)
-        _require_operational_accounting(store, root, evidence, bundle, at)
+        if assurance.requires_enhanced(required.values()):
+            _require_operational_accounting(store, root, evidence, bundle, at)
+        else:
+            _require_standard_assurance(bundle, required)
     events = _events(store, producer, capability, artifact_class)
     latest = p.digest(events[-1]) if events else None
     if previous is None:

@@ -30,6 +30,11 @@
         "producer_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
         "artifact_class": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
         "profile_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"},
+        "assurance_profile": {"enum": ["standard", "enhanced", null]},
+        "assurance_classification": {"enum": [
+          "STANDARD_REQUIRED", "ENHANCED_REQUIRED", "SHARED_REQUIRED",
+          "PROTECTED_REJECTION_REQUIRED", "HISTORICAL_COMPATIBILITY", "NOT_APPLICABLE", null
+        ]},
         "action": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
         "producer_run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
         "artifact_generation": {"type": "string", "minLength": 1, "maxLength": 160},

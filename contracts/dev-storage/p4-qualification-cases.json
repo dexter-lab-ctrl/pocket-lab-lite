@@ -1525,5 +1525,32 @@
         "Q9-007"
       ]
     }
+  ],
+  "assurance_profiles": [
+    {
+      "profile": "standard",
+      "classification": "SHARED_REQUIRED",
+      "case_ids": ["Q0-001", "Q1-001", "Q3-001", "Q3-002", "Q5-001", "Q6-001", "Q7-001", "Q7-002", "Q8-001", "Q8-002", "Q9-001", "Q10-001", "Q11-001", "Q11-002", "Q12-001"]
+    },
+    {
+      "profile": "standard",
+      "classification": "PROTECTED_REJECTION_REQUIRED",
+      "case_ids": ["Q2-001"]
+    },
+    {
+      "profile": "standard",
+      "classification": "HISTORICAL_COMPATIBILITY",
+      "case_ids": ["Q8-003"]
+    },
+    {
+      "profile": "standard",
+      "classification": "STANDARD_REQUIRED",
+      "case_ids": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-018", "Q8-019", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-010", "Q9-011"]
+    },
+    {
+      "profile": "enhanced",
+      "classification": "ENHANCED_REQUIRED",
+      "case_ids": ["Q4-005", "Q4-006", "Q4-007", "Q4-008", "Q8-014", "Q8-015", "Q8-016", "Q8-017", "Q8-020", "Q8-021", "Q8-022", "Q8-023", "Q8-024", "Q8-025", "Q8-026", "Q8-027", "Q9-006", "Q9-007", "Q9-008", "Q9-009"]
+    }
   ]
 }

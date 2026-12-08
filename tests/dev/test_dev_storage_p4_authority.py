@@ -92,7 +92,11 @@ def synthetic_case_catalog():
                     "profile_id": profile, "source_coverage": "complete",
                     "case_ids": [case["case_id"] for case in cases]})
     return {"schema_version": "pocketlab-lite.p4-qualification-case-catalog/v1",
-            "status": "AUTHORED — NOT EXECUTED", "cases": cases, "scopes": scopes}
+            "status": "AUTHORED — NOT EXECUTED", "cases": cases, "scopes": scopes,
+            "assurance_profiles": [{
+                "profile": "enhanced", "classification": "ENHANCED_REQUIRED",
+                "case_ids": [case["case_id"] for case in cases],
+            }]}
 
 
 
@@ -134,6 +138,8 @@ def signed_evidence(repository, store, *, at=AT, nonce="a", private=None, capabi
                "qualification_run_id": run_id, "scenario_id": case["scenario_id"],
                "case_id": case["case_id"], "definition_digest": p.digest(case),
                "fixture_digest": p.digest(case["fixture"]), "executor_id": key_id,
+               "assurance_profile": "enhanced",
+               "assurance_classification": "ENHANCED_REQUIRED",
                "started_at": at, "completed_at": at, "result": "passed",
                "expected_outcome": "exit_zero", "evidence_payload": observed,
                "evidence_payload_digest": p.digest(observed),

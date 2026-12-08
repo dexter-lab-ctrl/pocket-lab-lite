@@ -8,6 +8,7 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
+import signal
 import sys
 import time
 import uuid
@@ -239,6 +240,165 @@ class Scope:
         return result
 
 
+def _proc_group_members(pgid):
+    """Bounded observation of one process group; never scans user storage."""
+    if pgid is None or pgid <= 0:
+        return set(), {}
+    members = set()
+    stats = {}
+    try:
+        with os.scandir("/proc") as entries:
+            for index, entry in enumerate(entries):
+                if index >= 4096:
+                    raise p.PolicyError("P4_STANDARD_PROCESS_OBSERVATION_LIMIT")
+                if not entry.name.isdigit():
+                    continue
+                pid = int(entry.name)
+                try:
+                    raw = Path("/proc", entry.name, "stat").read_text(encoding="ascii")
+                    closing = raw.rfind(")")
+                    fields = raw[closing + 2:].split()
+                    if len(fields) < 3 or int(fields[2]) != pgid:
+                        continue
+                    members.add(pid)
+                    utime, stime = int(fields[11]), int(fields[12])
+                    rss = 0
+                    for line in Path("/proc", entry.name, "status").read_text(encoding="ascii").splitlines():
+                        if line.startswith("VmRSS:"):
+                            parts = line.split()
+                            if len(parts) >= 2 and parts[1].isdigit():
+                                rss = int(parts[1]) * 1024
+                            break
+                    stats[pid] = {"cpu_ticks": utime + stime, "rss_bytes": rss}
+                except (OSError, UnicodeError, ValueError, IndexError):
+                    continue
+    except OSError:
+        return set(), {}
+    return members, stats
+
+
+class StandardScope:
+    """Managed process-group supervision for the capability-aware profile."""
+
+    def __init__(self, parent, root_fd, output_fd, budget, accounting_scope, deadline):
+        self.parent = parent
+        self.root_fd = root_fd
+        self.output_fd = output_fd
+        self.budget = budget
+        self.accounting = accounting_scope
+        self.deadline = deadline
+        self.whole_case = False
+        self.filesystem_sampling = True
+        self.pgid = None
+        self.owner_pid = os.getpid()
+        self.before = [capacity(root_fd), capacity(output_fd)]
+        self.minima = [dict(row) for row in self.before]
+        self.samples = 1
+        self.peak_memory = 0
+        self.peak_processes = 0
+        self.peak_cpu_ticks = 0
+        self.clock_ticks = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
+        if self.clock_ticks <= 0:
+            raise p.PolicyError("P4_STANDARD_PROCESS_CLOCK_UNAVAILABLE")
+        self.group = {"parent_pid": self.owner_pid, "workspace": identity(root_fd),
+                      "output": identity(output_fd)}
+
+    def _deadline(self):
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            raise p.PolicyError("P4_CASE_DEADLINE_EXCEEDED")
+
+    def attach(self, pid):
+        self._deadline()
+        try:
+            pgid = os.getpgid(pid)
+        except OSError as exc:
+            raise p.PolicyError("P4_STANDARD_PROCESS_GROUP_UNAVAILABLE") from exc
+        if pgid <= 0 or pgid == os.getpgrp() or pgid == self.owner_pid:
+            raise p.PolicyError("P4_STANDARD_PROCESS_GROUP_UNSAFE")
+        self.pgid = pgid
+        self.sample()
+
+    def child_populated(self):
+        members, _ = _proc_group_members(self.pgid)
+        return bool(members - {self.owner_pid})
+
+    def sample(self, *, accounting=None):
+        self._deadline()
+        self.samples += 1
+        for old, new in zip(self.minima, (capacity(self.root_fd), capacity(self.output_fd))):
+            if old["filesystem_identity"] != new["filesystem_identity"]:
+                raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+            for key in ("free_bytes", "free_inodes"):
+                old[key] = min(old[key], new[key])
+        members, stats = _proc_group_members(self.pgid)
+        self.peak_processes = max(self.peak_processes, len(members))
+        self.peak_memory = max(self.peak_memory,
+                               sum(row["rss_bytes"] for row in stats.values()))
+        self.peak_cpu_ticks = max(self.peak_cpu_ticks,
+                                  sum(row["cpu_ticks"] for row in stats.values()))
+        if any(row["free_bytes"] < self.budget["free_bytes_reserve"]
+               or row["free_inodes"] < self.budget["free_inode_reserve"] for row in self.minima):
+            raise p.PolicyError("P4_CASE_CAPACITY_RESERVE_EXCEEDED")
+        accounting = getattr(self, "accounting", None)
+        if accounting is not None:
+            if getattr(self, "filesystem_sampling", True):
+                accounting.sample()
+
+    def stop(self):
+        if self.pgid is None or self.pgid == os.getpgrp():
+            return
+        if self.child_populated():
+            try:
+                os.killpg(self.pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError as exc:
+                raise p.PolicyError("P4_STANDARD_PROCESS_GROUP_STOP_FAILED") from exc
+        deadline = time.monotonic() + 5
+        while self.child_populated():
+            if time.monotonic() >= deadline:
+                raise p.PolicyError("P4_STANDARD_PROCESS_GROUP_DRAIN_UNPROVEN")
+            time.sleep(0.05)
+
+    def observation(self):
+        self.sample(accounting=True)
+        result = {
+            "schema_version": VERSION,
+            "scope_identity": p.digest(self.group),
+            "cpu_usec": int(self.peak_cpu_ticks * 1_000_000 / self.clock_ticks),
+            "peak_memory_bytes": self.peak_memory,
+            "peak_processes": self.peak_processes,
+            "oom_kills": 0,
+            "process_limit_events": 0,
+            "population_drained": not self.child_populated(),
+            "capacity_samples": self.samples,
+            "capacity_before": self.before,
+            "capacity_minimum_sampled": self.minima,
+            "temporary_peak_bytes": None,
+            "archive_restore_peak_bytes": None,
+            "filesystem_peak_status": "unavailable_shared_filesystem",
+            "memory_limit_bytes": self.budget["memory_bytes"],
+            "process_limit": self.budget["processes"],
+            "coverage_status": "managed_process_group_observed",
+            "service_enforcement_status": "sampled_process_group_no_kernel_limit",
+            "kernel_enforced": False,
+        }
+        accounting_scope = getattr(self, "accounting", None)
+        if accounting_scope is not None:
+            accounting = accounting_scope.observation(resource_scope_identity=result["scope_identity"])
+            peaks = accounting["peaks"]
+            result.update({
+                "schema_version": "pocketlab-lite.p4-case-resources/v3",
+                "temporary_peak_bytes": peaks["temporary_bytes"],
+                "staging_peak_bytes": peaks["staging_bytes"],
+                "archive_restore_peak_bytes": peaks["archive_restore_bytes"],
+                "aggregate_peak_bytes": peaks["aggregate_incremental_bytes"],
+                "filesystem_peak_status": "bounded_local_filesystem_blocks_sampled",
+                "accounting": accounting,
+            })
+        return result
+
+
 @contextmanager
 def scope(path, expected, budget, root, output, accounting_scope=None,
           deadline=None, *, whole_case=False, initial_state=None):
@@ -309,6 +469,19 @@ def scope(path, expected, budget, root, output, accounting_scope=None,
                     if identity(fd) != group:
                         raise p.PolicyError("P4_CASE_RESOURCE_SCOPE_CHANGED")
                 os.rmdir(name, dir_fd=parent)
+
+
+@contextmanager
+def standard_scope(root, output, budget, accounting_scope=None, deadline=None):
+    """Use process-group supervision when delegated cgroups are unavailable."""
+    with absolute_dir(root) as root_fd, absolute_dir(output) as output_fd:
+        item = StandardScope(Path(root), root_fd, output_fd, budget,
+                             accounting_scope, deadline)
+        item.sample()
+        try:
+            yield item
+        finally:
+            item.stop()
 
 
 def prepare_whole_case(path, expected, budget, root, output):

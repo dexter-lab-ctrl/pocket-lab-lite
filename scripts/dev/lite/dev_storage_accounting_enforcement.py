@@ -24,6 +24,7 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 DISCOVERY_VERSION = "pocketlab-lite.p4-enforcement-discovery/v1"
 PHYSICAL_VERSION = "pocketlab-lite.p4-physical-enforcement/v1"
 SERVICE_VERSION = "pocketlab-lite.p4-service-enforcement/v1"
+STANDARD_ADMISSION_VERSION = "pocketlab-lite.p4-standard-admission/v1"
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
 HEX32 = re.compile(r"^[a-f0-9]{32}$")
 OWNER_MARKER = ".pocketlab-p4-qualification-owner.json"
@@ -125,6 +126,90 @@ def capability_discovery(path):
         "unprivileged_provisioning": {"directory": True, "quota": False,
                                        "cgroup": False},
     }
+
+
+def native_boundary(path):
+    """Describe a private WSL/Linux directory for Standard admission.
+
+    This is an observation of the mounted guest filesystem.  It is not a
+    quota, a host-volume guarantee, or an independently administered
+    physical boundary.
+    """
+    path = _private_dir(path)
+    values = os.statvfs(path)
+    if values.f_frsize <= 0 or values.f_bavail < 0 or values.f_favail < 0:
+        _fail("STANDARD_CAPACITY_UNAVAILABLE")
+    info = path.stat()
+    mountpoint, filesystem_type = _mount_type(path)
+    filesystem_identity = p.digest({"device": info.st_dev, "mount": mountpoint,
+                                    "filesystem_type": filesystem_type})
+    return {
+        "schema_version": STANDARD_ADMISSION_VERSION,
+        "path_digest": p.digest(str(path)),
+        "root_identity": p.digest({"device": info.st_dev, "inode": info.st_ino,
+                                    "mode": stat.S_IMODE(info.st_mode)}),
+        "filesystem_identity": filesystem_identity,
+        "filesystem_type": filesystem_type,
+        "mount_identity": p.digest({"mountpoint": mountpoint, "type": filesystem_type}),
+        "free_bytes": values.f_bavail * values.f_frsize,
+        "free_inodes": values.f_favail,
+        "observation": "statvfs_guest_filesystem",
+        "kernel_enforced": False,
+    }
+
+
+def standard_admission(boundaries, *, required_bytes, required_inodes,
+                       protected_free_bytes, protected_free_inodes,
+                       outstanding_bytes=0, outstanding_inodes=0):
+    """Apply the Standard application-level capacity admission formula."""
+    if (not isinstance(boundaries, list) or not boundaries
+            or type(required_bytes) is not int or required_bytes <= 0
+            or type(required_inodes) is not int or required_inodes <= 0
+            or type(protected_free_bytes) is not int or protected_free_bytes < 0
+            or type(protected_free_inodes) is not int or protected_free_inodes < 0
+            or type(outstanding_bytes) is not int or outstanding_bytes < 0
+            or type(outstanding_inodes) is not int or outstanding_inodes < 0):
+        _fail("STANDARD_ADMISSION_INVALID")
+    results = []
+    seen = set()
+    for current in boundaries:
+        if not isinstance(current, dict):
+            _fail("STANDARD_BOUNDARY_INVALID")
+        filesystem = current.get("filesystem_identity")
+        if (not isinstance(filesystem, str) or not HEX64.fullmatch(filesystem)
+                or filesystem in seen):
+            _fail("STANDARD_BOUNDARY_MISMATCH")
+        seen.add(filesystem)
+        if (type(current.get("free_bytes")) is not int
+                or type(current.get("free_inodes")) is not int
+                or current["free_bytes"] < 0 or current["free_inodes"] < 0):
+            _fail("STANDARD_CAPACITY_INVALID")
+        available_bytes = max(0, current["free_bytes"] - protected_free_bytes - outstanding_bytes)
+        available_inodes = max(0, current["free_inodes"] - protected_free_inodes - outstanding_inodes)
+        if required_bytes > available_bytes:
+            _fail("STANDARD_BYTES_INSUFFICIENT")
+        if required_inodes > available_inodes:
+            _fail("STANDARD_INODES_INSUFFICIENT")
+        results.append({
+            "filesystem_identity": filesystem,
+            "free_bytes": current["free_bytes"],
+            "free_inodes": current["free_inodes"],
+            "protected_free_bytes": protected_free_bytes,
+            "protected_free_inodes": protected_free_inodes,
+            "outstanding_reserved_bytes": outstanding_bytes,
+            "outstanding_reserved_inodes": outstanding_inodes,
+            "required_bytes": required_bytes,
+            "required_inodes": required_inodes,
+            "allocatable_bytes": available_bytes,
+            "allocatable_inodes": available_inodes,
+        })
+    result = {"schema_version": STANDARD_ADMISSION_VERSION,
+              "guarantee": "managed_application_reservation_only",
+              "kernel_enforced": False}
+    result.update(results[0])
+    if len(results) > 1:
+        result["boundaries"] = results
+    return result
 
 
 class PhysicalQuotaAdapter:
@@ -294,6 +379,12 @@ def provisioning_plan(workspace, *, physical=True, service=True):
     discovery = capability_discovery(workspace)
     return {"schema_version": "pocketlab-lite.p4-enforcement-provisioning/v1",
             "workspace": p.digest(str(workspace)), "created_at": _now(),
+            "standard": {"requested": True, "supported": True,
+                          "mechanism": "native_statvfs_managed_reservation",
+                          "kernel_enforced": False,
+                          "limitations": ["guest_filesystem_capacity_only",
+                                          "external_writers_not_contained",
+                                          "sampled_process_observation"]},
             "physical": {"requested": physical, "supported": discovery["quota"]["supported"],
                          "required_privilege": "independent-quota-administrator" if physical else None},
             "service": {"requested": service, "supported": discovery["cgroup_v2"]["service_limits_supported"],

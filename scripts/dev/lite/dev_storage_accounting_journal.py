@@ -50,6 +50,11 @@ HEX64 = re.compile(r"^[a-f0-9]{64}$")
 HEX32 = re.compile(r"^[a-f0-9]{32}$")
 MAX_RECORD = 256 * 1024
 MAX_TRANSACTIONS = 4096
+MANAGED_JOURNAL_VERSION = "pocketlab-lite.p4-standard-reservation-journal/v1"
+MANAGED_STATES = frozenset({
+    "reserved", "executing", "interrupted", "recovering", "completed",
+    "aborted", "expired", "released",
+})
 
 
 class JournalError(p.PolicyError):
@@ -99,6 +104,235 @@ def _regular_private(path: Path, *, create=False):
     if info.st_mode & 0o077:
         _fail("FILE_NOT_PRIVATE")
     return path
+
+
+class ManagedReservationJournal:
+    """Durable application-level reservations for the Standard profile.
+
+    This deliberately reuses the accounting journal's protected SQLite
+    conventions without pretending to be an authority-owned quota journal.
+    It serializes Pocket Lab-managed admissions and preserves unresolved
+    reservations across process restart; external writers remain outside its
+    guarantee.
+    """
+
+    def __init__(self, path):
+        self.path = _regular_private(Path(path), create=True)
+        try:
+            self.db = sqlite3.connect(
+                self.path, timeout=5.0, isolation_level=None,
+                check_same_thread=False)
+            self.db.execute("PRAGMA busy_timeout=5000")
+            self.db.execute("PRAGMA journal_mode=WAL")
+            self.db.execute("PRAGMA synchronous=FULL")
+            self.db.execute("PRAGMA foreign_keys=ON")
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS managed_metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS managed_reservations ("
+                "reservation_id TEXT PRIMARY KEY, state TEXT NOT NULL, binding_digest TEXT NOT NULL, "
+                "binding TEXT NOT NULL, boundaries TEXT NOT NULL, expires_at TEXT NOT NULL, "
+                "terminal TEXT, reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            self.db.execute(
+                "CREATE INDEX IF NOT EXISTS managed_reservations_state "
+                "ON managed_reservations(state)")
+            identity = {"schema_version": MANAGED_JOURNAL_VERSION, "profile": "standard"}
+            row = self.db.execute(
+                "SELECT value FROM managed_metadata WHERE name='identity'").fetchone()
+            if row is None:
+                self.db.execute("INSERT INTO managed_metadata(name,value) VALUES('identity',?)",
+                                (_json(identity),))
+            elif _decode(row[0]) != identity:
+                _fail("MANAGED_IDENTITY_CHANGED")
+        except sqlite3.Error as exc:
+            raise JournalError("P4_ACCOUNTING_JOURNAL_MANAGED_OPEN_FAILED") from exc
+        os.chmod(self.path, 0o600)
+
+    def close(self):
+        if getattr(self, "db", None) is not None:
+            self.db.close()
+            self.db = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    @contextmanager
+    def _write(self):
+        try:
+            self.db.execute("BEGIN IMMEDIATE")
+            yield
+            self.db.execute("COMMIT")
+        except Exception:
+            try:
+                self.db.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+
+    @staticmethod
+    def _now():
+        return p.utc(datetime.now(timezone.utc).isoformat())
+
+    def _row(self, reservation_id):
+        if not HEX32.fullmatch(reservation_id or ""):
+            _fail("MANAGED_RESERVATION_ID_INVALID")
+        row = self.db.execute(
+            "SELECT reservation_id,state,binding_digest,binding,boundaries,expires_at,terminal,reason,created_at,updated_at "
+            "FROM managed_reservations WHERE reservation_id=?", (reservation_id,)).fetchone()
+        if row is None:
+            _fail("MANAGED_RESERVATION_MISSING")
+        keys = ("reservation_id", "state", "binding_digest", "binding", "boundaries",
+                "expires_at", "terminal", "reason", "created_at", "updated_at")
+        result = dict(zip(keys, row))
+        for field in ("binding", "boundaries", "terminal"):
+            if result[field] is not None:
+                result[field] = _decode(result[field])
+        return result
+
+    @staticmethod
+    def _validate_boundaries(boundaries):
+        if not isinstance(boundaries, list) or not boundaries:
+            _fail("MANAGED_BOUNDARIES_INVALID")
+        seen = set()
+        cleaned = []
+        for row in boundaries:
+            if not isinstance(row, dict):
+                _fail("MANAGED_BOUNDARIES_INVALID")
+            required = ("filesystem_identity", "free_bytes", "free_inodes",
+                        "protected_free_bytes", "protected_free_inodes",
+                        "required_bytes", "required_inodes")
+            if set(row) != set(required) and set(row) != set(required) | {"path_digest", "root_identity"}:
+                _fail("MANAGED_BOUNDARIES_INVALID")
+            filesystem = row.get("filesystem_identity")
+            if not HEX64.fullmatch(filesystem or "") or filesystem in seen:
+                _fail("MANAGED_BOUNDARIES_INVALID")
+            seen.add(filesystem)
+            if any(type(row[key]) is not int or row[key] < 0 for key in required[1:]):
+                _fail("MANAGED_BOUNDARIES_INVALID")
+            if row["required_bytes"] <= 0 or row["required_inodes"] <= 0:
+                _fail("MANAGED_BOUNDARIES_INVALID")
+            cleaned.append(dict(row))
+        return sorted(cleaned, key=lambda item: item["filesystem_identity"])
+
+    def _active_rows(self):
+        rows = self.db.execute(
+            "SELECT reservation_id,state,boundaries FROM managed_reservations "
+            "WHERE state IN ('reserved','executing','interrupted','recovering')").fetchall()
+        return [(row[0], row[1], _decode(row[2])) for row in rows]
+
+    def _outstanding(self, filesystem_identity):
+        bytes_used = inodes_used = 0
+        for _, _, boundaries in self._active_rows():
+            for row in boundaries:
+                if row["filesystem_identity"] == filesystem_identity:
+                    bytes_used += row["required_bytes"]
+                    inodes_used += row["required_inodes"]
+        return bytes_used, inodes_used
+
+    def reserve(self, *, reservation_id, binding, boundaries, expires_at, at=None):
+        if not HEX32.fullmatch(reservation_id or "") or not isinstance(binding, dict):
+            _fail("MANAGED_RESERVATION_INVALID")
+        if binding.get("assurance_profile") != "standard":
+            _fail("MANAGED_PROFILE_INVALID")
+        cleaned = self._validate_boundaries(boundaries)
+        binding_digest = p.digest(binding)
+        now = at or self._now()
+        if p.instant(expires_at) <= p.instant(now):
+            _fail("MANAGED_RESERVATION_EXPIRED")
+        with self._write():
+            existing = self.db.execute(
+                "SELECT state,binding_digest,binding,boundaries,expires_at FROM managed_reservations "
+                "WHERE reservation_id=?", (reservation_id,)).fetchone()
+            if existing:
+                if (existing[1] != binding_digest or _decode(existing[2]) != binding
+                        or _decode(existing[3]) != cleaned or existing[4] != expires_at):
+                    _fail("MANAGED_RESERVATION_CONFLICT")
+                return self._row(reservation_id)
+            for boundary in cleaned:
+                outstanding_bytes, outstanding_inodes = self._outstanding(
+                    boundary["filesystem_identity"])
+                from dev_storage_accounting_enforcement import standard_admission
+                standard_admission(
+                    [boundary], required_bytes=boundary["required_bytes"],
+                    required_inodes=boundary["required_inodes"],
+                    protected_free_bytes=boundary["protected_free_bytes"],
+                    protected_free_inodes=boundary["protected_free_inodes"],
+                    outstanding_bytes=outstanding_bytes,
+                    outstanding_inodes=outstanding_inodes)
+            count = self.db.execute("SELECT COUNT(*) FROM managed_reservations").fetchone()[0]
+            if count >= MAX_TRANSACTIONS:
+                _fail("MANAGED_RETENTION_LIMIT")
+            self.db.execute(
+                "INSERT INTO managed_reservations(reservation_id,state,binding_digest,binding,boundaries,"
+                "expires_at,terminal,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (reservation_id, "reserved", binding_digest, _json(binding), _json(cleaned),
+                 expires_at, None, None, now, now))
+        return self._row(reservation_id)
+
+    def transition(self, reservation_id, state, *, reason=None, at=None):
+        if state not in MANAGED_STATES:
+            _fail("MANAGED_STATE_INVALID")
+        now = at or self._now()
+        transitions = {
+            "reserved": {"executing", "aborted", "expired"},
+            "executing": {"interrupted", "recovering", "completed", "aborted", "expired"},
+            "interrupted": {"recovering", "aborted", "expired"},
+            "recovering": {"executing", "interrupted", "completed", "aborted", "expired"},
+            "completed": {"released"}, "aborted": {"released"},
+            "expired": {"released"}, "released": set(),
+        }
+        with self._write():
+            row = self._row(reservation_id)
+            if state == row["state"]:
+                return row
+            if state not in transitions.get(row["state"], set()):
+                _fail("MANAGED_STATE_CONFLICT")
+            self.db.execute(
+                "UPDATE managed_reservations SET state=?,reason=?,updated_at=? "
+                "WHERE reservation_id=? AND state=?",
+                (state, reason, now, reservation_id, row["state"]))
+        return self._row(reservation_id)
+
+    def complete(self, reservation_id, terminal):
+        if not isinstance(terminal, dict):
+            _fail("MANAGED_TERMINAL_INVALID")
+        terminal_json = _json(terminal)
+        with self._write():
+            row = self._row(reservation_id)
+            if row["state"] == "completed":
+                if row["terminal"] != terminal:
+                    _fail("MANAGED_TERMINAL_CONFLICT")
+                return row
+            if row["state"] not in {"executing", "recovering"}:
+                _fail("MANAGED_TERMINAL_STATE_INVALID")
+            self.db.execute(
+                "UPDATE managed_reservations SET state='completed',terminal=?,updated_at=? WHERE reservation_id=?",
+                (terminal_json, self._now(), reservation_id))
+        return self._row(reservation_id)
+
+    def get(self, reservation_id):
+        row = self._row(reservation_id)
+        if (p.instant(row["expires_at"]) < p.instant(self._now())
+                and row["state"] in {"reserved", "executing", "interrupted", "recovering"}):
+            return self.transition(reservation_id, "expired", reason="reservation-expired")
+        return row
+
+    def release(self, reservation_id):
+        row = self._row(reservation_id)
+        if row["state"] == "released":
+            return row
+        if row["state"] not in {"completed", "aborted", "expired"}:
+            _fail("MANAGED_RELEASE_UNSAFE")
+        return self.transition(reservation_id, "released", reason="verified-terminal")
+
+    def integrity(self):
+        result = self.db.execute("PRAGMA integrity_check").fetchone()[0]
+        if result != "ok":
+            _fail("MANAGED_INTEGRITY_FAILED")
+        return {"journal_version": MANAGED_JOURNAL_VERSION, "integrity": result}
 
 
 class Journal:

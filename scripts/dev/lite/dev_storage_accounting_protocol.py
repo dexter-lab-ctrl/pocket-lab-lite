@@ -240,6 +240,11 @@ def verify_transaction(transaction, *, expected, boundary, trust, budget,
 
 def require_authorities(budget, *, configured=False):
     """Fail before side effects when a required transport is not configured."""
+    if budget.get("assurance_profile") == "standard" and (
+            budget.get("physical_backing_required")
+            or budget.get("service_attribution_required")
+            or budget.get("accounting_transaction_required")):
+        _deny("STANDARD_ENHANCED_REQUIREMENT_MISMATCH")
     if (budget.get("physical_backing_required")
             or budget.get("service_attribution_required")
             or budget.get("accounting_transaction_required")) and not configured:

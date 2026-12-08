@@ -158,7 +158,8 @@ def test_actual_lifecycle_budget_requires_v3_accounting_evidence():
     }
     budget = cases.resource_limits(case)
     assert budget["actual_accounting_required"] is True
-    assert budget["whole_case_resource_required"] is True
+    assert budget["assurance_profile"] == "standard"
+    assert budget["whole_case_resource_required"] is False
     with pytest.raises(p.PolicyError, match="P4_ACTUAL_ACCOUNTING_EVIDENCE_REQUIRED"):
         cases.verify_resources({
             "schema_version": "pocketlab-lite.p4-case-resources/v1",
@@ -201,7 +202,7 @@ def test_child_only_resource_scope_cannot_satisfy_whole_case_lifecycle(tmp_path)
         "archive_restore_peak_bytes": accounting_value["peaks"]["archive_restore_bytes"],
         "aggregate_peak_bytes": accounting_value["peaks"]["aggregate_incremental_bytes"],
     }
-    with pytest.raises(p.PolicyError, match="P4_CASE_WHOLE_CASE_RESOURCE_BOUNDARY_REQUIRED"):
+    with pytest.raises(p.PolicyError, match="P4_STANDARD_RESOURCE_EVIDENCE_INCOMPLETE"):
         cases.verify_resources(measured, budget, accounting_context=expected,
                                lifecycle_observation=effect)
 

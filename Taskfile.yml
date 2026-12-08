@@ -253,6 +253,13 @@ tasks:
       - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_accounting_protocol.py scripts/dev/lite/dev_storage_accounting_client.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_accounting_service.py scripts/dev/lite/dev_storage_accounting_transport.py scripts/dev/lite/dev_storage_accounting_trust.py scripts/dev/lite/dev_storage_activation.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_lifecycle_effects.py scripts/dev/lite/dev_storage_real_lifecycle_case.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py'
 
+  lite:dev:storage:p4:c2:standard:
+    desc: Focused Standard WSL2 admission, reservation, supervision and profile regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_assurance.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_case_resources.py scripts/dev/lite/dev_storage_actual_accounting.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_activation.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_standard.py tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_qualification.py'
+
   lite:dev:storage:p4:c3:regression:
     desc: Historical migration and external trust transition regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]

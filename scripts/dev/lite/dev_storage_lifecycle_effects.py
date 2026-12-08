@@ -242,6 +242,8 @@ def bind_case(observation, context, *, case_id=None, resource_observation_identi
              "source_head": body["source_head"],
              "source_tree": body["source_tree"],
              "workspace": body["workspace"],
+             "assurance_profile": body.get("assurance_profile"),
+             "assurance_classification": body.get("assurance_classification"),
              "artifact_generation": body["artifact_generation"],
              # The qualification context binds the reviewed preflight
              # fingerprint. The lifecycle observation binds the registered

@@ -183,6 +183,7 @@ class Scope:
         labels = [label for label, _ in roots]
         if len(labels) != len(set(labels)) or any(not ROOT_NAME_RE.fullmatch(label.replace("_", "-")[:128]) for label in labels):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_ROOT_INVALID")
+        self.budget = dict(budget)
         self.case_binding = {
             "case_id": case_id,
             "qualification_run_id": qualification_run_id,
@@ -192,12 +193,13 @@ class Scope:
             "producer_id": binding.get("producer_id"),
             "artifact_class": binding.get("artifact_class"),
             "profile_id": binding.get("profile_id"),
+            "assurance_profile": self.budget.get("assurance_profile"),
+            "assurance_classification": self.budget.get("assurance_classification"),
             "operation": operation,
             "producer_run_id": None,
             "artifact_generation": None,
             "qualification_context_digest": None,
         }
-        self.budget = dict(budget)
         self.deadline = deadline
         self.started = time.monotonic()
         self.samples = 0
@@ -496,6 +498,9 @@ def verify_observation(value, expected, *, lifecycle_observation):
             "binding_digest", "producer_id", "artifact_class", "profile_id",
             "operation", "producer_run_id", "artifact_generation")):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_BINDING_CHANGED")
+    if ("assurance_profile" in expected
+            and binding.get("assurance_profile") != expected.get("assurance_profile")):
+        raise p.PolicyError("P4_ACTUAL_ACCOUNTING_ASSURANCE_CHANGED")
     if binding.get("qualification_context_digest") != expected.get("qualification_context_digest"):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_CONTEXT_CHANGED")
     if value.get("resource_scope_identity") != expected.get("resource_scope_identity"):

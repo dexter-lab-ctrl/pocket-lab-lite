@@ -10,6 +10,7 @@ from datetime import timedelta
 import re
 
 import dev_storage_policy as p
+import dev_storage_assurance as assurance
 from dev_storage_fs import relative_dir
 from dev_storage_receipts import atomic_record, exists, record
 
@@ -29,6 +30,7 @@ CASE_V6 = "pocketlab-lite.p4-qualification-case-receipt/v6"
 def load_catalog():
     value = p.load_json(p.CONTRACT / CATALOG)
     p.validate_schema("p4-qualification-case-catalog", value)
+    assurance.validate_catalog(value)
     return value
 
 
@@ -98,35 +100,48 @@ def resource_limits(case, *, historical=False):
             "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096,
             "exact_storage_required": case["resource_budget"].get("exact_storage_required", False)}
     lifecycle = lifecycle_lane(case)
+    assurance_value = assurance.for_case(case)
+    assurance_profile = assurance_value["profile"]
+    assurance_classification = assurance_value["classification"]
     if lifecycle is not None:
         from dev_storage_profiles import PROFILES
         profile = PROFILES.get(case["profile"])
         if profile is None:
             raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
-        # The current catalog's lifecycle contract explicitly says that C2-B
-        # accounting is separate evidence.  Treat that declaration as a
-        # mandatory paired transaction for current collection and signing.
-        # Historical envelopes retain the exact predecessor semantics and do
-        # not acquire a new requirement merely because this verifier is newer.
+        # Enhanced cases retain the previous paired physical/service contract.
+        # Standard cases use the native WSL2 admission and managed reservation
+        # path; local sampled accounting remains evidence, not physical
+        # enforcement. Historical envelopes retain predecessor semantics.
         accounting_required = case["resource_budget"].get(
             "accounting_transaction_required",
             not historical and case.get("lifecycle", {}).get("c2b_accounting")
-            == "required-separate-evidence")
+            == "required-separate-evidence" and assurance_profile == assurance.ENHANCED)
+        if historical:
+            accounting_required = False
+        operation_peak = profile["max_total_bytes"] + profile["max_archive_bytes"]
         budget.update({
             "actual_accounting_required": True,
-            "whole_case_resource_required": True,
+            "whole_case_resource_required": assurance_profile == assurance.ENHANCED,
             "aggregate_storage_bytes": profile["max_archive_bytes"],
             "temporary_storage_bytes": profile["max_total_bytes"],
             "staging_storage_bytes": profile["max_archive_bytes"],
             "archive_restore_storage_bytes": profile["max_archive_bytes"],
+            "managed_peak_bytes": operation_peak,
+            "managed_inode_budget": profile["max_members"] + 128,
             "physical_backing_required": case["resource_budget"].get(
                 "physical_backing_required", False),
             "service_attribution_required": case["resource_budget"].get(
                 "service_attribution_required", False),
             "accounting_transaction_required": accounting_required,
+            "assurance_profile": assurance_profile,
+            "assurance_classification": assurance_classification,
+            "managed_reservation_required": assurance_profile == assurance.STANDARD,
         })
     else:
         budget["actual_accounting_required"] = False
+        budget.update({"assurance_profile": assurance_profile,
+                       "assurance_classification": assurance_classification,
+                       "managed_reservation_required": assurance_profile == assurance.STANDARD})
     return budget
 
 
@@ -167,6 +182,7 @@ def _actual_accounting_expected(row, case, expected, measured):
         "producer_id": expected["producer_id"],
         "artifact_class": expected["artifact_class"],
         "profile_id": expected["profile_id"],
+        "assurance_profile": assurance.profile_for(case),
         "workspace": expected["workspace"],
         "operation": observation["action"],
         "producer_run_id": observation["producer_run_id"],
@@ -228,6 +244,32 @@ def _verify_independent_accounting(value, budget, expected, lifecycle_observatio
     return result
 
 
+def _verify_standard_resources(value, budget):
+    """Verify sampled supervision without upgrading it to kernel enforcement."""
+    if (value.get("coverage_status") != "managed_process_group_observed"
+            or value.get("service_enforcement_status") != "sampled_process_group_no_kernel_limit"
+            or value.get("kernel_enforced") is not False
+            or value.get("population_drained") is not True
+            or value.get("capacity_samples", 0) < 2
+            or value.get("memory_limit_bytes") != budget["memory_bytes"]
+            or value.get("process_limit") != budget["processes"]
+            or value.get("oom_kills") != 0
+            or value.get("process_limit_events") != 0
+            or not 0 <= value.get("cpu_usec", -1) <= budget["cpu_usec"]
+            or not 0 <= value.get("peak_memory_bytes", -1) <= budget["memory_bytes"]
+            or not 0 <= value.get("peak_processes", -1) <= budget["processes"]):
+        raise p.PolicyError("P4_STANDARD_RESOURCE_EVIDENCE_INCOMPLETE")
+    before, minima = value.get("capacity_before"), value.get("capacity_minimum_sampled")
+    if (not isinstance(before, list) or not isinstance(minima, list)
+            or len(before) != 2 or len(minima) != 2):
+        raise p.PolicyError("P4_STANDARD_RESOURCE_EVIDENCE_INCOMPLETE")
+    for initial, minimum in zip(before, minima):
+        if (initial["filesystem_identity"] != minimum["filesystem_identity"]
+                or not budget["free_bytes_reserve"] <= minimum["free_bytes"] <= initial["free_bytes"]
+                or not budget["free_inode_reserve"] <= minimum["free_inodes"] <= initial["free_inodes"]):
+            raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
+
+
 def observed_now(observation):
     value = observation.get("observed_at") if isinstance(observation, dict) else None
     if not isinstance(value, str):
@@ -250,9 +292,12 @@ def verify_resources(value, budget, *, context=None, allocation_key=None,
         _verify_independent_accounting(value, budget, accounting_context,
                                        lifecycle_observation,
                                        accounting_authority, accounting_client)
-        _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v3")
-        if value.get("coverage_status") != "complete_case_boundary":
-            raise p.PolicyError("P4_CASE_WHOLE_CASE_RESOURCE_BOUNDARY_REQUIRED")
+        if budget.get("assurance_profile") == assurance.STANDARD:
+            _verify_standard_resources(value, budget)
+        else:
+            _verify_cgroup_resources(value, budget, version="pocketlab-lite.p4-case-resources/v3")
+            if value.get("coverage_status") != "complete_case_boundary":
+                raise p.PolicyError("P4_CASE_WHOLE_CASE_RESOURCE_BOUNDARY_REQUIRED")
         peaks = value["accounting"]["peaks"]
         if (value.get("temporary_peak_bytes") != peaks["temporary_bytes"]
                 or value.get("staging_peak_bytes") != peaks["staging_bytes"]
@@ -263,6 +308,11 @@ def verify_resources(value, budget, *, context=None, allocation_key=None,
                 or peaks["staging_bytes"] > budget["staging_storage_bytes"]
                 or peaks["archive_restore_bytes"] > budget["archive_restore_storage_bytes"]):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_BUDGET_INVALID")
+        return
+    if budget.get("assurance_profile") == assurance.STANDARD:
+        if not isinstance(value, dict) or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v1":
+            raise p.PolicyError("P4_STANDARD_RESOURCE_EVIDENCE_INCOMPLETE")
+        _verify_standard_resources(value, budget)
         return
     if budget.get("exact_storage_required", False):
         from dev_storage_allocation import verify_proof
@@ -313,6 +363,11 @@ def synthetic_lane(case):
 
 def verify_fixture(row, case, expected, *, historical=False,
                    accounting_authority=None, accounting_client=None):
+    expected_assurance = assurance.for_case(case)
+    if (not historical and "assurance_profile" in row
+            and (row.get("assurance_profile") != expected_assurance["profile"]
+                 or row.get("assurance_classification") != expected_assurance["classification"])):
+        raise p.PolicyError("P4_ASSURANCE_PROFILE_CHANGED")
     if synthetic_lane(case):
         observation = row.get("synthetic_observation")
         if row["schema_version"] != CASE_V4 or not isinstance(observation, dict):
@@ -644,6 +699,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     body = envelope["body"]
     catalog = historical_contract(root, body, CATALOG) if historical else load_catalog()
     p.validate_schema("p4-qualification-case-catalog", catalog)
+    if not historical:
+        assurance.validate_catalog(catalog)
     if body["schema_version"] != VERSION or body["case_catalog_digest"] != p.digest(catalog):
         raise p.PolicyError("P4_QUALIFICATION_CASE_CATALOG_CHANGED")
     if body["executor_id"] != trust["key_id"]:
@@ -673,6 +730,15 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["definition_digest"] != p.digest(case)
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
+        expected_assurance = assurance.for_case(case, catalog)
+        if (not historical and row.get("assurance_profile") != expected_assurance["profile"]
+                or not historical and row.get("assurance_classification") != expected_assurance["classification"]):
+            raise p.PolicyError("P4_ASSURANCE_PROFILE_CHANGED")
+        if (not historical and expected_assurance["profile"] == assurance.STANDARD
+                and (lifecycle_lane(case) is not None or real_lane(case) is not None)
+                and (not isinstance(row.get("managed_reservation"), dict)
+                     or row["managed_reservation"].get("state") != "released")):
+            raise p.PolicyError("P4_STANDARD_RESERVATION_EVIDENCE_REQUIRED")
         verify_fixture(row, case, expected, historical=historical,
                        accounting_authority=accounting_authority,
                        accounting_client=accounting_client)

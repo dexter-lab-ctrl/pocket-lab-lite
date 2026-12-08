@@ -258,6 +258,36 @@
           }
         }
       }
+    },
+    "assurance_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["profile", "classification", "case_ids"],
+        "properties": {
+          "profile": {"enum": ["standard", "enhanced"]},
+          "classification": {
+            "enum": [
+              "STANDARD_REQUIRED",
+              "ENHANCED_REQUIRED",
+              "SHARED_REQUIRED",
+              "PROTECTED_REJECTION_REQUIRED",
+              "HISTORICAL_COMPATIBILITY",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"}
+          }
+        }
+      }
     }
   }
 }

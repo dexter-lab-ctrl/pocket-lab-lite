@@ -18,13 +18,26 @@ def test_required_physical_or_service_authority_fails_before_allocation():
     protocol.require_authorities({})
 
 
-def test_current_lifecycle_catalog_requires_paired_accounting_but_history_does_not():
+def test_standard_lifecycle_catalog_uses_managed_reservation_but_history_does_not():
     catalog = cases.load_catalog()
     case = next(row for row in catalog["cases"] if row["case_id"] == "Q8-012")
-    assert cases.resource_limits(case)["accounting_transaction_required"] is True
+    budget = cases.resource_limits(case)
+    assert budget["assurance_profile"] == "standard"
+    assert budget["accounting_transaction_required"] is False
+    assert budget["whole_case_resource_required"] is False
+    assert budget["managed_reservation_required"] is True
     assert cases.resource_limits(case, historical=True)["accounting_transaction_required"] is False
+    protocol.require_authorities(budget)
+
+
+def test_enhanced_lifecycle_catalog_retains_fail_closed_authority_requirement():
+    catalog = cases.load_catalog()
+    case = next(row for row in catalog["cases"] if row["case_id"] == "Q8-014")
+    budget = cases.resource_limits(case)
+    assert budget["assurance_profile"] == "enhanced"
+    assert budget["accounting_transaction_required"] is True
     with pytest.raises(p.PolicyError, match="AUTHORITY_UNAVAILABLE"):
-        protocol.require_authorities(cases.resource_limits(case))
+        protocol.require_authorities(budget)
 
 
 def test_signed_transaction_and_adversarial_terminal_proofs():
