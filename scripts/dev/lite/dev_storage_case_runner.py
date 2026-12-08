@@ -544,6 +544,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     accounting_expected = cases._actual_accounting_expected(
                         {"case_id": case_id,
                          "qualification_run_id": review["qualification_run_id"],
+                         "executor_id": review["executor_id"],
                          "source_head": review["source_head"],
                          "source_tree": review["source_tree"],
                          "lifecycle_observation": lifecycle_observation},
