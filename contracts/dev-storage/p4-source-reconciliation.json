@@ -5863,5 +5863,143 @@
       "Run deferred broad repository/documentation gates only under the session's explicit validation policy."
     ],
     "operational_status": "C2 operational qualification blocked; no production activation, Server Phone, NAS, operational key, merge or release action"
+  },
+  "increment_6_c2_standard_rationalization": {
+    "decision": "OWNER-APPROVED PROFILE REVISION — STANDARD WSL2 BASELINE IS THE DEFAULT DEVELOPER-STORAGE SCOPE; ENHANCED HIGH-ASSURANCE INFRASTRUCTURE IS OPTIONAL, DEFERRED AND FAIL-CLOSED",
+    "source_revision_start": "1057f0f4c08c220a4d38737491e5020a92ba6530",
+    "source_tree_start": "6eb0ce4faa8829b8ad542949893d4135522f28c5",
+    "source_revision_validated": "d87481847ef23e197f56930ebcef6570627c0b35",
+    "source_tree_validated": "a36a0c8fa1fc898b6b693115ab8954450f4bc5d8",
+    "previous_source_increments": [
+      "9c2e6f5adf3837a800cb009271f2b61e0ef669cc",
+      "3dc7417e8954b78c3ac117a7c5709f58e1a42955",
+      "1057f0f4c08c220a4d38737491e5020a92ba6530"
+    ],
+    "profiles": {
+      "standard": {
+        "purpose": "Managed developer artifacts in the native WSL2 workspace",
+        "guarantees": [
+          "exact producer, artifact, generation and operation binding",
+          "filesystem byte/inode admission with protected reserves",
+          "durable application-level reservations and replay/conflict control",
+          "bounded Pocket Lab writes, process supervision and sampled transition observations",
+          "existing P3 approval, integrity, preservation and recovery semantics"
+        ],
+        "limitations": [
+          "not a kernel quota or Windows-host capacity guarantee",
+          "unmanaged writers and exact metadata/journal/shared-block attribution are outside the profile",
+          "sampled process and filesystem observations are not continuous physical enforcement"
+        ]
+      },
+      "enhanced": {
+        "retained_source": [
+          "project-quota physical adapter",
+          "delegated-cgroup service adapter",
+          "paired authority transport and journal",
+          "protected trust, rotation/revocation and strict activation"
+        ],
+        "status": "DEFERRED — UNQUALIFIED — FAIL-CLOSED",
+        "not_provisioned": [
+          "independently administered quota boundary",
+          "delegated service boundary",
+          "operational trust root or signer"
+        ]
+      }
+    },
+    "acceptance_contract": {
+      "C2-S01": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — ACTUAL PRODUCER Q4-003/Q8-012/Q8-013"},
+      "C2-S02": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FOCUSED REGRESSION AND WSL DISCOVERY"},
+      "C2-S03": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FOCUSED REGRESSION"},
+      "C2-S04": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — JOURNAL AND ACTUAL TERMINAL RELEASE READBACK"},
+      "C2-S05": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — SAMPLED ACTUAL Q4/Q8 OBSERVATION"},
+      "C2-S06": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FOCUSED REJECTION REGRESSION"},
+      "C2-S07": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — ACTUAL Q8-012 ARCHIVE"},
+      "C2-S08": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — ACTUAL Q8-013 RESTORE"},
+      "C2-S09": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — PROTECTED/REJECTION REGRESSION; NO LIVE TARGET"},
+      "C2-S10": {"source": "IMPLEMENTED — SOURCE", "qualification": "UNVALIDATED — ACTUAL Q9 FAULT INJECTION OUTSTANDING"},
+      "C2-S11": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FOCUSED TRANSPORT/JOURNAL REGRESSION"},
+      "C2-S12": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FOCUSED VERIFIER AND ACTUAL READBACK"},
+      "C2-S13": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — HISTORICAL AND Q8-003 REGRESSION"},
+      "C2-S14": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — FINAL WSL2 CAPABILITY DISCOVERY"},
+      "C2-S15": {"source": "IMPLEMENTED — SOURCE", "qualification": "VALIDATED — PROFILE-AWARE DEVELOPMENT ADMISSION/REJECTION"},
+      "C2-S16": {"source": "IMPLEMENTED — SOURCE RECONCILIATION", "qualification": "PARTIAL — ACTUAL LANE AND Q9 MATRIX NOT COMPLETE"}
+    },
+    "catalog_reconciliation": {
+      "producer_lanes": ["docs", "browser", "validation", "package", "cache-github", "cache-pypi", "controller", "runtime"],
+      "registered_scope_count": 20,
+      "case_count": 59,
+      "profile_counts": {"standard": 39, "enhanced": 20},
+      "classification_counts": {
+        "STANDARD_REQUIRED": 22,
+        "SHARED_REQUIRED": 15,
+        "PROTECTED_REJECTION_REQUIRED": 1,
+        "HISTORICAL_COMPATIBILITY": 1,
+        "ENHANCED_REQUIRED": 20
+      },
+      "interruption_case_identities": ["Q9-001", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-006", "Q9-007", "Q9-008", "Q9-009", "Q9-010", "Q9-011"],
+      "historical_semantics": ["v1/v2/v3 receipt compatibility retained", "Q8-003 remains virtual-only", "predecessor evidence is not current-head qualification"],
+      "catalog_authority": "contracts/dev-storage/p4-qualification-cases.json"
+    },
+    "source_files": [
+      "scripts/dev/lite/dev_storage_assurance.py",
+      "scripts/dev/lite/dev_storage_accounting_enforcement.py",
+      "scripts/dev/lite/dev_storage_accounting_journal.py",
+      "scripts/dev/lite/dev_storage_case_resources.py",
+      "scripts/dev/lite/dev_storage_case_evidence.py",
+      "scripts/dev/lite/dev_storage_case_runner.py",
+      "scripts/dev/lite/dev_storage_real_case.py",
+      "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+      "scripts/dev/lite/dev_storage_activation.py",
+      "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+      "contracts/dev-storage/p4-qualification-cases.json",
+      "Taskfile.yml",
+      "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+      "docs/development/p4-c2-standard-closure-2026-12-08.md"
+    ],
+    "qualification": {
+      "focused_regressions": {
+        "full_p4": "209 passed in 32.68s",
+        "standard_task": "71 passed in 6.05s",
+        "source_compile": "passed as part of standard task"
+      },
+      "actual_final_head_cases": [
+        {"case_id": "Q4-003", "qualification_run_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90", "draft_digest": "9b0ab40b01aa2336c82f6d629238d5eef82a59c37c239bc8e4215d6a79de053f", "result": "passed", "operation": "publication"},
+        {"case_id": "Q8-012", "qualification_run_id": "d4e5f60718293a4b5c6d7e8f90a1b2c3", "draft_digest": "c85ee9d3d3d4e7f652fc2b634cd62f8f5123030086ea1fe069777238c1dd13c8", "operation": "archive", "operation_id": "865a28dcd86e940689c29c0f08293695ffdba7e4df6c88029e324fa69b8509bc", "result": "passed"},
+        {"case_id": "Q8-013", "qualification_run_id": "e5f60718293a4b5c6d7e8f90a1b2c3d4", "draft_digest": "800ae2272721f3b744b9a7fe827dd36b71f22283f0a4b6d22e1f6ee118e21784", "operation": "restore", "operation_id": "f550f81e750f06f9e2015149bc28fc22564c6c1f17ec2a896949003c691f5114", "result": "passed"}
+      ],
+      "reservation_readback": "Three final-head actual-case journals contained only released / verified-terminal reservations (one Q4-003, two Q8 cases).",
+      "environment": {
+        "type": "WSL2 Linux",
+        "filesystem": "ext4 guest filesystem; source discovery mountpoint /mnt/wslg/distro",
+        "free_bytes": 850330861568,
+        "free_inodes": 64777423,
+        "project_quota": false,
+        "cgroup_v2_mount": true,
+        "cgroup_controllers_observed": ["cpu", "cpuset", "hugetlb", "io", "memory", "pids", "rdma"],
+        "delegated_controllers_observed": ["cpu", "memory", "pids"],
+        "cgroup_root_writable": false,
+        "service_limits_supported": false,
+        "unprivileged_directory_provisioning": true
+      },
+      "limitations": ["docs/browser/package actual producer runs not passed", "Q9 actual fault injection not executed", "no host exhaustion", "no live cache/controller/runtime/device/NAS access", "no operational signing or activation"]
+    },
+    "gates": {
+      "S-A": "PASS",
+      "S-B": "PASS",
+      "S-C": "PASS — STANDARD APPLICATION-LEVEL SAFETY ONLY",
+      "S-D": "PARTIAL",
+      "S-E": "PASS — DEVELOPMENT VERIFIER BRANCHES; NO PRODUCTION ACTIVATION",
+      "S-F": "PASS",
+      "S-G": "NOT CLOSED — S-D PARTIAL",
+      "E-A": "DEFERRED / UNQUALIFIED / FAIL-CLOSED",
+      "C3": "NOT READY"
+    },
+    "remaining": [
+      "Actual bounded Standard producer execution for the remaining eligible docs/browser/package scopes",
+      "Actual applicable Q9 interruption and recovery execution",
+      "Enhanced independent quota/service/trust qualification, if separately authorized",
+      "C2 closure review after S-D evidence is complete"
+    ],
+    "operational_status": "STANDARD SOURCE COMPLETE; STANDARD QUALIFICATION PARTIAL; ENHANCED DEFERRED/FAIL-CLOSED; NO OPERATIONAL SIGNING, ACTIVATION, MERGE OR RELEASE"
   }
 }
