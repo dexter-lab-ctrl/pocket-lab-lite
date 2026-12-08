@@ -93,7 +93,7 @@ def group_rows(receipts):
             for group in GROUPS]
 
 
-def resource_limits(case, *, historical=False):
+def resource_limits(case, *, historical=False, binding=None):
     seconds = case["resource_budget"]["seconds"]
     # Deterministic source-owned budgets. Explicit overrides are not accepted.
     budget = {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
@@ -103,9 +103,13 @@ def resource_limits(case, *, historical=False):
     assurance_value = assurance.for_case(case)
     assurance_profile = assurance_value["profile"]
     assurance_classification = assurance_value["classification"]
+    from dev_storage_profiles import PROFILES
+    profile_id = case.get("profile")
+    if (profile_id not in PROFILES and isinstance(binding, dict)
+            and binding.get("profile_id") in PROFILES):
+        profile_id = binding["profile_id"]
+    profile = PROFILES.get(profile_id)
     if lifecycle is not None:
-        from dev_storage_profiles import PROFILES
-        profile = PROFILES.get(case["profile"])
         if profile is None:
             raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
         # Enhanced cases retain the previous paired physical/service contract.
@@ -137,6 +141,22 @@ def resource_limits(case, *, historical=False):
             "assurance_classification": assurance_classification,
             "managed_reservation_required": assurance_profile == assurance.STANDARD,
         })
+    elif real_lane(case) is not None and not historical:
+        # Q4 actual producer publication has no lifecycle profile in the
+        # historical case descriptor (it is deliberately ``all``).  The
+        # reviewed registered scope supplies the exact producer profile so
+        # publication allocation is reserved before the producer starts.
+        if assurance_profile == assurance.STANDARD and profile is None:
+            raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
+        if assurance_profile == assurance.STANDARD:
+            budget.update({
+                "actual_accounting_required": False,
+                "assurance_profile": assurance_profile,
+                "assurance_classification": assurance_classification,
+                "managed_reservation_required": True,
+                "managed_peak_bytes": profile["max_total_bytes"] + profile["max_archive_bytes"],
+                "managed_inode_budget": profile["max_members"] + 128,
+            })
     else:
         budget["actual_accounting_required"] = False
         budget.update({"assurance_profile": assurance_profile,
@@ -440,7 +460,7 @@ def verify_fixture(row, case, expected, *, historical=False,
         accounting_context = _actual_accounting_expected(row, case, expected, measured)
         if observation["resource_observation_identity"] != p.digest(measured):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_BINDING_CHANGED")
-        verify_resources(measured, resource_limits(case, historical=historical),
+        verify_resources(measured, resource_limits(case, historical=historical, binding=expected),
                          accounting_context=accounting_context,
                          lifecycle_observation=observation,
                          accounting_authority=accounting_authority,
@@ -755,13 +775,13 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 accounting_context = _actual_accounting_expected(
                     row, case, expected, measured)
                 verify_resources(
-                    measured, resource_limits(case, historical=historical),
+                    measured, resource_limits(case, historical=historical, binding=expected),
                     accounting_context=accounting_context,
                     lifecycle_observation=row.get("lifecycle_observation"),
                     accounting_authority=accounting_authority,
                     accounting_client=accounting_client)
             else:
-                verify_resources(observation.get("resources"), resource_limits(case, historical=historical),
+                verify_resources(observation.get("resources"), resource_limits(case, historical=historical, binding=expected),
                                  context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0

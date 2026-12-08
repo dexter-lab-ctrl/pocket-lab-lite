@@ -70,6 +70,14 @@ def test_lifecycle_receipt_schema_accepts_profile_and_approval_bindings():
     assert "STANDARD_REQUIRED" in properties["assurance_classification"]["enum"]
 
 
+def test_standard_real_publication_uses_reviewed_scope_profile_for_reservation():
+    case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-003")
+    budget = cases.resource_limits(case, binding={"profile_id": "p4-small-completion-summary/v1"})
+    assert budget["managed_reservation_required"] is True
+    assert budget["managed_peak_bytes"] > 0
+    assert budget["managed_inode_budget"] > 0
+
+
 def test_standard_activation_branch_rejects_enhanced_substitution():
     case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-001")
     required = {case["case_id"]: case}
@@ -140,7 +148,7 @@ def test_standard_process_group_supervision_is_sampled_and_fail_closed(tmp_path)
     root = _private(tmp_path / "root")
     output = _private(tmp_path / "output")
     case = next(row for row in cases.load_catalog()["cases"] if row["case_id"] == "Q4-001")
-    budget = cases.resource_limits(case)
+    budget = cases.resource_limits(case, binding={"profile_id": "p4-small-completion-summary/v1"})
     env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(Path("scripts/dev/lite").resolve())}
     command = [sys.executable, "-c",
                "from pathlib import Path; Path('managed-output.bin').write_bytes(b'x' * 4096)"]

@@ -399,7 +399,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         raise p.PolicyError("P4_CASE_EXPLICIT_COLLECTION_REQUIRED")
     _, binding, catalog, scope = reviewed(root, review)
     case = _case(catalog, scope, case_id)
-    budget = cases.resource_limits(case)
+    budget = cases.resource_limits(case, binding=binding)
     accounting_client = accounting_client_for(root, review, budget)
     argv = case["command"]
     lane = None
@@ -944,7 +944,7 @@ def sign_case(root, review, draft, key_path, output, *, intent,
             or draft["definition_digest"] != p.digest(case)
             or draft["evidence_payload_digest"] != p.digest(draft["evidence_payload"])):
         raise p.PolicyError("P4_CASE_EXPLICIT_REVIEW_REQUIRED")
-    budget = cases.resource_limits(case)
+    budget = cases.resource_limits(case, binding=binding)
     accounting_client = accounting_client_for(root, review, budget)
     cases.verify_fixture(draft, case, binding,
                          accounting_authority=review.get("accounting_authority"),
@@ -1115,7 +1115,7 @@ def assemble(root, review, signed_dir, key_path, output, *, intent):
     accounting_client = None
     if lifecycle_cases:
         accounting_client = accounting_client_for(
-            root, review, cases.resource_limits(lifecycle_cases[0]))
+            root, review, cases.resource_limits(lifecycle_cases[0], binding=binding))
     required = cases.required_cases(binding, catalog)
     signed_dir = Path(signed_dir)
     output = Path(output)
