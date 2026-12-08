@@ -449,14 +449,28 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             result = "interrupted"
                         else:
                             operation_deadline = case_deadline
-                            op_result, op_observed = capture(
-                                operation_argv, cwd=root, env=env,
-                                seconds=min(remaining_seconds,
-                                            max(0, operation_deadline - time.monotonic())),
-                                output_limit=remaining_output,
-                                resource_scope=resource_scope,
-                                combined_digest=publication_digest,
-                                deadline=operation_deadline)
+                            # P3 mutates its private journal with atomic
+                            # checkpoints while this child is running.  A
+                            # concurrent descriptor-bound filesystem walk can
+                            # legitimately observe a changing journal entry
+                            # and must not turn that protective signal into a
+                            # false operation failure.  Keep cgroup sampling
+                            # and the monotonic deadline active, then require
+                            # the terminal filesystem sample after the child
+                            # has drained.
+                            previous_sampling = resource_scope.filesystem_sampling
+                            resource_scope.filesystem_sampling = False
+                            try:
+                                op_result, op_observed = capture(
+                                    operation_argv, cwd=root, env=env,
+                                    seconds=min(remaining_seconds,
+                                                max(0, operation_deadline - time.monotonic())),
+                                    output_limit=remaining_output,
+                                    resource_scope=resource_scope,
+                                    combined_digest=publication_digest,
+                                    deadline=operation_deadline)
+                            finally:
+                                resource_scope.filesystem_sampling = previous_sampling
                             result, observed = op_result, op_observed
                             observed["output_bytes"] += publication_observed["output_bytes"]
                             observed["elapsed_ms"] = min(
