@@ -13,10 +13,11 @@ import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
 
-# Standard managed producer roots can contain a bounded browser report tree;
-# retain a finite traversal cap while allowing that reviewed output to be
-# measured as part of the case-owned filesystem boundary.
-MAX_ENTRIES = 4096
+# Standard managed producer roots include bounded producer output plus the
+# append-only qualification/dependency journals.  Keep traversal finite while
+# leaving headroom for legitimate journal history; this is still a hard
+# measurement boundary, not an unbounded filesystem walk.
+MAX_ENTRIES = 8192
 MAX_DEPTH = 16
 MAX_SECONDS = 2.0
 MAX_METADATA = 256 * 1024
