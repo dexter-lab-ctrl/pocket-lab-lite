@@ -156,7 +156,9 @@ class _ManagedReservation:
         self.journal.close()
 
 
-def standard_reservation_for(root, output, archive_root, review, case, budget):
+def standard_reservation_for(root, output, archive_root, review, case, budget,
+                             binding,
+                             *, recovery_case=None, recovery_action=None):
     """Reserve reviewed Standard capacity before producer publication."""
     if not budget.get("managed_reservation_required"):
         return None
@@ -165,6 +167,32 @@ def standard_reservation_for(root, output, archive_root, review, case, budget):
         raise p.PolicyError("P4_STANDARD_RESERVATION_JOURNAL_REQUIRED")
     from dev_storage_accounting_enforcement import native_boundary
     from dev_storage_accounting_journal import ManagedReservationJournal
+    if recovery_case is not None:
+        if recovery_action not in {"archive", "restore", "quarantine", "retire"}:
+            raise p.PolicyError("P4_STANDARD_RECOVERY_ACTION_INVALID")
+        recovery_budget = cases.resource_limits(recovery_case, binding=binding)
+        recovery_binding = {
+            "case_id": recovery_case["case_id"],
+            "qualification_run_id": review["qualification_run_id"],
+            "executor_id": review["executor_id"],
+            "source_head": review["source_head"],
+            "source_tree": review["source_tree"],
+            "workspace": review["workspace"],
+            "producer_id": binding["producer_id"],
+            "artifact_class": binding["artifact_class"],
+            "producer_profile": review["profile_id"],
+            "assurance_profile": recovery_budget["assurance_profile"],
+            "assurance_classification": recovery_budget["assurance_classification"],
+            "operation": recovery_action,
+            "filesystem_identities": [native_boundary(Path(root))["filesystem_identity"]],
+        }
+        journal = ManagedReservationJournal(journal_path)
+        try:
+            row = journal.adopt_recovery(recovery_binding)
+        except Exception:
+            journal.close()
+            raise
+        return _ManagedReservation(journal, row["reservation_id"])
     paths = [Path(root), Path(output)]
     if archive_root is not None:
         paths.append(Path(archive_root))
@@ -415,6 +443,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
     archive_root = None
     prepared_reference = None
     prepared_reference_run = None
+    prepared_reference_record = None
+    recovery_case = None
+    recovery_action = None
     managed_reservation = None
     synthetic = cases.synthetic_lane(case)
     if synthetic:
@@ -446,9 +477,19 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     or not re.fullmatch(r"[a-f0-9]{64}", prepared_reference)):
                 raise p.PolicyError("P4_REAL_LIFECYCLE_REFERENCE_INVALID")
             from dev_storage_real_lifecycle_case import verify_prepared_reference
-            prepared_reference_run = verify_prepared_reference(
+            prepared_reference_record = verify_prepared_reference(
                 root, prepared_reference, producer=binding["producer_id"],
-                action=lifecycle_action)["plan"]["producer_run_id"]
+                action=lifecycle_action)
+            prepared_reference_run = prepared_reference_record["plan"]["producer_run_id"]
+            if lifecycle_action == "recover":
+                recovery_action = prepared_reference_record["plan"]["action"]
+                candidates = [row for row in catalog["cases"]
+                              if row.get("lifecycle", {}).get("recovery") == case_id
+                              and row.get("lifecycle", {}).get("lane") == lane
+                              and row.get("lifecycle", {}).get("operation") == recovery_action]
+                if len(candidates) != 1:
+                    raise p.PolicyError("P4_STANDARD_RECOVERY_CASE_NOT_UNIQUE")
+                recovery_case = candidates[0]
         argv = [sys.executable, *argv[1:], "--context", str(context_path),
                 "--archive-root", str(archive_root),
                 "--artifact-class", binding["artifact_class"],
@@ -535,9 +576,13 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         accounting_pair = None
         if lifecycle_action is not None or lane is not None:
             managed_reservation = standard_reservation_for(
-                root, fixture_output, archive_root, review, case, budget)
+                root, fixture_output, archive_root, review, case, budget, binding,
+                recovery_case=recovery_case, recovery_action=recovery_action)
             if managed_reservation is not None:
-                managed_reservation.begin()
+                if managed_reservation.row.get("state") == "reserved":
+                    managed_reservation.begin()
+                elif managed_reservation.row.get("state") != "recovering":
+                    raise p.PolicyError("P4_STANDARD_RESERVATION_STATE_INVALID")
         resource_context = (
             resources.scope(parent, expected_parent,
                             {**budget, "exact_storage_required": False}, root,

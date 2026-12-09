@@ -146,6 +146,33 @@ def test_managed_reservation_journal_is_durable_idempotent_and_conflict_safe(tmp
         assert row["terminal"] == {"evidence": "e" * 64}
 
 
+def test_managed_recovery_adopts_exact_interrupted_reservation(tmp_path):
+    root = _private(tmp_path / "journal-owner")
+    path = root / "standard.sqlite3"
+    binding = {
+        "case_id": "Q8-004", "qualification_run_id": "1" * 32,
+        "executor_id": "2" * 64, "source_head": "a" * 40,
+        "source_tree": "b" * 40, "workspace": "3" * 64,
+        "producer_id": "pocketlab-lite.docs-playwright",
+        "artifact_class": "deterministic-completion-summary",
+        "producer_profile": "p4-small-completion-summary/v1",
+        "assurance_profile": "standard",
+        "assurance_classification": "STANDARD_REQUIRED",
+        "operation": "archive", "filesystem_identities": ["a" * 64],
+    }
+    with journal_module.ManagedReservationJournal(path) as journal:
+        journal.reserve(reservation_id="4" * 32, binding=binding,
+                        boundaries=[_boundary()], expires_at=_expiry())
+        journal.transition("4" * 32, "executing")
+        journal.transition("4" * 32, "interrupted", reason="fixture")
+        adopted = journal.adopt_recovery(binding)
+        assert adopted["state"] == "recovering"
+        journal.complete("4" * 32, {"recovery": "r" * 64})
+        assert journal.release("4" * 32)["state"] == "released"
+        with pytest.raises(p.PolicyError, match="MANAGED_RECOVERY_RESERVATION_NOT_UNIQUE"):
+            journal.adopt_recovery(binding)
+
+
 def test_standard_process_group_supervision_is_sampled_and_fail_closed(tmp_path):
     root = _private(tmp_path / "root")
     output = _private(tmp_path / "output")

@@ -223,6 +223,44 @@ class ManagedReservationJournal:
             "WHERE state IN ('reserved','executing','interrupted','recovering')").fetchall()
         return [(row[0], row[1], _decode(row[2])) for row in rows]
 
+    def adopt_recovery(self, binding):
+        """Adopt the one interrupted reservation for an exact recovery.
+
+        Standard recovery continues the reservation created for the original
+        lifecycle operation. It must not create a second reservation and
+        leave the original one stranded after P3 has reconciled the effect.
+        Boundary samples are intentionally excluded from the match because a
+        recovery evidence directory may be a different disposable path; the
+        identity and policy fields remain exact.
+        """
+        if not isinstance(binding, dict):
+            _fail("MANAGED_RECOVERY_BINDING_INVALID")
+        keys = (
+            "case_id", "qualification_run_id", "executor_id", "source_head",
+            "source_tree", "workspace", "producer_id", "artifact_class",
+            "producer_profile", "assurance_profile", "assurance_classification",
+            "operation", "filesystem_identities")
+        if any(key not in binding for key in keys):
+            _fail("MANAGED_RECOVERY_BINDING_INVALID")
+        with self._write():
+            rows = self.db.execute(
+                "SELECT reservation_id,state,binding FROM managed_reservations "
+                "WHERE state IN ('interrupted','recovering')").fetchall()
+            matches = []
+            for reservation_id, state, raw_binding in rows:
+                candidate = _decode(raw_binding)
+                if all(candidate.get(key) == binding[key] for key in keys):
+                    matches.append((reservation_id, state))
+            if len(matches) != 1:
+                _fail("MANAGED_RECOVERY_RESERVATION_NOT_UNIQUE")
+            reservation_id, state = matches[0]
+            if state == "interrupted":
+                self.db.execute(
+                    "UPDATE managed_reservations SET state='recovering',reason=?,updated_at=? "
+                    "WHERE reservation_id=? AND state='interrupted'",
+                    ("recovery-adopted", self._now(), reservation_id))
+        return self._row(reservation_id)
+
     def _outstanding(self, filesystem_identity):
         bytes_used = inodes_used = 0
         for _, _, boundaries in self._active_rows():
