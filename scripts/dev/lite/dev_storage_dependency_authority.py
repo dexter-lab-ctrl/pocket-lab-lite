@@ -161,6 +161,17 @@ def endpoint_for_owner(owner):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_OWNER_INVALID")
     profile = owner.get("profile")
     artifact_class = owner.get("artifact_class") or PROFILE_CLASSES.get(profile)
+    # Some producer owner records intentionally carry the artifact class but
+    # omit the derived profile.  The dependency endpoint is still exact when
+    # that class maps to one registered profile; requiring callers to invent a
+    # profile would make descriptor-bound package readback fail before it can
+    # verify the producer-owned record.  Reject ambiguous or unknown classes
+    # rather than accepting a caller-supplied fallback.
+    if profile is None and artifact_class is not None:
+        matches = [candidate for candidate, value in PROFILE_CLASSES.items()
+                   if value == artifact_class]
+        if len(matches) == 1:
+            profile = matches[0]
     required = (owner.get("producer_id"), owner.get("run_id"), artifact_class,
                 profile, owner.get("workspace"), owner.get("root_identity"))
     if (not all(isinstance(value, str) and value for value in required)

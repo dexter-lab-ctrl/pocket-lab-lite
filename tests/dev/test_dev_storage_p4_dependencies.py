@@ -54,6 +54,13 @@ def test_dependency_registry_allows_shared_namespace_parents(tmp_path):
     assert dependencies.require_publication(tmp_path, value)["target"] == dependencies.endpoint_for_owner(value)
 
 
+def test_package_owner_record_can_bind_from_its_registered_artifact_class():
+    value = {key: item for key, item in owner().items() if key != "profile"}
+    endpoint = dependencies.endpoint_for_owner(value)
+    assert endpoint["profile_id"] == "p4-managed-compressed-package/v1"
+    assert endpoint["artifact_class"] == "developer-source-package"
+
+
 def test_publication_is_idempotent_only_for_the_exact_relation(tmp_path):
     value = owner()
     kwargs = {
