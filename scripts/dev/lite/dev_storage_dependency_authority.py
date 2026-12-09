@@ -342,7 +342,15 @@ def _registry(root, *, create=False, shared=False):
     if not root.is_absolute() or root == Path("/"):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ROOT_INVALID")
     with absolute_dir(root) as repo:
-        registry_context = relative_dir(repo, REGISTRY, create=create, private=True)
+        parent, _, name = REGISTRY.rpartition("/")
+        @contextmanager
+        def private_registry():
+            # Namespace parents are repository-owned shared directories; the
+            # exact registry directory remains the protected boundary.
+            with relative_dir(repo, parent, create=create) as parent_fd:
+                with relative_dir(parent_fd, name, create=create, private=True) as fd:
+                    yield fd
+        registry_context = private_registry()
         try:
             fd = registry_context.__enter__()
         except FileNotFoundError:

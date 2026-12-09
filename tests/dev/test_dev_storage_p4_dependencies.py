@@ -44,6 +44,16 @@ def test_publication_relationship_survives_reopen_and_has_reverse_projection(tmp
     assert dependencies.target_status(tmp_path, value)["reference_complete"] is False
 
 
+def test_dependency_registry_allows_shared_namespace_parents(tmp_path):
+    value = owner()
+    dot = tmp_path / ".pocketlab-dev"
+    dot.mkdir(mode=0o755)
+    dependencies.record_publication(tmp_path, value, "d" * 64, "tracked-source")
+    registry = tmp_path / dependencies.REGISTRY
+    assert registry.stat().st_mode & 0o077 == 0
+    assert dependencies.require_publication(tmp_path, value)["target"] == dependencies.endpoint_for_owner(value)
+
+
 def test_publication_is_idempotent_only_for_the_exact_relation(tmp_path):
     value = owner()
     kwargs = {
