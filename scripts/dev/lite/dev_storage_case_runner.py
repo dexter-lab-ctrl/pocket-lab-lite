@@ -486,7 +486,9 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 candidates = [row for row in catalog["cases"]
                               if row.get("lifecycle", {}).get("recovery") == case_id
                               and row.get("lifecycle", {}).get("lane") == lane
-                              and row.get("lifecycle", {}).get("operation") == recovery_action]
+                              and row.get("lifecycle", {}).get("operation") == recovery_action
+                              and row.get("artifact_class") == binding["artifact_class"]
+                              and row.get("profile") == binding["profile_id"]]
                 if len(candidates) != 1:
                     raise p.PolicyError("P4_STANDARD_RECOVERY_CASE_NOT_UNIQUE")
                 recovery_case = candidates[0]
