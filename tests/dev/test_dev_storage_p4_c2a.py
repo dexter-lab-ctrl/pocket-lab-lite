@@ -105,6 +105,39 @@ def test_qualification_context_rejects_scope_substitution(tmp_path, field, value
             qualification.admit(root, **expected)
 
 
+def test_tree_profile_resolves_shared_summary_plan_artifact_class(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    root = tmp_path / "pocketlab-p4-qualification-tree-plan"
+    root.mkdir(mode=0o700)
+    context = qualification.issue(
+        Ed25519PrivateKey.generate(), root=root,
+        qualification_run_id="a" * 32, case_id="Q8-006",
+        source_head="b" * 40, source_tree="c" * 40,
+        branch="feat/dev-storage-p4-producer-integration",
+        contracts_digest="d" * 64,
+        producer_id="pocketlab-lite.docs-playwright",
+        artifact_class="sanitized-test-report-tree",
+        profile_id="p4-generated-tree/v1", action="archive",
+        producer_run_id="e" * 32, artifact_generation="e" * 32)
+    plan = {
+        "action": "archive",
+        "artifact_id": "f" * 64,
+        "plan_id": "1" * 64,
+        "producer_id": "pocketlab-lite.docs-playwright",
+        "producer_run_id": "e" * 32,
+        "details": {"authority": {},
+                    "profile": {"profile_id": "p4-generated-tree/v1"}},
+        "destination": {"identity": "2" * 64},
+    }
+    with qualification.scope(context, root, expected={
+            "producer_id": "pocketlab-lite.docs-playwright",
+            "artifact_class": "sanitized-test-report-tree",
+            "profile_id": "p4-generated-tree/v1", "action": "archive",
+            "producer_run_id": "e" * 32}):
+        assert qualification.bind_plan(plan) == context["body"]["context_id"]
+
+
 def test_qualification_context_rejects_production_root_and_tampered_signature(tmp_path):
     root, context = _context(tmp_path)
     tampered = deepcopy(context)

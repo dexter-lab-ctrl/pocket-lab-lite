@@ -292,20 +292,27 @@ def bind_plan(plan):
         raise p.PolicyError("P4_QUALIFICATION_CONTEXT_REQUIRED")
     details = plan.get("details", {})
     authority = details.get("authority", {})
+    import dev_storage_profiles as profiles
+    profile = (details.get("profile") or {}).get("profile_id")
+    if profile is None:
+        profile = profiles.plan_profile(plan)
     artifact_class = authority.get("artifact_class")
     if artifact_class is None:
         producer = plan["producer_id"]
         if producer == "developer-tool-cache":
-            artifact_class = "managed-cache-generation-payload"
+            artifact_class = profiles.CACHE_CLASS
         elif producer == "source-packaging":
-            artifact_class = "developer-source-package"
+            artifact_class = profiles.PACKAGE_CLASS
+        elif producer in profiles.SUMMARY_PRODUCERS:
+            # P3's shared summary authority historically omitted this field
+            # from its plan details.  Resolve the exact registered class from
+            # the already-bound profile instead of defaulting report trees to
+            # completion summaries.
+            artifact_class = ("sanitized-test-report-tree"
+                               if profile == profiles.TREE
+                               else "deterministic-completion-summary")
         else:
-            import dev_storage_profiles as profiles
             artifact_class = profiles.COMPONENTS.get(producer, ("deterministic-completion-summary",))[0]
-    profile = (details.get("profile") or {}).get("profile_id")
-    if profile is None:
-        import dev_storage_profiles as profiles
-        profile = profiles.plan_profile(plan)
     body = _validate(active["envelope"], root=active["root"], expected={
         "producer_id": plan["producer_id"], "artifact_class": artifact_class,
         "action": plan["action"], "producer_run_id": plan["producer_run_id"],
