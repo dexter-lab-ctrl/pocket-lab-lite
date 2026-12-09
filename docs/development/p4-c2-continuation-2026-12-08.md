@@ -238,8 +238,8 @@ The twenty rows below are the exact current catalog scopes. All remain
 
 ## 9. Existing case matrix
 
-The complete fifty-nine identities remain in
-[`p4-qualification-cases.json`](../../contracts/dev-storage/p4-qualification-cases.json).
+The complete fifty-nine identities remain in the repository contract
+`contracts/dev-storage/p4-qualification-cases.json`.
 This compact matrix lists every identity and its current assurance category.
 
 | Scenario | Case identities | Current status |

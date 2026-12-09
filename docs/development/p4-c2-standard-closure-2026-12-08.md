@@ -117,7 +117,7 @@ The final executable source identity for this record is commit
 The source-derived inventory remains eight producer lanes, twenty registered
 scopes and fifty-nine case identities. The authoritative per-case profile and
 classification are in
-[`p4-qualification-cases.json`](../../contracts/dev-storage/p4-qualification-cases.json)
+`contracts/dev-storage/p4-qualification-cases.json`
 and the additive source reconciliation record. The current profile counts are
 39 Standard and 20 Enhanced.
 

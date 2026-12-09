@@ -461,7 +461,7 @@ promotion journal.
 | Live isolated cutover candidate | `4f5ec5e9a4384caea9ab8a18a3b90988200d4e60` | VERIFIED |
 | Physical Android UI/performance candidate | `7e1eb438682e65d3dddb1208e40502f2c62f69f6` | VERIFIED |
 | Final qualification-controller candidate | `2ee5faeaf143fcc5cbeac619526d180afbfafc1d` | VERIFIED |
-| Evidence bundle | [`2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/) | VERIFIED |
+| Evidence bundle | [`2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README.md) | VERIFIED |
 | Production activation/release/merge | Disabled and not authorized | VERIFIED boundary |
 
 The final controller commit changes qualification orchestration and tests only;
