@@ -58,6 +58,21 @@ def test_consumer_leases_require_private_namespace_leaf_only(tmp_path):
             assert (base, run) in leased
 
 
+def test_bounded_measurement_covers_a_standard_report_tree(tmp_path):
+    from dev_storage_fs import absolute_dir, measure
+
+    root = tmp_path / "managed-report-tree"
+    root.mkdir(mode=0o700)
+    for index in range(1100):
+        (root / f"{index:04d}.json").write_text("{}", encoding="ascii")
+
+    with absolute_dir(root.parent) as parent:
+        observed = measure(parent, root.name)
+
+    assert observed["complete"] is True
+    assert observed["entries"] == 1101
+
+
 def test_reconciliation_keeps_incomplete_authority_blocked():
     catalog = cases.load_catalog()
     ledger = p.load_json(p.CONTRACT / "p4-source-reconciliation.json")

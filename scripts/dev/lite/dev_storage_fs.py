@@ -13,7 +13,10 @@ import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
 
-MAX_ENTRIES = 1024
+# Standard managed producer roots can contain a bounded browser report tree;
+# retain a finite traversal cap while allowing that reviewed output to be
+# measured as part of the case-owned filesystem boundary.
+MAX_ENTRIES = 4096
 MAX_DEPTH = 16
 MAX_SECONDS = 2.0
 MAX_METADATA = 256 * 1024
