@@ -68,6 +68,10 @@ def test_report_tree_cases_bind_to_report_tree_recovery_case():
     assert catalog["Q8-005"]["lifecycle"]["recovery"] == "Q9-002"
     assert catalog["Q8-006"]["lifecycle"]["recovery"] == "Q9-010"
     assert catalog["Q8-007"]["lifecycle"]["recovery"] == "Q9-010"
+    assert catalog["Q8-008"]["lifecycle"]["recovery"] == "Q9-003"
+    assert catalog["Q8-009"]["lifecycle"]["recovery"] == "Q9-003"
+    assert catalog["Q8-010"]["lifecycle"]["recovery"] == "Q9-011"
+    assert catalog["Q8-011"]["lifecycle"]["recovery"] == "Q9-011"
 
 
 def test_lifecycle_receipt_schema_accepts_profile_and_approval_bindings():
