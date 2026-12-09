@@ -160,3 +160,8 @@ def test_preserved_rows_are_canonicalized_before_lifecycle_binding():
     source = (ROOT / "scripts/dev/lite/dev_storage_real_case.py").read_text(encoding="utf-8")
     function = source[source.index("def preserved_artifacts"):source.index("def observe_delta")]
     assert "return sorted(rows, key=p.canonical)" in function
+
+
+def test_case_evidence_accepts_the_observer_canonical_preservation_order():
+    source = (ROOT / "scripts/dev/lite/dev_storage_case_evidence.py").read_text(encoding="utf-8")
+    assert "prior != sorted(prior, key=p.canonical)" in source

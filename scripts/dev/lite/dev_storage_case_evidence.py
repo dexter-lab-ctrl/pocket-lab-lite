@@ -502,8 +502,10 @@ def verify_fixture(row, case, expected, *, historical=False,
                        or any(not re.fullmatch(r"[a-f0-9]{64}", item[k]) for k in ("root_identity", "digest"))
                        for item in prior)):
             raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
-        targets = [(item["namespace"], item["run_id"]) for item in prior]
-        if targets != sorted(set(targets)):
+        # The producer observer emits preservation rows in canonical row order.
+        # Validate that exact order rather than imposing a different namespace /
+        # run-id ordering, which rejects valid multi-generation evidence.
+        if prior != sorted(prior, key=p.canonical):
             raise p.PolicyError("P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED")
     required = [(artifact, profile) for _, _, artifact, profile in namespaces_for(lane)]
     if ([(a["artifact_class"], a["profile_id"]) for a in artifacts] != required
