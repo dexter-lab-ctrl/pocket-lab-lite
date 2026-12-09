@@ -62,6 +62,14 @@ def test_profile_cannot_be_lowered_by_an_unreviewed_case_argument():
     assert assurance.requires_enhanced([enhanced]) is True
 
 
+def test_report_tree_cases_bind_to_report_tree_recovery_case():
+    catalog = {row["case_id"]: row for row in cases.load_catalog()["cases"]}
+    assert catalog["Q8-004"]["lifecycle"]["recovery"] == "Q9-002"
+    assert catalog["Q8-005"]["lifecycle"]["recovery"] == "Q9-002"
+    assert catalog["Q8-006"]["lifecycle"]["recovery"] == "Q9-010"
+    assert catalog["Q8-007"]["lifecycle"]["recovery"] == "Q9-010"
+
+
 def test_lifecycle_receipt_schema_accepts_profile_and_approval_bindings():
     schema = p.load_json(p.CONTRACT / "p4-qualification-case-receipt.schema.json")
     properties = schema["properties"]["body"]["properties"]["lifecycle_observation"]["properties"]
