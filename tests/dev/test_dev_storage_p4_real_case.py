@@ -154,3 +154,9 @@ def test_actual_observer_rejects_mutation_of_preexisting_registered_payload(monk
     monkeypatch.setattr(real, "preserved_artifacts", lambda *args: [{**initial[0], "digest": "e" * 64}])
     with pytest.raises(p.PolicyError, match="P4_REAL_CASE_PROTECTED_ARTIFACT_CHANGED"):
         real.observer(root, lane, "--observe-after")
+
+
+def test_preserved_rows_are_canonicalized_before_lifecycle_binding():
+    source = (ROOT / "scripts/dev/lite/dev_storage_real_case.py").read_text(encoding="utf-8")
+    function = source[source.index("def preserved_artifacts"):source.index("def observe_delta")]
+    assert "return sorted(rows, key=p.canonical)" in function

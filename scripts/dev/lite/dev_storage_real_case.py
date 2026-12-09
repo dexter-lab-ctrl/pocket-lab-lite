@@ -302,7 +302,10 @@ def preserved_artifacts(root, lane, runs):
                     raise p.PolicyError("P4_REAL_CASE_PRESERVATION_SCOPE_CHANGED")
             rows.append({"namespace": base, "run_id": run, "root_identity": p.digest(identity(fd)),
                          "digest": p.digest([identity(namespace), owner, measured["fingerprint"], metadata])})
-    return rows
+    # Lifecycle preservation envelopes require canonical ordering. Namespace
+    # traversal order is stable but is not the canonical order of the complete
+    # evidence rows once more than one prior generation is retained.
+    return sorted(rows, key=p.canonical)
 
 
 def observe_delta(root, lane, before, expected_head):
