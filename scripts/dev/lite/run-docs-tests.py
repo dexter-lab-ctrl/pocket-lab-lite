@@ -64,6 +64,12 @@ def _forward_signal(child: subprocess.Popen[bytes], signum: int, manifest: dict)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # P4 lifecycle accounting measures the producer-owned state before archive
+    # admission.  Keep directories created by Playwright and its reporters
+    # private even when the parent Codex/CI process uses a permissive umask.
+    # This is a producer-local hardening measure; it does not make filesystem
+    # accounting a kernel-enforced boundary.
+    os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="playwright.docs.config.ts")
     args, passthrough = parser.parse_known_args(argv)
