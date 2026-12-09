@@ -180,3 +180,8 @@ def test_preserved_rows_are_canonicalized_before_lifecycle_binding():
 def test_case_evidence_accepts_the_observer_canonical_preservation_order():
     source = (ROOT / "scripts/dev/lite/dev_storage_case_evidence.py").read_text(encoding="utf-8")
     assert "prior != sorted(prior, key=p.canonical)" in source
+
+
+def test_signer_preservation_readback_avoids_durable_lease_mutation():
+    source = (ROOT / "scripts/dev/lite/dev_storage_case_runner.py").read_text(encoding="utf-8")
+    assert "preserved_artifacts(root, lane, runs, consumer_id=None)" in source

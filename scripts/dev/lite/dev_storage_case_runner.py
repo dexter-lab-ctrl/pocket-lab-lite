@@ -1054,7 +1054,7 @@ def sign_case(root, review, draft, key_path, output, *, intent,
         runs = {base: set() for base, *_ in __import__("dev_storage_real_case").namespaces_for(lane)}
         for item in items:
             runs[item["namespace"]].add(item["run_id"])
-        after_items = preserved_artifacts(root, lane, runs)
+        after_items = preserved_artifacts(root, lane, runs, consumer_id=None)
         after_preserved = preservation_envelope(after_items, boundary=before_preserved["boundary"])
         if after_preserved != observation.get("preservation_terminal"):
             raise p.PolicyError("P4_CASE_LIFECYCLE_PRESERVATION_CHANGED")

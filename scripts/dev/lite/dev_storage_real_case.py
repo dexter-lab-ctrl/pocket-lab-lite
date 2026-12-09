@@ -227,7 +227,7 @@ MAX_PRESERVED = 32
 MAX_PRESERVED_METADATA = 256 * 1024
 
 
-def preserved_artifacts(root, lane, runs):
+def preserved_artifacts(root, lane, runs, *, consumer_id=PRESERVATION_CONSUMER_ID):
     """Independently observe pre-existing registered payloads and fixed metadata.
 
     This is a bounded publication preservation observation, not closure of
@@ -245,8 +245,8 @@ def preserved_artifacts(root, lane, runs):
         return []
     rows = []
     with absolute_dir(root) as repo, references.consumer_read_leases(
-            repo, targets, consumer_id=PRESERVATION_CONSUMER_ID,
-            dependency_root=root) as leased:
+            repo, targets, consumer_id=consumer_id,
+            dependency_root=root if consumer_id is not None else None) as leased:
         for base, run in targets:
             schema, artifact_class, profile = definitions[base]
             namespace, fd = leased[(base, run)]
