@@ -379,6 +379,37 @@ def controller_baseline(root, head):
     return result
 
 
+def qualification_scratch(root):
+    """Resolve an optional short, private scratch root for real qualification.
+
+    Chrome and other producer tools can impose pathname limits below the
+    length of a valid repository checkout path.  The override is accepted
+    only when it is an existing private directory outside the reviewed
+    checkout and outside Git ownership; the normal checkout-local path
+    remains the default.
+    """
+    root = Path(root).resolve()
+    configured = os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR")
+    if not configured:
+        return root / ".pocketlab-dev/tmp"
+    try:
+        scratch = Path(configured)
+        if not scratch.is_absolute() or scratch.is_symlink():
+            raise p.PolicyError("P4_REAL_CASE_SCRATCH_INVALID")
+        scratch = scratch.resolve(strict=True)
+        if (not scratch.is_dir() or scratch == root
+                or scratch.is_relative_to(root)
+                or scratch.is_relative_to(Path("/mnt"))
+                or scratch.is_relative_to(Path("/data"))):
+            raise p.PolicyError("P4_REAL_CASE_SCRATCH_INVALID")
+        with absolute_dir(scratch) as fd:
+            require_private(fd)
+        reject_tracked(scratch)
+        return scratch
+    except (OSError, ValueError, p.PolicyError) as exc:
+        raise p.PolicyError("P4_REAL_CASE_SCRATCH_INVALID") from exc
+
+
 def observe(root, lane):
     if (lane not in LANES or root != p.ROOT or sys.platform != "linux"
             or os.environ.get("TERMUX_VERSION")
@@ -419,7 +450,7 @@ def observe(root, lane):
     # The collector supplies an allowlisted environment; do not reuse a
     # running docs server and never route mocked browser tests to a live URL.
     env = os.environ.copy()
-    env.update(CI="1", POCKETLAB_DEV_TMPDIR=str(root / ".pocketlab-dev/tmp"),
+    env.update(CI="1", POCKETLAB_DEV_TMPDIR=str(qualification_scratch(root)),
                POCKETLAB_DEV_PYTHON=sys.executable)
     for key in ("POCKETLAB_SKIP_DOCS_WEB_SERVER", "LITE_DOCS_URL", "LITE_BASE_URL",
                 "POCKETLAB_HARNESS_BROWSER_BRIDGE", "LITE_QUALIFICATION_BROWSER_BRIDGE"):

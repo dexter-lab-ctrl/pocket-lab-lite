@@ -22,6 +22,18 @@ def test_unknown_lane_fails_closed():
         real.observe(p.ROOT, "runtime")
 
 
+def test_qualification_scratch_override_requires_private_external_directory(tmp_path, monkeypatch):
+    root = tmp_path / "pocketlab-p4-qualification-test"
+    scratch = tmp_path / "p4-scratch"
+    root.mkdir(mode=0o700)
+    scratch.mkdir(mode=0o700)
+    monkeypatch.setenv("POCKETLAB_P4_QUALIFICATION_TMPDIR", str(scratch))
+    assert real.qualification_scratch(root) == scratch.resolve()
+    scratch.chmod(0o755)
+    with pytest.raises(p.PolicyError, match="P4_REAL_CASE_SCRATCH_INVALID"):
+        real.qualification_scratch(root)
+
+
 def test_reconciliation_keeps_incomplete_authority_blocked():
     catalog = cases.load_catalog()
     ledger = p.load_json(p.CONTRACT / "p4-source-reconciliation.json")

@@ -40,7 +40,8 @@ REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspac
                  "producer_id", "artifact_class", "capabilities", "profile_id"}
 OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
 OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_journal"}
-SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME")
+SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
+            "POCKETLAB_P4_QUALIFICATION_TMPDIR")
 
 
 def reviewed(root, review):
