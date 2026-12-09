@@ -270,7 +270,7 @@ def baseline(root, plan, *, archive_root=None, preserved=None, at=None):
     members = _members(plan)
     root = Path(root)
     at = at or now_utc()
-    with absolute_dir(root) as root_fd:
+    with profiles.scope(profiles.plan_profile(plan)), absolute_dir(root) as root_fd:
         source_state, source_observed, source_identity = _source(root_fd, plan, members)
         destination_state, destination_observed, destination_identity = _local_destination(
             root_fd, plan, plan["action"], members)
@@ -323,7 +323,7 @@ def observe(root, plan, receipt, *, archive_root=None, preserved=None,
     if not root.is_absolute() or root == Path("/"):
         raise p.PolicyError("P4_EFFECT_OBSERVATION_ROOT_INVALID")
     at = at or now_utc()
-    with absolute_dir(root) as root_fd:
+    with profiles.scope(profiles.plan_profile(plan)), absolute_dir(root) as root_fd:
         source_state, source_observed, source_identity = _source(root_fd, plan, members)
         destination_state, destination_observed, destination_identity = _local_destination(
             root_fd, plan, plan["action"], members)
@@ -440,7 +440,7 @@ def observe_recovery(root, original_plan, recovery_plan, effective_receipt, link
     # A protective recovery is successful only when it proves that no final
     # effect was introduced and the documented partial state is retained.
     members = _members(original_plan)
-    with absolute_dir(Path(root)) as root_fd:
+    with profiles.scope(profiles.plan_profile(original_plan)), absolute_dir(Path(root)) as root_fd:
         source_state, source_observed, source_identity = _source(root_fd, original_plan, members)
         destination_state, destination_observed, destination_identity = _local_destination(
             root_fd, original_plan, original_action, members)
