@@ -41,7 +41,8 @@ REVIEW_FIELDS = {"repository", "branch", "source_head", "source_tree", "workspac
 OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
 OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_journal"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
-            "POCKETLAB_P4_QUALIFICATION_TMPDIR")
+            "POCKETLAB_P4_QUALIFICATION_TMPDIR",
+            "POCKETLAB_P4_QUALIFICATION_FAULT")
 # Case receipts include the evidence payload and an independent signature.
 # Keep one bounded limit for draft, signed, predecessor and bundle readback
 # paths; a 16 KiB draft limit can leave no room for the signed envelope for
@@ -488,6 +489,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                    POCKETLAB_P4_EXPECTED_CONTRACTS=review["contracts_digest"])
         if lane is not None:
             env["POCKETLAB_P4_REAL_CASE"] = lane
+            env["POCKETLAB_P4_CASE_ID"] = case_id
         if prepared_reference_run is not None:
             env["POCKETLAB_P4_REAL_CASE_REFERENCE_RUN"] = prepared_reference_run
         fixture = None

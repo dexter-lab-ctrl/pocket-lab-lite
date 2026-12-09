@@ -28,6 +28,24 @@ def test_capture_output_budget_fails_closed(tmp_path):
     assert payload["output_bytes"] == 64
 
 
+def test_qualification_fault_injection_requires_explicit_runner_context(tmp_path, monkeypatch):
+    import dev_storage_execution as execution
+    import dev_storage_policy as p
+
+    manager = object.__new__(execution.Manager)
+    manager.root = tmp_path / "pocketlab-p4-qualification-fault"
+    manager.root.mkdir(mode=0o700)
+    monkeypatch.setenv("POCKETLAB_P4_QUALIFICATION_FAULT", "interrupt-after-executing")
+    monkeypatch.setenv("POCKETLAB_P4_REAL_CASE", "validation")
+    monkeypatch.setenv("POCKETLAB_P4_CASE_ID", "Q8-012")
+    with pytest.raises(KeyboardInterrupt):
+        manager._qualification_fault("after-executing")
+
+    monkeypatch.delenv("POCKETLAB_P4_CASE_ID")
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_FAULT_SCOPE_INVALID"):
+        manager._qualification_fault("after-executing")
+
+
 def test_resource_observation_rejects_unavailable_and_limit_events():
     import pytest
     import dev_storage_case_evidence as cases

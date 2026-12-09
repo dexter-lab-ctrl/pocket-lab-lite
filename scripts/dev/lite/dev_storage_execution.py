@@ -105,6 +105,23 @@ class Manager:
             reasons.append("P4_REFERENCE_DEPENDENCY_MUTATION_BLOCKED")
         return sorted(set(reasons))
 
+    def _qualification_fault(self, phase):
+        """Inject one bounded interruption only in an explicit case runner.
+
+        This hook exists to qualify the existing recovery path at a durable
+        P3 checkpoint.  It is unavailable to normal or operational roots and
+        is never enabled by a lifecycle caller implicitly.
+        """
+        fault = os.environ.get("POCKETLAB_P4_QUALIFICATION_FAULT")
+        if fault is None:
+            return
+        if (fault != "interrupt-after-executing" or phase != "after-executing"
+                or not self.root.name.startswith("pocketlab-p4-qualification-")
+                or not os.environ.get("POCKETLAB_P4_REAL_CASE")
+                or not os.environ.get("POCKETLAB_P4_CASE_ID")):
+            raise p.PolicyError("P4_QUALIFICATION_FAULT_SCOPE_INVALID")
+        raise KeyboardInterrupt
+
     def _read_coordinate(self, stack, store, action, *, run=None, reference=None):
         stack.enter_context(self._action_scope(action))
         stack.enter_context(lock(store.domain, shared=True))
@@ -616,6 +633,7 @@ class Manager:
                         atomic_record(journal, "capacity.json", context["capacity"], schema="p3-capacity-observation")
                         store.state(journal, plan, approval, "executing", self.clock())
                         executing = True
+                        self._qualification_fault("after-executing")
                         context["record_retired"] = lambda member_id: atomic_record(journal, "removed-" + member_id + ".json", store.seal({"member_id": member_id, "operation_id": oid}))
                         after, archive_digest = self._effect(store, plan, context, at=self.clock())
                         post_at = self.clock()
