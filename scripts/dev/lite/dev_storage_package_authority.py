@@ -121,8 +121,7 @@ def _classification_key(store, root, owner, body, at):
                 or active.get("producer_id") != PRODUCER
                 or active.get("artifact_class") != profiles.PACKAGE_CLASS
                 or active.get("producer_run_id") != owner["run_id"]
-                or active.get("action") not in {"archive", "restore", "recover"}
-                or active.get("key_id") != body["key_id"]):
+                or active.get("action") not in {"archive", "restore", "recover"}):
             raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
         if hashlib.sha256(bytes.fromhex(body["public_key"])).hexdigest() != body["key_id"]:
             raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")

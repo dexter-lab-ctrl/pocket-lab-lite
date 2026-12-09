@@ -101,6 +101,13 @@ def test_standard_package_classification_uses_only_exact_active_context(monkeypa
         "key_id": context["key_id"],
     }
 
+    context["public_key"] = "d" * 64
+    context["key_id"] = hashlib.sha256(bytes.fromhex("d" * 64)).hexdigest()
+    assert package_authority._classification_key(None, Path("/owned"), owner, body, "now") == {
+        "key": "c" * 64,
+        "key_id": body["key_id"],
+    }
+
     monkeypatch.setitem(context, "producer_run_id", "d" * 32)
     with pytest.raises(p.PolicyError, match="P4_PACKAGE_CLASSIFICATION_UNTRUSTED"):
         package_authority._classification_key(None, Path("/owned"), owner, body, "now")
