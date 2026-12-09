@@ -26,6 +26,43 @@ NAMESPACE = ".pocketlab-dev/browser-runs"
 VERSION = "pocketlab-lite.managed-browser-run/v1"
 
 
+def qualification_tmpdir(root, owned):
+    """Use the validated short qualification scratch for browser temp files.
+
+    Chromium creates a Unix socket below its temporary profile.  Keeping that
+    profile below a long checkout path can exceed the kernel socket pathname
+    limit even when the managed output itself is bounded.  The real-producer
+    adapter validates ``POCKETLAB_DEV_TMPDIR`` before invoking this process;
+    repeat the ownership and boundary checks here because this is the writer's
+    process boundary.
+    """
+    configured = os.environ.get("POCKETLAB_DEV_TMPDIR")
+    if configured is None:
+        return owned / "tmp"
+    scratch = Path(configured)
+    root = Path(root).resolve()
+    try:
+        if not scratch.is_absolute() or scratch.is_symlink():
+            raise p.PolicyError("P4_BROWSER_SCRATCH_INVALID")
+        scratch = scratch.resolve(strict=True)
+        if (not scratch.is_dir() or scratch == root
+                or scratch.is_relative_to(root)
+                or scratch.is_relative_to(Path("/mnt"))
+                or scratch.is_relative_to(Path("/data"))):
+            raise p.PolicyError("P4_BROWSER_SCRATCH_INVALID")
+        with absolute_dir(scratch) as fd:
+            require_private(fd)
+            try:
+                os.mkdir(owned.name, 0o700, dir_fd=fd)
+            except FileExistsError:
+                pass
+            with relative_dir(fd, owned.name, private=True):
+                pass
+    except (OSError, ValueError, p.PolicyError) as exc:
+        raise p.PolicyError("P4_BROWSER_SCRATCH_INVALID") from exc
+    return scratch / owned.name
+
+
 @contextmanager
 def managed_run(root):
     """Allocate a new root; never adopt an existing run or overwrite metadata."""
@@ -107,6 +144,7 @@ def main():
     root = p.ROOT
     try:
         with managed_run(root) as (owned, result):
+            tmpdir = qualification_tmpdir(root, owned)
             env = os.environ.copy()
             for key in ("POCKETLAB_HARNESS_BROWSER_BRIDGE", "LITE_QUALIFICATION_BROWSER_BRIDGE",
                         "POCKETLAB_SKIP_WEB_SERVER", "LITE_BASE_URL"):
@@ -115,8 +153,8 @@ def main():
                 "POCKETLAB_MANAGED_BROWSER_RUN_ID": owned.name,
                 "VITE_POCKETLAB_MOCKS": "1", "LITE_E2E_MODE": "mocked",
                 "LITE_FRONTEND_URL": "http://127.0.0.1:5173",
-                "TMPDIR": str(owned / "tmp"), "TMP": str(owned / "tmp"),
-                "TEMP": str(owned / "tmp"),
+                "TMPDIR": str(tmpdir), "TMP": str(tmpdir),
+                "TEMP": str(tmpdir),
             })
             code = children.run_child(owned, result,
                 [str(root / "node_modules/.bin/playwright"), "test",

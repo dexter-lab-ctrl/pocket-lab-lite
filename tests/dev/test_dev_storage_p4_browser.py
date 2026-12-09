@@ -47,3 +47,19 @@ def test_interrupted_run_preserves_owner_and_terminal(tmp_path, monkeypatch):
     assert receipt["outcome"] == "interrupted"
     assert receipt["exit_code"] is None
     assert receipt["execution_authorization"] is False
+
+
+def test_browser_uses_private_external_qualification_scratch(tmp_path, monkeypatch):
+    root = tmp_path / "pocketlab-p4-qualification-browser"
+    root.mkdir(mode=0o700)
+    scratch = tmp_path / "browser-scratch"
+    scratch.mkdir(mode=0o700)
+    owned = root / ("a" * 32)
+    owned.mkdir(mode=0o700)
+    monkeypatch.setenv("POCKETLAB_DEV_TMPDIR", str(scratch))
+
+    selected = browser.qualification_tmpdir(root, owned)
+
+    assert selected == scratch / owned.name
+    assert selected.is_dir()
+    assert selected.stat().st_mode & 0o077 == 0
