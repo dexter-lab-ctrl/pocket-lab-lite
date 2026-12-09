@@ -29,6 +29,19 @@ PACKAGE_FILES = {"owner.json", "terminal.json", "developer-source.tar.gz", "pock
                  "sbom-association.json", "sbom.spdx.json", ".developer-source.tar.gz.lock", ".sbom.spdx.json.lock"}
 
 
+@contextmanager
+def _private_namespace(repo, base):
+    """Open a private producer namespace below shared namespace parents."""
+    parent, _, name = base.rpartition("/")
+    if not parent:
+        with relative_dir(repo, base, private=True) as fd:
+            yield fd
+        return
+    with relative_dir(repo, parent) as parent_fd:
+        with relative_dir(parent_fd, name, private=True) as fd:
+            yield fd
+
+
 def expected(owner):
     if owner["profile"] == PACKAGE_PROFILE:
         return {"schema_version": PACKAGE_VERSION, "producer_id": "source-packaging",
@@ -164,7 +177,7 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
         raise p.PolicyError("P4_LEASE_NAMESPACE_OVERLAP")
     deadline = time.monotonic() + timeout
     with ExitStack() as stack:
-        namespaces = {base: stack.enter_context(relative_dir(repo, base, private=True))
+        namespaces = {base: stack.enter_context(_private_namespace(repo, base))
                       for base in sorted({base for base, _ in targets})}
         for fd in namespaces.values():
             require_private(fd)
@@ -181,7 +194,7 @@ def consumer_read_leases(repo, targets, *, timeout=1.0, cancelled=None,
 
         def stable():
             for base, fd in namespaces.items():
-                with relative_dir(repo, base, private=True) as current:
+                with _private_namespace(repo, base) as current:
                     if identity(fd) != identity(current):
                         raise p.PolicyError("P4_PRODUCER_NAMESPACE_CHANGED")
             for (base, run), fd in artifacts.items():

@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 import dev_storage_policy as p
 import dev_storage_real_case as real
 import dev_storage_case_evidence as cases
+import dev_storage_references as references
 
 
 def test_real_lane_requires_explicit_isolation(tmp_path, monkeypatch):
@@ -32,6 +33,22 @@ def test_qualification_scratch_override_requires_private_external_directory(tmp_
     scratch.chmod(0o755)
     with pytest.raises(p.PolicyError, match="P4_REAL_CASE_SCRATCH_INVALID"):
         real.qualification_scratch(root)
+
+
+def test_consumer_leases_require_private_namespace_leaf_only(tmp_path):
+    """Shared evidence parents may be 755 while the producer namespace is private."""
+    from dev_storage_fs import absolute_dir
+
+    base = ".pocketlab-dev/validation/docs-scratch/p4-summaries"
+    run = "a" * 32
+    leaf = tmp_path / base / run
+    leaf.mkdir(parents=True, mode=0o755)
+    leaf.parent.chmod(0o700)
+    leaf.chmod(0o700)
+
+    with absolute_dir(tmp_path) as root_fd:
+        with references.consumer_read_leases(root_fd, [(base, run)]) as leased:
+            assert (base, run) in leased
 
 
 def test_reconciliation_keeps_incomplete_authority_blocked():
