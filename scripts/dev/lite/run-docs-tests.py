@@ -144,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if os.environ.get("POCKETLAB_P4_REAL_CASE") == "docs":
             command.extend([
                 "--grep",
-                "^documentation portal navigation, theme, search, and accessibility$",
+                "documentation portal navigation, theme, search, and accessibility",
             ])
         raw_status = children.run_child(persistent_evidence, result, command,
                                         cwd=REPO_ROOT, env=environment, on_start=on_start)
