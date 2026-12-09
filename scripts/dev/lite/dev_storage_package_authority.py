@@ -10,6 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import dev_storage_activation as activation
+import dev_storage_qualification_authority as qualification
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_references as references
@@ -95,12 +96,36 @@ def verify_classification(store, root, owner, review, at):
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHANGED")
     if not p.instant(owner["completed_at"]) <= p.instant(body["reviewed_at"]) <= p.instant(at):
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHRONOLOGY")
-    trust = activation._trust(store, root, at)
-    if body["key_id"] != trust["key_id"]:
+    key = _classification_key(store, root, owner, body, at)
+    if body["key_id"] != key["key_id"]:
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
-    activation._verify_signature(trust["key"], review["signature"], body,
+    activation._verify_signature(key["key"], review["signature"], body,
                                  failure="P4_PACKAGE_CLASSIFICATION_SIGNATURE_INVALID")
     return p.digest(review)
+
+
+def _classification_key(store, root, owner, body, at):
+    """Resolve the exact key allowed to review this package.
+
+    Standard actual-producer qualification is intentionally independent of
+    operational activation.  Its reviewed qualification context supplies the
+    disposable development signer for the exact package run.  Outside that
+    context, package classification retains the existing anchored trust path;
+    an available local trust record or caller assertion cannot replace it.
+    """
+    active = qualification.current_body()
+    if active is not None and active.get("assurance_profile") == "standard":
+        if (active.get("production_activation") is not False
+                or active.get("execution_authorization") is not False
+                or active.get("producer_id") != PRODUCER
+                or active.get("artifact_class") != profiles.PACKAGE_CLASS
+                or active.get("producer_run_id") != owner["run_id"]
+                or active.get("action") not in {"archive", "restore", "recover"}
+                or active.get("key_id") != body["key_id"]):
+            raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
+        return {"key": active["public_key"], "key_id": active["key_id"]}
+    trust = activation._trust(store, root, at)
+    return {"key": trust["key"], "key_id": trust["key_id"]}
 
 
 class PackageAuthority(SummaryAuthority):
@@ -135,7 +160,17 @@ class PackageAuthority(SummaryAuthority):
             raise p.PolicyError("P4_PACKAGE_EXPLICIT_REVIEW_REQUIRED")
         store.require_clear()
         at = now_utc()
-        activation.anchor.client_for(self.root).current(activation._anchor_state(store, self.root), at)
+        active = qualification.current_body()
+        standard_context = (active is not None
+                            and active.get("assurance_profile") == "standard"
+                            and active.get("production_activation") is False
+                            and active.get("execution_authorization") is False
+                            and active.get("producer_id") == PRODUCER
+                            and active.get("artifact_class") == profiles.PACKAGE_CLASS
+                            and active.get("producer_run_id") == run
+                            and active.get("action") in {"archive", "restore", "recover"})
+        if not standard_context:
+            activation.anchor.client_for(self.root).current(activation._anchor_state(store, self.root), at)
         with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace):
             owner = self._verified_owner(store, run)
             with relative_dir(namespace, run, private=True) as fd, lock(fd):

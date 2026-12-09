@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
 import dev_storage_package_integrity as integrity
+import dev_storage_package_authority as package_authority
 import dev_storage_policy as p
 
 
@@ -75,3 +76,31 @@ def test_managed_package_uses_distinct_registered_copy_only_profile():
     assert profiles.select("source-packaging", member, profiles.PACKAGE) == profiles.binding(profiles.PACKAGE)
     with pytest.raises(p.PolicyError):
         profiles.select("source-packaging", member, profiles.COMPRESSED)
+
+
+def test_standard_package_classification_uses_only_exact_active_context(monkeypatch):
+    import dev_storage_profiles as profiles
+
+    context = {
+        "assurance_profile": "standard",
+        "production_activation": False,
+        "execution_authorization": False,
+        "producer_id": "source-packaging",
+        "artifact_class": profiles.PACKAGE_CLASS,
+        "producer_run_id": "a" * 32,
+        "action": "archive",
+        "key_id": "b" * 64,
+        "public_key": "c" * 64,
+    }
+    owner = {"run_id": "a" * 32}
+    body = {"key_id": "b" * 64}
+    monkeypatch.setattr(package_authority.qualification, "current_body", lambda: context)
+
+    assert package_authority._classification_key(None, Path("/owned"), owner, body, "now") == {
+        "key": "c" * 64,
+        "key_id": "b" * 64,
+    }
+
+    monkeypatch.setitem(context, "producer_run_id", "d" * 32)
+    with pytest.raises(p.PolicyError, match="P4_PACKAGE_CLASSIFICATION_UNTRUSTED"):
+        package_authority._classification_key(None, Path("/owned"), owner, body, "now")
