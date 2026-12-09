@@ -7,6 +7,7 @@ qualified capability are required. No extraction, promotion or retirement.
 from __future__ import annotations
 
 from datetime import timedelta
+import hashlib
 from pathlib import Path
 
 import dev_storage_activation as activation
@@ -19,7 +20,7 @@ from dev_storage_authority import reject_tracked, run_id, workspace_identity
 from dev_storage_fs import hash_fd, identity, open_member, relative_dir
 from dev_storage_package_integrity import verify_archive
 from dev_storage_package_producer import NAMESPACE, ARCHIVE, PROVENANCE, VERSION
-from dev_storage_receipts import atomic_record, lock, record
+from dev_storage_receipts import atomic_record, lock, open_store, record
 from dev_storage_planning import now_utc
 from dev_storage_summary_authority import SummaryAuthority, _RECOVERY, _repository
 import release_source_package as package
@@ -123,9 +124,48 @@ def _classification_key(store, root, owner, body, at):
                 or active.get("action") not in {"archive", "restore", "recover"}
                 or active.get("key_id") != body["key_id"]):
             raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
-        return {"key": active["public_key"], "key_id": active["key_id"]}
+        if hashlib.sha256(bytes.fromhex(body["public_key"])).hexdigest() != body["key_id"]:
+            raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
+        return {"key": body["public_key"], "key_id": body["key_id"]}
     trust = activation._trust(store, root, at)
+    if body["public_key"] != trust["key"]:
+        raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
     return {"key": trust["key"], "key_id": trust["key_id"]}
+
+
+def publish_standard_classification(root, run, private_key):
+    """Publish a development-only Standard classification for one exact run.
+
+    The case runner calls this only after actual publication and exact context
+    issuance.  The stored review is self-contained for later Standard restore
+    or recovery readback; operational callers still require the anchored trust
+    branch above.
+    """
+    active = qualification.current_body()
+    if (active is None or active.get("assurance_profile") != "standard"
+            or active.get("production_activation") is not False
+            or active.get("execution_authorization") is not False
+            or active.get("producer_id") != PRODUCER
+            or active.get("artifact_class") != profiles.PACKAGE_CLASS
+            or active.get("producer_run_id") != run
+            or active.get("action") not in {"archive", "restore", "recover"}):
+        raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    public = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    with open_store(root) as store, lock(store.domain):
+        with relative_dir(store.root, NAMESPACE + "/" + run, private=True) as fd:
+            owner = observe_package(root, store.root, fd, run)
+        body = {"schema_version": REVIEW_VERSION, "producer_id": PRODUCER,
+                "workspace": owner["workspace"], "run_id": owner["run_id"],
+                "source_commit": owner["source_commit"], "source_tree": owner["source_tree"],
+                "owner_digest": p.digest(owner), "source_digest": owner["source_digest"],
+                "archive_digest": owner["payload_digest"], "sensitivity": "routine",
+                "copy_only": True, "promotion_supported": False,
+                "key_id": hashlib.sha256(bytes.fromhex(public)).hexdigest(),
+                "public_key": public, "reviewed_at": now_utc()}
+        review = {"body": body, "signature": private_key.sign(p.canonical(body)).hex()}
+        return PackageAuthority(root).publish_classification(
+            store, run, review, "review-package:" + run + ":" + p.digest(review))
 
 
 class PackageAuthority(SummaryAuthority):

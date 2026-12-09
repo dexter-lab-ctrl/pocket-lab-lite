@@ -24,6 +24,7 @@
         "copy_only",
         "promotion_supported",
         "key_id",
+        "public_key",
         "reviewed_at"
       ],
       "properties": {
@@ -71,6 +72,10 @@
           "const": false
         },
         "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "public_key": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },

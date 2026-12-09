@@ -718,6 +718,12 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                             require_private(context_parent)
                             atomic_record(context_parent, context_path.name, context,
                                           schema="p4-qualification-execution", limit=32 * 1024)
+                        if (binding["producer_id"] == "source-packaging"
+                                and budget["assurance_profile"] == assurance.STANDARD
+                                and prepared_reference is None):
+                            from dev_storage_package_authority import publish_standard_classification
+                            with qualification.scope(context, root):
+                                publish_standard_classification(root, target[0]["run_id"], key)
                         accounting_scope.bind_context(context)
                         if accounting_pair is not None:
                             generation_binding = {

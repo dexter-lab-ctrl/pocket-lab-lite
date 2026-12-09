@@ -89,16 +89,16 @@ def test_standard_package_classification_uses_only_exact_active_context(monkeypa
         "artifact_class": profiles.PACKAGE_CLASS,
         "producer_run_id": "a" * 32,
         "action": "archive",
-        "key_id": "b" * 64,
+        "key_id": hashlib.sha256(bytes.fromhex("c" * 64)).hexdigest(),
         "public_key": "c" * 64,
     }
     owner = {"run_id": "a" * 32}
-    body = {"key_id": "b" * 64}
+    body = {"key_id": context["key_id"], "public_key": "c" * 64}
     monkeypatch.setattr(package_authority.qualification, "current_body", lambda: context)
 
     assert package_authority._classification_key(None, Path("/owned"), owner, body, "now") == {
         "key": "c" * 64,
-        "key_id": "b" * 64,
+        "key_id": context["key_id"],
     }
 
     monkeypatch.setitem(context, "producer_run_id", "d" * 32)
