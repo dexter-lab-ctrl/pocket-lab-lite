@@ -1,5 +1,6 @@
 """Authored P4 summary authority regression fixtures. No live producer or NAS."""
 from contextlib import ExitStack
+import os
 from pathlib import Path
 import sys
 
@@ -280,6 +281,20 @@ def test_v3_restore_destination_is_producer_scoped_and_legacy_unchanged():
     assert planning.restore_target(PID, run, version=version) != planning.restore_target("pocketlab-lite.docs-playwright", run, version=version)
     assert planning.restore_target(PID, run, version="pocketlab-lite.dev-storage-plan/v2") == run + ".payload"
     assert planning.authority_binding(PID, run, "b" * 64)["activation_id"] == "b" * 64
+
+
+def test_docs_source_run_requires_private_leaf_not_shared_parents(tmp_path):
+    """P1A's shared evidence namespace may be 755; each run remains private."""
+    from dev_storage_fs import absolute_dir
+
+    run = "a" * 32
+    leaf = tmp_path / ".pocketlab-dev" / "validation" / "docs-scratch" / "runs" / run
+    leaf.mkdir(parents=True, mode=0o755)
+    leaf.chmod(0o700)
+
+    with absolute_dir(tmp_path) as root_fd, summary._private_docs_run(root_fd, run) as run_fd:
+        assert os.fstat(run_fd).st_uid == os.geteuid()
+        assert os.stat(leaf).st_mode & 0o077 == 0
 
 
 def test_historical_activation_after_revocation_only_for_original_time(repository, monkeypatch):

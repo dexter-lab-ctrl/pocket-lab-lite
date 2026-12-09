@@ -51,6 +51,14 @@ def _source_path(producer, run):
     raise p.PolicyError("P4_PRODUCER_UNSUPPORTED")
 
 
+@contextmanager
+def _private_docs_run(repo, run):
+    """Open one private docs run below shared namespace parents."""
+    with relative_dir(repo, a.DOCS + "/runs") as runs:
+        with relative_dir(runs, run, private=True) as fd:
+            yield fd
+
+
 def _source_record(repo, producer, run):
     path = _source_path(producer, run)
     parent, name = path.rsplit("/", 1)
@@ -89,7 +97,12 @@ def _source_record(repo, producer, run):
                 or manifest.get("server_ownership") != "owned"
                 or not manifest.get("p4_child_terminal_digest")):
             raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
-        with relative_dir(repo, a.DOCS + "/runs/" + run, private=True) as fd:
+        # The lifecycle namespace parents are shared repository-owned
+        # directories, while the exact run directory is the protected
+        # evidence boundary.  Requiring every parent to be mode 700 rejects
+        # valid P1A runs whose namespace was created with its normal 755
+        # directory mode.
+        with _private_docs_run(repo, run) as fd:
             terminal = children.verified_terminal(fd, run, manifest["p4_child_terminal_digest"])
         evidence = p.digest([manifest, value, terminal])
     else:
