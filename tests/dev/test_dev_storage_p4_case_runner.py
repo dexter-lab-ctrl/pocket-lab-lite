@@ -144,6 +144,15 @@ def test_prepared_reference_readback_does_not_sample_mutating_registry(monkeypat
     assert [sampling for _, sampling in calls] == [False, False, False]
 
 
+def test_actual_publication_disables_concurrent_filesystem_walks():
+    source = (Path(__file__).resolve().parents[2] /
+              "scripts/dev/lite/dev_storage_case_runner.py").read_text(encoding="utf-8")
+    marker = "Publication initializes and updates the same private P3"
+    assert marker in source
+    publication = source[source.index(marker):source.index("result, observed = publication_result", source.index(marker))]
+    assert "operation_filesystem_sampling=False" in publication
+
+
 def test_actual_case_scope_rejects_changed_kernel_limits(monkeypatch):
     import dev_storage_case_resources as resources
     scope = resources.Scope.__new__(resources.Scope)

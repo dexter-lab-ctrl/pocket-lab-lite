@@ -613,7 +613,16 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     resource_scope=resource_scope, before=publication_before,
                     after=publication_after, combined_digest=publication_digest,
                     deadline=case_deadline,
-                    operation_filesystem_sampling=not prepared_reference)
+                    # Publication initializes and updates the same private P3
+                    # journal that is included in the descriptor-bound
+                    # producer-state root.  A concurrent filesystem walk
+                    # would therefore turn an expected journal transition
+                    # into P3_SOURCE_CHANGED and kill an otherwise bounded
+                    # producer.  Keep process/capacity monitoring active and
+                    # require the descriptor-bound accounting sample after
+                    # publication has drained, just as for the lifecycle
+                    # operation below.
+                    operation_filesystem_sampling=False)
                 result, observed = publication_result, publication_observed
                 if result == "passed":
                     preservation = publication_terminal.get("preservation", {})
