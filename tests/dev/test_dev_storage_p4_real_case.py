@@ -35,6 +35,13 @@ def test_qualification_scratch_override_requires_private_external_directory(tmp_
         real.qualification_scratch(root)
 
 
+def test_standard_docs_producer_uses_explicit_bounded_real_profile():
+    source = (ROOT / "scripts/dev/lite/run-docs-tests.py").read_text(encoding="utf-8")
+    assert 'POCKETLAB_P4_REAL_CASE' in source
+    assert '"--grep"' in source
+    assert "documentation portal navigation, theme, search, and accessibility" in source
+
+
 def test_consumer_leases_require_private_namespace_leaf_only(tmp_path):
     """Shared evidence parents may be 755 while the producer namespace is private."""
     from dev_storage_fs import absolute_dir

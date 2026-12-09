@@ -135,6 +135,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"--config={args.config}",
             *passthrough,
         ]
+        # The P4 Standard producer profile is an actual, bounded documentation
+        # publication lane.  It deliberately exercises one desktop/mobile
+        # documentation test while retaining the same MkDocs server,
+        # Playwright browser, ownership records and sanitized projections used
+        # by the normal producer.  The full documentation suite remains a
+        # separate validation surface and is never silently represented here.
+        if os.environ.get("POCKETLAB_P4_REAL_CASE") == "docs":
+            command.extend([
+                "--grep",
+                "^documentation portal navigation, theme, search, and accessibility$",
+            ])
         raw_status = children.run_child(persistent_evidence, result, command,
                                         cwd=REPO_ROOT, env=environment, on_start=on_start)
     except BaseException:
