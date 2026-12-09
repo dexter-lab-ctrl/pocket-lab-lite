@@ -92,6 +92,18 @@ def test_measurement_is_stat_only_and_no_guaranteed_savings(local):
     assert file.stat().st_mtime_ns == before.st_mtime_ns
 
 
+def test_measurement_accepts_playwright_trace_resource_name(local):
+    owned = local / "selected"
+    owned.mkdir(mode=0o700)
+    resource = owned / "page@trace-0.jpeg"
+    resource.write_bytes(b"trace")
+    resource.chmod(0o600)
+    with fs.absolute_dir(local) as fd:
+        measured = fs.measure(fd, "selected")
+    assert measured["complete"] is True
+    assert measured["entries"] == 2
+
+
 def test_hardlink_measurement_incomplete_and_counts_inode_once(local):
     owned = local / "selected"
     owned.mkdir()

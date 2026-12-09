@@ -127,7 +127,7 @@ def fresh(value, now, seconds):
 def safe_path(value):
     return (isinstance(value, str) and len(value) <= 512 and
             not value.startswith("/") and "\\" not in value and ":" not in value and
-            all(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", p) and p not in {".", ".."}
+            all(re.fullmatch(r"[A-Za-z0-9_.@-]{1,128}", p) and p not in {".", ".."}
                 for p in value.split("/")) and PurePosixPath(value).as_posix() == value)
 
 
