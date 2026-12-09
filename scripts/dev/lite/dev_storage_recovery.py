@@ -302,6 +302,15 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     # observed absence, but no protected object becomes eligible for deletion.
     config, registry, report, decision, material = manager._policy(owner, source, at)
     candidate = eligible(decision, "retire" if disposition == "resume_retirement" else "restore")
+    if not candidate and original["action"] in {"archive", "restore"}:
+        # A Standard qualification copy may be admitted by the signed
+        # test-only context while the ordinary P2 retention predicate remains
+        # non-executable.  Recovery must preserve that already-admitted
+        # operation; otherwise an interruption after a verified publication
+        # cannot be reconciled.  The original plan, approval, checkpoints,
+        # policy and exact workspace are still revalidated below.
+        from dev_storage_qualification_authority import current as qualification_context
+        candidate = qualification_context() is not None and original["reasons"] == []
     if disposition in {"cancel_unstarted", "cancel_no_effect"}:
         candidate = True  # cancellation of intent only; no artifact mutation
     reasons = [] if candidate else ["P3_P2_REVIEW_NOT_ELIGIBLE", *decision["reason_codes"]]
