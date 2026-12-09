@@ -42,6 +42,11 @@ OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
 OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_journal"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
             "POCKETLAB_P4_QUALIFICATION_TMPDIR")
+# Case receipts include the evidence payload and an independent signature.
+# Keep one bounded limit for draft, signed, predecessor and bundle readback
+# paths; a 16 KiB draft limit can leave no room for the signed envelope for
+# legitimate bounded producer evidence.
+CASE_RECEIPT_LIMIT = 64 * 1024
 
 
 def reviewed(root, review):
@@ -917,7 +922,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if previous is not None and p.instant(began) < p.instant(previous["body"]["completed_at"]):
             raise p.PolicyError("P4_CASE_RECEIPT_CHRONOLOGY_INVALID")
         p.validate_schema("p4-qualification-case-receipt", {"body": body, "signature": "0" * 128})
-        atomic_record(fd, case_id + ".draft.json", body, limit=16 * 1024)
+        atomic_record(fd, case_id + ".draft.json", body, limit=CASE_RECEIPT_LIMIT)
         if managed_reservation is not None and result == "passed":
             managed_reservation.release()
     return {"case_id": case_id, "disposition": result, "draft_digest": p.digest(body),
@@ -1112,7 +1117,7 @@ def sign_case(root, review, draft, key_path, output, *, intent,
     with absolute_dir(output) as fd:
         require_private(fd)
         atomic_record(fd, draft["case_id"] + ".signed.json", signed,
-                      schema="p4-qualification-case-receipt", limit=16 * 1024)
+                      schema="p4-qualification-case-receipt", limit=CASE_RECEIPT_LIMIT)
     return {"receipt_digest": p.digest(signed), "qualification_granted": False}
 
 
@@ -1135,7 +1140,7 @@ def assemble(root, review, signed_dir, key_path, output, *, intent):
     with absolute_dir(signed_dir) as fd:
         require_private(fd)
         receipts = [record(fd, case_id + ".signed.json", "p4-qualification-case-receipt",
-                           limit=16 * 1024) for case_id in required]
+                           limit=CASE_RECEIPT_LIMIT) for case_id in required]
     ordered, previous = [], None
     while receipts:
         found = [item for item in receipts if item["body"]["previous_receipt"] == previous]
@@ -1193,12 +1198,12 @@ def main():
         if args.command == "collect":
             if not args.case_id or args.draft or args.key or args.signed_dir:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
-            previous = p.load_json(args.previous_receipt, limit=16 * 1024) if args.previous_receipt else None
+            previous = p.load_json(args.previous_receipt, limit=CASE_RECEIPT_LIMIT) if args.previous_receipt else None
             result = collect(p.ROOT, review, args.case_id, args.output, intent=args.intent, previous=previous, real_producer=args.real_producer)
         elif args.command == "sign-case":
             if args.real_producer or not args.draft or not args.key or args.case_id or args.previous_receipt or args.signed_dir:
                 raise p.PolicyError("P4_CASE_SELECTOR_UNSUPPORTED")
-            result = sign_case(p.ROOT, review, p.load_json(args.draft, limit=16 * 1024), args.key,
+            result = sign_case(p.ROOT, review, p.load_json(args.draft, limit=CASE_RECEIPT_LIMIT), args.key,
                                args.output, intent=args.intent,
                                evidence_output=args.draft.parent)
         else:

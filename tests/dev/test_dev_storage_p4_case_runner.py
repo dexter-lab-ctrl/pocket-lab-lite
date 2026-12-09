@@ -153,6 +153,11 @@ def test_actual_publication_disables_concurrent_filesystem_walks():
     assert "operation_filesystem_sampling=False" in publication
 
 
+def test_case_receipt_limit_leaves_room_for_independent_signature():
+    assert runner.CASE_RECEIPT_LIMIT == 64 * 1024
+    assert runner.CASE_RECEIPT_LIMIT > 16 * 1024 + 128
+
+
 def test_actual_case_scope_rejects_changed_kernel_limits(monkeypatch):
     import dev_storage_case_resources as resources
     scope = resources.Scope.__new__(resources.Scope)
