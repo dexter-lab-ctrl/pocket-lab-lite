@@ -9,6 +9,7 @@ from p3_storage_fixture import create_workspace
 import dev_storage_lifecycle_effects as effects
 import dev_storage_policy as p
 import dev_storage_qualification_authority as qualification
+import dev_storage_summary_authority as summary
 from dev_storage_real_lifecycle_case import (initialize_case_lifecycle_domain,
                                               preservation_envelope)
 
@@ -136,6 +137,38 @@ def test_tree_profile_resolves_shared_summary_plan_artifact_class(tmp_path):
             "profile_id": "p4-generated-tree/v1", "action": "archive",
             "producer_run_id": "e" * 32}):
         assert qualification.bind_plan(plan) == context["body"]["context_id"]
+
+
+def test_qualification_recovery_retains_original_authority_identity(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    root = tmp_path / "pocketlab-p4-qualification-recovery-identity"
+    root.mkdir(mode=0o700)
+    producer = "pocketlab-lite.docs-playwright"
+    artifact_class = "deterministic-completion-summary"
+    profile = "p4-small-completion-summary/v1"
+    run = "e" * 32
+    original_activation = "f" * 64
+    context = qualification.issue(
+        Ed25519PrivateKey.generate(), root=root,
+        qualification_run_id="a" * 32, case_id="Q9-002",
+        source_head="b" * 40, source_tree="c" * 40,
+        branch="feat/dev-storage-p4-producer-integration",
+        contracts_digest="d" * 64, producer_id=producer,
+        artifact_class=artifact_class, profile_id=profile, action="recover",
+        producer_run_id=run, artifact_generation=run)
+    token = summary._RECOVERY.set(
+        (producer, run, "1" * 64, original_activation,
+         "2026-12-09T00:00:00Z", "archive", artifact_class))
+    try:
+        with qualification.scope(context, root, expected={
+                "producer_id": producer, "artifact_class": artifact_class,
+                "action": "recover", "producer_run_id": run,
+                "profile_id": profile}):
+            authority = summary.SummaryAuthority(root, producer)
+            assert authority.admit(None) == original_activation
+    finally:
+        summary._RECOVERY.reset(token)
 
 
 def test_qualification_context_rejects_production_root_and_tampered_signature(tmp_path):

@@ -413,12 +413,21 @@ class SummaryAuthority:
                 (self.producer_id, self.artifact_class) else None)
             if action is None:
                 raise p.PolicyError("P4_QUALIFICATION_CONTEXT_ACTION_REQUIRED")
-            return qualification.admit(
+            qualified = qualification.admit(
                 self.root, producer_id=self.producer_id,
                 artifact_class=self.artifact_class, action=action,
                 producer_run_id=(recovery[1] if recovery is not None else
                                  self._qualification_run(store)),
                 profile_id=self.profile)
+            # Recovery is authorized by a new, exact test-only context, but
+            # the operation's authority identity remains the original
+            # context recorded in its authenticated plan.  Returning the new
+            # context identity here would change the owner digest after an
+            # interruption and make the durable admission checkpoint
+            # unrecoverable.  The new context is still fully validated above;
+            # only the identity used to re-read the original operation is
+            # retained.
+            return recovery[3] if recovery is not None else qualified
         if recovery is not None:
             producer, run, oid, activation_id, approved_at, original_action, artifact_class = recovery
             active = store.active()
