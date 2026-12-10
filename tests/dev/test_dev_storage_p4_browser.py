@@ -63,3 +63,13 @@ def test_browser_uses_private_external_qualification_scratch(tmp_path, monkeypat
     assert selected == scratch / owned.name
     assert selected.is_dir()
     assert selected.stat().st_mode & 0o077 == 0
+
+
+def test_managed_browser_keeps_only_bounded_p4_reporters():
+    source = (ROOT / "playwright.managed.config.ts").read_text(encoding="utf-8")
+    reporters = source[source.index("reporter: ["):source.index("  ],", source.index("reporter: ["))]
+    assert "['list']" in reporters
+    assert "p4-playwright-report.ts" in reporters
+    assert "['html'" not in reporters
+    assert "['json'" not in reporters
+    assert "['junit'" not in reporters

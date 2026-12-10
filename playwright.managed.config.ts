@@ -36,9 +36,10 @@ export default defineConfig({
   globalSetup: './tests/e2e/managed-global-setup.ts',
   reporter: [
     ['list'],
-    ['html', { outputFolder: resolve(owned, 'reports/html'), open: 'never' }],
-    ['json', { outputFile: resolve(owned, 'reports/results.json') }],
-    ['junit', { outputFile: resolve(owned, 'reports/junit.xml') }],
+    // The managed P4 contract consumes only the bounded sanitized projection.
+    // Keep the full HTML/JSON/JUnit reporter set in the ordinary Playwright
+    // configuration; writing those duplicate reports here needlessly consumes
+    // the reviewed completion-summary budget and is not qualification evidence.
     ['./scripts/dev/lite/p4-playwright-report.ts', { outputFile: resolve(owned, 'reports/p4-projection.json'),
       producer: 'browser-tests', runId: run, projects: ['mocked-desktop', 'mocked-mobile'] }],
   ],
