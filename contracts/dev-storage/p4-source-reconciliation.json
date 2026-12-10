@@ -1,7 +1,7 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
   "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED",
-  "qualification_status": "INDEPENDENT QUALIFICATION PENDING",
+  "qualification_status": "STANDARD SOURCE COMPLETE — STANDARD QUALIFICATION PARTIAL (20/22 ACTUAL PRODUCER/RECOVERY CASES SIGNED; Q8-008 AND Q9-003 OUTSTANDING) — ENHANCED DEFERRED/FAIL-CLOSED — C3 NOT READY",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
   "reviewed_predecessor": "ddcd8e7633d11da703207b0479ff39766ec86bd9",
@@ -6001,5 +6001,91 @@
       "C2 closure review after S-D evidence is complete"
     ],
     "operational_status": "STANDARD SOURCE COMPLETE; STANDARD QUALIFICATION PARTIAL; ENHANCED DEFERRED/FAIL-CLOSED; NO OPERATIONAL SIGNING, ACTIVATION, MERGE OR RELEASE"
+  },
+  "increment_7_c2_final_targeted_qualification": {
+    "disposition": "STANDARD C2 TARGETED QUALIFICATION — SOURCE COMPLETE; S-D PARTIAL; Q8-008/Q9-003 OUTSTANDING",
+    "source_revision_start": "534b0a3f949ceb947f7c2c549d89e1e0b36a84e6",
+    "source_tree_start": "ac55bc6732f043c5a63df2f9afdadc6b2a086ec9",
+    "source_revision_validated": "534b0a3f949ceb947f7c2c549d89e1e0b36a84e6",
+    "source_tree_validated": "ac55bc6732f043c5a63df2f9afdadc6b2a086ec9",
+    "catalog_reconciliation": {
+      "producer_lanes": ["docs", "browser", "validation", "package", "cache-github", "cache-pypi", "controller", "runtime"],
+      "registered_scope_count": 20,
+      "case_count": 59,
+      "standard_case_count": 39,
+      "enhanced_case_count": 20,
+      "standard_classifications": {
+        "STANDARD_REQUIRED": 22,
+        "SHARED_REQUIRED": 15,
+        "PROTECTED_REJECTION_REQUIRED": 1,
+        "HISTORICAL_COMPATIBILITY": 1
+      },
+      "interruption_case_identities": ["Q9-001", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-006", "Q9-007", "Q9-008", "Q9-009", "Q9-010", "Q9-011"]
+    },
+    "actual_standard_case_results": {
+      "signed_current_head_count": 20,
+      "target_count": 22,
+      "signed_current_head_case_ids": [
+        "Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-018", "Q8-019", "Q9-002", "Q9-004", "Q9-005", "Q9-010", "Q9-011"
+      ],
+      "blocked_or_missing_case_ids": ["Q8-008", "Q9-003"],
+      "evidence_root": "developer-owned /home/dj/p4s/final-standard-20261209 (not committed)",
+      "q8_008": {
+        "status": "BLOCKED",
+        "qualification_run_id": "e1250000000000000000000000000025",
+        "reservation_id": "54b71b1ad19542209b642d711e0c926f",
+        "p3_operation_id": "553e72cadc5b2a4079bec30752a36976f450c7630095a8c1118a76970a791dc9",
+        "failure_code": "P4_CASE_STORAGE_BUDGET_EXCEEDED",
+        "reviewed_budget": "p4-small-completion-summary/v1 aggregate 2 MiB",
+        "elapsed_seconds": 1632.29,
+        "interpretation": "Actual browser publication and P3 archive reached their supported paths, but whole-case producer/preservation output exceeded the reviewed aggregate budget; no passing case signature was issued.",
+        "reservation_disposition": "Public journal transition to aborted, release after failed terminal reconciliation; journal integrity remained ok"
+      },
+      "q9_003": {
+        "status": "BLOCKED",
+        "dependency": "Q8-008",
+        "interpretation": "No recovery case was signed because its required exact archive predecessor did not produce a passing Q8-008 case record."
+      }
+    },
+    "shared_and_special_reconciliation": {
+      "SHARED_REQUIRED": "15 retained under existing focused source/authorization/evidence gates; not relabelled as actual producer passes",
+      "PROTECTED_REJECTION_REQUIRED": "1 protected rejection path retained and focused coverage passed; protected target was not accessed",
+      "HISTORICAL_COMPATIBILITY": "1 historical v1/v2/v3 and Q8-003 virtual semantics retained and focused compatibility coverage passed",
+      "Q9-001": "Shared P3 recovery coverage passed in focused regression; no new actual producer pass claimed",
+      "Q9-006_to_Q9-009": "Protected or Enhanced-required; deferred and fail-closed"
+    },
+    "reservation_and_cleanup": {
+      "journal": "/home/dj/pocket-lab-lite/.pocketlab-dev/tmp/c2-standard-final-20261209/standard-reservations.sqlite3",
+      "journal_integrity": "ok",
+      "active_qualification_processes": 0,
+      "disposable_qualification_clone": "removed after ownership and process checks; approximately 4.7 GiB reclaimed",
+      "disposable_scratch": "removed; approximately 70 MiB reclaimed",
+      "unreferenced_duplicate_package_outputs": "removed; approximately 514 MiB reclaimed",
+      "preserved": "signed evidence and archive material referenced by Q8-009",
+      "excluded": "live caches, devices, NAS, runtime databases, operational keys and OS configuration"
+    },
+    "focused_validation": {
+      "standard_regression": "10 passed in 0.44s",
+      "retained_current_head_p4_and_standard_gates": "209 P4 tests and 71 Standard-task tests passed before this documentation-only continuation",
+      "broad_gates": "NOT RUN by session contract"
+    },
+    "gates": {
+      "S-A": "PASS",
+      "S-B": "PASS",
+      "S-C": "PASS — STANDARD APPLICATION-LEVEL SAFETY ONLY",
+      "S-D": "PARTIAL — 20/22 current-head actual cases signed; Q8-008 blocked and Q9-003 dependent",
+      "S-E": "PASS — DEVELOPMENT VERIFIER BRANCHES; NO PRODUCTION ACTIVATION",
+      "S-F": "PASS",
+      "S-G": "NOT CLOSED — S-D PARTIAL",
+      "E-A": "DEFERRED / UNQUALIFIED / FAIL-CLOSED",
+      "C3": "NOT READY"
+    },
+    "source_change_after_q8_008_failure": false,
+    "remaining": [
+      "Resolve the reviewed browser completion-summary output/budget fit through a reviewed source or contract correction",
+      "Requalify Q8-008 and the dependent Q9-003 at the resulting exact source identity",
+      "Reassess S-D and S-G; do not begin C3 before Standard closure"
+    ],
+    "operational_status": "STANDARD SOURCE COMPLETE; STANDARD QUALIFICATION PARTIAL; ENHANCED DEFERRED/FAIL-CLOSED; C3 NOT READY; NO OPERATIONAL SIGNING, ACTIVATION, MERGE OR RELEASE"
   }
 }

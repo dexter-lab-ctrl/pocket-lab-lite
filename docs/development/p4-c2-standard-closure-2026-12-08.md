@@ -1,6 +1,6 @@
 # P4 C2 Standard baseline — scope rationalization and closure record
 
-Status: `STANDARD SOURCE COMPLETE — FOCUSED QUALIFICATION PARTIAL — ENHANCED DEFERRED — C3 NOT READY`
+Status: `STANDARD SOURCE COMPLETE — FOCUSED QUALIFICATION PARTIAL — S-D BLOCKED BY Q8-008/Q9-003 — ENHANCED DEFERRED — C3 NOT READY`
 
 This is the current additive closure record for PR #667. It preserves the
 earlier high-assurance C2 records and their source identities; it does not
@@ -284,3 +284,109 @@ Do not begin C3 from this record. A future C3 request must first either close
 S-D with bounded evidence for every applicable Standard lane/seam or obtain a
 separate owner-approved scope change. Enhanced assurance remains an optional
 future qualification track and is not silently folded into Standard closure.
+
+## 12. Final targeted qualification continuation — 2026-12-10
+
+This section is the current additive disposition. Sections 7–9 retain the
+earlier qualification snapshot and its source identity as historical evidence;
+they are not silently rewritten into evidence for the current head.
+
+The current executable source is commit
+`534b0a3f949ceb947f7c2c549d89e1e0b36a84e6`, tree
+`ac55bc6732f043c5a63df2f9afdadc6b2a086ec9`. The PR branch remains open and
+draft. The current-head development signer produced 20 valid signed case
+records for the 22 actual Standard producer/recovery cases. The signed case
+records are retained under `/home/dj/p4s/final-standard-20261209` and are not
+operational qualification or production activation evidence.
+
+### Actual producer and recovery results
+
+| Case | Current-head result | Evidence or disposition |
+|---|---|---|
+| Q4-001 | PASS | Signed actual documentation publication; `q4-001-final-source-534` |
+| Q4-002 | PASS | Signed actual browser publication; `q4-002-final-source-534` |
+| Q4-003 | PASS | Signed actual validation publication; `q4-003-final-source` |
+| Q4-004 | PASS | Signed clean package/SBOM publication; `q4-004-final-source2` |
+| Q8-004 | PASS | Signed documentation completion-summary archive |
+| Q8-005 | PASS | Signed documentation completion-summary restore |
+| Q8-006 | PASS | Signed documentation report-tree archive |
+| Q8-007 | PASS | Signed documentation report-tree restore |
+| Q8-008 | BLOCKED | Actual browser summary archive reached P3 archive publication but final Standard accounting rejected `P4_CASE_STORAGE_BUDGET_EXCEEDED` against the reviewed `2 MiB` aggregate budget; no passing case signature was issued |
+| Q8-009 | PASS | Signed browser completion-summary restore using the retained verified lineage |
+| Q8-010 | PASS | Signed browser report-tree archive |
+| Q8-011 | PASS | Signed browser report-tree restore |
+| Q8-012 | PASS | Signed validation archive |
+| Q8-013 | PASS | Signed exact-generation validation restore |
+| Q8-018 | PASS | Signed package archive |
+| Q8-019 | PASS | Signed exact-generation package restore |
+| Q9-002 | PASS | Signed documentation interruption/recovery |
+| Q9-003 | BLOCKED | Dependent on a passing Q8-008 summary archive; no recovery case was signed or claimed |
+| Q9-004 | PASS | Signed validation interruption/recovery |
+| Q9-005 | PASS | Signed package interruption/recovery |
+| Q9-010 | PASS | Signed documentation report-tree interruption/recovery |
+| Q9-011 | PASS | Signed browser report-tree interruption/recovery |
+
+Q8-008 was a real bounded browser producer plus P3 archive attempt, not a
+synthetic failure. Its qualification run was
+`e1250000000000000000000000000025`; the managed reservation was
+`54b71b1ad19542209b642d711e0c926f`, and the P3 archive operation was
+`553e72cadc5b2a4079bec30752a36976f450c7630095a8c1118a76970a791dc9`.
+The runner elapsed time was `1632.29s`. The producer and P3 archive reached
+their supported publication path, but the whole case-owned output and
+preservation footprint exceeded the reviewed small-summary budget. The
+reservation was reconciled through the public journal API and released only
+after the failed terminal state was recorded; the journal remains intact.
+
+No source or budget change was made after this result. A source or contract
+change would change the exact integration/tree identity and invalidate the
+20 current-head signed records until they were requalified. The remaining
+defect is therefore a Standard qualification/contract-fit blocker under
+C2-S05, C2-S10 and C2-S16, not an Enhanced quota or delegated-cgroup blocker.
+
+### Complete Standard case reconciliation
+
+The authoritative catalog still contains 59 cases, 39 Standard-classified
+cases, 20 Enhanced cases, 20 registered scopes and 8 producer lanes. The 39
+Standard cases reconcile as follows:
+
+| Classification | Count | Current disposition |
+|---|---:|---|
+| `STANDARD_REQUIRED` actual producer cases | 22 | 20 signed current-head passes; Q8-008 blocked; Q9-003 blocked as its dependent recovery case |
+| `SHARED_REQUIRED` | 15 | Existing current-head focused source/authorization/evidence gates retained; not relabelled as actual producer passes |
+| `PROTECTED_REJECTION_REQUIRED` | 1 | Protected rejection behavior retained and focused rejection coverage passed; no protected target accessed |
+| `HISTORICAL_COMPATIBILITY` | 1 | Historical v1/v2/v3 and Q8-003 virtual semantics retained and focused compatibility coverage passed |
+
+Q9-001 remains a shared P3 recovery identity with focused recovery coverage;
+its actual lifecycle operation is not represented as a new producer pass.
+Q9-006 through Q9-009 remain protected or Enhanced-required and therefore
+deferred/fail-closed. The applicable producer Q9 set is Q9-002, Q9-003,
+Q9-004, Q9-005, Q9-010 and Q9-011: five are signed current-head passes and
+Q9-003 remains blocked by Q8-008.
+
+### Cleanup and final gates
+
+The 4.7 GiB qualification clone, approximately 70 MiB of disposable scratch,
+and approximately 514 MiB of unreferenced duplicate package outputs were
+removed after ownership, process and journal checks. The signed evidence roots
+and the archive material referenced by Q8-009 were preserved. No live cache,
+device, NAS, runtime database, operational key or OS configuration was
+accessed. The final public Standard journal reports `integrity: ok`; no
+session-owned qualification process remains.
+
+| Gate | Current status | Evidence-based reason |
+|---|---|---|
+| S-A Standard source completion | `PASS` | Source, callers, contracts and profile-aware admission are complete at `534b0a3`; no new source correction was required by the failed case |
+| S-B Standard focused regressions | `PASS` | Current focused Standard regression: 10 passed in 0.44s; the retained current-head P4/Standard gates remain historical validation for the same executable source |
+| S-C Native WSL2 storage safety | `PASS` | Native capacity/inode admission, managed reservations, bounded writes and sampled monitoring passed; no physical host guarantee is claimed |
+| S-D Actual producer/recovery qualification | `PARTIAL` | 20/22 actual producer/recovery case records are signed; Q8-008 failed its reviewed budget and Q9-003 is consequently unqualified |
+| S-E Evidence and authorization | `PASS` | Exact-head signed evidence, profile binding, approval/readback and rejection paths remain valid; no operational activation was performed |
+| S-F Historical compatibility | `PASS` | Historical receipt compatibility and Q8-003 virtual semantics remain separately verified |
+| S-G Standard C2 closure | `NOT CLOSED` | S-D is not complete; closing it would require an accepted Q8-008 result and the dependent Q9-003 recovery evidence |
+| E-A Enhanced assurance | `DEFERRED / UNQUALIFIED / FAIL-CLOSED` | No independent quota/service authority or operational trust was provisioned |
+| C3 readiness | `NOT READY` | The authoritative baseline requires Standard C2 closure before C3; no C3 implementation is authorized |
+
+The exact next action is to resolve the reviewed browser summary budget/output
+fit through a new, reviewed source or contract correction, then requalify the
+affected exact-head cases and any downstream evidence. Until that is done,
+Standard C2 remains source-complete but qualification-partial; Enhanced stays
+optional, deferred and fail-closed; C3 must not begin.
