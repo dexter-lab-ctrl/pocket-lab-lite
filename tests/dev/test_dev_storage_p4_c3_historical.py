@@ -1,5 +1,6 @@
 """Read-only genuine Git history and bounded retained-evidence regressions."""
 from pathlib import Path
+import sqlite3
 import sys
 
 import pytest
@@ -59,3 +60,80 @@ def test_retained_symlink_is_not_read(tmp_path):
     with absolute_dir(tmp_path) as fd:
         with pytest.raises((p.PolicyError, OSError)):
             retained.read_relative(fd, "link.signed.json")
+
+
+def test_retained_review_binding_is_exact():
+    body = {
+        "case_id": "Q-test", "qualification_run_id": "run-test",
+        "executor_id": "e" * 64, "source_head": retained.SOURCE_HEAD,
+        "source_tree": retained.SOURCE_TREE,
+        "binding": {"repository": "dexter-lab-ctrl/pocket-lab-lite",
+                     "workspace": "w" * 64, "producer_id": "browser-tests",
+                     "artifact_class": "deterministic-completion-summary",
+                     "capabilities": ["archive", "recover"],
+                     "profile_id": "p4-small-completion-summary/v1"},
+    }
+    receipt = {"body": body}
+    review = {
+        "artifact_class": body["binding"]["artifact_class"],
+        "branch": "feat/dev-storage-p4-producer-integration",
+        "capabilities": body["binding"]["capabilities"],
+        "contracts_digest": "c" * 64, "executor_id": body["executor_id"],
+        "producer_id": body["binding"]["producer_id"],
+        "profile_id": body["binding"]["profile_id"],
+        "qualification_run_id": body["qualification_run_id"],
+        "repository": body["binding"]["repository"],
+        "source_head": body["source_head"], "source_tree": body["source_tree"],
+        "standard_reservation_journal": "/private/standard-reservations.sqlite3",
+        "workspace": body["binding"]["workspace"],
+    }
+    assert retained._review_issues("Q-test", receipt, review) == []
+    assert retained._review_issues("Q-test", receipt,
+        {**review, "qualification_run_id": "different"}) == ["qualification_run_id"]
+
+
+def test_journal_snapshots_are_not_merged(tmp_path):
+    def make_snapshot(path, reservation_id, case_id):
+        connection = sqlite3.connect(path)
+        connection.executescript(
+            "CREATE TABLE managed_metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL);"
+            "CREATE TABLE managed_reservations ("
+            "reservation_id TEXT PRIMARY KEY, state TEXT NOT NULL, binding_digest TEXT NOT NULL,"
+            "binding TEXT NOT NULL, boundaries TEXT NOT NULL, expires_at TEXT NOT NULL,"
+            "terminal TEXT, reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        identity = {"profile": "standard",
+                    "schema_version": "pocketlab-lite.p4-standard-reservation-journal/v1"}
+        connection.execute("INSERT INTO managed_metadata VALUES (?, ?)",
+                           ("identity", p.canonical(identity).decode()))
+        binding = {"case_id": case_id}
+        terminal = {"case_id": case_id, "evidence_payload_digest": "a" * 64}
+        connection.execute(
+            "INSERT INTO managed_reservations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (reservation_id, "released", p.digest(binding), p.canonical(binding).decode(),
+             "{}", "2026-12-07T00:00:00Z", p.canonical(terminal).decode(), None,
+             "2026-12-07T00:00:00Z", "2026-12-07T00:00:00Z"))
+        connection.commit()
+        connection.close()
+
+    def receipt(case_id, reservation_id):
+        binding = {"workspace": "w" * 64, "producer_id": "browser-tests",
+                   "artifact_class": "deterministic-completion-summary",
+                   "profile_id": "p4-small-completion-summary/v1"}
+        terminal = {"case_id": case_id, "evidence_payload_digest": "a" * 64}
+        return {"body": {"case_id": case_id, "qualification_run_id": "run-" + case_id,
+                          "executor_id": "e" * 64, "source_head": retained.SOURCE_HEAD,
+                          "source_tree": retained.SOURCE_TREE, "evidence_payload_digest": "a" * 64,
+                          "binding": binding,
+                          "managed_reservation": {"reservation_id": reservation_id,
+                              "terminal_digest": p.digest(terminal)}}}
+
+    first = tmp_path / "first.sqlite3"
+    second = tmp_path / "second.sqlite3"
+    make_snapshot(first, "reservation-one", "Q-one")
+    make_snapshot(second, "reservation-two", "Q-two")
+    issues = retained.verify_journal_snapshots(
+        ROOT, {"Q-one": receipt("Q-one", "reservation-one"),
+               "Q-two": receipt("Q-two", "reservation-two")}, [first, second])
+    assert ("snapshot-1", "Q-two", "reservation-missing") in issues
+    assert ("snapshot-2", "Q-one", "reservation-missing") in issues
