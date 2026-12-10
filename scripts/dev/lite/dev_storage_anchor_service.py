@@ -292,6 +292,13 @@ class Ledger:
         self.db.execute("BEGIN IMMEDIATE")
         try:
             current, pending, generations = self.state()
+            # state() has authenticated the ordered prefix against the retained review.
+            # Keep the terminal migration identity visible after ordinary checkpoints.
+            origin = None
+            if current is not None:
+                first = p.decode(self.db.execute("SELECT body FROM checkpoints WHERE sequence=1").fetchone()[0])
+                if first["schema_version"] == MIGRATION_VERSION:
+                    origin = p.digest(migration_steps(self._migration_review(), first["at"])[-1])
             if action == "read":
                 if expected is not None or checkpoint is not None:
                     raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
@@ -325,7 +332,8 @@ class Ledger:
             self.db.rollback()
             raise
         return {"workspace": self.workspace, "nonce": request["nonce"],
-                "current": current, "pending": pending, "status": "ok", "reason": None}
+                "current": current, "pending": pending, "migration_origin": origin,
+                "status": "ok", "reason": None}
 
 
 def signed_response(ledger, key, request):
@@ -333,7 +341,7 @@ def signed_response(ledger, key, request):
         body = ledger.dispatch(request)
     except (p.PolicyError, sqlite3.Error, TypeError, KeyError):
         body = {"workspace": ledger.workspace, "nonce": request.get("nonce"),
-                "current": None, "pending": None, "status": "blocked",
+                "current": None, "pending": None, "migration_origin": None, "status": "blocked",
                 "reason": "P4_ANCHOR_REQUEST_BLOCKED"}
     return {"body": body, "signature": key.sign(p.canonical(body)).hex()}
 

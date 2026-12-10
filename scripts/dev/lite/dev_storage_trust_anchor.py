@@ -215,7 +215,7 @@ class Client:
             body = response["body"]
             Ed25519PublicKey.from_public_bytes(bytes.fromhex(self.key)).verify(
                 bytes.fromhex(response["signature"]), p.canonical(body))
-            if (set(body) != {"workspace", "nonce", "current", "pending", "status", "reason"}
+            if (set(body) != {"workspace", "nonce", "current", "pending", "migration_origin", "status", "reason"}
                     or body["nonce"] != nonce or body["workspace"] != workspace):
                 raise ValueError
             for value in (body["current"], body["pending"]):
@@ -223,20 +223,26 @@ class Client:
                     p.validate_schema("p4-trust-anchor-checkpoint", value)
                     if value["workspace"] != workspace:
                         raise ValueError
+            origin, current = body["migration_origin"], body["current"]
+            if (origin is not None and (not _hex(origin, 64) or current is None)
+                    or current is not None and current["schema_version"] == MIGRATION_VERSION
+                    and origin != p.digest(current)):
+                raise ValueError
         except (InvalidSignature, ValueError, TypeError, KeyError) as exc:
             raise p.PolicyError("P4_ANCHOR_RESPONSE_INVALID") from exc
         if body["status"] != "ok":
             raise p.PolicyError("P4_ANCHOR_TRANSITION_REJECTED")
-        return {"current": body["current"], "pending": body["pending"]}
+        return {"current": body["current"], "pending": body["pending"],
+                "migration_origin": body["migration_origin"]}
 
-    def current(self, state, at=None, *, bootstrap=False):
+    def current(self, state, at=None, *, bootstrap=False, with_origin=False):
         view = self.request(state["workspace"], "read")
         if view["pending"] is not None:
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         current = view["current"]
         if current is None:
             if bootstrap and not state["trust"] and not state["scopes"]:
-                return None
+                return (None, None) if with_origin else None
             raise p.PolicyError("P4_ANCHOR_CHECKPOINT_REQUIRED")
         if (current["state_digest"] != p.digest(state)
                 or current["state"] != state
@@ -244,7 +250,7 @@ class Client:
             raise p.PolicyError("P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT")
         if at is not None and p.instant(at) < p.instant(current["at"]):
             raise p.PolicyError("P4_ANCHOR_CLOCK_REGRESSED")
-        return current
+        return (current, view["migration_origin"]) if with_origin else current
 
     def prepare(self, state, next_state, *, scope, generation, transition, at, previous_record):
         current = self.current(state, at, bootstrap=transition == "bootstrap")

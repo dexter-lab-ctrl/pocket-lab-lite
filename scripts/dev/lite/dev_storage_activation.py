@@ -146,9 +146,10 @@ def rotate_trust(store, root, event, intent, at):
     client = anchor.client_for(root)
     view = client.request(state["workspace"], "read")
     current, pending = view["current"], view["pending"]
-    if current is not None and current["schema_version"] == anchor.MIGRATION_VERSION:
-        # Rotation cannot bypass the local reconciliation gate.
-        _require_migration_receipt(store, current["state"], current, client.key)
+    if current is not None:
+        # Rotation retries also retain the original migration reconciliation.
+        _require_migration_receipt(store, current["state"], current, client.key,
+                                   origin=view["migration_origin"])
     initial, events = _trust_history(store, root)
 
     def exact(candidate):
@@ -169,7 +170,7 @@ def rotate_trust(store, root, event, intent, at):
         candidate = pending if pending is not None else current
         if not exact(candidate) or candidate["state"] != state:
             raise p.PolicyError("P4_TRUST_ROTATION_REPLAY_OR_CLOCK")
-        _reconcile_anchor(store, client, state, "reconcile-anchor:" + p.digest(candidate), candidate)
+        _reconcile_anchor(store, client, state, "reconcile-anchor:" + p.digest(candidate), candidate, view)
         return result
 
     expected = rotation_binding(store, root, body["new_key"], body["at"])
@@ -186,6 +187,8 @@ def rotate_trust(store, root, event, intent, at):
                 or pending["sequence"] != current["sequence"] + 1):
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         candidate = pending
+        if view["migration_origin"] is not None:
+            _write_migration_lineage(store, current, pending=candidate)
     else:
         issued, now = p.instant(body["at"]), p.instant(at)
         if not issued <= now or now - issued > timedelta(minutes=5):
@@ -454,11 +457,11 @@ def _prepare_anchor(store, root, scope, head, previous, transition, at):
         generation = old["generation"] + 1 if old else 1
         next_state["scopes"][scope] = {"generation": generation, "head": head,
                                         "revoked": transition == "revoked"}
-    current = client.current(state, at, bootstrap=transition == "bootstrap")
-    _require_migration_receipt(store, state, current, client.key)
+    current, origin = client.current(state, at, bootstrap=transition == "bootstrap", with_origin=True)
+    _require_migration_receipt(store, state, current, client.key, origin=origin)
     candidate = client.prepare(state, next_state, scope=scope, generation=generation,
                                transition=transition, at=at, previous_record=previous)
-    if exists(store.domain, MIGRATION_RECEIPT) and current is not None:
+    if origin is not None:
         _write_migration_lineage(store, current, pending=candidate)
     return client, candidate
 
@@ -513,7 +516,20 @@ def _read_migration_lineage(store):
     value = store.unseal(record(store.domain, MIGRATION_LINEAGE))
     p.validate_schema("p4-migration-lineage", value)
     receipt = _migration_receipt(store)
-    if receipt is None or value["migration_receipt_digest"] != p.digest(receipt):
+    if (receipt is None or value["migration_receipt_digest"] != p.digest(receipt)
+            or value["migration_checkpoint_digest"] != receipt["checkpoint_digest"]
+            or value["workspace"] != receipt["workspace"]
+            or value["current_sequence"] < receipt["sequence"]
+            or (value["current_sequence"] == receipt["sequence"]
+                and (value["current_checkpoint_digest"] != receipt["checkpoint_digest"]
+                     or value["current_state_digest"] != receipt["state_digest"]
+                     or value["current_previous"] != receipt["previous"]))
+            or (value["pending_checkpoint_digest"] is None and any(value[k] is not None for k in
+                ("pending_sequence", "pending_state_digest", "pending_previous")))
+            or (value["pending_checkpoint_digest"] is not None and
+                (value["pending_sequence"] != value["current_sequence"] + 1
+                 or value["pending_previous"] != value["current_checkpoint_digest"]
+                 or value["pending_state_digest"] is None))):
         raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
     return value
 
@@ -522,11 +538,30 @@ def _write_migration_lineage(store, checkpoint, *, pending=None):
     receipt = _migration_receipt(store)
     if receipt is None:
         return
-    migration_digest = None
-    if checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
-        migration_digest = p.digest(checkpoint)
-    elif exists(store.domain, MIGRATION_LINEAGE):
-        migration_digest = _read_migration_lineage(store)["migration_checkpoint_digest"]
+    migration_digest = receipt["checkpoint_digest"]
+    if checkpoint["workspace"] != receipt["workspace"]:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+    digest = p.digest(checkpoint)
+    if exists(store.domain, MIGRATION_LINEAGE):
+        previous = _read_migration_lineage(store)
+        if digest not in {previous["current_checkpoint_digest"], previous["pending_checkpoint_digest"]}:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        if digest == previous["pending_checkpoint_digest"] and (
+                checkpoint["sequence"] != previous["pending_sequence"]
+                or checkpoint["state_digest"] != previous["pending_state_digest"]
+                or checkpoint["previous"] != previous["pending_previous"]):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        if digest == previous["current_checkpoint_digest"] and previous["pending_checkpoint_digest"] is not None:
+            if pending is None or p.digest(pending) != previous["pending_checkpoint_digest"]:
+                raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+    elif (checkpoint["schema_version"] != anchor.MIGRATION_VERSION or digest != migration_digest
+          or checkpoint["sequence"] != receipt["sequence"]
+          or checkpoint["state_digest"] != receipt["state_digest"]
+          or checkpoint["previous"] != receipt["previous"]):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
+    if pending is not None and (pending["workspace"] != checkpoint["workspace"]
+            or pending["previous"] != digest or pending["sequence"] != checkpoint["sequence"] + 1):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
     body = _lineage_body(receipt, checkpoint, pending,
                          migration_checkpoint_digest=migration_digest)
     p.validate_schema("p4-migration-lineage", body)
@@ -535,22 +570,36 @@ def _write_migration_lineage(store, checkpoint, *, pending=None):
         _replace_record(store.domain, MIGRATION_LINEAGE, value)
     else:
         atomic_record(store.domain, MIGRATION_LINEAGE, value)
+    if _read_migration_lineage(store) != body:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
 
 
-def _finalize_migration_lineage(store, checkpoint):
-    if exists(store.domain, MIGRATION_RECEIPT) and checkpoint is not None:
-        _write_migration_lineage(store, checkpoint)
+def _finalize_migration_lineage(store, client, state, candidate):
+    current, origin = client.current(state, with_origin=True)
+    if current != candidate:
+        raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+    _require_migration_receipt(store, state, current, client.key, origin=origin)
 
 
 def _commit_anchor(store, client, state, candidate):
     result = client.commit(state, candidate)
-    _finalize_migration_lineage(store, candidate)
+    _finalize_migration_lineage(store, client, state, candidate)
     return result
 
 
-def _reconcile_anchor(store, client, state, intent, candidate):
+def _reconcile_anchor(store, client, state, intent, candidate, view):
+    if candidate is None or intent != "reconcile-anchor:" + p.digest(candidate):
+        raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
+    current, origin = view["current"], view["migration_origin"]
+    if view["pending"] is not None and origin is not None:
+        # A lost prepare acknowledgement may precede local pointer publication.
+        # Only the independently retained exact predecessor can repair it.
+        _require_migration_receipt(store, current["state"], current, client.key, origin=origin)
+        _write_migration_lineage(store, current, pending=candidate)
+    else:
+        _require_migration_receipt(store, state, candidate, client.key, origin=origin)
     result = client.reconcile(state, intent)
-    _finalize_migration_lineage(store, candidate)
+    _finalize_migration_lineage(store, client, state, candidate)
     return result
 
 
@@ -599,10 +648,20 @@ def _require_migration_intent(store, state, checkpoint, key):
     return value
 
 
-def _require_migration_receipt(store, state, checkpoint, key):
+def _require_migration_receipt(store, state, checkpoint, key, *, origin):
+    # The external nonce-bound view distinguishes a never-migrated workspace
+    # from one whose local receipt or entire lineage was deleted.
+    local_records = any(exists(store.domain, name) for name in
+                        (MIGRATION_RECEIPT, MIGRATION_LINEAGE, MIGRATION_INTENT))
+    if origin is None:
+        if local_records or checkpoint is not None and checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
+        return None
     if checkpoint is None:
-        return
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
     if checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
+        if origin != p.digest(checkpoint):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
         receipt = _migration_receipt(store)
         if receipt is None:
             raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
@@ -619,7 +678,23 @@ def _require_migration_receipt(store, state, checkpoint, key):
         return receipt
     receipt = _migration_receipt(store)
     if receipt is None:
-        return None
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
+    if (receipt["checkpoint_digest"] != origin or receipt["workspace"] != checkpoint["workspace"]
+            or checkpoint["sequence"] <= receipt["sequence"]):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+    if receipt["schema_version"] == "pocketlab-lite.p4-migration-reconciliation/v2":
+        if not exists(store.domain, MIGRATION_INTENT):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_REQUIRED")
+        intent = store.unseal(record(store.domain, MIGRATION_INTENT))
+        p.validate_schema("p4-migration-intent", intent)
+        if (p.digest(intent) != receipt["intent_digest"]
+                or any(intent[k] != receipt[k] for k in
+                       ("workspace", "state_digest", "review_digest", "history_digest", "source_head", "source_tree"))
+                or intent["anchor_key_id"] != hashlib.sha256(_hex(key, 64)).hexdigest()
+                or intent["association_set_digest"] != p.digest(_association_set(store, None))):
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_CHANGED")
+    elif exists(store.domain, MIGRATION_INTENT) or exists(store.domain, HISTORICAL_ASSOCIATIONS):
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
     lineage = _read_migration_lineage(store)
     digest = p.digest(checkpoint)
     if lineage["pending_checkpoint_digest"] == digest:
@@ -642,8 +717,8 @@ def _require_migration_receipt(store, state, checkpoint, key):
 def _current_anchor(store, root, at):
     state = _anchor_state(store, root)
     client = anchor.client_for(root)
-    checkpoint = client.current(state, at)
-    _require_migration_receipt(store, state, checkpoint, client.key)
+    checkpoint, origin = client.current(state, at, with_origin=True)
+    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin)
     return checkpoint
 
 
@@ -654,7 +729,7 @@ def anchor_status(store, root):
     current, pending = view["current"], view["pending"]
     reconciliation_pending = False
     try:
-        _require_migration_receipt(store, state, current, client.key)
+        _require_migration_receipt(store, state, current, client.key, origin=view["migration_origin"])
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
         reconciliation_pending = True
     reconciliation_pending = reconciliation_pending or (exists(store.domain, MIGRATION_INTENT) and current is None)
@@ -884,7 +959,7 @@ def reconcile_anchor(store, root, intent):
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         expected = _migration_receipt_body(state, current)
         if exists(store.domain, MIGRATION_RECEIPT):
-            expected = _require_migration_receipt(store, state, current, client.key)
+            expected = _require_migration_receipt(store, state, current, client.key, origin=view["migration_origin"])
         else:
             pending = _require_migration_intent(store, state, current, client.key)
             expected.update(schema_version="pocketlab-lite.p4-migration-reconciliation/v2",
@@ -899,7 +974,7 @@ def reconcile_anchor(store, root, intent):
             if client.current(state) != current:
                 raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
             atomic_record(store.domain, MIGRATION_RECEIPT, store.seal(expected))
-        if client.current(state) != current:
+        if client.current(state, with_origin=True) != (current, p.digest(current)):
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         # Publish the durable lineage pointer together with the terminal local
         # receipt. A later ordinary checkpoint must remain bound to this exact
@@ -908,7 +983,7 @@ def reconcile_anchor(store, root, intent):
         return {"checkpoint_digest": p.digest(current), "migration_reconciliation": p.digest(expected),
                 "execution_authorization": False}
     candidate = view["pending"] or current
-    return {"checkpoint_digest": _reconcile_anchor(store, client, state, intent, candidate),
+    return {"checkpoint_digest": _reconcile_anchor(store, client, state, intent, candidate, view),
             "execution_authorization": False}
 
 
