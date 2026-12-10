@@ -220,7 +220,9 @@ def test_historical_association_is_exact_and_signed(monkeypatch, tmp_path):
                "capabilities": ["archive", "recover"], "profile_id": "p4-small-completion-summary/v1",
                "profile_digest": "a" * 64, "integration_digest": "b" * 64,
                "policy_digest": p.digest({}), "registry_digest": p.digest({}), "contract_digest": "c" * 64}
-    body = {"schema_version": activation.EVIDENCE_VERSION, "binding": binding,
+    bundle = {"receipts": []}  # digest-binding unit fixture, not qualification
+    body = {"schema_version": activation.case_evidence.VERSION, "binding": binding,
+            "source_head": "a" * 40, "source_tree": "b" * 40,
             "key_id": "d" * 64, "manifest_digest": "e" * 64,
             "scenarios": [{"evidence_digest": "f" * 64} for _ in range(13)]}
     evidence = {"body": body, "signature": "0" * 128}
@@ -232,7 +234,7 @@ def test_historical_association_is_exact_and_signed(monkeypatch, tmp_path):
            "event_at": AT, "manifest_digest": body["manifest_digest"],
            "scenario_evidence_digests": ["f" * 64] * 13,
            "source_head": "a" * 40, "source_tree": "b" * 40,
-           "supporting_evidence_digests": ["1" * 64],
+           "supporting_evidence_digests": [p.digest(bundle)],
            "review_key_id": hashlib.sha256(bytes.fromhex(public)).hexdigest(),
            "reviewed_at": AT, "disposition": "historical-source-associated",
            "execution_authorization": False}
@@ -242,7 +244,13 @@ def test_historical_association_is_exact_and_signed(monkeypatch, tmp_path):
     monkeypatch.setattr(activation.case_evidence, "historical_schema_digest", lambda *args: "c" * 64)
     monkeypatch.setattr(activation.case_evidence, "historical_implementation_binding",
                         lambda *args: {"integration_digest": "b" * 64, "profile_digest": "a" * 64})
-    assert activation._historical_association(tmp_path, event, scope, sign(row), public)["source_head"] == "a" * 40
+    assert activation._historical_association(tmp_path, event, scope, sign(row), public,
+                                              supporting_bundle=bundle)["source_head"] == "a" * 40
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED"):
+        activation._historical_association(tmp_path, event, scope, sign(row), public)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED"):
+        activation._historical_association(tmp_path, event, scope, sign(row), public,
+                                           supporting_bundle={"receipts": [{}]})
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_ASSOCIATION_CHANGED"):
         activation._historical_association(tmp_path, event, scope, sign({**row, "event_digest": "0" * 64}), public)
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_ASSOCIATION_SIGNATURE_INVALID"):

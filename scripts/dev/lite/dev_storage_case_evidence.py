@@ -93,14 +93,22 @@ def group_rows(receipts):
             for group in GROUPS]
 
 
-def resource_limits(case, *, historical=False, binding=None):
+def _case_assurance(case, catalog=None, *, historical=False):
+    # Before the assurance split, the stricter resource model applied.
+    # This verifier branch does not retrospectively qualify Enhanced evidence.
+    if historical and catalog is not None and "assurance_profiles" not in catalog:
+        return {"profile": assurance.ENHANCED, "classification": None}
+    return assurance.for_case(case, catalog) if catalog is not None else assurance.for_case(case)
+
+
+def resource_limits(case, *, historical=False, binding=None, catalog=None, historical_profile=None):
     seconds = case["resource_budget"]["seconds"]
     # Deterministic source-owned budgets. Explicit overrides are not accepted.
     budget = {"cpu_usec": seconds * 8 * 1000000, "memory_bytes": 4 * 1024**3,
             "processes": 256, "free_bytes_reserve": 2 * 1024**3, "free_inode_reserve": 4096,
             "exact_storage_required": case["resource_budget"].get("exact_storage_required", False)}
     lifecycle = lifecycle_lane(case)
-    assurance_value = assurance.for_case(case)
+    assurance_value = _case_assurance(case, catalog, historical=historical)
     assurance_profile = assurance_value["profile"]
     assurance_classification = assurance_value["classification"]
     from dev_storage_profiles import PROFILES
@@ -108,7 +116,7 @@ def resource_limits(case, *, historical=False, binding=None):
     if (profile_id not in PROFILES and isinstance(binding, dict)
             and binding.get("profile_id") in PROFILES):
         profile_id = binding["profile_id"]
-    profile = PROFILES.get(profile_id)
+    profile = historical_profile if historical_profile is not None else PROFILES.get(profile_id)
     if lifecycle is not None:
         if profile is None:
             raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
@@ -187,7 +195,7 @@ def _verify_cgroup_resources(value, budget, *, version):
             raise p.PolicyError("P4_CASE_RESOURCE_CAPACITY_CHANGED")
 
 
-def _actual_accounting_expected(row, case, expected, measured):
+def _actual_accounting_expected(row, case, expected, measured, *, catalog=None, historical=False):
     observation = row.get("lifecycle_observation")
     accounting = measured.get("accounting") if isinstance(measured, dict) else None
     if not isinstance(observation, dict) or not isinstance(accounting, dict):
@@ -202,7 +210,7 @@ def _actual_accounting_expected(row, case, expected, measured):
         "producer_id": expected["producer_id"],
         "artifact_class": expected["artifact_class"],
         "profile_id": expected["profile_id"],
-        "assurance_profile": assurance.profile_for(case),
+        "assurance_profile": _case_assurance(case, catalog, historical=historical)["profile"],
         "workspace": expected["workspace"],
         "operation": observation["action"],
         "producer_run_id": observation["producer_run_id"],
@@ -329,7 +337,7 @@ def verify_resources(value, budget, *, context=None, allocation_key=None,
                 or peaks["archive_restore_bytes"] > budget["archive_restore_storage_bytes"]):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_BUDGET_INVALID")
         return
-    if budget.get("assurance_profile") == assurance.STANDARD:
+    if budget.get("assurance_profile") == assurance.STANDARD and not budget.get("exact_storage_required", False):
         if not isinstance(value, dict) or value.get("schema_version") != "pocketlab-lite.p4-case-resources/v1":
             raise p.PolicyError("P4_STANDARD_RESOURCE_EVIDENCE_INCOMPLETE")
         _verify_standard_resources(value, budget)
@@ -382,8 +390,9 @@ def synthetic_lane(case):
 
 
 def verify_fixture(row, case, expected, *, historical=False,
-                   accounting_authority=None, accounting_client=None):
-    expected_assurance = assurance.for_case(case)
+                   accounting_authority=None, accounting_client=None,
+                   catalog=None, historical_profile=None):
+    expected_assurance = _case_assurance(case, catalog, historical=historical)
     if (not historical and "assurance_profile" in row
             and (row.get("assurance_profile") != expected_assurance["profile"]
                  or row.get("assurance_classification") != expected_assurance["classification"])):
@@ -457,10 +466,11 @@ def verify_fixture(row, case, expected, *, historical=False,
                 or observation.get("recovery_lineage_digest") is None):
             raise p.PolicyError("P4_CASE_RECOVERY_EFFECT_UNPROVEN")
         measured = row.get("evidence_payload", {}).get("resources")
-        accounting_context = _actual_accounting_expected(row, case, expected, measured)
+        accounting_context = _actual_accounting_expected(row, case, expected, measured, catalog=catalog, historical=historical)
         if observation["resource_observation_identity"] != p.digest(measured):
             raise p.PolicyError("P4_ACTUAL_ACCOUNTING_RESOURCE_BINDING_CHANGED")
-        verify_resources(measured, resource_limits(case, historical=historical, binding=expected),
+        verify_resources(measured, resource_limits(case, historical=historical, binding=expected,
+                                                    catalog=catalog, historical_profile=historical_profile),
                          accounting_context=accounting_context,
                          lifecycle_observation=observation,
                          accounting_authority=accounting_authority,
@@ -522,6 +532,7 @@ def historical_contract(root, body, name):
     if (name not in {CATALOG, "p4-qualification-scenarios.json", "policy.json", "producer-registry.json"}
             or not all(isinstance(x, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", x) for x in (head, tree))
             or len(head) != len(tree)
+            or _git(root, "rev-parse", head + "^{commit}", limit=4096).decode().strip() != head
             or _git(root, "rev-parse", head + "^{tree}", limit=4096).decode().strip() != tree):
         raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
     raw = _git(root, "cat-file", "blob", head + ":contracts/dev-storage/" + name, limit=MAX_BUNDLE)
@@ -532,7 +543,9 @@ def validate_historical_schema(root, body, name, value):
     """Validate against the original local-only schema, never remote references."""
     from dev_storage_package_integrity import _git
     historical_contract(root, body, "policy.json")
-    if name not in {"p4-qualification-evidence", "p4-activation-event"}:
+    if name not in {"p4-qualification-evidence", "p4-activation-event",
+                    "p4-qualification-case-bundle", "p4-qualification-case-catalog",
+                    "p4-qualification-case-receipt"}:
         raise p.PolicyError("P4_CASE_HISTORICAL_SOURCE_UNAVAILABLE")
     schema = p.decode(_git(root, "cat-file", "blob",
         body["source_head"] + ":contracts/dev-storage/" + name + ".schema.json",
@@ -569,7 +582,7 @@ def historical_schema_digest(root, body):
                      for name in schemas])
 
 
-def historical_implementation_binding(root, body):
+def historical_implementation_binding(root, body, *, include_profile=False):
     """Reconstruct known historical integration/profile expressions from Git.
 
     Never import or evaluate historical code. Literal-only names and a
@@ -604,14 +617,17 @@ def historical_implementation_binding(root, body):
     assigns = [n for n in nodes if isinstance(n, ast.Assign) and len(n.targets) == 1
                and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "names"]
     returns = [n.value for n in nodes if isinstance(n, ast.Return)]
-    if len(assigns) != 1 or len(returns) != 1:
+    base_assignment = ast.parse("base = Path(__file__).resolve().parent").body[0]
+    if (len(nodes) != 3 or len(assigns) != 1 or len(returns) != 1
+            or ast.dump(nodes[0]) != ast.dump(base_assignment)
+            or nodes[1] is not assigns[0] or not isinstance(nodes[2], ast.Return)):
         reject()
     try:
         names = ast.literal_eval(assigns[0].value)
     except (ValueError, TypeError, RecursionError):
         reject()
     if (not isinstance(names, tuple) or not 1 <= len(names) <= 128 or len(set(names)) != len(names)
-            or any(not isinstance(n, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", n) for n in names)):
+            or any(not isinstance(n, str) or n in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", n) for n in names)):
         reject()
     # Supported historical integration grammar; the names tuple may change
     # by revision, but no other expression is assumed equivalent.
@@ -698,7 +714,8 @@ def historical_implementation_binding(root, body):
     profiles = values.get("PROFILES")
     if not isinstance(profiles, dict) or profile_id not in profiles:
         reject()
-    return {"integration_digest": digest, "profile_digest": p.digest([profile_id, profiles[profile_id]])}
+    result = {"integration_digest": digest, "profile_digest": p.digest([profile_id, profiles[profile_id]])}
+    return (result, profiles[profile_id]) if include_profile else result
 
 
 def historical_plan_binding(root, evidence, plan):
@@ -717,11 +734,22 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                   accounting_authority=None, accounting_client=None):
     if not isinstance(bundle, dict) or len(p.canonical(bundle)) >= MAX_BUNDLE:
         raise p.PolicyError("P4_CASE_BUNDLE_LIMIT")
-    p.validate_schema("p4-qualification-case-bundle", bundle)
     body = envelope["body"]
     catalog = historical_contract(root, body, CATALOG) if historical else load_catalog()
-    p.validate_schema("p4-qualification-case-catalog", catalog)
-    if not historical:
+    historical_profile = None
+    if historical:
+        validate_historical_schema(root, body, "p4-qualification-evidence", envelope)
+        validate_historical_schema(root, body, "p4-qualification-case-bundle", bundle)
+        validate_historical_schema(root, body, "p4-qualification-case-catalog", catalog)
+        reconstructed, historical_profile = historical_implementation_binding(root, body, include_profile=True)
+        if (any(expected[k] != v for k, v in reconstructed.items())
+                or expected["contract_digest"] != historical_schema_digest(root, body)
+                or expected["policy_digest"] != p.digest(historical_contract(root, body, "policy.json"))
+                or expected["registry_digest"] != p.digest(historical_contract(root, body, "producer-registry.json"))):
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+    else:
+        p.validate_schema("p4-qualification-case-bundle", bundle)
+        p.validate_schema("p4-qualification-case-catalog", catalog)
         assurance.validate_catalog(catalog)
     if body["schema_version"] != VERSION or body["case_catalog_digest"] != p.digest(catalog):
         raise p.PolicyError("P4_QUALIFICATION_CASE_CATALOG_CHANGED")
@@ -743,6 +771,8 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     for receipt in receipts:
         row = receipt["body"]
         case = required[row["case_id"]]
+        if historical:
+            validate_historical_schema(root, body, "p4-qualification-case-receipt", receipt)
         _verify(trust["key"], receipt["signature"], row)
         if (row["binding"] != expected or row["source_head"] != body["source_head"]
                 or row["source_tree"] != body["source_tree"]
@@ -752,18 +782,22 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
                 or row["definition_digest"] != p.digest(case)
                 or row["previous_receipt"] != prior):
             raise p.PolicyError("P4_CASE_RECEIPT_BINDING_CHANGED")
-        expected_assurance = assurance.for_case(case, catalog)
-        if (not historical and row.get("assurance_profile") != expected_assurance["profile"]
-                or not historical and row.get("assurance_classification") != expected_assurance["classification"]):
+        expected_assurance = _case_assurance(case, catalog, historical=historical)
+        if (expected_assurance["classification"] is not None
+                and (row.get("assurance_profile") != expected_assurance["profile"]
+                     or row.get("assurance_classification") != expected_assurance["classification"])
+                or expected_assurance["classification"] is None
+                and ("assurance_profile" in row or "assurance_classification" in row)):
             raise p.PolicyError("P4_ASSURANCE_PROFILE_CHANGED")
-        if (not historical and expected_assurance["profile"] == assurance.STANDARD
+        if (expected_assurance["profile"] == assurance.STANDARD
                 and (lifecycle_lane(case) is not None or real_lane(case) is not None)
                 and (not isinstance(row.get("managed_reservation"), dict)
                      or row["managed_reservation"].get("state") != "released")):
             raise p.PolicyError("P4_STANDARD_RESERVATION_EVIDENCE_REQUIRED")
         verify_fixture(row, case, expected, historical=historical,
                        accounting_authority=accounting_authority,
-                       accounting_client=accounting_client)
+                       accounting_client=accounting_client, catalog=catalog,
+                       historical_profile=historical_profile)
         started, completed = p.instant(row["started_at"]), p.instant(row["completed_at"])
         if (not started <= completed <= issued <= now or issued - started > timedelta(days=7)
                 or (previous_completed is not None and started < previous_completed)):
@@ -775,15 +809,17 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
             if lifecycle_lane(case) is not None:
                 measured = observation.get("resources")
                 accounting_context = _actual_accounting_expected(
-                    row, case, expected, measured)
+                    row, case, expected, measured, catalog=catalog, historical=historical)
                 verify_resources(
-                    measured, resource_limits(case, historical=historical, binding=expected),
+                    measured, resource_limits(case, historical=historical, binding=expected,
+                                              catalog=catalog, historical_profile=historical_profile),
                     accounting_context=accounting_context,
                     lifecycle_observation=row.get("lifecycle_observation"),
                     accounting_authority=accounting_authority,
                     accounting_client=accounting_client)
             else:
-                verify_resources(observation.get("resources"), resource_limits(case, historical=historical, binding=expected),
+                verify_resources(observation.get("resources"), resource_limits(case, historical=historical, binding=expected,
+                                                                              catalog=catalog, historical_profile=historical_profile),
                                  context=row.get("synthetic_observation", {}).get("context"))
         if (row["expected_outcome"] != case["expected_outcome"]
                 or row["result"] != "passed" or observation["exit_code"] != 0
@@ -798,11 +834,11 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     return p.digest(bundle)
 
 
-def load_bundle(store, envelope):
+def load_bundle(store, envelope, *, historical=False):
     name = p.digest(envelope) + ".json"
     try:
         with store.directory(DIRECTORY) as fd:
-            return record(fd, name, "p4-qualification-case-bundle", limit=MAX_BUNDLE)
+            return record(fd, name, None if historical else "p4-qualification-case-bundle", limit=MAX_BUNDLE)
     except FileNotFoundError as exc:
         raise p.PolicyError("P4_QUALIFICATION_CASE_RECEIPTS_REQUIRED") from exc
 

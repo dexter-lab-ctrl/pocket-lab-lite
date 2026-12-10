@@ -271,7 +271,7 @@ def verify(store, root, evidence, expected, at, *, historical=False, case_bundle
         raise p.PolicyError("P4_QUALIFICATION_MANIFEST_CHANGED")
     _verify_signature(trust["key"], evidence["signature"], body)
     if body["schema_version"] == case_evidence.VERSION:
-        bundle = case_bundle if case_bundle is not None else case_evidence.load_bundle(store, evidence)
+        bundle = case_bundle if case_bundle is not None else case_evidence.load_bundle(store, evidence, historical=historical)
         case_evidence.verify_bundle(root, evidence, bundle, expected, trust, at, historical=historical)
     elif not historical or case_bundle is not None:
         # Legacy digest-only envelopes remain readable for exact already-fenced
@@ -588,7 +588,8 @@ def _commit_anchor(store, client, state, candidate):
 
 
 def _reconcile_anchor(store, client, state, intent, candidate, view):
-    if candidate is None or intent != "reconcile-anchor:" + p.digest(candidate):
+    if (candidate is None or candidate["state"] != state
+            or intent != "reconcile-anchor:" + p.digest(candidate)):
         raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
     current, origin = view["current"], view["migration_origin"]
     if view["pending"] is not None and origin is not None:
@@ -652,7 +653,7 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
     # The external nonce-bound view distinguishes a never-migrated workspace
     # from one whose local receipt or entire lineage was deleted.
     local_records = any(exists(store.domain, name) for name in
-                        (MIGRATION_RECEIPT, MIGRATION_LINEAGE, MIGRATION_INTENT))
+                        (MIGRATION_RECEIPT, MIGRATION_LINEAGE, MIGRATION_INTENT, HISTORICAL_ASSOCIATIONS))
     if origin is None:
         if local_records or checkpoint is not None and checkpoint["schema_version"] == anchor.MIGRATION_VERSION:
             raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_REQUIRED")
@@ -749,7 +750,7 @@ def _association_set(store, root):
     return value["associations"]
 
 
-def _historical_association(root, event, scope, association, key):
+def _historical_association(root, event, scope, association, key, *, supporting_bundle=None):
     """Verify a scoped independently reviewed source addition, not a new grant."""
     p.validate_schema("p4-historical-source-association", association)
     row = association["body"]
@@ -777,16 +778,18 @@ def _historical_association(root, event, scope, association, key):
             or p.digest(case_evidence.historical_contract(root, source, "producer-registry.json")) != binding["registry_digest"]
             or case_evidence.historical_schema_digest(root, source) != binding["contract_digest"]):
         raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
-    try:
-        reconstructed = case_evidence.historical_implementation_binding(root, source)
-    except p.PolicyError as exc:
-        if str(exc) != "P4_ANCHOR_HISTORICAL_IMPLEMENTATION_UNSUPPORTED":
-            raise
-        # The independent anchor administrator reviewed original supporting
-        # evidence for this exact unsupported format. No guessed source values.
-    else:
-        if any(binding[k] != value for k, value in reconstructed.items()):
-            raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
+    reconstructed = case_evidence.historical_implementation_binding(root, source)
+    if any(binding[k] != value for k, value in reconstructed.items()):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
+    # A declaration is not evidence readback. The original v2 case bundle
+    # has a repository-defined, source-bound verifier. V1 digest-only records
+    # remain readable for already-fenced recovery, not a new imported grant.
+    if body["schema_version"] != case_evidence.VERSION:
+        raise p.PolicyError("P4_ANCHOR_LEGACY_SUPPORTING_EVIDENCE_UNSUPPORTED")
+    if (not isinstance(supporting_bundle, dict)
+            or len(p.canonical(supporting_bundle)) >= case_evidence.MAX_BUNDLE
+            or row["supporting_evidence_digests"] != [p.digest(supporting_bundle)]):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED")
     return source
 
 
@@ -851,9 +854,12 @@ def historical_manifest(store, root, *, associations=None):
                         association = by_event.get(row["digest"])
                         if expected["workspace"] != state["workspace"]:
                             raise p.PolicyError("P4_ANCHOR_HISTORICAL_CONTRACT_CHANGED")
+                        bundle = (case_evidence.load_bundle(store, evidence, historical=True)
+                                  if body["schema_version"] == case_evidence.VERSION else None)
                         if association is not None:
                             source = _historical_association(root, event,
-                                _anchor_scope(producer, artifact_class, capability), association, key)
+                                _anchor_scope(producer, artifact_class, capability), association, key,
+                                supporting_bundle=bundle)
                             consumed.add(row["digest"])
                         else:
                             if body["schema_version"] != case_evidence.VERSION:
@@ -866,7 +872,8 @@ def historical_manifest(store, root, *, associations=None):
                             reconstructed = case_evidence.historical_implementation_binding(root, source)
                             if any(expected[k] != value for k, value in reconstructed.items()):
                                 raise p.PolicyError("P4_ANCHOR_HISTORICAL_IMPLEMENTATION_CHANGED")
-                        verify(store, root, evidence, expected, event["at"], historical=True)
+                        case_evidence.validate_historical_schema(root, source, "p4-activation-event", event)
+                        verify(store, root, evidence, expected, event["at"], historical=True, case_bundle=bundle)
                         row["evidence"] = {**{field: source[field] for field in
                             ("source_head", "source_tree", "key_id")}, "digest": p.digest(evidence),
                             "binding_digest": p.digest(expected), "contract_digest": expected["contract_digest"]}

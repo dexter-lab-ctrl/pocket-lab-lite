@@ -38,6 +38,16 @@ def repository(tmp_path, monkeypatch):
     monkeypatch.setattr(case_evidence, "historical_contract",
                         lambda root, body, name: synthetic_case_catalog() if name == case_evidence.CATALOG
                         else p.load_json(p.CONTRACT / name))
+    # Explicitly synthetic Git-object boundary; cryptographic receipt checks remain real.
+    monkeypatch.setattr(case_evidence, "validate_historical_schema",
+                        lambda root, body, name, value: p.validate_schema(name, value))
+    monkeypatch.setattr(case_evidence, "historical_schema_digest",
+                        lambda root, body: body["binding"]["contract_digest"])
+    def historical_binding(root, body, *, include_profile=False):
+        binding = body["binding"]
+        result = {k: binding[k] for k in ("integration_digest", "profile_digest")}
+        return (result, profiles.PROFILES[binding["profile_id"]]) if include_profile else result
+    monkeypatch.setattr(case_evidence, "historical_implementation_binding", historical_binding)
     from dev_storage_trust_anchor import Client
     import dev_storage_trust_anchor as anchor
     from dev_storage_anchor_service import Ledger, signed_response
