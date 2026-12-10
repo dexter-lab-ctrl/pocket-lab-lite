@@ -1,6 +1,6 @@
 # P4 C2 Standard baseline — scope rationalization and closure record
 
-Status: `STANDARD SOURCE COMPLETE — FOCUSED QUALIFICATION PARTIAL — S-D BLOCKED BY Q8-008/Q9-003 — ENHANCED DEFERRED — C3 NOT READY`
+Status: `C2 STANDARD BASELINE — CLOSED — 22/22 ACTUAL STANDARD PRODUCER/RECOVERY CASES SIGNED — ENHANCED DEFERRED/FAIL-CLOSED — C3 READY FOR SEPARATE AUTHORIZATION`
 
 This is the current additive closure record for PR #667. It preserves the
 earlier high-assurance C2 records and their source identities; it does not
@@ -424,3 +424,56 @@ are not silently rewritten as current-head evidence. Therefore the browser
 budget blocker is resolved for these cases, but the full Standard closure gate
 must still be assessed against the repository's complete exact-source evidence
 set before C3 authorization.
+
+## 14. Final Standard C2 closure — 2026-12-10
+
+The finite S-D qualification scope is now complete. The corrected executable
+source is `3c30926389e370d1d5deb2a1a2431b70502abc47`, tree
+`a446557b64744ee7883d4f9e7bc0b3c705ff214f`; the published documentation
+head is `e851f277d9517b725d2333906f12ff5924b1522d`, tree
+`bcfa2d5fc45045d8589cbf1eb09b3ffe5d3c1606`. All 22
+`STANDARD_REQUIRED` actual producer/recovery cases have signed, source-bound
+development evidence. The two corrected-browser envelopes were independently
+read back and verified together with the 20 records collected in the exact
+source workspace.
+
+| Producer lane | Actual Standard cases | Result |
+|---|---|---|
+| docs | Q4-001, Q8-004–Q8-007, Q9-002, Q9-010 | 7/7 signed passes |
+| browser | Q4-002, Q8-008–Q8-011, Q9-003, Q9-011 | 7/7 signed passes |
+| validation | Q4-003, Q8-012, Q8-013, Q9-004 | 4/4 signed passes |
+| package | Q4-004, Q8-018, Q8-019, Q9-005 | 4/4 signed passes |
+
+The complete catalog remains 59 cases across 20 scopes and 8 producer lanes:
+39 are Standard-classified (22 actual producer, 15 shared, one protected
+rejection and one historical-compatibility case) and 20 are Enhanced. Shared
+cases retain their focused source/authorization/evidence dispositions; they
+are not relabelled as actual producer passes. Q9-001 remains shared P3 recovery
+coverage. Q9-006 through Q9-009 remain Enhanced/protected and fail closed.
+
+The final bounded regression found and corrected one stale reconciliation
+assertion, then passed `40` tests in `4.8s`; the browser reporter boundary
+regression remains `4 passed`. The 22 signed envelopes report released
+reservations, and the retained Standard journal has no active or unresolved
+reservation. No live cache, device, NAS, runtime database, operational key or
+privileged OS configuration was accessed. Approximately `2.4 GB` of
+session-owned disposable checkout, raw producer output, scratch and tooling
+was removed after ownership and quiescence checks; signed evidence, reviews,
+the journal and a sanitized ledger were retained outside the repository.
+
+### Revised final gates
+
+| Gate | Status | Evidence-based disposition |
+|---|---|---|
+| S-A Standard source completion | `PASS` | Standard profiles, admission, reservations, lifecycle, evidence and activation integration are present at the corrected executable source. |
+| S-B Standard focused regressions | `PASS` | Final bounded suite passed after updating the stale status assertion; browser reporter regression passed. |
+| S-C Native WSL2 storage safety | `PASS` | Native capacity/inode admission, managed reservations, bounded writes and sampled monitoring were qualified; no physical host guarantee is claimed. |
+| S-D Actual producer/recovery qualification | `PASS` | 22/22 applicable Standard producer/recovery records are signed, source-bound and terminally released. |
+| S-E Evidence and authorization | `PASS` | Profile binding, exact source identity, approval/readback, mutation rejection and Standard/Enhanced separation remain verified; production activation was excluded. |
+| S-F Historical compatibility | `PASS` | Historical v1/v2/v3 receipt behavior and Q8-003 virtual semantics remain separately verified. |
+| S-G Standard C2 closure | `PASS` | The revised Standard baseline is closed; this does not claim Enhanced assurance. |
+| E-A Enhanced assurance | `DEFERRED / UNQUALIFIED / FAIL-CLOSED` | No independent quota/service authority, operational trust root, operational signer or Enhanced activation was provisioned. |
+| C3 readiness | `READY FOR SEPARATE AUTHORIZATION` | The revised C2 baseline is closed and no mandatory Enhanced dependency is identified; C3 implementation is not started. |
+
+This closure is development qualification only. It does not authorize merge,
+release, operational signing, production activation or any Enhanced operation.

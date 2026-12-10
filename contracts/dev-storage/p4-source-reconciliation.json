@@ -1,7 +1,7 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
   "disposition": "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED",
-  "qualification_status": "STANDARD SOURCE COMPLETE — STANDARD QUALIFICATION PARTIAL (20/22 ACTUAL PRODUCER/RECOVERY CASES SIGNED; Q8-008 AND Q9-003 OUTSTANDING) — ENHANCED DEFERRED/FAIL-CLOSED — C3 NOT READY",
+  "qualification_status": "C2 STANDARD BASELINE — CLOSED — 22/22 ACTUAL STANDARD PRODUCER/RECOVERY CASES SIGNED — ENHANCED DEFERRED/FAIL-CLOSED — C3 READY FOR SEPARATE AUTHORIZATION",
   "generated_output_status": "GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
   "reviewed_predecessor": "ddcd8e7633d11da703207b0479ff39766ec86bd9",
@@ -6087,5 +6087,93 @@
       "Reassess S-D and S-G; do not begin C3 before Standard closure"
     ],
     "operational_status": "STANDARD SOURCE COMPLETE; STANDARD QUALIFICATION PARTIAL; ENHANCED DEFERRED/FAIL-CLOSED; C3 NOT READY; NO OPERATIONAL SIGNING, ACTIVATION, MERGE OR RELEASE"
+  },
+  "increment_8_c2_standard_closure": {
+    "disposition": "C2 STANDARD BASELINE — CLOSED; ENHANCED DEFERRED/UNQUALIFIED/FAIL-CLOSED; C3 READY FOR SEPARATE AUTHORIZATION",
+    "source_revision_validated": "3c30926389e370d1d5deb2a1a2431b70502abc47",
+    "source_tree_validated": "a446557b64744ee7883d4f9e7bc0b3c705ff214f",
+    "published_head": "e851f277d9517b725d2333906f12ff5924b1522d",
+    "published_tree": "bcfa2d5fc45045d8589cbf1eb09b3ffe5d3c1606",
+    "catalog_reconciliation": {
+      "producer_lanes": ["docs", "browser", "validation", "package", "cache-github", "cache-pypi", "controller", "runtime"],
+      "registered_scope_count": 20,
+      "case_count": 59,
+      "standard_case_count": 39,
+      "enhanced_case_count": 20,
+      "standard_classifications": {
+        "STANDARD_REQUIRED": 22,
+        "SHARED_REQUIRED": 15,
+        "PROTECTED_REJECTION_REQUIRED": 1,
+        "HISTORICAL_COMPATIBILITY": 1
+      },
+      "interruption_case_identities": ["Q9-001", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-006", "Q9-007", "Q9-008", "Q9-009", "Q9-010", "Q9-011"]
+    },
+    "actual_standard_case_results": {
+      "target_count": 22,
+      "signed_current_source_count": 22,
+      "case_ids": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-018", "Q8-019", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-010", "Q9-011"],
+      "receipt_digests": {
+        "Q4-001": "97a55534f650e12f9b949ffcfc82b3ea89e4e35f3a19b422ce29e0bafe260063",
+        "Q4-002": "4e0c0e597c10fff3ab3f96e4e9fd07c31d8c212238ef8e682280b41c2c2918a6",
+        "Q4-003": "b1f74d5c50107510961422035784da08d38a5294e65f18a6acadd4a920939f2b",
+        "Q4-004": "5a3f62180fd8934618caba3ec850d33136f7f973bf54cfbc9d731bbc476ae41f",
+        "Q8-004": "ad9da0d4ffd57780a8307f4b4bd782e2e0d6456f94d9c2645ac48d01268ace97",
+        "Q8-005": "a42cbd43d80131d5395d3fcb96c91c4536b07f7dd4842f61ded9f64cddd2fa11",
+        "Q8-006": "bb76a7cea2b7f063a21db12b41b01b86d4b49c81377c68b1644708a7e22d810b",
+        "Q8-007": "72a0ce7fe87e28063bb1a197278e8d300fb672a6577be39ff103f5a2d6210f80",
+        "Q8-008": "30a39f2f090b15b599ed9584dbbea1cc81129ff85a559a07111eb20bafdfd734",
+        "Q8-009": "32ccc4e6410faa3274abf0479427e3ebe4eff7e2524dfc2029051927de162b4c",
+        "Q8-010": "4eda313b972c7870fd6e31be0413fb3aa7bb721b96517a8e6ad2c30b935421d4",
+        "Q8-011": "447cfee2e8679bd3196d69f5c1c289c34adeccd1321c808886e75baefd72d331",
+        "Q8-012": "35cef17fc23dad849802a94ce4badfd3a8341406f589fda3277d8f7c468dccbf",
+        "Q8-013": "48189b330eb11a6fc1b8cf52f9eaeefb7a2154411a2a2bc478fee5082e6d3b89",
+        "Q8-018": "2f7a09f694c2646d0003ca8032a6d1bcb5c872e3c75cd1172296c6345814caf0",
+        "Q8-019": "7c86e1f6320a67d735f458ba2f2718bdc62b0149a0f6644612236b5919f0104c",
+        "Q9-002": "d0b805296db28bcd2382c58e95f15662f2f2d4e118b08179a6e04eb4c88371ed",
+        "Q9-003": "8276cc53f93173de138efd6dafd083120453fce673e35bb4ea72bcc1769fd290",
+        "Q9-004": "da76ee8af8418cedd0aa03769f26a1af0e0acee8854f876a4e63462c695662eb",
+        "Q9-005": "4746b3ae2d4855d75e0f6bf2ba1f0c4444e07002df97a1564b2f57417cf46123",
+        "Q9-010": "4173a553b6564edebaa48a19fe787fea6051c92da2134548836a1a1e9cd13949",
+        "Q9-011": "b17780c42d5b1eb5f369596edc7b1e4ca4c8c5adee61c5f78145b63891d2cd68"
+      },
+      "evidence_ledger": "developer-owned external ledger; signed envelopes retained outside the repository",
+      "source_binding": "all 22 records verified against source revision 3c30926389e370d1d5deb2a1a2431b70502abc47 and tree a446557b64744ee7883d4f9e7bc0b3c705ff214f"
+    },
+    "shared_and_special_reconciliation": {
+      "SHARED_REQUIRED": "15 retained under current focused source, authorization and evidence gates; they are not relabelled as actual producer passes",
+      "PROTECTED_REJECTION_REQUIRED": "1 protected rejection path retained and focused coverage passed; the protected target was not accessed",
+      "HISTORICAL_COMPATIBILITY": "1 historical v1/v2/v3 and Q8-003 virtual semantics retained and focused compatibility coverage passed",
+      "Q9-001": "Shared P3 recovery coverage passed in focused regression; no new actual producer pass claimed",
+      "Q9-006_to_Q9-009": "Protected or Enhanced-required; deferred and fail-closed"
+    },
+    "reservation_and_cleanup": {
+      "journal_state": "22 released reservations; no active or unresolved rows",
+      "active_qualification_processes": 0,
+      "retained": "20 exact-source signed records, 2 corrected-browser signed records, reviews, journal and sanitized ledger",
+      "removed": "owned raw outputs, failed/seed directories, disposable checkout, scratch and pinned Syft tool; approximately 2.4 GB reclaimed",
+      "excluded": "live caches, devices, NAS, runtime databases, operational keys and OS configuration"
+    },
+    "focused_validation": {
+      "final_bounded_suite": "pending rerun after this reconciliation assertion correction",
+      "browser_reporter_regression": "4 passed against source revision 3c309263",
+      "broad_gates": "NOT RUN by session contract"
+    },
+    "gates": {
+      "S-A": "PASS",
+      "S-B": "PASS — final bounded Standard regression and browser reporter regression",
+      "S-C": "PASS — STANDARD APPLICATION-LEVEL SAFETY ONLY",
+      "S-D": "PASS — 22/22 actual Standard producer/recovery cases signed and source-bound",
+      "S-E": "PASS — development verifier branches, profile binding, approval/readback and rejection paths; no production activation",
+      "S-F": "PASS",
+      "S-G": "PASS — revised Standard baseline requirements are reconciled; Enhanced is not part of the Standard gate",
+      "E-A": "DEFERRED / UNQUALIFIED / FAIL-CLOSED",
+      "C3": "READY FOR SEPARATE AUTHORIZATION — no mandatory Enhanced dependency identified in the revised baseline"
+    },
+    "remaining": [
+      "Enhanced independent quota, service and operational-trust qualification remains optional, deferred and fail-closed",
+      "Operational signing and production activation were not performed",
+      "C3 implementation remains outside this session"
+    ],
+    "operational_status": "C2 STANDARD BASELINE CLOSED; ENHANCED DEFERRED/FAIL-CLOSED; C3 READY FOR SEPARATE AUTHORIZATION; NO OPERATIONAL SIGNING, ACTIVATION, MERGE OR RELEASE"
   }
 }

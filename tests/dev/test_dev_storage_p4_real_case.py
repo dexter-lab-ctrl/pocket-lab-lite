@@ -76,7 +76,11 @@ def test_bounded_measurement_covers_a_standard_report_tree(tmp_path):
 def test_reconciliation_keeps_incomplete_authority_blocked():
     catalog = cases.load_catalog()
     ledger = p.load_json(p.CONTRACT / "p4-source-reconciliation.json")
-    assert ledger["qualification_status"] == "INDEPENDENT QUALIFICATION PENDING"
+    assert ledger["qualification_status"] == (
+        "C2 STANDARD BASELINE — CLOSED — 22/22 ACTUAL STANDARD "
+        "PRODUCER/RECOVERY CASES SIGNED — ENHANCED DEFERRED/FAIL-CLOSED "
+        "— C3 READY FOR SEPARATE AUTHORIZATION"
+    )
     assert ledger["disposition"] == (
         "P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — "
         "C2-A SOURCE INTEGRATION AND TARGETED DEV-PC VALIDATION PASSED"
