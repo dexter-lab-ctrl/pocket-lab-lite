@@ -266,6 +266,12 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py'
 
+  lite:dev:storage:p4:c3:historical:
+    desc: Genuine historical Git objects and bounded evidence path checks (requires full reviewed Git history)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_historical.py'
+
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
     cmds:

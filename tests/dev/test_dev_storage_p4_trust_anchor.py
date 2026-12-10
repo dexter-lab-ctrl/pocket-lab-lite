@@ -65,11 +65,13 @@ def test_anchor_response_is_nonce_bound():
         Client(public, lambda request: stale).request(WORKSPACE, "read")
 
 
-def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
+def test_migration_requires_independent_review_and_empty_ledger(monkeypatch, tmp_path):
     import dev_storage_anchor_service as service
     monkeypatch.setattr(service, "now_utc", lambda: AT)
     key = Ed25519PrivateKey.generate()
-    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    state_dir = tmp_path / "anchor"
+    state_dir.mkdir(mode=0o700)
+    ledger = service.open_database(state_dir, WORKSPACE, initialize=True)
     client = Client(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
                     lambda request: signed_response(ledger, key, request))
     state = {"workspace": WORKSPACE, "trust": {"generation": 2, "head": "b" * 64}, "scopes": {}}
@@ -100,6 +102,31 @@ def test_migration_requires_independent_review_and_empty_ledger(monkeypatch):
         ledger.establish_reviewed_checkpoint(other, key, "migrate-reviewed-anchor:" + p.digest(other))
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
         client.current({**state, "trust": {"generation": 1, "head": "a" * 64}}, AT)
+    scope = "browser-tests:deterministic-completion-summary:archive:p4-small-completion-summary/v1"
+    active = {**state, "scopes": {scope: {"generation": 1, "head": "f" * 64, "revoked": False}}}
+    pending = client.prepare(state, active, scope=scope, generation=1,
+                             transition="activated", at=AT, previous_record=None)
+    # Actual SQLite persistence, reopen after prepare and after commit. The
+    # signed exchange is in process: no separate-UID operational claim.
+    ledger.db.close()
+    ledger = service.open_database(state_dir, WORKSPACE)
+    assert client.request(WORKSPACE, "read")["migration_origin"] == checkpoint
+    assert client.reconcile(active, "reconcile-anchor:" + p.digest(pending)) == p.digest(pending)
+    ledger.db.close()
+    ledger = service.open_database(state_dir, WORKSPACE)
+    assert client.reconcile(active, "reconcile-anchor:" + p.digest(pending)) == p.digest(pending)
+    assert client.current(active, AT, with_origin=True) == (pending, checkpoint)
+    revoked = {**active, "scopes": {scope: {"generation": 2, "head": "1" * 64, "revoked": True}}}
+    terminal = client.prepare(active, revoked, scope=scope, generation=2,
+                              transition="revoked", at=AT, previous_record="f" * 64)
+    client.commit(revoked, terminal)
+    assert client.current(revoked, AT, with_origin=True) == (terminal, checkpoint)
+    for stale in (state, active):
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORY_ROLLBACK_OR_CONFLICT"):
+            client.current(stale, AT)
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_NONEMPTY"):
+        ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
+    ledger.db.close()
 
 
 def test_migration_history_rejects_missing_rotation_and_scope():
