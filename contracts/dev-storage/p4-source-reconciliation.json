@@ -6154,7 +6154,7 @@
       "excluded": "live caches, devices, NAS, runtime databases, operational keys and OS configuration"
     },
     "focused_validation": {
-      "final_bounded_suite": "pending rerun after this reconciliation assertion correction",
+      "final_bounded_suite": "40 passed in 4.82s after the reconciliation assertion correction",
       "browser_reporter_regression": "4 passed against source revision 3c309263",
       "broad_gates": "NOT RUN by session contract"
     },
