@@ -1,0 +1,154 @@
+# POCKET LAB LITE — P4 C3-B BOUNDED QUALIFICATION RECORD
+
+Date: 2026-12-10
+
+Status: `PARTIAL` — C3 is not closed. Source-bound historical receipt readback and bounded development migration/rollback checks passed. Supporting review/journal reconciliation and independently administered operational trust remain incomplete or blocked.
+
+This record is a sanitized reconciliation. Private evidence roots, private keys, raw receipts, SQLite copies and raw logs are not committed here.
+
+## Repository identities
+
+The synchronized session started clean at:
+
+| Identity | HEAD | tree |
+| --- | --- | --- |
+| Session start / C3-A published parent | `a18e5cf75c8050b3e3a4d257c6511c8a8ceca324` | `4fb4b5eea913b65b7d5d8f02dc4bacc8070ff5e6` |
+| C3-A source baseline | `0da2d9506db3bb6b9654555f1f7722d2e4107524` | `86bcfb434f0c02f3aec09a10f7b9ae4db4ab30e0` |
+| C3-A executable source | `8e179333bb0ec3e63c2b5838f9db2cc5abe1f157` | `4e14e8e3f9937c6b7237f0266e455cd5a1e3afec` |
+| Original Standard C2 executable | `3c30926389e370d1d5deb2a1a2431b70502abc47` | `a446557b64744ee7883d4f9e7bc0b3c705ff214f` |
+| C3-B executable source candidate | `b7684ee94c2d45b175196bdd5ea76b9ebcfd7680` | `f9b2dbada666313e1336387a9831729d3ff0f57e` |
+
+The C3-A published parent was verified against the requested branch and remote before the source commit. The C3-B executable candidate is the parent of the documentation-only publication child.
+
+## Targeted source correction
+
+The historical Standard catalog contains an intentionally partial reviewed scope: it represents the 22 explicitly retained Standard cases, not a current complete qualification scope. The verifier previously applied the current complete-coverage rule to that historical catalog and blocked valid source-bound readback.
+
+The candidate adds an explicit `historical=True` path to `required_cases`. It is used only by historical bundle/receipt verification and retained C2 readback. Current case collection, activation and authority callers retain the complete source-coverage requirement. A focused regression proves both behaviors: historical partial scope resolves 20 reviewed cases, while current admission still raises `P4_QUALIFICATION_CASE_COVERAGE_INCOMPLETE`.
+
+Changed files:
+
+- `scripts/dev/lite/dev_storage_case_evidence.py`
+- `scripts/dev/lite/dev_storage_c3_retained.py`
+- `tests/dev/test_dev_storage_p4_c3_historical.py`
+
+No production activation, operational signing, operational rotation, service provisioning or architecture expansion was added.
+
+## Retained Standard C2 evidence
+
+The pinned `increment_8_c2_standard_closure` digest inventory was used to build a separate private index with exactly these 22 case IDs:
+
+```text
+Q4-001, Q4-002, Q4-003, Q4-004,
+Q8-004, Q8-005, Q8-006, Q8-007, Q8-008, Q8-009, Q8-010, Q8-011,
+Q8-012, Q8-013, Q8-018, Q8-019,
+Q9-002, Q9-003, Q9-004, Q9-005, Q9-010, Q9-011
+```
+
+The original public-key provenance was read from the prior reviewed C2 records. No private key was read or copied. The selected receipts were checked against the original C2 executable HEAD/tree, the pinned per-case digests, the historical schemas and catalog, the reconstructed original profile/integration binding, the original signer identity and terminal `released` reservation state.
+
+Command:
+
+```bash
+timeout 900 .venv/bin/python scripts/dev/lite/dev_storage_c3_retained.py \
+  --evidence-root "$EVIDENCE_ROOT" --index "$C3_INDEX"
+```
+
+Result: `VERIFIED`, 22/22 receipt entries, elapsed 14.96 seconds. The report retained the deliberate boundaries `execution_authorization=false`, `current_source_qualification=false`, `journal_verified=false` and `review_records_verified=false`.
+
+An independently selected disposable SQLite snapshot was then opened read-only, without a write-capable initializer or SQLite immutable mode. The read-only check returned `integrity_check=ok`, 22 journal rows and 22 `released` rows. Receipt-level checks returned 22/22 digest, signature, historical-schema, source/tree and terminal-release matches.
+
+The supporting records are not complete enough for a full historical-evidence PASS:
+
+- 20/22 retained review records match the receipt identity fields.
+- Q8-008 has a retained review with a different qualification run/workspace.
+- Q9-003 has no retained matching review record.
+- 20/22 receipt reservation IDs are present in the selected journal; two journal rows have other reservation IDs.
+
+Those discrepancies remain `BLOCKED` evidence, not substituted or repaired records.
+
+## Bounded execution results
+
+All commands below ran sequentially against the executable candidate source commit and used the pinned repository `.venv`.
+
+| Requirement | Command or identity | Result | Elapsed |
+| --- | --- | --- | ---: |
+| Affected-module compilation | `python -m py_compile` on the nine requested files | `PASS` | 0.08 s |
+| Contract schema checks | 13 requested Draft 2020-12 schemas plus reconciliation JSON parse | `PASS` | 0.38 s |
+| Historical C3 lane | `timeout 600 task lite:dev:storage:p4:c3:historical` | `PASS`, 7 tests | 1.10 s |
+| C3 regression lane | `timeout 600 task lite:dev:storage:p4:c3:regression` | `PASS`, 29 tests | 6.21 s |
+| Direct C2 compatibility regressions | five requested modules | `PASS`, 37 tests | 3.00 s |
+| Disk-backed anchor/interruption subset | three requested tests | `PASS`, 3 tests | 0.75 s |
+| Retained C2 receipt readback | `dev_storage_c3_retained.py` with the private 22-entry index | `PASS`, 22 receipts; deliberate journal/review false flags | 14.96 s |
+| Independent journal/review snapshot check | selected disposable copy, read-only SQLite and receipt/review comparison | `PARTIAL`, review 20/22; journal linkage 20/22 | 0.56 s |
+
+No `task lite:check`, `task lite:docs:check`, full suite, broad browser build, heavy scan, documentation generation or continuous CI polling was run.
+
+## Migration, continuity, rollback and rotation
+
+The existing C3 regression and focused disk-backed tests exercised real disposable SQLite and in-process Ed25519 exchanges. They are development qualification, not independent transport or operational assurance.
+
+Verified development observations include:
+
+- source-bound v2 historical reconstruction and genuine original Git-object checks;
+- missing original Git object and incorrect original tree rejection;
+- partial historical scope acceptance without widening current admission;
+- missing, mutated or substituted supporting evidence rejection in the signed-association tests;
+- historical admission remaining separate from current privilege and activation;
+- durable local intent before import/reconciliation and exact retry after restart;
+- ordered external-prefix atomicity, including an interruption that leaves no partial imported prefix;
+- later-checkpoint predecessor/origin continuity and conflicting checkpoint rejection;
+- stale, conflicting, divergent, wrong-workspace, replayed and missing-reference fail-closed paths;
+- valid dual-signed development rotation, wrong-authority/signature/review/predecessor and replay rejection;
+- historical generation verification after revocation;
+- interrupted rotation resuming only the exact event.
+
+The full requested interruption and later-rotation matrix was not established. In particular, the tests do not constitute independently administered transport qualification, and no operational anchor state, signer, client UID or service was provisioned. The existing migration and administrator CLI surfaces were therefore not invoked with invented review or association values.
+
+Local anti-rollback rejection is verified for the exercised disposable state. It cannot prove the independently protected operational property that a party restoring every local trust reference and all local state to the same older snapshot is detectable by an external authority.
+
+## C3-B gate assessment
+
+| Gate | Assessment | Evidence boundary |
+| --- | --- | --- |
+| B1 Historical source and format compatibility | `PASS` for the bounded source-bound v2 path | 22 historical receipts, original Git objects, schemas, catalog and reconstructed binding verified; source-unbound v1 and unsupported forms remain blocked. |
+| B2 Supporting-evidence integrity | `BLOCKED` | Receipt integrity is 22/22, but Q8-008/Q9-003 review evidence and two journal links do not reconcile. |
+| B3 Historical admission/current privilege separation | `PASS` development | Historical readback reports no execution authorization/current qualification; authority regressions pass. |
+| B4 Ordered migration/exact intent | `PASS` development-bounded | Review-before-intent, ordered transaction, atomic prefix and exact retry seams pass in disposable fixtures. |
+| B5 Durable reconciliation | `PARTIAL` | Local disk reopen and reconciliation paths pass; independent offline-import proof of local durable intent remains absent. |
+| B6 Later-checkpoint continuity | `PASS` development-bounded | Superseded migration origin, later checkpoint, predecessor and missing-lineage rejection tests pass. |
+| B7 Anti-rollback rejection | `PASS` local development | Stale/conflicting/divergent local states reject; external anti-rollback assurance is not claimed. |
+| B8 Replay/conflicting-transition protection | `PASS` development-bounded | Exact idempotent retry and conflicting/replayed transition cases pass. |
+| B9 Reviewed rotation/historical key continuity | `PARTIAL` | Dual-signed disposable rotation and historical-generation checks pass; full adversarial matrix and independent trust review remain unavailable. |
+| B10 Interruption/exact recovery | `PARTIAL` | Selected intent, SQLite-prefix, reconciliation and rotation interruption seams pass; all requested boundaries were not covered. |
+| B11 Standard C2 compatibility | `PASS` for targeted compatibility | 37 new-source compatibility tests pass; original C2 closure remains at its original executable source and was not requalified as current. |
+| B12 Enhanced separation | `PASS` | Enhanced C2 remains `DEFERRED — UNQUALIFIED — FAIL-CLOSED`; no Enhanced cases or infrastructure were run. |
+| B13 Qualification evidence completeness | `BLOCKED` | Private receipt readback is complete, but review/journal reconciliation is incomplete and independent transport evidence is absent. |
+| B14 Required independent operational trust | `BLOCKED` | No independently administered UID, transport, operational signer, trust service, rotation or activation was performed. |
+
+Because B2, B5, B9, B10, B13 and B14 remain incomplete or blocked, C3 is not closed.
+
+## Remaining source defects and limitations
+
+The following remain explicit source or qualification work, not implied by the passing bounded tests:
+
+- Original source-unbound supporting-artifact provenance remains fail-closed and unqualified.
+- Full original historical fixture and nested-verifier semantics remain only partially reconstructed.
+- Offline administrator import still lacks independent proof of local durable-intent persistence.
+- The full adversarial later-rotation and interruption matrix remains incomplete.
+- Automated retained journal/review verification cannot produce a PASS from the currently retained evidence; two review/journal linkages are missing or substituted.
+- Independent transport and operational trust qualification remain required before any current activation claim.
+
+Original Standard C2 remains historically closed at `3c30926389e370d1d5deb2a1a2431b70502abc47` / `a446557b64744ee7883d4f9e7bc0b3c705ff214f`, with its 22/22 historical cases, 7/7 documentation and browser/security/package evidence, 40 focused historical regressions, four browser reporter regressions, 59 total cases, 39 Standard cases and 20 Enhanced cases preserved as separate evidence. No old signature was transferred to current qualification. Q8-003 remains virtual proof, not physical enforcement.
+
+Enhanced C2 remains deferred and no C4–C8 work was started.
+
+## Cleanup and residual state
+
+After process-quiescence review, the two marker-owned disposable qualification roots used for the receipt index and read-only journal snapshot were removed. The first marker-owned root measured approximately 483,536 bytes before removal; the second was also removed and left no residual path. No persistent process was left running. Retained evidence roots, retained SQLite evidence, review records, the original public-key provenance and private signing material were not deleted or committed.
+
+The project worktree contains only the intended source correction and this sanitized record before the publication child is created. No private evidence, signing key, database copy or raw log is in Git.
+
+## Next-stage readiness
+
+`PARTIAL — NOT READY FOR C3 CLOSURE.` The next bounded continuation must resolve or independently retain the missing/mismatched review and journal evidence, complete the remaining source gaps, and obtain separately administered trust/transport evidence. Until then, current-source activation, operational signing/rotation and production activation remain prohibited.
