@@ -97,7 +97,7 @@ def verify_retained(root, evidence_root, index):
                     or row["scenario_id"] != case["scenario_id"]
                     or row["expected_outcome"] != case["expected_outcome"]
                     or row["result"] != "passed"
-                    or case_id not in cases.required_cases(binding, catalog)):
+                    or case_id not in cases.required_cases(binding, catalog, historical=True)):
                 raise p.PolicyError("P4_C3_RETAINED_CASE_CHANGED")
             reconstructed, profile = cases.historical_implementation_binding(root, row, include_profile=True)
             if (any(binding[k] != v for k, v in reconstructed.items())

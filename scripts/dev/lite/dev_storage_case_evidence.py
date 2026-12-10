@@ -34,7 +34,14 @@ def load_catalog():
     return value
 
 
-def required_cases(expected, catalog):
+def required_cases(expected, catalog, *, historical=False):
+    """Resolve the exact source-bound scope without widening current admission.
+
+    Historical Standard receipts may come from a catalog whose producer scope
+    was intentionally partial because only the explicitly reviewed cases were
+    executed. Current qualification still requires complete source coverage;
+    historical verification only needs the pinned scope membership.
+    """
     rows = catalog["cases"]
     cases = {row["case_id"]: row for row in rows}
     if len(cases) != len(rows) or any(
@@ -43,7 +50,8 @@ def required_cases(expected, catalog):
     matching = [scope for scope in catalog["scopes"] if all(
         scope[key] == expected[key] for key in
         ("producer_id", "artifact_class", "capabilities", "profile_id"))]
-    if len(matching) != 1 or matching[0]["source_coverage"] != "complete":
+    if (len(matching) != 1
+            or (matching[0]["source_coverage"] != "complete" and not historical)):
         raise p.PolicyError("P4_QUALIFICATION_CASE_COVERAGE_INCOMPLETE")
     ids = matching[0]["case_ids"]
     if len(ids) != len(set(ids)) or any(i not in cases for i in ids):
@@ -759,7 +767,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
         raise p.PolicyError("P4_CASE_SOURCE_CHANGED")
     if body["qualification_run_id"] != bundle["qualification_run_id"]:
         raise p.PolicyError("P4_CASE_RUN_CHANGED")
-    required = required_cases(expected, catalog)
+    required = required_cases(expected, catalog, historical=historical)
     receipts = bundle["receipts"]
     ids = [row["body"]["case_id"] for row in receipts]
     if len(ids) != len(set(ids)) or set(ids) != set(required):

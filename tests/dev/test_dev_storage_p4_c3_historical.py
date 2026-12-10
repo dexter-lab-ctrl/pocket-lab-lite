@@ -28,6 +28,22 @@ def test_original_c2_git_objects_and_profile():
         cases.historical_contract(ROOT, {**body, "source_head": "0" * 40}, cases.CATALOG)
 
 
+def test_historical_partial_scope_does_not_widen_current_admission():
+    body = {"source_head": retained.SOURCE_HEAD, "source_tree": retained.SOURCE_TREE,
+            "binding": {"producer_id": "browser-tests",
+                        "artifact_class": "deterministic-completion-summary",
+                        "capabilities": ["archive", "recover"],
+                        "profile_id": "p4-small-completion-summary/v1"}}
+    historical = cases.historical_contract(ROOT, body, cases.CATALOG)
+
+    with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_CASE_COVERAGE_INCOMPLETE"):
+        cases.required_cases(body["binding"], historical)
+
+    required = cases.required_cases(body["binding"], historical, historical=True)
+    assert len(required) == 20
+    assert "Q8-008" in required
+
+
 @pytest.mark.parametrize("name", ["../outside.signed.json", "/outside.signed.json",
                                   "a/../outside.signed.json", "unknown.json"])
 def test_retained_path_is_bounded(tmp_path, name):
