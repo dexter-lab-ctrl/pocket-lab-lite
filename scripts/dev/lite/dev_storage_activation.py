@@ -952,6 +952,12 @@ def record_migration_intent(store, root, review, intent, at):
     # Validate ordered replay shape using the existing authority; do not import.
     anchor.migration_steps(review, at)
     atomic_record(store.domain, MIGRATION_INTENT, store.seal(expected))
+    try:
+        persisted = store.unseal(record(store.domain, MIGRATION_INTENT))
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError) as exc:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_DURABILITY_UNCERTAIN") from exc
+    if persisted != expected:
+        raise p.PolicyError("P4_ANCHOR_MIGRATION_INTENT_DURABILITY_UNCERTAIN")
     return {"intent_digest": p.digest(expected), "execution_authorization": False}
 
 

@@ -726,6 +726,31 @@ def historical_implementation_binding(root, body, *, include_profile=False):
     return (result, profiles[profile_id]) if include_profile else result
 
 
+def require_source_bound_bundle(envelope, bundle):
+    """Reject a supporting bundle before any historical fixture evaluation.
+
+    Historical associations bind a single content-addressed case bundle, but
+    the bundle's receipt rows are the source/run/binding provenance. Keep that
+    check at the supporting-artifact boundary so a digest-only or substituted
+    bundle cannot reach nested historical verification.
+    """
+    if (not isinstance(envelope, dict) or not isinstance(envelope.get("body"), dict)
+            or not isinstance(bundle, dict) or not isinstance(bundle.get("receipts"), list)
+            or not bundle["receipts"]):
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED")
+    body = envelope["body"]
+    expected = (body.get("source_head"), body.get("source_tree"),
+                body.get("binding"), body.get("qualification_run_id"))
+    if any(value is None for value in expected) or bundle.get("qualification_run_id") != expected[3]:
+        raise p.PolicyError("P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED")
+    for receipt in bundle["receipts"]:
+        row = receipt.get("body") if isinstance(receipt, dict) else None
+        if (not isinstance(row, dict)
+                or (row.get("source_head"), row.get("source_tree"),
+                    row.get("binding"), row.get("qualification_run_id")) != expected):
+            raise p.PolicyError("P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED")
+
+
 def historical_plan_binding(root, evidence, plan):
     body = evidence["body"]
     binding = body["binding"]
@@ -746,6 +771,7 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     catalog = historical_contract(root, body, CATALOG) if historical else load_catalog()
     historical_profile = None
     if historical:
+        require_source_bound_bundle(envelope, bundle)
         validate_historical_schema(root, body, "p4-qualification-evidence", envelope)
         validate_historical_schema(root, body, "p4-qualification-case-bundle", bundle)
         validate_historical_schema(root, body, "p4-qualification-case-catalog", catalog)

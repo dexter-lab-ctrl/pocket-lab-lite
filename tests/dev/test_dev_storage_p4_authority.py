@@ -423,6 +423,19 @@ def test_dual_signed_rotation_retains_historical_generation(repository):
             return "rotate-qualifier:" + body["old_key_id"] + ":" + body["new_key_id"] + ":" + p.digest(item)
         with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_SIGNATURE_INVALID"):
             summary.rotate_qualifier(repository, store, bad, intent(bad), later)
+        wrong_old = Ed25519PrivateKey.generate()
+        bad_old = {**event, "old_signature": wrong_old.sign(p.canonical(body)).hex()}
+        with pytest.raises(p.PolicyError, match="P4_TRUST_ROTATION_SIGNATURE_INVALID"):
+            summary.rotate_qualifier(repository, store, bad_old, intent(bad_old), later)
+        wrong_predecessor_body = {**body, "previous": "0" * 64}
+        wrong_predecessor = {
+            "body": wrong_predecessor_body,
+            "old_signature": private.sign(p.canonical(wrong_predecessor_body)).hex(),
+            "new_signature": replacement.sign(p.canonical(wrong_predecessor_body)).hex(),
+        }
+        with pytest.raises(p.PolicyError, match="P4_EXPLICIT_TRUST_ROTATION_REQUIRED"):
+            summary.rotate_qualifier(repository, store, wrong_predecessor,
+                                     intent(wrong_predecessor), later)
         with pytest.raises(p.PolicyError, match="P4_ANCHOR"):
             summary.rotate_qualifier(repository, store, event, intent(event), later)
         lifecycle.anchor.client_for(repository).approve_test_rotation(event, private)
@@ -432,6 +445,18 @@ def test_dual_signed_rotation_retains_historical_generation(repository):
         assert lifecycle.historical_admission(store, repository, PID, binding, first["activation_id"], AT, capability="archive") == first["activation_id"]
         with pytest.raises(p.PolicyError, match="P4_QUALIFICATION_BINDING_CHANGED"):
             lifecycle.admit(store, repository, PID, binding, later, capability="archive")
+        revoked_replacement = Ed25519PrivateKey.generate()
+        later_rotation = "2026-12-06T02:00:00Z"
+        revoked_key = revoked_replacement.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        revoked_body = lifecycle.rotation_binding(store, repository, revoked_key, later_rotation)
+        revoked_event = {
+            "body": revoked_body,
+            "old_signature": private.sign(p.canonical(revoked_body)).hex(),
+            "new_signature": revoked_replacement.sign(p.canonical(revoked_body)).hex(),
+        }
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_ROTATION_REVIEW_INVALID"):
+            lifecycle.anchor.client_for(repository).approve_test_rotation(revoked_event, private)
+        assert lifecycle.trust_status(store, repository)["generation"] == 2
         retry = summary.rotate_qualifier(repository, store, event, intent(event), later)
         assert retry["rotation_id"] == p.digest(event)
         assert lifecycle.trust_status(store, repository)["generation"] == 2

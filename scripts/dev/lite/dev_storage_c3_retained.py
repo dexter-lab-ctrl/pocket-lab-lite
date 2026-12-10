@@ -153,10 +153,13 @@ def _journal_rows(path):
 
 def _journal_issues(receipts, rows):
     issues = []
+    referenced = set()
     for case_id, receipt in sorted(receipts.items()):
         body = receipt["body"]
         reservation = body.get("managed_reservation")
         reservation_id = reservation.get("reservation_id") if isinstance(reservation, dict) else None
+        if reservation_id:
+            referenced.add(reservation_id)
         row = rows.get(reservation_id)
         if row is None:
             issues.append([case_id, "reservation-missing"])
@@ -189,6 +192,8 @@ def _journal_issues(receipts, rows):
             for name, value in expected.items():
                 if binding.get(name) != value:
                     issues.append([case_id, "binding-" + name])
+    if set(rows) - referenced:
+        issues.append(["journal", "unreferenced-reservation"])
     return issues
 
 

@@ -45,6 +45,29 @@ def test_historical_partial_scope_does_not_widen_current_admission():
     assert "Q8-008" in required
 
 
+@pytest.mark.parametrize("mutation", [
+    {"source_head": "b" * 40},
+    {"source_tree": "c" * 40},
+    {"qualification_run_id": "d" * 32},
+    {"binding": {"workspace": "different"}},
+])
+def test_historical_supporting_bundle_is_source_and_run_bound(mutation):
+    envelope = {"body": {
+        "source_head": "a" * 40, "source_tree": "a" * 40,
+        "qualification_run_id": "e" * 32,
+        "binding": {"workspace": "w" * 64},
+    }}
+    row = {"source_head": envelope["body"]["source_head"],
+           "source_tree": envelope["body"]["source_tree"],
+           "qualification_run_id": envelope["body"]["qualification_run_id"],
+           "binding": envelope["body"]["binding"]}
+    row.update(mutation)
+    bundle = {"qualification_run_id": envelope["body"]["qualification_run_id"],
+              "receipts": [{"body": row}]}
+    with pytest.raises(p.PolicyError, match="P4_ANCHOR_HISTORICAL_SUPPORTING_EVIDENCE_CHANGED"):
+        cases.require_source_bound_bundle(envelope, bundle)
+
+
 @pytest.mark.parametrize("name", ["../outside.signed.json", "/outside.signed.json",
                                   "a/../outside.signed.json", "unknown.json"])
 def test_retained_path_is_bounded(tmp_path, name):
@@ -137,3 +160,42 @@ def test_journal_snapshots_are_not_merged(tmp_path):
                "Q-two": receipt("Q-two", "reservation-two")}, [first, second])
     assert ("snapshot-1", "Q-two", "reservation-missing") in issues
     assert ("snapshot-2", "Q-one", "reservation-missing") in issues
+
+
+def test_journal_snapshot_rejects_unreferenced_reservations(tmp_path):
+    path = tmp_path / "snapshot.sqlite3"
+    connection = sqlite3.connect(path)
+    connection.executescript(
+        "CREATE TABLE managed_metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL);"
+        "CREATE TABLE managed_reservations ("
+        "reservation_id TEXT PRIMARY KEY, state TEXT NOT NULL, binding_digest TEXT NOT NULL,"
+        "binding TEXT NOT NULL, boundaries TEXT NOT NULL, expires_at TEXT NOT NULL,"
+        "terminal TEXT, reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+    )
+    identity = {"profile": "standard",
+                "schema_version": "pocketlab-lite.p4-standard-reservation-journal/v1"}
+    connection.execute("INSERT INTO managed_metadata VALUES (?, ?)",
+                       ("identity", p.canonical(identity).decode()))
+    for reservation_id, case_id in (("reservation-one", "Q-one"),
+                                    ("reservation-extra", "Q-extra")):
+        binding = {"case_id": case_id}
+        terminal = {"case_id": case_id, "evidence_payload_digest": "a" * 64}
+        connection.execute(
+            "INSERT INTO managed_reservations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (reservation_id, "released", p.digest(binding), p.canonical(binding).decode(),
+             "{}", "2026-12-07T00:00:00Z", p.canonical(terminal).decode(), None,
+             "2026-12-07T00:00:00Z", "2026-12-07T00:00:00Z"))
+    connection.commit()
+    connection.close()
+    receipt = {"body": {"case_id": "Q-one", "qualification_run_id": "run-Q-one",
+                         "executor_id": "e" * 64, "source_head": retained.SOURCE_HEAD,
+                         "source_tree": retained.SOURCE_TREE,
+                         "evidence_payload_digest": "a" * 64,
+                         "binding": {"workspace": "w" * 64, "producer_id": "browser-tests",
+                                     "artifact_class": "deterministic-completion-summary",
+                                     "profile_id": "p4-small-completion-summary/v1"},
+                         "managed_reservation": {"reservation_id": "reservation-one",
+                             "terminal_digest": p.digest({
+                                 "case_id": "Q-one", "evidence_payload_digest": "a" * 64})}}}
+    issues = retained.verify_journal_snapshots(ROOT, {"Q-one": receipt}, [path])
+    assert ("snapshot-1", "journal", "unreferenced-reservation") in issues

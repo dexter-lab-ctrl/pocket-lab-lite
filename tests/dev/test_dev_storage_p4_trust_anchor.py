@@ -1,4 +1,4 @@
-"""Synthetic independent anchor protocol regression sources; not executed."""
+"""Disposable independent-anchor protocol regression fixtures; not operational assurance."""
 from pathlib import Path
 import sqlite3
 import sys
@@ -181,6 +181,88 @@ def test_ordered_migration_is_atomic_and_rejects_partial_prefix(monkeypatch):
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_PREFIX_INCOMPLETE"):
         ledger.state()
 
+
+def test_external_commit_response_loss_retries_exact_checkpoint():
+    key = Ed25519PrivateKey.generate()
+    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    lost = False
+
+    def exchange(request):
+        nonlocal lost
+        response = signed_response(ledger, key, request)
+        if request["action"] == "commit" and not lost:
+            lost = True
+            raise OSError("response lost after external commit")
+        return response
+
+    client = Client(public, exchange)
+    empty = {"workspace": WORKSPACE, "trust": None, "scopes": {}}
+    first = {**empty, "trust": {"generation": 1, "head": "b" * 64}}
+    pending = client.prepare(empty, first, scope="trust", generation=0,
+                             transition="bootstrap", at=AT, previous_record=None)
+    with pytest.raises(OSError, match="response lost"):
+        client.commit(first, pending)
+    assert ledger.state()[0] == pending
+    assert client.commit(first, pending) == p.digest(pending)
+
+
+def test_rotation_response_loss_retries_exact_event(monkeypatch):
+    import hashlib
+    import dev_storage_trust_anchor as anchor
+    import dev_storage_anchor_service as service
+
+    service_key = Ed25519PrivateKey.generate()
+    old_key = Ed25519PrivateKey.generate()
+    new_key = Ed25519PrivateKey.generate()
+    ledger = Ledger.initialize(sqlite3.connect(":memory:"), WORKSPACE)
+    public = service_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    lost = False
+    lose_commit_response = False
+
+    def exchange(request):
+        nonlocal lost
+        response = signed_response(ledger, service_key, request)
+        if lose_commit_response and request["action"] == "commit" and not lost:
+            lost = True
+            raise OSError("rotation response lost after external commit")
+        return response
+
+    client = Client(public, exchange)
+    empty = {"workspace": WORKSPACE, "trust": None, "scopes": {}}
+    first = {**empty, "trust": {"generation": 1, "head": "b" * 64}}
+    bootstrap = client.prepare(empty, first, scope="trust", generation=0,
+                               transition="bootstrap", at=AT, previous_record=None)
+    client.commit(first, bootstrap)
+    later = "2026-12-06T01:00:00Z"
+    monkeypatch.setattr(service, "now_utc", lambda: later)
+    old_public = old_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    new_public = new_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    body = {"schema_version": "pocketlab-lite.p4-qualifier-rotation/v1",
+            "workspace": WORKSPACE, "sequence": 1,
+            "previous": "b" * 64,
+            "old_key_id": hashlib.sha256(bytes.fromhex(old_public)).hexdigest(),
+            "new_key_id": hashlib.sha256(bytes.fromhex(new_public)).hexdigest(),
+            "new_key": new_public, "at": later}
+    event = {"body": body, "old_signature": old_key.sign(p.canonical(body)).hex(),
+             "new_signature": new_key.sign(p.canonical(body)).hex()}
+    review_body = {"schema_version": "pocketlab-lite.p4-anchor-rotation-review/v1",
+                   "workspace": WORKSPACE, "previous_checkpoint": p.digest(bootstrap),
+                   "old_public_key": old_public, "event": event, "reviewed_at": later}
+    review = {"body": review_body, "signature": service_key.sign(p.canonical(review_body)).hex()}
+    ledger.authorize_rotation(review, service_key,
+                              "authorize-reviewed-rotation:" + p.digest(review))
+    event_id = p.digest(event)
+    next_state = {**first, "trust": {"generation": 2, "head": event_id}}
+    candidate = client.prepare(first, next_state, scope="trust", generation=0,
+                               transition="rotate", at=later, previous_record=body["previous"])
+    lose_commit_response = True
+    with pytest.raises(OSError, match="rotation response lost"):
+        client.commit(next_state, candidate)
+    assert ledger.state()[0] == candidate
+    assert client.commit(next_state, candidate) == p.digest(candidate)
+
+
 def test_local_migration_intent_precedes_import_and_reconciliation(tmp_path, monkeypatch):
     import dev_storage_activation as activation
     import dev_storage_anchor_service as service
@@ -222,6 +304,14 @@ def test_local_migration_intent_precedes_import_and_reconciliation(tmp_path, mon
         first = activation.record_migration_intent(store, tmp_path, review, intent, AT)
         assert activation.record_migration_intent(store, tmp_path, review, intent, AT) == first
         assert ledger.state()[0] is None
+    # Reopen the private local directory before the external administrator
+    # imports anything. This proves the local intent survives process/domain
+    # reopen; it remains development durability evidence, not independent
+    # operational assurance.
+    with absolute_dir(tmp_path) as fd:
+        store = LocalStore(fd)
+        expected_intent = activation._migration_intent_body(review, client.key, [])
+        assert store.unseal(activation.record(fd, activation.MIGRATION_INTENT)) == expected_intent
         assert activation.anchor_status(store, tmp_path)["state"] == "owner_review_required"
         checkpoint = ledger.establish_reviewed_checkpoint(review, key, "migrate-reviewed-anchor:" + p.digest(review))
         with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED"):
