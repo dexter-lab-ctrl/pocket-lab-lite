@@ -16,9 +16,10 @@ The synchronized session started clean at:
 | C3-A source baseline | `0da2d9506db3bb6b9654555f1f7722d2e4107524` | `86bcfb434f0c02f3aec09a10f7b9ae4db4ab30e0` |
 | C3-A executable source | `8e179333bb0ec3e63c2b5838f9db2cc5abe1f157` | `4e14e8e3f9937c6b7237f0266e455cd5a1e3afec` |
 | Original Standard C2 executable | `3c30926389e370d1d5deb2a1a2431b70502abc47` | `a446557b64744ee7883d4f9e7bc0b3c705ff214f` |
-| C3-B executable source | `3b604085981b08e8fa628b76f92fea99c312756d` | `588b2291701ec86f18d7b2ee00cf07cf2e03ad65` |
+| C3-B executable source before this continuation | `3b604085981b08e8fa628b76f92fea99c312756d` | `588b2291701ec86f18d7b2ee00cf07cf2e03ad65` |
+| C3-B executable source after targeted continuation | `46eab83602e9b39a245fc97908d44886d726a6c0` | `236563fc46d6266bc81d9fd7750e293a06e0711d` |
 
-The C3-A published parent was verified against the requested branch and remote before the source commit. The C3-B executable candidate is the parent of the documentation-only publication child.
+The C3-A published parent was verified against the requested branch and remote before the source commit. The C3-B executable candidate is the source-correction commit above; this record is its documentation-only publication child.
 
 ## Targeted source correction
 
@@ -28,11 +29,22 @@ The candidate adds an explicit `historical=True` path to `required_cases`. It is
 
 The continuation also added optional, read-only retained-review and SQLite-journal verification to `dev_storage_c3_retained.py`. The default receipt-only command remains deliberately false for both flags. When explicit private review and copied journal roots are supplied, the verifier binds review identity fields to each receipt, checks SQLite integrity and journal identity, checks stored binding digests and terminal payloads, and evaluates each snapshot independently. It never rewrites or unions evidence.
 
+This bounded continuation adds three targeted corrections. Historical supporting
+bundles now fail closed at the bundle boundary when any receipt has a different
+source, run or binding identity. Local migration intent is read back after its
+durable no-clobber write before any external import may proceed. Retained
+journal verification now rejects reservations that are not referenced by the
+22 selected receipts. These changes do not make source-unbound v1 migration
+eligible, repair retained evidence, or provide independent transport trust.
+
 Changed files:
 
 - `scripts/dev/lite/dev_storage_case_evidence.py`
+- `scripts/dev/lite/dev_storage_activation.py`
 - `scripts/dev/lite/dev_storage_c3_retained.py`
 - `tests/dev/test_dev_storage_p4_c3_historical.py`
+- `tests/dev/test_dev_storage_p4_trust_anchor.py`
+- `tests/dev/test_dev_storage_p4_authority.py`
 
 No production activation, operational signing, operational rotation, service provisioning or architecture expansion was added.
 
@@ -75,11 +87,11 @@ All commands below ran sequentially against the executable candidate source comm
 
 | Requirement | Command or identity | Result | Elapsed |
 | --- | --- | --- | ---: |
-| Affected-module compilation | `python -m py_compile` on the nine requested files | `PASS` | 0.08 s |
-| Contract schema checks | 13 requested Draft 2020-12 schemas plus reconciliation JSON parse | `PASS` | 0.38 s |
-| Historical C3 lane | `timeout 600 task lite:dev:storage:p4:c3:historical` | `PASS`, 9 tests | 1.05 s |
-| C3 regression lane | `timeout 600 task lite:dev:storage:p4:c3:regression` | `PASS`, 29 tests | 6.40 s |
-| Direct C2 compatibility regressions | five requested modules | `PASS`, 37 tests | 3.07 s |
+| Affected-module compilation | `python -m py_compile` on the nine requested files | `PASS` | 0.12 s |
+| Contract schema checks | 13 requested Draft 2020-12 schemas plus reconciliation JSON parse | `PASS` | 0.52 s |
+| Historical C3 lane | `timeout 600 task lite:dev:storage:p4:c3:historical` | `PASS`, 14 tests | 1.29 s |
+| C3 regression lane | `timeout 600 task lite:dev:storage:p4:c3:regression` | `PASS`, 31 tests | 6.27 s |
+| Direct C2 compatibility regressions | five requested modules | `PASS`, 37 tests | 3.02 s |
 | Disk-backed anchor/interruption subset | three requested tests | `PASS`, 3 tests | 0.76 s |
 | Retained C2 receipt readback | `dev_storage_c3_retained.py` with the private 22-entry index | `PASS`, 22 receipts; deliberate journal/review false flags | 14.94 s |
 | Retained review/journal verifier | explicit private review root and exact copied SQLite snapshot | `PARTIAL`, reviews 20/22; exact journal binding 15/22 | 14.83 s |
@@ -102,6 +114,9 @@ Verified development observations include:
 - later-checkpoint predecessor/origin continuity and conflicting checkpoint rejection;
 - stale, conflicting, divergent, wrong-workspace, replayed and missing-reference fail-closed paths;
 - valid dual-signed development rotation, wrong-authority/signature/review/predecessor and replay rejection;
+- external commit-response loss followed by exact migration and rotation retry;
+- local intent readback after private-directory reopen before external import;
+- rejection of source/run/binding-substituted supporting bundles and unreferenced journal reservations;
 - historical generation verification after revocation;
 - interrupted rotation resuming only the exact event.
 
@@ -149,7 +164,7 @@ Enhanced C2 remains deferred and no C4–C8 work was started.
 
 After process-quiescence review, the two exact marker-owned disposable qualification roots used for the receipt index and read-only journal snapshots were removed with no residual path. No persistent process was left running. Retained evidence roots, retained SQLite evidence, review records, the original public-key provenance and private signing material were not deleted or committed.
 
-The project worktree contains only the intended source correction and this sanitized record before the publication child is created. No private evidence, signing key, database copy or raw log is in Git.
+The project worktree contains only the intended source correction commit and this sanitized record before the publication child is created. No private evidence, signing key, database copy or raw log is in Git.
 
 ## Next-stage readiness
 
