@@ -390,3 +390,37 @@ fit through a new, reviewed source or contract correction, then requalify the
 affected exact-head cases and any downstream evidence. Until that is done,
 Standard C2 remains source-complete but qualification-partial; Enhanced stays
 optional, deferred and fail-closed; C3 must not begin.
+
+## 13. Reviewed browser completion-summary correction and requalification — 2026-12-10
+
+The reviewed correction is commit `3c30926389e370d1d5deb2a1a2431b70502abc47`,
+tree `a446557b64744ee7883d4f9e7bc0b3c705ff214f`. The managed Playwright
+configuration now writes only the bounded list reporter and the P4 sanitized
+projection reporter. The ordinary Playwright configuration retains its normal
+HTML/JSON/JUnit reporters; this change removes duplicate managed output rather
+than increasing or weakening the reviewed case budget. A focused regression
+asserts the reporter boundary (`4 passed`).
+
+The dependent cases were requalified sequentially through the reviewed case
+runner with the existing Standard reservation journal, exact producer
+generation and development-only signer:
+
+| Case | Result | Qualification identity | Evidence digest | Notes |
+|---|---|---|---|---|
+| Q8-008 | `PASS` | run `6a9d33f33d1d4631a79ab05faf6b21bd` | `cb2c55ed480d60453f121c5d5f0c9aa0b6ea0c9f016c7ed59d342608419f0244` | Actual browser publication and P3 archive; elapsed `3:39.80`; receipt `30a39f2f090b15b599ed9584dbbea1cc81129ff85a559a07111eb20bafdfd734` |
+| Q9-003 | `PASS` | run `fb0e71d6076d4d1590dfcaacb225e59a` | `014649cf04088aac96b4ba6f68e629f9dd24724251cdc1826c62553f27e1ae73` | Actual browser recovery from the fault-injected Q8-008 seed; elapsed `1:00.24`; receipt `8276cc53f93173de138efd6dafd083120453fce673e35bb4ea72bcc1769fd290` |
+
+Q9-003 reconciled the original P3 operation with `cancel_no_effect`, verified
+that the exact generation remained present and preserved, cleared the active
+P3 fence, and released reservation
+`1c358c7137bc4f029a27e8f0d2e66cb3`. The evidence is development qualification
+only; it does not establish continuous physical enforcement, operational trust
+or production activation. The prior failed attempts were retained only as
+small diagnostic records and are not counted as passes.
+
+These two signed records are bound to the corrected source identity above.
+Earlier signed records remain bound to their original source identities and
+are not silently rewritten as current-head evidence. Therefore the browser
+budget blocker is resolved for these cases, but the full Standard closure gate
+must still be assessed against the repository's complete exact-source evidence
+set before C3 authorization.
