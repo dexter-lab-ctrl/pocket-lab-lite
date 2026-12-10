@@ -272,6 +272,12 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_historical.py'
 
+  lite:dev:storage:p4:c3:custodian:
+    desc: Bounded external custody intake and quiesced-journal regressions
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_custodian.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_custodian.py'
+
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
     cmds:

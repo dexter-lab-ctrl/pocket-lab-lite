@@ -32,11 +32,13 @@ def qualification_tmpdir(root, owned):
     Chromium creates a Unix socket below its temporary profile.  Keeping that
     profile below a long checkout path can exceed the kernel socket pathname
     limit even when the managed output itself is bounded.  The real-producer
-    adapter validates ``POCKETLAB_DEV_TMPDIR`` before invoking this process;
-    repeat the ownership and boundary checks here because this is the writer's
-    process boundary.
+    adapter validates the qualification scratch before invoking this process;
+    accept its runner-scoped name as the transport boundary and retain the
+    direct producer name for existing callers.  Repeat the ownership and
+    boundary checks here because this is the writer's process boundary.
     """
-    configured = os.environ.get("POCKETLAB_DEV_TMPDIR")
+    configured = (os.environ.get("POCKETLAB_DEV_TMPDIR")
+                  or os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR"))
     if configured is None:
         return owned / "tmp"
     scratch = Path(configured)

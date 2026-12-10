@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "journal_path",
+    "journal_sha256",
+    "journal_size",
+    "writer_quiesced",
+    "observed_at",
+    "observer_uid",
+    "sidecars"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-c3-journal-quiescence/v1"
+    },
+    "journal_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "journal_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "journal_size": {"type": "integer", "minimum": 0, "maximum": 67108864},
+    "writer_quiesced": {"const": true},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "observer_uid": {"type": "integer", "minimum": 0},
+    "sidecars": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["suffix", "sha256", "size"],
+        "properties": {
+          "suffix": {"enum": ["-wal", "-shm"]},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "size": {"type": "integer", "minimum": 0, "maximum": 67108864}
+        }
+      }
+    }
+  }
+}

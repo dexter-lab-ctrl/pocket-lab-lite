@@ -6302,5 +6302,66 @@
     ],
     "validation": "No tests, validation or CI inspection executed",
     "restrictions": "No C2 reopening, Enhanced expansion, C4-C8, operational signing, merge or release"
+  },
+  "increment_10_c3_custodian_and_browser_rerun": {
+    "status": "IMPLEMENTED — DEVELOPMENT QUALIFICATION ADDITIVE — C3 NOT CLOSED",
+    "owner_request": "Provision a fail-closed external custodian and rerun Q8-008/Q9-003 without repairing or substituting original C3 custody records.",
+    "source_identity": {
+      "published_head": "6580f9540b2205da9e3736d0f5858b635b71a169",
+      "published_tree": "c916b22f529bdfd0a91c2ab74638c96a9288da45",
+      "qualification_workspace": "0ae7b42ba380b09871c63615ef1a35f556441f4bcad708a1469b4caa9dfd0e20",
+      "working_tree_browser_correction": "scripts/dev/lite/dev_storage_browser.py accepts POCKETLAB_P4_QUALIFICATION_TMPDIR as the validated external scratch alias; not yet published"
+    },
+    "source_files": [
+      "scripts/dev/lite/dev_storage_c3_custodian.py",
+      "scripts/dev/lite/dev_storage_browser.py",
+      "tests/dev/test_dev_storage_p4_c3_custodian.py",
+      "tests/dev/test_dev_storage_p4_browser.py",
+      "Taskfile.yml"
+    ],
+    "contracts": [
+      "contracts/dev-storage/p4-c3-custody-manifest.schema.json",
+      "contracts/dev-storage/p4-c3-journal-quiescence.schema.json"
+    ],
+    "custodian_controls": [
+      "Private marker-owned state outside the repository",
+      "Mechanically distinct client UID is recorded but administrative independence remains not_attested",
+      "Quiesced SQLite and sidecar hash/size verification before intake",
+      "No-clobber, bounded, content-addressed sealed package and manifest",
+      "Existing retained verifier is required before sealing; missing, extra, substituted or mismatched records fail closed",
+      "No journal row editing, evidence reconstruction, private-key custody or operational trust provisioning"
+    ],
+    "qualification": {
+      "custodian_regression": "4 passed",
+      "browser_scratch_regression": "5 passed",
+      "q8_008": {
+        "result": "PASS — actual browser publication and P3 archive",
+        "qualification_run_id": "a6f2577ef83f4cb1880ceec04d028066",
+        "receipt_sha256": "86fcc5f0872d760c84b65ef3aa01401ec1f1fdff6818401ea683d832fb97c7d6",
+        "reservation_id": "def827c4f9464d3e8baa72454c24c00e"
+      },
+      "q9_003": {
+        "result": "PASS — actual browser recovery from the fault-injected Q8 seed",
+        "qualification_run_id": "1830e5d49c0e4e89851c5a9e599481c6",
+        "receipt_sha256": "d35765244146a8ebbe511650b167afff20a337aad8d354877f87279eba897ddf",
+        "reservation_id": "6f2f83000bac43e6afe0493b5d31353c",
+        "recovery_operation_id": "e3bfb40c8b831542f7a21aadae68bb72f6b5725812655711fb9b11c6449778e6",
+        "recovery_disposition": "cancel_no_effect"
+      },
+      "journal_reconciliation": {
+        "integrity": "ok",
+        "row_count": 2,
+        "all_rows_released": true,
+        "all_receipt_rows_match": true,
+        "evidence_root": "/home/dj/p4s/c3-q8-q9-rerun-evidence-6580f9540"
+      }
+    },
+    "historical_boundary": "The additive two-case package is not the original 22-case C3 custody root and does not repair missing original Q8-008/Q9-003 review or journal records.",
+    "remaining_c3_blockers": [
+      "External custodian must supply the original 22-case evidence root, original Q8-008/Q9-003 reviews, original quiesced SQLite snapshot, original public-key index and custody manifest.",
+      "Independent non-same-UID administrator must qualify anchor service transport and signed read/prepare/commit/reconcile, retry, conflict, rotation and unavailable paths.",
+      "The ten reviewed C3 migration/recovery boundary records and final independent review remain outstanding."
+    ],
+    "operational_status": "No operational signing, production activation, merge, release or independent operational trust was performed."
   }
 }
