@@ -164,7 +164,24 @@ Enhanced C2 remains deferred and no C4–C8 work was started.
 
 After process-quiescence review, the two exact marker-owned disposable qualification roots used for the receipt index and read-only journal snapshots were removed with no residual path. No persistent process was left running. Retained evidence roots, retained SQLite evidence, review records, the original public-key provenance and private signing material were not deleted or committed.
 
-The project worktree contains only the intended source correction commit and this sanitized record before the publication child is created. No private evidence, signing key, database copy or raw log is in Git.
+The preceding publication worktree contained only the intended source correction commit and this sanitized record. No private evidence, signing key, database copy or raw log is in Git.
+
+## Published final-head continuation — 2026-12-10
+
+`C3 PARTIAL — NOT CLOSED.` The reviewed custody-intake and browser-boundary
+changes were published before this final-head bounded qualification:
+
+- Executable source: `9bd30a3cfae526a685ffd9dd00623d8cab9eebe3`; tree `09278c6826b098454a23209db1a963e70b0563b7`.
+- The additive root `/home/dj/p4s/c3-q8-q9-rerun-evidence-6580f9540` contains only Q8-008/Q9-003 evidence. It is not the original C3 custody set and was not used as a substitute.
+- Final-head bounded results: 15 schema checks and compilation `PASS` in `0.54s`; historical `14 PASS` in `1.10s`; C3 regression `31 PASS` in `6.55s`; custodian intake `4 PASS` in `0.63s`; browser scratch `5 PASS` in `0.42s`; targeted C2 compatibility `37 PASS` in `3.17s`; disk-backed anchor subset `3 PASS` in `0.78s`.
+- `EVIDENCE_ROOT`, `C3_INDEX`, `REVIEW_ROOT` and `JOURNAL_SNAPSHOT` were not supplied. The original 22-case retained verifier therefore was not run against an unknown or substituted root.
+- No independently administered non-same-UID trust/transport environment or independent reviewer was available. Development fixtures remain development evidence only.
+
+The remaining mandatory prerequisites are the original 22-case custody package
+with exact Q8-008/Q9-003 review and journal records, independently administered
+trust/transport evidence, the ten-boundary migration/rotation/recovery records,
+and an independent review of the final reconciliation. No historical record was
+reconstructed, merged, edited or substituted.
 
 ## Next-stage readiness
 

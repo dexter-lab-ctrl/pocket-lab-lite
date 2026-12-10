@@ -6363,5 +6363,37 @@
       "The ten reviewed C3 migration/recovery boundary records and final independent review remain outstanding."
     ],
     "operational_status": "No operational signing, production activation, merge, release or independent operational trust was performed."
+  },
+  "increment_11_c3_published_custody_intake_qualification": {
+    "status": "PUBLISHED — DEVELOPMENT QUALIFICATION BOUNDED — C3 NOT CLOSED",
+    "source_identity": {
+      "executable_head": "9bd30a3cfae526a685ffd9dd00623d8cab9eebe3",
+      "executable_tree": "09278c6826b098454a23209db1a963e70b0563b7"
+    },
+    "validation": {
+      "affected_modules_and_15_schemas": "PASS — 0.54 seconds",
+      "historical_c3": "PASS — 14 tests — 1.10 seconds",
+      "c3_regression": "PASS — 31 tests — 6.55 seconds",
+      "custodian_intake": "PASS — 4 tests — 0.63 seconds",
+      "browser_scratch": "PASS — 5 tests — 0.42 seconds",
+      "targeted_c2_compatibility": "PASS — 37 tests — 3.17 seconds",
+      "disk_backed_anchor_subset": "PASS — 3 tests — 0.78 seconds"
+    },
+    "custody_boundary": {
+      "additive_root": "/home/dj/p4s/c3-q8-q9-rerun-evidence-6580f9540",
+      "original_22_case_root_supplied": false,
+      "original_review_and_journal_verifier_run": false,
+      "reason": "Required original custody variables were not supplied; the named root is explicitly additive two-case evidence and is not substituted."
+    },
+    "independent_trust_boundary": {
+      "non_same_uid_transport_run": false,
+      "reason": "No already-authorized independent administrator, reviewed client configuration or trust/transport evidence was supplied."
+    },
+    "remaining_c3_blockers": [
+      "Original 22-case custody package with exact Q8-008/Q9-003 records and public-key index",
+      "Independently administered non-same-UID trust/transport evidence",
+      "Ten-boundary migration, rotation and recovery evidence with independent review"
+    ],
+    "operational_status": "No operational signing, operational rotation, production activation, Enhanced C2, C4-C8 or historical-record repair was performed."
   }
 }
