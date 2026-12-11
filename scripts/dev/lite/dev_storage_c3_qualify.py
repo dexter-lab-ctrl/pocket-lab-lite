@@ -1252,6 +1252,9 @@ def _copy_pre_review(source, destination, owner):
 def _root_run(args):
     if os.geteuid() != 0:
         raise RuntimeError("P4_C3_ROOT_ADMIN_REQUIRED")
+    # Preserve a traceback from a failed UID-scoped worker in the bounded
+    # outer diagnostic; the final command still returns a sanitized failure.
+    os.environ["P4_C3_DEBUG_TRACE"] = "1"
     repo = Path(args.repo).resolve()
     if not repo.is_dir() or not (repo / ".git").exists():
         raise RuntimeError("P4_C3_REPOSITORY_REQUIRED")
