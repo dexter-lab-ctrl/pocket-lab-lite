@@ -28,7 +28,9 @@ import uuid
 
 
 REPO = Path(__file__).resolve().parents[3]
-RUNS_ROOT = Path("/var/lib/pocketlab-p4-c3/runs")
+# Keep the private native path below the anchor protocol's Unix-socket length
+# limit while retaining a dedicated filesystem namespace outside the checkout.
+RUNS_ROOT = Path("/var/lib/p4c3/runs")
 HANDOFF_ROOT = Path("/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d")
 HANDOFF_ARCHIVE = Path("/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d.tar.gz")
 SCRIPT_NAME = "dev_storage_c3_qualify.py"
