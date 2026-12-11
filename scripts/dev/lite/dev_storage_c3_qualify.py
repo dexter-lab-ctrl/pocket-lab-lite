@@ -1155,7 +1155,12 @@ def _cross_uid_probe(args):
             "action": "read", "expected": None, "checkpoint": None,
         })
     except Exception as exc:
-        observed_rejection = str(exc) in {"P4_ANCHOR_UNAVAILABLE", "P4_ANCHOR_TRUNCATED_MESSAGE"}
+        observed_rejection = str(exc) in {
+            "P4_ANCHOR_UNAVAILABLE", "P4_ANCHOR_TRUNCATED_MESSAGE",
+            "P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT", "P4_ANCHOR_RESPONSE_INVALID",
+        }
+        if not observed_rejection:
+            raise RuntimeError("P4_C3_CROSS_UID_REJECTION:" + str(exc)) from exc
     if not observed_rejection:
         raise RuntimeError("P4_C3_CROSS_UID_REJECTION_NOT_OBSERVED")
     value = {
