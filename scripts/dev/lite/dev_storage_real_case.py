@@ -44,6 +44,27 @@ READBACK_CONSUMER_ID = "p4-real-case-readback"
 PRESERVATION_CONSUMER_ID = "p4-real-case-preservation"
 
 
+def ensure_private_state_root(root):
+    """Make the managed qualification state parent private before a producer runs.
+
+    Some producer helpers create ``.pocketlab-dev`` with the process umask
+    before their exact leaf namespaces are secured.  P3 reuses the same
+    parent for its durable lifecycle domain, so normalize this owned,
+    descriptor-opened parent before publication.  This never follows a
+    symlink or changes a path outside the reviewed qualification checkout.
+    """
+    root = Path(root)
+    with absolute_dir(root) as repo:
+        with relative_dir(repo, ".pocketlab-dev", create=True) as state:
+            info = os.fstat(state)
+            if info.st_uid != os.geteuid():
+                raise p.PolicyError("P4_REAL_CASE_STATE_OWNER_INVALID")
+            if info.st_mode & 0o077:
+                os.fchmod(state, 0o700)
+                os.fsync(repo)
+            require_private(state)
+
+
 def snapshot(root, base):
     with absolute_dir(root) as repo:
         try:
@@ -427,6 +448,7 @@ def observe(root, lane):
               expected_tree=os.environ["POCKETLAB_P4_EXPECTED_TREE"],
               expected_workspace=os.environ["POCKETLAB_P4_EXPECTED_WORKSPACE"],
               expected_contracts=os.environ["POCKETLAB_P4_EXPECTED_CONTRACTS"])
+    ensure_private_state_root(root)
     producer = LANES[lane]
     if lane in {"cache-github", "cache-pypi"}:
         from dev_storage_cache_generation import INTENT

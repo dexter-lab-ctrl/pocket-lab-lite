@@ -35,6 +35,17 @@ def test_qualification_scratch_override_requires_private_external_directory(tmp_
         real.qualification_scratch(root)
 
 
+def test_real_producer_hardens_owned_state_parent(tmp_path):
+    root = tmp_path / "pocketlab-p4-qualification-state"
+    root.mkdir(mode=0o700)
+    state = root / ".pocketlab-dev"
+    state.mkdir(mode=0o755)
+
+    real.ensure_private_state_root(root)
+
+    assert state.stat().st_mode & 0o077 == 0
+
+
 def test_standard_docs_producer_uses_explicit_bounded_real_profile():
     source = (ROOT / "scripts/dev/lite/run-docs-tests.py").read_text(encoding="utf-8")
     assert 'POCKETLAB_P4_REAL_CASE' in source
