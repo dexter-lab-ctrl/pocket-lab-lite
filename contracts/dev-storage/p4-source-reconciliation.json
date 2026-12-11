@@ -14337,5 +14337,264 @@
     "handover": "docs/development/p4-stage-2a-c4-c6-codex-handover-2026-12-11.md",
     "pr_history": "docs/development/p4-pr-667-history-at-df27358c.md",
     "remaining": "All missing/partial source tasks and current-source applicable Standard qualification remain Codex-owned; C4 and C6B actual Enhanced cases are not Standard candidates."
+  },
+  "increment_19_stage2b_codex": {
+    "date": "2026-12-11",
+    "starting_head": "11c13fea9066b9afad830cecabc87c4dd6ba6848",
+    "starting_tree": "aa60f71dfd60b7c15b363150b113011d3f31a5da",
+    "main": "8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57",
+    "executable_source_head": "20cdb05174479e193c79854daff23fcf5458d3d3",
+    "executable_source_tree": "934121fc5f3fbbf141501d908045b8b242b4717f",
+    "disposition": "P4 STAGE 2B — APPLICABLE C4–C6 SOURCE INTEGRATION COMPLETE WITH TARGETED DEVELOPMENT VALIDATION; FORMAL STANDARD QUALIFICATION PENDING; ENHANCED ACTUAL QUALIFICATION DEFERRED",
+    "qualification_status": "C2 STANDARD HISTORICAL BASELINE PRESERVED; C2-TO-C3 HANDOVER PRESERVED; C3 STANDARD PRESERVED AT ORIGINAL EXECUTABLE SOURCE; C4/C6B ENHANCED DEFERRED; C5/C6A STANDARD QUALIFICATION NOT EXECUTED",
+    "execution_authorization": false,
+    "operational_trust": false,
+    "shared_foundation_changes": [
+      "Existing C1/C2/P2/P3/C3 authority was reused.",
+      "The existing integration digest now includes the new source-owned P4 selection/census and assurance entry points."
+    ],
+    "historical_evidence": "Increments 1–18, original C2 evidence, additive C2-to-C3 handover, C3 evidence and the existing PR history remain separate and unchanged.",
+    "source_files": [
+      "Taskfile.yml",
+      "contracts/dev-storage/p4-component-terminal.schema.json",
+      "contracts/dev-storage/p4-stage2c-selection.schema.json",
+      "contracts/dev-storage/p4-consumer-census.json",
+      "contracts/dev-storage/p4-consumer-census.schema.json",
+      "scripts/dev/lite/dev_storage_browser.py",
+      "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "scripts/dev/lite/dev_storage_component_authority.py",
+      "scripts/dev/lite/dev_storage_consumer_census.py",
+      "scripts/dev/lite/dev_storage_package_authority.py",
+      "scripts/dev/lite/dev_storage_p4_qualification.py",
+      "scripts/dev/lite/dev_storage_real_case.py",
+      "scripts/dev/lite/dev_storage_summary_authority.py",
+      "scripts/dev/lite/documentation_security_tools.py",
+      "scripts/dev/lite/qualification_controller.py",
+      "scripts/dev/lite/release_source_package.py",
+      "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "scripts/dev/lite/security_assurance_report.py",
+      "scripts/dev/lite/validation_evidence.py",
+      "tests/dev/test_dev_storage_p4_browser.py",
+      "tests/dev/test_dev_storage_p4_cache_coordination.py",
+      "tests/dev/test_dev_storage_p4_components.py",
+      "tests/dev/test_dev_storage_p4_qualification.py",
+      "tests/dev/test_dev_storage_p4_real_case.py"
+    ],
+    "contract_files": [
+      "contracts/dev-storage/p4-qualification-cases.json",
+      "contracts/dev-storage/p4-qualification-scenarios.json",
+      "contracts/dev-storage/producer-registry.json",
+      "contracts/dev-storage/p4-source-reconciliation.json"
+    ],
+    "catalog_reconciliation": {
+      "total_cases": 59,
+      "registered_operation_scopes": 20,
+      "standard_cases": 39,
+      "enhanced_cases": 20,
+      "standard_actual_cases": 22,
+      "standard_shared_and_special_cases": 17,
+      "enhanced_actual_operation_scopes": 8,
+      "source_coverage": "partial_catalog_status_preserved_until_formal_current_source_qualification",
+      "classification_change": false
+    },
+    "validation": [
+      {
+        "command": "PYTHONPATH=scripts/dev/lite .venv/bin/python -m py_compile <affected C4-C6 Python modules>",
+        "status": "PASS",
+        "count": "affected modules compiled",
+        "elapsed_seconds": 1.4
+      },
+      {
+        "command": "PYTHONPATH=scripts/dev/lite .venv/bin/python -c 'dev_storage_qualification_preflight.contracts()'",
+        "status": "PASS",
+        "count": "71 Draft 2020-12 schemas parsed and checked; contract fingerprint produced",
+        "elapsed_seconds": 1.3
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c4:regression",
+        "status": "PASS",
+        "count": "17 passed",
+        "elapsed_seconds": 0.48
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c5:regression",
+        "status": "PASS",
+        "count": "33 passed",
+        "elapsed_seconds": 1.96
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c6:regression",
+        "status": "PASS",
+        "count": "35 passed",
+        "elapsed_seconds": 0.97
+      },
+      {
+        "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q tests/dev/test_release_source_package.py",
+        "status": "PASS_AFTER_FIX",
+        "count": "23 passed",
+        "elapsed_seconds": 0.63,
+        "defect": "Direct import of release_source_package could not resolve the repository-owned mount observer.",
+        "correction": "Bounded module-path fallback loads dev_storage_archive; lexical checks never substitute for mount identity."
+      },
+      {
+        "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_c1b.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_pypi_generation.py",
+        "status": "PASS",
+        "count": "76 passed",
+        "elapsed_seconds": 2.73
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c1:regression",
+        "status": "PASS",
+        "count": "74 passed",
+        "elapsed_seconds": 7.51
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c2:authority:regression",
+        "status": "PASS",
+        "count": "17 passed",
+        "elapsed_seconds": 0.55
+      },
+      {
+        "command": "timeout 300 task lite:dev:storage:p4:c3:regression",
+        "status": "PASS",
+        "count": "60 passed",
+        "elapsed_seconds": 8.63
+      },
+      {
+        "command": "git diff --check",
+        "status": "PASS",
+        "count": "no whitespace errors",
+        "elapsed_seconds": null
+      }
+    ],
+    "qualification_preparation": {
+      "status": "PREPARED_FOR_STAGE2C_NOT_EXECUTED",
+      "commands": {
+        "c4": "task lite:dev:storage:p4:c4:qualify",
+        "c5": "task lite:dev:storage:p4:c5:qualify",
+        "c6": "task lite:dev:storage:p4:c6:qualify",
+        "c4_c6": "task lite:dev:storage:p4:c4-c6:qualify"
+      },
+      "selection_results": {
+        "c4": {"case_count": 17, "receipt_count_expected": 17},
+        "c5": {"case_count": 35, "receipt_count_expected": 35},
+        "c6": {"case_count": 21, "receipt_count_expected": 21},
+        "c4-c6": {"case_count": 39, "receipt_count_expected": 39}
+      },
+      "formal_qualification": "NOT_EXECUTED",
+      "enhanced_excluded": "All 20 ENHANCED_REQUIRED cases are excluded by authoritative profile selection; no actual C4 or C6B operation was invoked.",
+      "authority_flags": {
+        "execution_authorization": false,
+        "operational_trust": false,
+        "qualification_granted": false
+      }
+    },
+    "deliverable_reconciliation": [
+      {"deliverable_id":"C4-A01","backlog_id":"S2B-C4-01","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_component_authority.py::protected_component_inventory","scripts/dev/lite/dev_storage_component_authority.py::reconcile_terminal_inventory","scripts/dev/lite/qualification_controller.py::cleanup"],"actual_caller":"qualification_controller.cleanup","authority_reused":["C1 dependency/reference authority","P2/P3 exact-plan authority","C2 observer boundary"],"engineering_tests":["tests/dev/test_dev_storage_p4_components.py","lite:dev:storage:p4:c4:regression"],"qualification_case_ids":["Q4-007","Q8-014","Q8-015","Q9-008"],"gate_ids":["C4-G01","C4-G02","C4-G03","C4-G08"],"classification":"Enhanced","remaining":"Actual Enhanced controller publication/lifecycle/recovery qualification remains deferred."},
+      {"deliverable_id":"C4-A02","backlog_id":"S2B-C4-02","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_component_authority.py::reconcile_terminal_inventory","scripts/dev/lite/run-coordinated-runtime-qualification.py::main"],"actual_caller":"run-coordinated-runtime-qualification.main","authority_reused":["C1 descriptor identity","existing process/quiescence interfaces"],"engineering_tests":["tests/dev/test_dev_storage_p4_components.py","lite:dev:storage:p4:c4:regression"],"qualification_case_ids":["Q4-008","Q8-016","Q8-017","Q9-009"],"gate_ids":["C4-G01","C4-G02","C4-G05","C4-G06","C4-G08"],"classification":"Enhanced","remaining":"Actual Enhanced runtime publication/lifecycle/recovery qualification remains deferred."},
+      {"deliverable_id":"C4-A03","backlog_id":"S2B-C4-03","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_component_authority.py::reconcile_terminal_inventory","contracts/dev-storage/p4-component-terminal.schema.json"],"actual_caller":"controller and runtime terminal cleanup paths","authority_reused":["existing root marker and source/tree verification"],"engineering_tests":["tests/dev/test_dev_storage_p4_components.py"],"qualification_case_ids":["Q4-007","Q4-008"],"gate_ids":["C4-G02","C4-G03"],"classification":"Enhanced","remaining":"No raw credential/evidence component traversal; actual Enhanced evidence remains unexecuted."},
+      {"deliverable_id":"C4-A04","backlog_id":"S2B-C4-04","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_component_authority.py::publish_controller_source","scripts/dev/lite/dev_storage_runtime_provenance.py::publish_terminal"],"actual_caller":"controller source publication and runtime terminal publication","authority_reused":["existing immutable source records and recovery lineage"],"engineering_tests":["tests/dev/test_dev_storage_p4_components.py","tests/dev/test_dev_storage_p4_real_case.py"],"qualification_case_ids":["Q4-007","Q4-008","Q9-008","Q9-009"],"gate_ids":["C4-G02","C4-G08"],"classification":"Enhanced","remaining":"Formal source-bound current qualification is pending; Enhanced operation remains ineligible."},
+      {"deliverable_id":"C4-A05","backlog_id":"S2B-C4-05","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_component_authority.py::protected_component_inventory","scripts/dev/lite/dev_storage_protected.py"],"actual_caller":"producer-owned fixed-role inventory","authority_reused":["existing protected-root and mount/descriptor primitives"],"engineering_tests":["tests/dev/test_dev_storage_p4_components.py","tests/dev/test_dev_storage_p4_protected.py"],"qualification_case_ids":["Q4-007","Q4-008"],"gate_ids":["C4-G03","C4-G06","C4-G09"],"classification":"Enhanced","remaining":"Unknown, aliased and unresolved roles remain protected; actual Enhanced cases are deferred."},
+      {"deliverable_id":"C4-A06","backlog_id":"S2B-C4-06","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_real_case.py::readback","scripts/dev/lite/dev_storage_references.py::consumer_read_leases"],"actual_caller":"registered controller/runtime readback and preservation","authority_reused":["C1 consumer leases and dependency transactions"],"engineering_tests":["tests/dev/test_dev_storage_p4_real_case.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-007","Q4-008"],"gate_ids":["C4-G04"],"classification":"Enhanced","remaining":"No global external-reader closure is claimed; actual Enhanced consumers remain unexecuted."},
+      {"deliverable_id":"C4-A07","backlog_id":"S2B-C4-07","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"BLOCKED_ENHANCED_ACTUAL_QUALIFICATION","source":["scripts/dev/lite/dev_storage_real_lifecycle_case.py","scripts/dev/lite/dev_storage_execution.py"],"actual_caller":"existing P3 copy-only lifecycle adapter","authority_reused":["existing P3 admission and C2 effects"],"engineering_tests":["tests/dev/test_dev_storage_p4_lifecycle_effects.py (existing compatibility source)"],"qualification_case_ids":["Q8-014","Q8-015","Q8-016","Q8-017","Q9-008","Q9-009"],"gate_ids":["C4-G07","C4-G08"],"classification":"Enhanced","remaining":"Owner-authorized Enhanced infrastructure and actual C4 lifecycle execution are unavailable and prohibited in this session."},
+      {"deliverable_id":"C4-A08","backlog_id":"S2B-C4-08","requirement_ids":["P4.3","P4.4"],"original_blocker_ids":[5,6],"disposition":"TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["tests/dev/test_dev_storage_p4_components.py","tests/dev/test_dev_storage_p4_protected.py"],"actual_caller":"synthetic fixed-role and terminal reconciliation fixtures","authority_reused":["existing fail-closed protected-domain contracts"],"engineering_tests":["lite:dev:storage:p4:c4:regression"],"qualification_case_ids":["Q4-007","Q4-008"],"gate_ids":["C4-G08","C4-G09"],"classification":"Enhanced","remaining":"Synthetic success is not actual Enhanced qualification."},
+      {"deliverable_id":"C5-A01","backlog_id":"S2B-C5-01","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_report_authority.py","scripts/dev/lite/dev_storage_summary_authority.py","scripts/dev/lite/dev_storage_retained_reports.py"],"actual_caller":"run-docs-tests.py and managed report publication","authority_reused":["C1 publication/dependency locks and C2 readback"],"engineering_tests":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_browser.py"],"qualification_case_ids":["Q4-001","Q8-004","Q8-005","Q8-006","Q8-007","Q9-002","Q9-003"],"gate_ids":["C5-G01","C5-G08","C5-G09"],"classification":"Standard","remaining":"Formal current-source Standard execution is pending."},
+      {"deliverable_id":"C5-A02","backlog_id":"S2B-C5-02","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_browser.py","scripts/dev/lite/dev_storage_child_session.py","scripts/dev/lite/dev_storage_retained_reports.py"],"actual_caller":"managed browser producer and child-session supervisor","authority_reused":["existing child-session and protected report authority"],"engineering_tests":["tests/dev/test_dev_storage_p4_browser.py","tests/dev/test_dev_storage_p4_retained_reports.py"],"qualification_case_ids":["Q4-002","Q8-008","Q8-009","Q8-010","Q8-011","Q9-010","Q9-011"],"gate_ids":["C5-G02","C5-G07","C5-G10"],"classification":"Standard","remaining":"Actual managed-browser Standard fixture and formal receipts are pending."},
+      {"deliverable_id":"C5-A03","backlog_id":"S2B-C5-03","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/validation_evidence.py","scripts/dev/lite/security_assurance_report.py","scripts/dev/lite/dev_storage_real_case.py::assurance_readback"],"actual_caller":"assurance report and compare adapters","authority_reused":["existing sanitized validation component and C1 lease"],"engineering_tests":["tests/dev/test_dev_storage_p4_real_case.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-003","Q8-012","Q8-013","Q9-004"],"gate_ids":["C5-G03","C5-G04","C5-G05"],"classification":"Standard","remaining":"Formal assurance producer/readback receipts remain pending."},
+      {"deliverable_id":"C5-A04","backlog_id":"S2B-C5-04","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/validation_evidence.py::p4_source_identity","scripts/dev/lite/dev_storage_report_authority.py::projection"],"actual_caller":"validation command recording and derivative publication","authority_reused":["exact Git source identity and immutable projection records"],"engineering_tests":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_real_case.py"],"qualification_case_ids":["Q4-003","Q8-012","Q8-013"],"gate_ids":["C5-G03","C5-G04","C5-G09"],"classification":"Standard","remaining":"Formal current-source association evidence is pending."},
+      {"deliverable_id":"C5-A05","backlog_id":"S2B-C5-05","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_report_authority.py::publish_report_tree","scripts/dev/lite/dev_storage_dependency_authority.py"],"actual_caller":"report-tree and summary publication","authority_reused":["existing durable publication and reference transaction recovery"],"engineering_tests":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q8-004","Q8-008","Q8-012"],"gate_ids":["C5-G05","C5-G09"],"classification":"Standard","remaining":"Formal interrupted-publication receipts are pending."},
+      {"deliverable_id":"C5-A06","backlog_id":"S2B-C5-06","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/security_assurance_report.py::read_managed_validation_summary","scripts/dev/lite/security_assurance_report.py::compare_managed_validation_summaries","scripts/dev/lite/dev_storage_consumer_census.py"],"actual_caller":"assurance report/compare readers","authority_reused":["C1 consumer_read_leases and consumer_scope"],"engineering_tests":["tests/dev/test_dev_storage_p4_real_case.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-003","Q8-012","Q8-013","Q9-004"],"gate_ids":["C5-G05","C5-G06"],"classification":"Standard","remaining":"Formal audit/investigation reader receipts and aggregate review remain pending."},
+      {"deliverable_id":"C5-A07","backlog_id":"S2B-C5-07","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_references.py","scripts/dev/lite/dev_storage_dependency_authority.py"],"actual_caller":"existing audit/investigation/hold authority","authority_reused":["existing explicit hold registration and release rules"],"engineering_tests":["tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-003","Q8-012","Q8-013"],"gate_ids":["C5-G06","S2-G02"],"classification":"Standard","remaining":"No automatic hold expiry or release was added; formal current-source checks remain pending."},
+      {"deliverable_id":"C5-A08","backlog_id":"S2B-C5-08","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_child_session.py","scripts/dev/lite/dev_storage_browser.py"],"actual_caller":"managed child-session terminal gate","authority_reused":["existing process-group drain and terminal identity"],"engineering_tests":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_browser.py"],"qualification_case_ids":["Q4-002","Q8-008","Q9-010"],"gate_ids":["C5-G07"],"classification":"Standard","remaining":"Formal current-source browser execution remains pending."},
+      {"deliverable_id":"C5-A09","backlog_id":"S2B-C5-09","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_execution.py","scripts/dev/lite/dev_storage_real_lifecycle_case.py","scripts/dev/lite/dev_storage_lifecycle_effects.py"],"actual_caller":"existing P3 copy-only lifecycle adapter","authority_reused":["existing exact-plan, approval, effect and recovery authority"],"engineering_tests":["tests/dev/test_dev_storage_p4_lifecycle_effects.py","tests/dev/test_dev_storage_p4_real_case.py"],"qualification_case_ids":["Q8-004","Q8-008","Q8-012","Q8-018"],"gate_ids":["C5-G08","C5-G09"],"classification":"Standard","remaining":"Formal lifecycle execution remains pending."},
+      {"deliverable_id":"C5-A10","backlog_id":"S2B-C5-10","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_report_authority.py","scripts/dev/lite/dev_storage_summary_authority.py","scripts/dev/lite/dev_storage_dependency_authority.py"],"actual_caller":"owner/reference publication and recovery paths","authority_reused":["existing no-clobber atomic records and P3 recovery fences"],"engineering_tests":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q9-002","Q9-003","Q9-004","Q9-010"],"gate_ids":["C5-G09"],"classification":"Standard","remaining":"Formal interruption/retry receipts remain pending."},
+      {"deliverable_id":"C5-A11","backlog_id":"S2B-C5-11","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_real_case.py","scripts/dev/lite/dev_storage_real_lifecycle_case.py","scripts/dev/lite/dev_storage_lifecycle_effects.py"],"actual_caller":"independent publication and lifecycle observers","authority_reused":["existing C2 effect observer and protected preservation envelope"],"engineering_tests":["tests/dev/test_dev_storage_p4_real_case.py","tests/dev/test_dev_storage_p4_lifecycle_effects.py"],"qualification_case_ids":["Q8-004","Q8-008","Q8-012","Q8-018"],"gate_ids":["C5-G08","C5-G10"],"classification":"Standard","remaining":"Formal source-bound observations remain pending."},
+      {"deliverable_id":"C5-A12","backlog_id":"S2B-C5-12","requirement_ids":["P4.2","P4.6"],"original_blocker_ids":[4,8],"disposition":"TARGETED_DEVELOPMENT_VALIDATED_FORMAL_STANDARD_PENDING","source":["tests/dev/test_dev_storage_p4_retained_reports.py","tests/dev/test_dev_storage_p4_browser.py","tests/dev/test_dev_storage_p4_real_case.py"],"actual_caller":"bounded regression fixtures","authority_reused":["existing protected-domain and retry contracts"],"engineering_tests":["lite:dev:storage:p4:c5:regression","tests/dev/test_release_source_package.py"],"qualification_case_ids":["Q4-001","Q4-002","Q4-003"],"gate_ids":["C5-G01","C5-G02","C5-G09","C5-G10"],"classification":"Standard","remaining":"Formal Standard qualification is pending."},
+      {"deliverable_id":"C6A-A01","backlog_id":"S2B-C6A-01","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_package_authority.py::publish_classification","scripts/dev/lite/dev_storage_dependency_authority.py"],"actual_caller":"PackageAuthority.publish_classification","authority_reused":["C1 reference/dependency writer lease and exact signed review"],"engineering_tests":["tests/dev/test_dev_storage_p4_package_integrity.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-004","Q8-018","Q8-019","Q9-005"],"gate_ids":["C6A-G01","C6A-G02","C6A-G08"],"classification":"Standard","remaining":"Formal current-source package classification remains pending."},
+      {"deliverable_id":"C6A-A02","backlog_id":"S2B-C6A-02","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/release_source_package.py::validate_release_output_directory","scripts/dev/lite/dev_storage_archive.py::mount_details"],"actual_caller":"ordinary release source dry-run output validation","authority_reused":["descriptor/mount identity and reserved namespace contract"],"engineering_tests":["tests/dev/test_release_source_package.py"],"qualification_case_ids":["Q4-004","Q8-018","Q9-005"],"gate_ids":["C6A-G03","C6A-G09"],"classification":"Standard","remaining":"Formal promotion/release negative cases remain pending; no release was promoted."},
+      {"deliverable_id":"C6A-A03","backlog_id":"S2B-C6A-03","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_package_authority.py::verify_classification"],"actual_caller":"existing signed historical classification readback","authority_reused":["existing trust anchor and source/package binding"],"engineering_tests":["tests/dev/test_dev_storage_p4_package_integrity.py"],"qualification_case_ids":["Q4-004","Q8-018"],"gate_ids":["C6A-G02","S2-G04"],"classification":"Standard","remaining":"No historical signature was reused as current-source evidence."},
+      {"deliverable_id":"C6A-A04","backlog_id":"S2B-C6A-04","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_package_authority.py::observe_package","scripts/dev/lite/dev_storage_real_case.py::readback"],"actual_caller":"package verification/readback consumer","authority_reused":["C1 reader lease and exact package identity"],"engineering_tests":["tests/dev/test_dev_storage_p4_real_case.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q4-004","Q8-018","Q8-019"],"gate_ids":["C6A-G03","C6A-G04"],"classification":"Standard","remaining":"Formal active-reader and promotion-consumer evidence remains pending."},
+      {"deliverable_id":"C6A-A05","backlog_id":"S2B-C6A-05","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_package_integrity.py","scripts/dev/lite/dev_storage_case_resources.py"],"actual_caller":"existing package verification and resource admission","authority_reused":["existing Standard package limits and P3 reservation"],"engineering_tests":["tests/dev/test_dev_storage_p4_package_integrity.py"],"qualification_case_ids":["Q4-004","Q8-018"],"gate_ids":["C6A-G05"],"classification":"Standard","remaining":"Actual resource observation is pending formal Standard qualification."},
+      {"deliverable_id":"C6A-A06","backlog_id":"S2B-C6A-06","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_VALIDATED","source":["scripts/dev/lite/dev_storage_real_lifecycle_case.py","scripts/dev/lite/dev_storage_lifecycle_effects.py"],"actual_caller":"existing package copy-only archive/restore/recover adapter","authority_reused":["P3 lifecycle and C2 independent effects"],"engineering_tests":["tests/dev/test_dev_storage_p4_lifecycle_effects.py"],"qualification_case_ids":["Q8-018","Q8-019","Q9-005"],"gate_ids":["C6A-G06","C6A-G07","C6A-G08"],"classification":"Standard","remaining":"Formal archive/restore/recovery execution is pending."},
+      {"deliverable_id":"C6A-A07","backlog_id":"S2B-C6A-07","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_PENDING","source":["scripts/dev/lite/dev_storage_package_authority.py::publish_classification","scripts/dev/lite/dev_storage_recovery.py"],"actual_caller":"classification publication and P3 recovery","authority_reused":["durable intent/no-clobber/recovery fences"],"engineering_tests":["tests/dev/test_dev_storage_p4_package_integrity.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q9-005"],"gate_ids":["C6A-G08"],"classification":"Standard","remaining":"Formal interrupted owner/review/dependency retry evidence remains pending."},
+      {"deliverable_id":"C6A-A08","backlog_id":"S2B-C6A-08","requirement_ids":["P4.5"],"original_blocker_ids":[7],"disposition":"TARGETED_DEVELOPMENT_VALIDATED_FORMAL_STANDARD_PENDING","source":["tests/dev/test_dev_storage_p4_package_integrity.py","tests/dev/test_release_source_package.py"],"actual_caller":"bounded package and namespace fixtures","authority_reused":["existing package profile and protected release boundary"],"engineering_tests":["lite:dev:storage:p4:c6:regression","tests/dev/test_release_source_package.py"],"qualification_case_ids":["Q4-004","Q8-018","Q8-019","Q9-005"],"gate_ids":["C6A-G01","C6A-G02","C6A-G08","C6A-G09"],"classification":"Standard","remaining":"Formal Standard package qualification is pending."},
+      {"deliverable_id":"C6B-A01","backlog_id":"S2B-C6B-01","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_cache_authority.py::bind_replacement","scripts/dev/lite/dev_storage_cache_payload.py"],"actual_caller":"managed generation/replacement source","authority_reused":["C1 durable references and existing cache authority"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py"],"qualification_case_ids":["Q4-005","Q4-006","Q8-020","Q8-021"],"gate_ids":["C6B-G03","C6B-G05"],"classification":"Enhanced","remaining":"Actual managed GitHub/PyPI generation is prohibited and deferred."},
+      {"deliverable_id":"C6B-A02","backlog_id":"S2B-C6B-02","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_cache_coordination.py::coordinated_install","scripts/dev/lite/dev_storage_cache_coordination.py::managed_process_scope","scripts/dev/lite/documentation_security_tools.py::run_capture"],"actual_caller":"managed installer/generation/verification subprocess boundary","authority_reused":["existing descriptor locks and ordinary installer rejection"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py","lite:dev:storage:p4:c6:regression"],"qualification_case_ids":["Q4-005","Q4-006","Q8-020","Q8-021"],"gate_ids":["C6B-G04","C6B-G07"],"classification":"Enhanced","remaining":"Actual tool installations and caches were not accessed."},
+      {"deliverable_id":"C6B-A03","backlog_id":"S2B-C6B-03","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_cache_authority.py::bind_replacement","scripts/dev/lite/dev_storage_cache_authority.py::require_replacement_dependency"],"actual_caller":"replacement relation publication","authority_reused":["existing immutable forward/reverse relation and permanent hold"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py","tests/dev/test_dev_storage_p4_dependencies.py"],"qualification_case_ids":["Q8-021","Q8-022","Q9-006"],"gate_ids":["C6B-G05","C6B-G09"],"classification":"Enhanced","remaining":"Formal Enhanced relation/recovery qualification remains deferred."},
+      {"deliverable_id":"C6B-A04","backlog_id":"S2B-C6B-04","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_cache_payload.py","scripts/dev/lite/dev_storage_case_resources.py","scripts/dev/lite/dev_storage_execution.py"],"actual_caller":"managed generation resource/profile admission","authority_reused":["existing payload limits and Standard/Enhanced resource distinction"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py","tests/dev/test_dev_storage_p4_pypi_generation.py"],"qualification_case_ids":["Q8-020","Q8-021","Q8-023"],"gate_ids":["C6B-G03","C6B-G08"],"classification":"Enhanced","remaining":"Enhanced physical/resource attribution is not available or executed."},
+      {"deliverable_id":"C6B-A05","backlog_id":"S2B-C6B-05","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"HISTORICAL_COMPATIBILITY_PRESERVED_TARGETED_SYNTHETIC_VALIDATED","source":["scripts/dev/lite/dev_storage_cache_authority.py","scripts/dev/lite/dev_storage_recovery.py"],"actual_caller":"existing archive/quarantine/grace/retirement admission","authority_reused":["existing P3 operation and explicit retirement authorization"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py"],"qualification_case_ids":["Q8-023","Q8-024","Q8-025","Q8-026","Q8-027"],"gate_ids":["C6B-G06","C6B-G08"],"classification":"Enhanced","remaining":"No automatic retirement or policy shortening was introduced; actual Enhanced cases remain deferred."},
+      {"deliverable_id":"C6B-A06","backlog_id":"S2B-C6B-06","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_recovery.py","scripts/dev/lite/dev_storage_lifecycle_effects.py"],"actual_caller":"existing P3 recovery/effect observers","authority_reused":["existing immutable journal/recovery fences"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py"],"qualification_case_ids":["Q9-006","Q9-007"],"gate_ids":["C6B-G09"],"classification":"Enhanced","remaining":"Actual cache interruption/archive/restore/recovery is prohibited and deferred."},
+      {"deliverable_id":"C6B-A07","backlog_id":"S2B-C6B-07","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["scripts/dev/lite/dev_storage_cache_coordination.py","scripts/dev/lite/dev_storage_cache_authority.py"],"actual_caller":"managed path and replacement identity admission","authority_reused":["existing descriptor/mount/path alias rejection"],"engineering_tests":["tests/dev/test_dev_storage_p4_cache_coordination.py"],"qualification_case_ids":["Q8-020","Q8-021","Q8-027"],"gate_ids":["C6B-G07","C6B-G10"],"classification":"Enhanced","remaining":"Unknown external readers and actual active installations remain protected."},
+      {"deliverable_id":"C6B-A08","backlog_id":"S2B-C6B-08","requirement_ids":["P4.7","P4.8","P4.9"],"original_blocker_ids":[3,9,10],"disposition":"TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED","source":["tests/dev/test_dev_storage_p4_cache_coordination.py","tests/dev/test_dev_storage_p4_pypi_generation.py"],"actual_caller":"owned synthetic cache generation/lease fixtures","authority_reused":["existing fail-closed cache coordination"],"engineering_tests":["lite:dev:storage:p4:c6:regression","tests/dev/test_dev_storage_p4_cache_coordination.py"],"qualification_case_ids":["Q4-005","Q4-006"],"gate_ids":["C6B-G01","C6B-G02","C6B-G10"],"classification":"Enhanced","remaining":"Synthetic results do not establish actual Enhanced qualification."}
+    ],
+    "backlog_reconciliation": {
+      "association_count": 36,
+      "associations": "Each C4-A01–C6B-A08 row above retains its exact S2B-C4-01–S2B-C6B-08 identity.",
+      "unmatched": []
+    },
+    "qualification_gates": [
+      {"id":"C4-G01","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G02","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G03","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G04","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G05","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-008"]},
+      {"id":"C4-G06","status":"TARGETED_SOURCE_AND_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G07","status":"NOT_EXECUTED; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q8-014","Q8-017"]},
+      {"id":"C4-G08","status":"TARGETED_RECOVERY_SOURCE_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q9-008","Q9-009"]},
+      {"id":"C4-G09","status":"TARGETED_PROTECTED_FIXTURES_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C4-G10","status":"NOT_EXECUTED; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-007","Q4-008"]},
+      {"id":"C5-G01","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-001"]},
+      {"id":"C5-G02","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-002"]},
+      {"id":"C5-G03","status":"TARGETED_SOURCE_AND_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-003"]},
+      {"id":"C5-G04","status":"TARGETED_SOURCE_AND_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-003"]},
+      {"id":"C5-G05","status":"TARGETED_DEPENDENCY_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-003","Q4-002"]},
+      {"id":"C5-G06","status":"SOURCE_PRESERVED; FORMAL_STANDARD_PENDING","case_ids":["Q4-003"]},
+      {"id":"C5-G07","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-002"]},
+      {"id":"C5-G08","status":"EXISTING_EFFECT_SOURCE_COMPATIBLE; FORMAL_STANDARD_PENDING","case_ids":["Q8-004","Q8-012"]},
+      {"id":"C5-G09","status":"TARGETED_RECOVERY_SOURCE; FORMAL_STANDARD_PENDING","case_ids":["Q9-002","Q9-004"]},
+      {"id":"C5-G10","status":"TARGETED_PROTECTED_REPORT_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-002","Q4-003"]},
+      {"id":"C6A-G01","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6A-G02","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6A-G03","status":"TARGETED_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6A-G04","status":"TARGETED_DEPENDENCY_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6A-G05","status":"SOURCE_AND_PROFILE_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6A-G06","status":"EXISTING_EFFECT_SOURCE_COMPATIBLE; FORMAL_STANDARD_PENDING","case_ids":["Q8-018"]},
+      {"id":"C6A-G07","status":"EXISTING_EFFECT_SOURCE_COMPATIBLE; FORMAL_STANDARD_PENDING","case_ids":["Q8-019"]},
+      {"id":"C6A-G08","status":"TARGETED_RETRY_SOURCE; FORMAL_STANDARD_PENDING","case_ids":["Q9-005"]},
+      {"id":"C6A-G09","status":"TARGETED_RELEASE_NAMESPACE_REGRESSION; FORMAL_STANDARD_PENDING","case_ids":["Q4-004"]},
+      {"id":"C6B-G01","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-005"]},
+      {"id":"C6B-G02","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-006"]},
+      {"id":"C6B-G03","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-005","Q4-006"]},
+      {"id":"C6B-G04","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-005","Q4-006"]},
+      {"id":"C6B-G05","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q8-021"]},
+      {"id":"C6B-G06","status":"NOT_EXECUTED; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q8-023","Q8-026"]},
+      {"id":"C6B-G07","status":"TARGETED_SYNTHETIC_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q8-020","Q8-027"]},
+      {"id":"C6B-G08","status":"TARGETED_POLICY_REGRESSION_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q8-025","Q8-027"]},
+      {"id":"C6B-G09","status":"TARGETED_RECOVERY_SOURCE_ONLY; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q9-006","Q9-007"]},
+      {"id":"C6B-G10","status":"SELECTION_GUARD_VALIDATED; ACTUAL_ENHANCED_DEFERRED","case_ids":["Q4-005","Q4-006","Q8-020","Q9-007"]},
+      {"id":"S2-G01","status":"SOURCE_IDENTITY_PREPARED; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-004"]},
+      {"id":"S2-G02","status":"C1_COMPATIBILITY_VALIDATED; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-004"]},
+      {"id":"S2-G03","status":"C2_COMPATIBILITY_VALIDATED; FORMAL_STANDARD_PENDING","case_ids":["Q8-004","Q8-018"]},
+      {"id":"S2-G04","status":"C3_HISTORICAL_COMPATIBILITY_VALIDATED; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-004"]},
+      {"id":"S2-G05","status":"P3_SOURCE_REUSED; FORMAL_STANDARD_PENDING","case_ids":["Q8-004","Q8-018"]},
+      {"id":"S2-G06","status":"SELECTION_PLANNER_VALIDATED_39_STANDARD_CASES; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-004"]},
+      {"id":"S2-G07","status":"TARGETED_PROTECTED_REJECTION_REGRESSIONS; FORMAL_STANDARD_PENDING","case_ids":["Q4-002","Q4-004"]},
+      {"id":"S2-G08","status":"SOURCE_JOURNAL_RECONCILIATION_PREPARED; FORMAL_STANDARD_PENDING","case_ids":["Q9-002","Q9-005"]},
+      {"id":"S2-G09","status":"AUTOMATED_REVIEWER_REUSED_NOT_EXECUTED","case_ids":["Q4-001","Q4-004"]},
+      {"id":"S2-G10","status":"TARGETED_CLEANUP_REGRESSIONS; FORMAL_STANDARD_PENDING","case_ids":["Q4-002","Q4-004"]},
+      {"id":"S2-G11","status":"ENHANCED_SELECTION_EXCLUSION_VALIDATED","case_ids":["Q4-005","Q4-008"]},
+      {"id":"S2-G12","status":"SOURCE_FLAGS_VERIFIED_FALSE; FORMAL_STANDARD_PENDING","case_ids":["Q4-001","Q4-004"]}
+    ],
+    "stage2c_handover": "docs/development/p4-stage-2c-standard-qualification-handover-2026-12-11.md",
+    "stage2b_report": "docs/development/p4-stage-2b-c4-c6-implementation-validation-2026-12-11.md",
+    "archive_disposition": {
+      "status": "NOT_RUN_PREREQUISITE_NOT_MET",
+      "reason": "Formal current-source C4-C6 qualification and complete authoritative receipts/reviews are not present; no qualified evidence was archived.",
+      "originals_preserved": true,
+      "nas_access": "NOT RUN",
+      "deletion": "NOT PERFORMED"
+    },
+    "ci": "Broad task lite:check and task lite:docs:check were not executed by policy; targeted local validation only.",
+    "remaining": "Run the prepared applicable Standard Stage 2C workflow against the exact source identity, retain all receipts/journal/review/effect/resource evidence, and obtain separate authorization/prerequisites for any Enhanced actual qualification. Do not archive until the new archival precondition is verified."
   }
 }
