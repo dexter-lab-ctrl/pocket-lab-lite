@@ -107,7 +107,12 @@ def validate_schema(name, value):
             for error in errors[:8]:
                 location = ".".join(str(item) for item in error.absolute_path)
                 print("P4_SCHEMA_DIAGNOSTIC " + json.dumps({
-                    "name": name, "path": location, "message": error.message,
+                    "name": name,
+                    "path": location,
+                    "validator": error.validator,
+                    "schema_path": ".".join(str(item) for item in error.absolute_schema_path),
+                    "message": error.message[:240],
+                    "context": [child.message[:160] for child in error.context[:8]],
                 }, sort_keys=True), file=sys.stderr)
         raise PolicyError("SCHEMA_INVALID_" + name.upper().replace("-", "_"))
 
