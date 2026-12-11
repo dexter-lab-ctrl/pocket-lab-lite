@@ -127,6 +127,11 @@ def execute(directory):
         approval = manager.approve(plan, digest=oid, intent="authorize:" + plan["action"] + ":" + oid)
         receipt = manager.apply(plan, digest=oid, approval_id=approval["approval_id"])
         if receipt["outcome"] != "completed":
+            print("P4_SYNTHETIC_RECEIPT " + p.canonical({
+                "outcome": receipt.get("outcome"),
+                "reason_codes": receipt.get("reason_codes", []),
+                "recovery_required": receipt.get("recovery_required", False),
+            }).decode(), file=sys.stderr)
             raise p.PolicyError("P4_SYNTHETIC_OPERATION_INCOMPLETE")
 
     apply(plan)
