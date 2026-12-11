@@ -1116,6 +1116,8 @@ def _client_rotate(args, *, lose_response=False):
     import dev_storage_activation as activation
     import dev_storage_planning as planning
     event = _load_json_for_worker(args.event)
+    if "event" in event.get("body", {}):
+        event = event["body"]["event"]
     original_factory = activation.anchor.client_for
     lost = {"value": False}
 
