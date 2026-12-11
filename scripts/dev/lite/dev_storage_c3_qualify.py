@@ -461,7 +461,7 @@ def _sign_matrix(ids, source_root, service_root, body_path, output_path):
         Path(source_root) / "scripts/dev/lite/dev_storage_c3_qualify.py", "service-worker",
         "sign-matrix", "--body", body_path, "--output", output_path,
         "--service-key", Path(service_root) / "keys/service.key",
-        "--administrator-key", Path(service_root).parent / "administrator.key",
+            "--administrator-key", Path(service_root).parent.parent / "administrator.key",
     ]), timeout=60)
 
 
