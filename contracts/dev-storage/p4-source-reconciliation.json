@@ -6449,5 +6449,75 @@
     "c2_disposition": "C2 STANDARD BASELINE — CLOSED for the revised Standard acceptance contract; Enhanced remains deferred and fail-closed",
     "c3_disposition": "C3 NOT CLOSED — current-source package is ready for external C3 review, but original custody, independently administered non-same-UID trust/transport, ten-boundary execution evidence and independent review remain required",
     "restrictions": "No historical custody repair, operational signing, production activation, merge, release or C3 implementation"
+  },
+  "increment_13_c3_current_source_admission": {
+    "date": "2026-12-11",
+    "disposition": "C3 PARTIAL — CURRENT-SOURCE HANDOFF ADMISSION VERIFIED — C3 NOT CLOSED",
+    "historical_evidence": "The previously retained historical C3 custody, trust/transport, ten-boundary and independent-review records were revoked and not opened, verified, imported, repaired, merged or cited.",
+    "owner_approved_handoff": {
+      "directory": "/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d",
+      "archive": "/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d.tar.gz",
+      "manifest_digest": "d385020a51d261d2a326d0a3a09eb04a3ff644b15d678aa9fa099da0db112a8c",
+      "manifest_file_sha256": "7b2bb14f61ecae09cfebfddf93dd612a6b67ab287199beab3a642ed27c4ba107",
+      "archive_sha256": "6d1f28a385ae8d4488fd652a5ab7090f2239203dd57d41ec488e40e7e083553a",
+      "source_head": "3c28bc7fa40343965f79906ac70c6e37625b8c63",
+      "source_tree": "f8a720397a0dfeaddc541a5c85d351b1e39e1e9f",
+      "qualification_run_id": "bb6bc57d4febee131b5fac7cc75f8143",
+      "workspace_identity": "c89e8918b406699c6461edc322925926d0c69e4ed4f94ccf1b64990993068a42",
+      "executor_id": "db03d63c29a95113bde4410ece45f473af42bb4e649e8e01a1d375ecc58ecf49"
+    },
+    "executable_source": {
+      "head": "75ab3089c4aaf1ec75878ceea5ae6a10ad8a715f",
+      "tree": "b8375b1c1d95b4d3d8c57e1439af0e39f1b59320"
+    },
+    "targeted_source_correction": {
+      "entry_path": "scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source",
+      "scope": "Read-only current-source C3-A admission; no second qualification architecture, operational trust input, historical input or production authority",
+      "checks": [
+        "exact manifest claim, manifest-file and archive digests",
+        "exact 22 signed receipts and 22 reviews",
+        "exact public-key index and signed receipt bindings",
+        "packaged quiesced SQLite integrity and quick checks",
+        "22 released reservation rows with exact terminal mapping",
+        "explicit recovery-predecessor relationships",
+        "15 shared, Q2-001 protected, Q8-003 historical and Enhanced fail-closed classifications",
+        "historical-root rejection and repository-controlled path rejection"
+      ]
+    },
+    "validation": {
+      "compile": "PASS — 0.06 seconds",
+      "handoff_and_mutation_tests": "PASS — 17 tests — 0.57 seconds",
+      "c3_regression": "PASS — 42 tests — 6.66 seconds",
+      "current_source_admission": "PASS — 1.37 seconds",
+      "current_source_admission_flags": {
+        "current_source_handoff_verified": true,
+        "review_records_verified": true,
+        "journal_verified": true,
+        "receipt_count": 22,
+        "released_reservation_count": 22,
+        "recovery_lineage_verified": true,
+        "original_custody": false,
+        "historical_substitution": false,
+        "enhanced_assurance": "DEFERRED — UNQUALIFIED — FAIL-CLOSED"
+      }
+    },
+    "c3_gates": {
+      "C3-A": "PASS — current-source handoff admission",
+      "C3-B": "BLOCKED — no fresh independently administered non-same-UID trust/transport identity or evidence",
+      "C3-C": "NOT RUN — dependency blocked; no fresh ten-boundary identity or evidence",
+      "C3-D": "BLOCKED — no independent reviewer identity or signed review",
+      "C3-E": "NOT RUN — aggregate final verifier cannot pass without C3-B/C/D evidence",
+      "C3-F": "NOT CLOSED"
+    },
+    "external_boundary": {
+      "execution_uid": 1000,
+      "execution_user": "dj",
+      "new_trust_transport_verified": false,
+      "ten_boundary_matrix_verified": false,
+      "independent_review_verified": false,
+      "reason": "No already-authorized independent administrator, reviewed client configuration, private socket, separately controlled development signer or independent reviewer was supplied. Same-UID and self-issued substitutes were not used."
+    },
+    "operational_status": "No operational signing, operational rotation, production activation, Enhanced C2, C4-C8 or historical-record repair was performed.",
+    "cleanup": "No persistent service or process was started; no private evidence, key, database or raw log was added to Git."
   }
 }
