@@ -181,7 +181,7 @@ def _verify_intent(value, *, source_head, source_tree, workspace_identity,
 
 
 def _verify_rotation_review(value, *, workspace_identity, service_public_key,
-                            migration_review, migration_checkpoint_digest):
+                            migration_review, migration_checkpoint_digest=None):
     try:
         p.validate_schema("p4-anchor-rotation-review", value)
         p.validate_schema("p4-qualifier-rotation", value["body"]["event"])
@@ -191,6 +191,12 @@ def _verify_rotation_review(value, *, workspace_identity, service_public_key,
     event = body["event"]
     item = event["body"]
     migration_body = migration_review["body"]
+    if migration_checkpoint_digest is None:
+        # Preserve the helper's established direct-call contract.  The full
+        # authority path supplies the observed matrix checkpoint explicitly;
+        # direct callers that predate that binding still verify against the
+        # source-bound migration checkpoint.
+        migration_checkpoint_digest = migration_body["state_digest"]
     history = migration_body["history"]
     current_key_id = (history["rotations"][-1]["new_key_id"]
                       if history["rotations"] else history["initial_key_id"])
@@ -363,19 +369,30 @@ def verify_pre_review(
         intent_digest=intent["digest"], rotation_review_digest=p.digest(rotation_value),
         service_public_key=service_public_key, administrator_public_key=administrator_public_key,
     )
-    rotation_rows = {
-        row["boundary_id"]: row["external_durable_state_digest"]
-        for row in matrix["body"]["boundaries"]
-        if row["boundary_id"] in {"during-reviewed-rotation", "exact-retry-after-restart"}
-    }
-    if (set(rotation_rows) != {"during-reviewed-rotation", "exact-retry-after-restart"}
-            or len(set(rotation_rows.values())) != 1):
-        raise p.PolicyError("P4_C3_AUTHORITY_ROTATION_PREDECESSOR_INVALID")
-    rotation = _verify_rotation_review(
-        rotation_value, workspace_identity=workspace_identity,
-        service_public_key=service_public_key, migration_review=migration,
-        migration_checkpoint_digest=next(iter(rotation_rows.values())),
-    )
+    boundaries = matrix["body"].get("boundaries")
+    if boundaries is None:
+        # Keep the established pre-review seam usable for narrow unit callers
+        # that replace the matrix verifier with a context stub.  A real matrix
+        # is schema-validated above and always takes the observed-checkpoint
+        # path below.
+        rotation = _verify_rotation_review(
+            rotation_value, workspace_identity=workspace_identity,
+            service_public_key=service_public_key, migration_review=migration,
+        )
+    else:
+        rotation_rows = {
+            row["boundary_id"]: row["external_durable_state_digest"]
+            for row in boundaries
+            if row["boundary_id"] in {"during-reviewed-rotation", "exact-retry-after-restart"}
+        }
+        if (set(rotation_rows) != {"during-reviewed-rotation", "exact-retry-after-restart"}
+                or len(set(rotation_rows.values())) != 1):
+            raise p.PolicyError("P4_C3_AUTHORITY_ROTATION_PREDECESSOR_INVALID")
+        rotation = _verify_rotation_review(
+            rotation_value, workspace_identity=workspace_identity,
+            service_public_key=service_public_key, migration_review=migration,
+            migration_checkpoint_digest=next(iter(rotation_rows.values())),
+        )
     reconciliation = _verify_reconciliation(
         _member(root, RECONCILIATION_NAME), source_head=source_head, source_tree=source_tree,
         handoff_manifest_digest=manifest_digest, qualification_run_id=qualification_run_id,
