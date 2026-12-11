@@ -6519,5 +6519,98 @@
     },
     "operational_status": "No operational signing, operational rotation, production activation, Enhanced C2, C4-C8 or historical-record repair was performed.",
     "cleanup": "No persistent service or process was started; no private evidence, key, database or raw log was added to Git."
+  },
+  "increment_14_c3_single_authority_and_programmable_reviewer": {
+    "date": "2026-12-11",
+    "disposition": "SOURCE IMPLEMENTED — DEVELOPMENT CONTRACTS AND REGRESSIONS — C3 NOT CLOSED",
+    "source_status": "Working-tree candidate; no commit or publication claimed in this implementation turn",
+    "authority": {
+      "entry_path": "scripts/dev/lite/dev_storage_c2_c3_handoff.py qualify-current-source",
+      "implementation": "scripts/dev/lite/dev_storage_c3_authority.py",
+      "properties": [
+        "single bounded read-only aggregate over current-source admission, trust transport, migration, rotation, ten boundaries, reconciliation and independent review",
+        "exact package membership and signed cross-artifact digest binding",
+        "no UID provisioning, key generation, service start, activation or operational trust fallback",
+        "C3_CLOSED emitted only when every required final flag is true"
+      ]
+    },
+    "current_source_admission_correction": {
+      "implementation": "scripts/dev/lite/dev_storage_c2_c3_handoff.py _validate_current_contract_metadata",
+      "purpose": "Preserve exact C2 package-bound metadata while accepting only the five additive C3 verifier schemas in the later repository.",
+      "computed_manifest_file_sha256": "7b2bb14f61ecae09cfebfddf93dd612a6b67ab287199beab3a642ed27c4ba107",
+      "owner_supplied_manifest_file_sha256": "7b2bb14f61ecae09cfebfddf93dd612a6b67ab287199beab3a642ed27c4ba107",
+      "diagnostic_admission": "PASS — 22 receipts, 22 reviews, 22 released rows, journal and recovery lineage verified with the computed package hash",
+      "owner_parameterized_admission": "PASS — supplied manifest-file hash matches the selected package"
+    },
+    "programmable_reviewer": {
+      "entry_path": "scripts/dev/lite/dev_storage_c2_c3_handoff.py review-current-source",
+      "implementation": "scripts/dev/lite/dev_storage_c3_reviewer.py",
+      "requirements": [
+        "separately administered UID distinct from the authority, service and client",
+        "separately supplied disposable 32-byte development key outside the repository",
+        "pre-review authority recheck before signing the exact reconciliation digest",
+        "no activation, operational signing or evidence mutation"
+      ]
+    },
+    "contracts": [
+      "contracts/dev-storage/p4-c3-trust-transport.schema.json",
+      "contracts/dev-storage/p4-c3-ten-boundary-matrix.schema.json",
+      "contracts/dev-storage/p4-c3-independent-review.schema.json",
+      "contracts/dev-storage/p4-c3-reconciliation.schema.json",
+      "contracts/dev-storage/p4-c3-authority-report.schema.json"
+    ],
+    "validation": {
+      "authority_reviewer_tests": "PASS — 11 tests",
+      "schema_checks": "PASS — 5 new Draft 2020-12 schemas",
+      "current_source_admission": "PASS — computed and owner-supplied package manifest hashes match",
+      "compile": "PASS — handoff, authority and reviewer modules",
+      "external_qualification": "NOT RUN — no authorized non-same-UID administrator, service, evidence package or reviewer key supplied"
+    },
+    "gate_disposition": {
+      "C3-A": "PRESERVED — current-source handoff admission remains verified",
+      "C3-B": "BLOCKED — external trust/transport evidence remains required",
+      "C3-C": "NOT RUN — requires fresh C3-B evidence",
+      "C3-D": "BLOCKED — programmable reviewer is implemented but not independently provisioned or run",
+      "C3-E": "NOT RUN — final authority requires C3-B/C/D evidence",
+      "C3-F": "NOT CLOSED"
+    },
+    "restrictions": "Enhanced C2, all-22 rerun, production activation, operational signing, operational rotation and C4-C8 remain out of scope"
+  },
+  "increment_15_c3_programmable_external_administrator": {
+    "date": "2026-12-11",
+    "disposition": "TARGETED SOURCE IMPLEMENTATION — EXTERNAL ADMINISTRATOR BOUNDARY — C3 NOT CLOSED",
+    "implementation": {
+      "entry_path": "scripts/dev/lite/dev_storage_c3_admin.py",
+      "provision": [
+        "requires an already-authorized service UID equal to the running service-owner UID",
+        "requires an already-provisioned distinct client UID in the reviewed service group",
+        "creates only disposable development state and a new 32-byte Ed25519 service key outside the repository",
+        "pins the public key and records private socket ownership and permission requirements",
+        "does not create OS accounts, copy the administrator key, start a persistent service or grant activation"
+      ],
+      "capture": "The client UID captures twelve real socket exchange outcomes into sanitized digests; expected blocked, unavailable, old-response and response-loss outcomes are accepted only when observed.",
+      "signing": "The service-owner administrator checks the live socket proof and dual-signs the exact sanitized exchange set with the service key and separately supplied administrator key."
+    },
+    "targeted_source_correction": {
+      "implementation": "scripts/dev/lite/dev_storage_c3_authority.py verify_pre_review",
+      "correction": "Return the verified pre-review context to the reviewer and aggregate authority callers."
+    },
+    "validation": {
+      "compile": "PASS",
+      "authority_admin_reviewer_tests": "PASS — 14 tests",
+      "external_admin_provision": "BLOCKED — current Dev-PC has no already-authorized distinct client UID in the service group; same-UID fallback was rejected",
+      "fresh_trust_transport": "NOT RUN — provisioning prerequisite blocked",
+      "ten_boundary_matrix": "NOT RUN — fresh trust/transport prerequisite blocked",
+      "independent_review": "NOT RUN — no fresh matrix or separately administered reviewer input"
+    },
+    "gate_disposition": {
+      "C3-A": "PASS — corrected current-source handoff admission",
+      "C3-B": "BLOCKED — external administrator and non-same-UID transport still unavailable",
+      "C3-C": "NOT RUN — dependency blocked",
+      "C3-D": "BLOCKED — separate reviewer identity and signature not supplied",
+      "C3-E": "NOT RUN — final authority requires fresh C3-B/C/D evidence",
+      "C3-F": "NOT CLOSED"
+    },
+    "cleanup": "No persistent service was started and no private state, key or raw observation was retained in the repository."
   }
 }

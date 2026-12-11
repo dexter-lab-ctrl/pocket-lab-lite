@@ -46,6 +46,16 @@ STATUS_NAME = "C2-C3-HANDOFF-STATUS.json"
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 256 * 1024 * 1024
 MAX_FILES = 256
+# These are additive C3 verifier contracts.  The owner-approved C2 package
+# predates them; they must not change the C2 receipt/review contract that the
+# package itself records.
+C3_CURRENT_SOURCE_ADDITIVE_SCHEMA_NAMES = frozenset({
+    "p4-c3-authority-report.schema.json",
+    "p4-c3-independent-review.schema.json",
+    "p4-c3-reconciliation.schema.json",
+    "p4-c3-ten-boundary-matrix.schema.json",
+    "p4-c3-trust-transport.schema.json",
+})
 
 
 def _now():
@@ -445,8 +455,8 @@ def _classifications(catalog, qualified_ids):
             "cases": [status_by_id[key] for key in sorted(status_by_id)]}
 
 
-def _metadata_digest_files(catalog):
-    info = preflight_contracts()
+def _metadata_digest_files(catalog, info=None):
+    info = preflight_contracts() if info is None else info
     return {
         "schema_version": "pocketlab-lite.p4-c2-contract-digests/v1",
         "case_catalog_digest": p.digest(catalog),
@@ -457,6 +467,43 @@ def _metadata_digest_files(catalog):
         "integration_digest": info["integration_digest"],
         "schema_digests": info["schema_digests"],
     }
+
+
+def _validate_current_contract_metadata(package, current, current_info):
+    """Accept the exact C2 metadata plus only additive current C3 schemas.
+
+    The receipt package is bound to its own C2 integration digest.  Later
+    handoff/verifier additions must not relabel those receipts as evidence
+    from the later source, but they also must not make the package
+    inadmissible merely because the repository now contains the additive C3
+    contracts.  Reconstructing the original executable source is prohibited;
+    this comparison instead uses the package's signed metadata and exact
+    allowed additive names.
+    """
+    if (not isinstance(package, dict) or not isinstance(current, dict)
+            or not isinstance(current_info, dict)):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_INVALID")
+    stable = ("schema_version", "case_catalog_digest", "policy_digest",
+              "registry_digest", "scenario_catalog_digest")
+    if any(package.get(key) != current.get(key) for key in stable):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_MISMATCH")
+    package_schemas = package.get("schema_digests")
+    current_schemas = current.get("schema_digests")
+    if not isinstance(package_schemas, dict) or not isinstance(current_schemas, dict):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_INVALID")
+    if (set(package_schemas) - set(current_schemas)
+            or any(current_schemas[name] != digest
+                   for name, digest in package_schemas.items())
+            or set(current_schemas) - set(package_schemas)
+            - C3_CURRENT_SOURCE_ADDITIVE_SCHEMA_NAMES):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_MISMATCH")
+    adjusted = dict(current_info)
+    adjusted["schema_digests"] = {
+        name: current_schemas[name] for name in package_schemas
+    }
+    adjusted["integration_digest"] = package.get("integration_digest")
+    if p.digest(adjusted) != package.get("contract_fingerprint"):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_MISMATCH")
 
 
 def _manifest_digest(manifest):
@@ -817,9 +864,15 @@ def admit_current_source(handoff_root, *, manifest_digest, manifest_file_sha256,
         review_paths.add(relative)
     _validate_current_manifest_files(manifest, receipt_paths, review_paths)
 
+    current_info = preflight_contracts()
     contract_metadata = _read_json(root / manifest["contract_metadata"], 64 * 1024)
-    if contract_metadata != _metadata_digest_files(catalog):
-        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_MISMATCH")
+    _validate_current_contract_metadata(
+        contract_metadata, _metadata_digest_files(catalog, current_info), current_info)
+    for receipt in receipts.values():
+        binding = receipt["body"]["binding"]
+        if any(binding.get(key) != contract_metadata[key]
+               for key in ("integration_digest", "policy_digest", "registry_digest")):
+            raise p.PolicyError("P4_C3_CURRENT_RECEIPT_CONTRACT_BINDING_INVALID")
     rows, quiescence = _package_journal_rows(root, manifest)
     reviews = _verify_reviews(receipts, root / "reviews",
                               Path(quiescence["journal_path"]), manifest["source"],
@@ -978,6 +1031,56 @@ def main():
     admit_parser.add_argument("--workspace-identity", required=True)
     admit_parser.add_argument("--executor-id", required=True)
     admit_parser.add_argument("--historical-root", type=Path)
+    qualify_parser = sub.add_parser(
+        "qualify-current-source",
+        help="Run the single read-only current-source C3 orchestration/verifier",
+    )
+    qualify_parser.add_argument("--handoff-root", type=Path, required=True)
+    qualify_parser.add_argument("--manifest-digest", required=True)
+    qualify_parser.add_argument("--manifest-file-sha256", required=True)
+    qualify_parser.add_argument("--archive", type=Path)
+    qualify_parser.add_argument("--archive-sha256")
+    qualify_parser.add_argument("--handoff-source-head", required=True)
+    qualify_parser.add_argument("--handoff-source-tree", required=True)
+    qualify_parser.add_argument("--handoff-qualification-run-id", required=True)
+    qualify_parser.add_argument("--handoff-workspace-identity", required=True)
+    qualify_parser.add_argument("--handoff-executor-id", required=True)
+    qualify_parser.add_argument("--evidence-root", type=Path, required=True)
+    qualify_parser.add_argument("--source-head", required=True)
+    qualify_parser.add_argument("--source-tree", required=True)
+    qualify_parser.add_argument("--qualification-run-id", required=True)
+    qualify_parser.add_argument("--workspace-identity", required=True)
+    qualify_parser.add_argument("--executor-id", required=True)
+    qualify_parser.add_argument("--service-public-key", required=True)
+    qualify_parser.add_argument("--administrator-public-key", required=True)
+    qualify_parser.add_argument("--reviewer-public-key", required=True)
+    qualify_parser.add_argument("--output", type=Path)
+    reviewer_parser = sub.add_parser(
+        "review-current-source",
+        help="Run the independent programmable C3 reviewer over the pre-review package",
+    )
+    reviewer_parser.add_argument("--handoff-root", type=Path, required=True)
+    reviewer_parser.add_argument("--manifest-digest", required=True)
+    reviewer_parser.add_argument("--manifest-file-sha256", required=True)
+    reviewer_parser.add_argument("--archive", type=Path)
+    reviewer_parser.add_argument("--archive-sha256")
+    reviewer_parser.add_argument("--handoff-source-head", required=True)
+    reviewer_parser.add_argument("--handoff-source-tree", required=True)
+    reviewer_parser.add_argument("--handoff-qualification-run-id", required=True)
+    reviewer_parser.add_argument("--handoff-workspace-identity", required=True)
+    reviewer_parser.add_argument("--handoff-executor-id", required=True)
+    reviewer_parser.add_argument("--evidence-root", type=Path, required=True)
+    reviewer_parser.add_argument("--source-head", required=True)
+    reviewer_parser.add_argument("--source-tree", required=True)
+    reviewer_parser.add_argument("--qualification-run-id", required=True)
+    reviewer_parser.add_argument("--workspace-identity", required=True)
+    reviewer_parser.add_argument("--executor-id", required=True)
+    reviewer_parser.add_argument("--service-public-key", required=True)
+    reviewer_parser.add_argument("--administrator-public-key", required=True)
+    reviewer_parser.add_argument("--reviewer-key-file", type=Path, required=True)
+    reviewer_parser.add_argument("--reviewer-uid", type=int, required=True)
+    reviewer_parser.add_argument("--authority-uid", type=int, required=True)
+    reviewer_parser.add_argument("--output", type=Path, required=True)
     archive_parser = sub.add_parser("archive")
     archive_parser.add_argument("--handoff-root", type=Path, required=True)
     archive_parser.add_argument("--output", type=Path, required=True)
@@ -1001,13 +1104,59 @@ def main():
                 archive_sha256=args.archive_sha256,
                 historical_root=args.historical_root,
             )
+        elif args.command == "qualify-current-source":
+            from dev_storage_c3_authority import qualify_current_source, write_report
+            result = qualify_current_source(
+                args.handoff_root,
+                args.evidence_root,
+                manifest_digest=args.manifest_digest,
+                manifest_file_sha256=args.manifest_file_sha256,
+                archive=args.archive,
+                archive_sha256=args.archive_sha256,
+                handoff_source_head=args.handoff_source_head,
+                handoff_source_tree=args.handoff_source_tree,
+                handoff_qualification_run_id=args.handoff_qualification_run_id,
+                handoff_workspace_identity=args.handoff_workspace_identity,
+                handoff_executor_id=args.handoff_executor_id,
+                source_head=args.source_head,
+                source_tree=args.source_tree,
+                qualification_run_id=args.qualification_run_id,
+                workspace_identity=args.workspace_identity,
+                executor_id=args.executor_id,
+                service_public_key=args.service_public_key,
+                administrator_public_key=args.administrator_public_key,
+                reviewer_public_key=args.reviewer_public_key,
+            )
+            if args.output is not None:
+                result = {**result, "report_path": write_report(result, args.output)}
+        elif args.command == "review-current-source":
+            from dev_storage_c3_reviewer import review_current_source
+            result = review_current_source(
+                args.handoff_root, args.evidence_root, args.output, args.reviewer_key_file,
+                reviewer_uid=args.reviewer_uid, authority_uid=args.authority_uid,
+                manifest_digest=args.manifest_digest,
+                manifest_file_sha256=args.manifest_file_sha256,
+                archive=args.archive, archive_sha256=args.archive_sha256,
+                handoff_source_head=args.handoff_source_head,
+                handoff_source_tree=args.handoff_source_tree,
+                handoff_qualification_run_id=args.handoff_qualification_run_id,
+                handoff_workspace_identity=args.handoff_workspace_identity,
+                handoff_executor_id=args.handoff_executor_id,
+                source_head=args.source_head, source_tree=args.source_tree,
+                qualification_run_id=args.qualification_run_id,
+                workspace_identity=args.workspace_identity,
+                executor_id=args.executor_id,
+                service_public_key=args.service_public_key,
+                administrator_public_key=args.administrator_public_key,
+            )
         else:
             result = archive(args)
         print(p.canonical(result).decode())
         return 0
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error,
             subprocess.SubprocessError, p.PolicyError) as exc:
-        print("P4 C2-C3 handoff blocked:", type(exc).__name__, file=sys.stderr)
+        detail = str(exc) or type(exc).__name__
+        print("P4 C2-C3 handoff blocked:", detail, file=sys.stderr)
         return 2
 
 

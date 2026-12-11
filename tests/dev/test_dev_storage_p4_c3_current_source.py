@@ -151,3 +151,34 @@ def test_current_source_rejects_revoked_historical_root_without_opening_it(tmp_p
 def test_current_source_rejects_repository_controlled_handoff_path():
     with pytest.raises(policy.PolicyError, match="PATH_INVALID"):
         handoff._private_dir(ROOT)
+
+
+def test_current_source_contract_metadata_allows_only_additive_c3_contracts():
+    info = handoff.preflight_contracts()
+    current = handoff._metadata_digest_files(handoff.cases.load_catalog())
+    additive = handoff.C3_CURRENT_SOURCE_ADDITIVE_SCHEMA_NAMES
+    package_schemas = {
+        name: digest for name, digest in info["schema_digests"].items()
+        if name not in additive
+    }
+    package_info = dict(info)
+    package_info["schema_digests"] = package_schemas
+    package_info["integration_digest"] = "a" * 64
+    package = {
+        "schema_version": "pocketlab-lite.p4-c2-contract-digests/v1",
+        "case_catalog_digest": info["case_catalog_digest"],
+        "policy_digest": info["policy_digest"],
+        "registry_digest": info["registry_digest"],
+        "scenario_catalog_digest": info["catalog_digest"],
+        "integration_digest": package_info["integration_digest"],
+        "schema_digests": package_schemas,
+    }
+    package["contract_fingerprint"] = policy.digest(package_info)
+    handoff._validate_current_contract_metadata(package, current, info)
+
+    unauthorized = dict(current)
+    unauthorized["schema_digests"] = {
+        **info["schema_digests"], "unreviewed.schema.json": "b" * 64,
+    }
+    with pytest.raises(policy.PolicyError, match="CONTRACT_METADATA_MISMATCH"):
+        handoff._validate_current_contract_metadata(package, unauthorized, info)

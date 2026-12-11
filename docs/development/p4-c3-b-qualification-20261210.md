@@ -285,3 +285,92 @@ offline-import attestation, ten-boundary evidence or independent review.
 Enhanced C2 remains deferred and fail-closed. No historical evidence was
 substituted, no operational key or service was provisioned, and no C4–C8 work,
 production activation, operational signing/rotation or release was performed.
+
+## Single C3 authority and programmable independent reviewer — source implementation
+
+The C3 entry path now has one aggregate read-only authority:
+`scripts/dev/lite/dev_storage_c2_c3_handoff.py qualify-current-source`, backed by
+`dev_storage_c3_authority.py`. It first executes the existing exact current-source
+handoff admission, then validates one private C3 package containing the signed
+trust/transport attestation, source-bound migration review, durable intent,
+dual-signed rotation review, ten-boundary matrix, sanitized reconciliation and
+independent review. It emits `C3_CLOSED` only when every required flag is true;
+it never provisions a UID, generates a key, starts a service, grants activation
+or treats operational trust as present.
+
+The programmable reviewer is `scripts/dev/lite/dev_storage_c3_reviewer.py`,
+invoked through `review-current-source`. It must run under a separately
+administered UID with a separately supplied disposable 32-byte key outside the
+repository. It re-runs the authority's pre-review checks and signs the exact
+reconciliation digest. The final authority rejects a reviewer key or UID reused
+by the trust service, client, administrator or implementing executor. The
+reviewer is therefore a coordinating verifier role, not a self-issued trust
+root.
+
+The package contracts are:
+
+- `p4-c3-trust-transport.schema.json`
+- `p4-c3-ten-boundary-matrix.schema.json`
+- `p4-c3-independent-review.schema.json`
+- `p4-c3-reconciliation.schema.json`
+- `p4-c3-authority-report.schema.json`
+
+The authority also binds the reviewed rotation to the migration review's
+terminal checkpoint and current historical authority key. A valid signature
+alone cannot authorize a different predecessor or old authority.
+
+Current-source admission preserves the C2 package's exact integration,
+policy, registry, catalog and per-schema digests. It permits only the five
+named additive C3 verifier schemas when comparing the repository's later
+contract set, and reconstructs the original package fingerprint from the
+package-bound C2 integration digest. This keeps the 22 receipts bound to
+`3c28bc7f/f8a720` while admitting the later handoff/verifier correction.
+
+The selected package's computed `C2-C3-HANDOFF-MANIFEST.json` SHA-256 is
+`7b2bb14f61ecae09cfebfddf93dd612a6b67ab287199beab3a642ed27c4ba107`. The
+owner-supplied reconciliation metadata now records this exact value, including
+the `ae` segment, so owner-parameterized current-source admission is no longer
+blocked by a manifest transcription error.
+
+The new implementation is source- and regression-validated, but the fresh C3
+evidence package does not exist in this session and no separate administrator,
+service UID, reviewer UID, key, ten-boundary evidence or final signature was provisioned.
+Consequently C3 remains `PARTIAL — NOT CLOSED`; the new authority makes the
+remaining qualification bounded and repeatable but cannot manufacture the
+independence it is required to verify.
+
+## Programmable external administrator boundary
+
+`scripts/dev/lite/dev_storage_c3_admin.py` provides the administrator-side
+interface for the remaining C3-B work. `provision` accepts only OS identities
+already created by an authorized administrator: the service UID must be the
+current service-owner UID, the client UID must already exist and be distinct,
+and the client must be in the reviewed service group. It then creates a
+disposable 32-byte Ed25519 service key, private state outside the repository,
+the pinned public-key configuration and a group-traversable private socket
+directory. It does not create users, switch UIDs, copy the administrator key,
+start a persistent service or grant activation.
+
+`capture-exchanges` runs under the reviewed client UID against the live private
+socket and writes only twelve sanitized exchange digests. It can record actual
+blocked responses, response-shape rejection, unavailable transport and exact
+retry observations; it cannot turn an absent observation into `passed`.
+`sign-exchanges` runs under the service-owner administrator, checks the live
+socket ownership and permissions against the observation, and dual-signs the
+exact sanitized exchange set with the service and separately supplied
+administrator keys. Raw responses and private keys remain outside the C3
+package.
+
+The current Dev-PC has only the executor UID 1000 in the service group and no
+already-authorized distinct client/service arrangement. The new provisioner
+therefore remains fail-closed here; its refusal is not C3-B evidence. The
+administrator boundary is implemented and regression-tested, but B14 still
+requires an external administrator to run it in a genuinely non-same-UID
+environment before the ten-boundary matrix can be executed.
+
+The actual C3 authority path also received a targeted correctness fix: its
+`verify_pre_review` function now returns the verified context consumed by the
+reviewer and final authority. Without that return, valid CLI qualification
+would fail before independent review. No historical evidence was changed or
+reused, and C3 remains `PARTIAL — NOT CLOSED` until fresh external evidence,
+matrix records and independent review are present.
