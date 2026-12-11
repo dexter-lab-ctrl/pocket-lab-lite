@@ -3256,7 +3256,23 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     # recovery or human-authority requirement.
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
-    _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
+    if cleanup_ok and updated.get("p4_storage_owner_digest"):
+        try:
+            from dev_storage_component_authority import (
+                CONTROLLER_RETAINED_ROLES, protected_component_inventory)
+            updated["cleanup"]["p4_protected_components"] = protected_component_inventory(
+                Path(updated["run_root"]), "qualification-controller", updated["run_id"],
+                updated["candidate_sha"], _git(ROOT, "rev-parse", updated["candidate_sha"] + "^{tree}"),
+                updated["p4_storage_owner_digest"],
+                paths={role: updated["paths"][role] for role in CONTROLLER_RETAINED_ROLES},
+                keep_root=False, quiescent=True, baseline_commit=updated["baseline_sha"])
+        except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+            updated["cleanup"]["p4_protected_components"] = {"status": "unresolved",
+                "reference_complete": False, "execution_authorization": False}
+        # Preserve the exact protected observation in the producer's manifest,
+        # so the existing cleanup-source digest binds it.
+        _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
+    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
     if cleanup_ok and updated.get("p4_storage_owner_digest"):
         try:
             sibling = str(Path(__file__).resolve().parent)

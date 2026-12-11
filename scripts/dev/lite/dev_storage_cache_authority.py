@@ -12,6 +12,7 @@ import re
 
 import dev_storage_adapters as a
 import dev_storage_cache_payload as payload
+import dev_storage_dependency_authority as dependencies
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_references as references
@@ -100,6 +101,18 @@ def binding(store, root, original, terminal, owner, fd):
     return value
 
 
+def require_replacement_dependency(root, original, replacement, comparison):
+    """The permanent sealed reverse hold must have its exact C1 lineage."""
+    source = dependencies.endpoint_for_owner(original)
+    target = dependencies.endpoint_for_owner(replacement)
+    rows = [row for row in dependencies.direct_dependencies(root, target)
+            if row["source"] == source and row["relation_type"] == "replacement_lineage"
+            and row["state"] == "retained"]
+    if len(rows) != 1 or rows[0].get("plan_id") != p.digest(comparison):
+        raise p.PolicyError("P4_CACHE_REPLACEMENT_DEPENDENCY_INCOMPLETE")
+    return rows[0]
+
+
 def bind_replacement(store, root, old, replacement, *, intent, at):
     _repository(root, store)
     store.require_clear()
@@ -111,6 +124,8 @@ def bind_replacement(store, root, old, replacement, *, intent, at):
             left = payload.readback(root, store.root, first, old)
             right = payload.readback(root, store.root, second, replacement)
             comparison = payload.compare(left, right)
+            dependencies.require_publication(root, left[2])
+            dependencies.require_publication(root, right[2])
             if (intent != "bind-cache-replacement:" + p.digest(comparison)
                     or namespace_entries(first, left[0])
                     or exists(second, REPLACEMENT)
@@ -143,10 +158,10 @@ def bind_replacement(store, root, old, replacement, *, intent, at):
                 atomic_record(first, REPLACEMENT, store.seal(value))
             if binding(store, root, *left[:3], first) != value:
                 raise p.PolicyError("P4_CACHE_REPLACEMENT_CHANGED")
-            import dev_storage_dependency_authority as dependencies
             dependencies.record_link(
                 root, left[2], right[2], "replacement_lineage", state="retained",
                 at=at, plan_id=p.digest(comparison))
+            require_replacement_dependency(root, left[2], right[2], comparison)
             with relative_dir(store.root, payload.NAMESPACE, private=True) as current:
                 if identity(current) != identity(namespace):
                     raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
@@ -185,6 +200,11 @@ class CacheAuthority(SummaryAuthority):
         original, terminal, owner, _ = metadata(store, self.root, run)
         with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
             replacement = binding(store, self.root, original, terminal, owner, fd)
+            replacement_run = replacement["comparison"]["replacement_run_id"]
+            _, _, replacement_owner, _ = metadata(store, self.root, replacement_run)
+            dependencies.require_publication(self.root, owner)
+            dependencies.require_publication(self.root, replacement_owner)
+            require_replacement_dependency(self.root, owner, replacement_owner, replacement["comparison"])
             holds = inspect_holds(store, fd, owner)
         return {**owner, "completed_at": terminal["completed_at"], "replacement": replacement,
                 "holds": holds}

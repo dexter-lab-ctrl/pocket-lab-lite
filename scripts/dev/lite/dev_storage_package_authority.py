@@ -11,6 +11,7 @@ import hashlib
 from pathlib import Path
 
 import dev_storage_activation as activation
+import dev_storage_dependency_authority as dependencies
 import dev_storage_qualification_authority as qualification
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
@@ -82,6 +83,20 @@ def observe_package(root, repo, fd, run):
             "completed_at": terminal["completed_at"],
             "source_digest": p.digest([owner, terminal, provenance, association]),
             "payload_digest": terminal["archive_digest"], "members": measured["members"]}
+
+
+def require_classification_dependencies(root, owner):
+    """Review publication is not a lifecycle grant; reject unresolved readers.
+
+    Coverage is not manufactured here. Exact-plan admission remains responsible
+    for the complete reference and capability gates.
+    """
+    dependencies.require_publication(root, owner)
+    view = dependencies.target_status(root, owner)
+    if (not view["publication_complete"] or view["unresolved_transactions"]
+            or view["conflicting_references"] or view["active_references"]
+            or view["retained_references"] or view["incoming_references"]):
+        raise p.PolicyError("P4_PACKAGE_REFERENCE_PRESENT")
 
 
 def verify_classification(store, root, owner, review, at):
@@ -219,6 +234,7 @@ class PackageAuthority(SummaryAuthority):
                     raise p.PolicyError("P4_PACKAGE_PROVENANCE_CHANGED")
                 if references.inspect(store, fd, owner)["state"] != "complete_empty":
                     raise p.PolicyError("P4_PACKAGE_REFERENCE_PRESENT")
+                require_classification_dependencies(self.root, owner)
                 digest = verify_classification(store, self.root, owner, review, at)
                 if p.instant(at) - p.instant(review["body"]["reviewed_at"]) > timedelta(days=1):
                     raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_STALE")

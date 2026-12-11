@@ -55,7 +55,14 @@ def projection(repo, producer, run):
     path = projection_path(producer, run)
     parent, name = path.rsplit("/", 1)
     with relative_dir(repo, parent) as fd:
+        bound = identity(fd)
         data = record(fd, name, "p4-playwright-projection", limit=MAX_PROJECTION)
+        with relative_dir(repo, parent) as current:
+            if (identity(current) != bound
+                    or record(current, name, "p4-playwright-projection", limit=MAX_PROJECTION) != data):
+                raise p.PolicyError("P4_REPORT_PROJECTION_CHANGED")
+    if _source_record(repo, producer, run) != (completed, source):
+        raise p.PolicyError("P4_REPORT_SOURCE_CHANGED")
     if (data["producer_id"] != producer or data["run_id"] != run
             or data["outcome"] != "passed" or not 1 <= len(data["rows"]) <= MAX_ROWS):
         raise p.PolicyError("P4_REPORT_PROJECTION_INVALID")
@@ -119,6 +126,13 @@ def publish_report_tree(root, producer, run):
                         if tree.observe(report, NAME)["members"] != owner["members"]:
                             raise p.PolicyError("P4_REPORT_PAYLOAD_CHANGED")
                 os.fsync(owned)
+                # Re-read the authoritative terminal/projection pair at the
+                # publication boundary; incomplete payloads stay unowned.
+                if expected_owner(repo, producer, run, owned) != (owner, files):
+                    raise p.PolicyError("P4_REPORT_SOURCE_CHANGED")
+                with relative_dir(namespace, run, private=True) as current:
+                    if identity(current) != identity(owned):
+                        raise p.PolicyError("P4_REPORT_ROOT_CHANGED")
                 atomic_record(owned, "owner.json", owner, schema="p4-report-owner")
                 references.publish(owned, owner)
                 dependencies.record_publication(

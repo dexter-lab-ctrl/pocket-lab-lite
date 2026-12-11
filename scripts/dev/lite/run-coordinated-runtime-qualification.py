@@ -944,6 +944,20 @@ def main(argv: list[str] | None = None) -> int:
             payload["p4_quiescence"] = observation
         payload["p4_root_disposition"] = "operator-retained" if args.keep_root else "cleanup-pending" if cleanup_ok else "shutdown-unresolved"
         payload["cleanup"] = {"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "root_removed": False}
+        if storage_run_digest is not None:
+            try:
+                from dev_storage_component_authority import (
+                    RUNTIME_RETAINED_ROLES, protected_component_inventory)
+                require_owned_root(repo, root, run_id, storage_run_digest)
+                payload["p4_protected_components"] = protected_component_inventory(
+                    root, "coordinated-runtime", run_id, candidate,
+                    _git(repo, "rev-parse", candidate + "^{tree}"),
+                    payload["p4_storage_owner_digest"],
+                    paths={role: role for role in RUNTIME_RETAINED_ROLES},
+                    keep_root=args.keep_root, quiescent=cleanup_ok)
+            except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+                payload["p4_protected_components"] = {"status": "unresolved",
+                    "reference_complete": False, "execution_authorization": False}
         evidence_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         report = evidence_dir / "coordinated-runtime-preflight.json"
         _json_write(report, payload)

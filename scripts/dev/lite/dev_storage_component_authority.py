@@ -129,6 +129,74 @@ def publish(root, producer, upstream):
     return run
 
 
+# These are the fixed producer-declared directory roles, not a directory
+# discovery rule. They are never eligible for a lifecycle plan.
+CONTROLLER_RETAINED_ROLES = ("baseline", "candidate", "runtime", "state", "base_dir", "evidence")
+RUNTIME_RETAINED_ROLES = ("candidate", "base", "runtime", "state", "home",
+                          "logs", "run", "locks", "markers", "tmp", "pm2", "destination")
+
+
+def protected_component_inventory(root, producer, upstream, commit, source_tree,
+                                  marker_digest, *, paths, keep_root, quiescent,
+                                  baseline_commit=None):
+    """Observe only fixed declared directory identities; never adopt payloads.
+
+    The owning producer calls this while its root still exists. Missing,
+    aliased, or unresolved directories remain protected, including after
+    cleanup. This is not a content census or a reader-closure assertion.
+    """
+    from dev_storage_protected import require_root_owner
+    component_id(producer, upstream)
+    roles = (CONTROLLER_RETAINED_ROLES if producer == "qualification-controller"
+             else RUNTIME_RETAINED_ROLES if producer == "coordinated-runtime" else ())
+    if (not roles or set(paths) != set(roles)
+            or not re.fullmatch(r"[a-f0-9]{40,64}", str(source_tree))
+            or type(keep_root) is not bool or type(quiescent) is not bool
+            or (producer == "qualification-controller" and
+                not re.fullmatch(r"[a-f0-9]{40,64}", str(baseline_commit)))):
+        raise p.PolicyError("P4_COMPONENT_INVENTORY_INVALID")
+    marker = require_root_owner(root, producer, upstream, commit, marker_digest)
+    if marker["keep_root"] is not keep_root:
+        raise p.PolicyError("P4_COMPONENT_KEEP_ROOT_CHANGED")
+    with absolute_dir(root) as fd:
+        require_private(fd)
+        bound = identity(fd)
+        rows = []
+        for role in sorted(roles):
+            relative = paths[role]
+            row = {"component_id": p.digest([producer, upstream, role]),
+                   "role": role, "ownership": "unresolved",
+                   "classification": "protected", "identity_digest": None}
+            try:
+                with relative_dir(fd, relative) as member:
+                    member_identity = identity(member)
+                    if member_identity == bound:
+                        raise p.PolicyError("P4_COMPONENT_ROOT_ALIAS")
+                    with relative_dir(fd, relative) as current:
+                        if identity(current) != member_identity:
+                            raise p.PolicyError("P4_COMPONENT_ROOT_CHANGED")
+                    row.update(ownership="producer-declared",
+                               identity_digest=p.digest(member_identity))
+            except (OSError, ValueError, TypeError):
+                pass
+            rows.append(row)
+        # Duplicate role identities are ambiguous, not multiple owned artifacts.
+        for row in rows:
+            if row["identity_digest"] is not None and sum(
+                    other["identity_digest"] == row["identity_digest"] for other in rows) != 1:
+                row.update(ownership="unresolved", identity_digest=None)
+        with absolute_dir(root) as current:
+            if identity(current) != bound:
+                raise p.PolicyError("P4_COMPONENT_ROOT_CHANGED")
+        require_root_owner(root, producer, upstream, commit, marker_digest)
+    return {"producer_id": producer, "run_id": upstream, "source_commit": commit,
+            "source_tree": source_tree, "baseline_commit": baseline_commit,
+            "root_identity": p.digest(bound), "root_owner_digest": marker_digest,
+            "keep_root": keep_root, "quiescence_observed": quiescent,
+            "components": rows, "reference_complete": False,
+            "execution_authorization": False}
+
+
 def publish_controller(root, run):
     from dev_storage_protected import require_root_owner
     from dev_storage_planning import now_utc
