@@ -299,7 +299,7 @@ def _prepare_checkout(source_root, checkout):
     return checkout
 
 
-def _cleanup_snapshot(root, run_root):
+def _cleanup_snapshot(root, run_root, scratch_root):
     # The verifier is responsible for no active current-run processes.  This
     # snapshot records the exact owned checkout/scratch state; it deliberately
     # does not terminate or inspect unrelated developer processes.
@@ -310,7 +310,7 @@ def _cleanup_snapshot(root, run_root):
     cleanup = {"active_processes": len(lines), "active_reservations": 0,
                "fixture_state": "terminal" if not lines else "unresolved",
                "owned_checkout": str(root),
-               "owned_scratch": str(Path(run_root) / "scratch")}
+               "owned_scratch": str(scratch_root)}
     return cleanup
 
 
@@ -326,6 +326,8 @@ def execute(source_root, evidence_root):
     run_id = uuid.uuid4().hex
     _private(evidence_root.parent)
     _private(evidence_root, create=True)
+    scratch_root = evidence_root.parent / ("p4s2c-" + run_id[:8])
+    _private(scratch_root, create=True)
     for relative in ("cases", "reviews", "journal", "archives", "contexts", "scratch"):
         (evidence_root / relative).mkdir(mode=0o700)
     key_path = evidence_root / "executor.key"
@@ -356,8 +358,9 @@ def execute(source_root, evidence_root):
                 _write_json(review_path, review)
             case_dir = _case_output(evidence_root, case_id)
             env = _node_environment(evidence_root)
-            env.update({"POCKETLAB_P4_QUALIFICATION_TMPDIR": str(evidence_root / "scratch" / case_id)})
-            Path(env["POCKETLAB_P4_QUALIFICATION_TMPDIR"]).mkdir(mode=0o700)
+            case_scratch = scratch_root / case_id
+            case_scratch.mkdir(mode=0o700, exist_ok=False)
+            env.update({"POCKETLAB_P4_QUALIFICATION_TMPDIR": str(case_scratch)})
             lifecycle = case.get("lifecycle") or {}
             if lifecycle:
                 lane = lifecycle["lane"]
@@ -441,7 +444,7 @@ def execute(source_root, evidence_root):
                 "case_id": case_id, "receipt_digest": p.digest(signed),
                 "source_head": head, "source_tree": tree,
                 "run_id": run_id, "status": signed["body"]["result"]})
-        cleanup = _cleanup_snapshot(checkout, evidence_root)
+        cleanup = _cleanup_snapshot(checkout, evidence_root, scratch_root)
         review_body = {"schema_version": REVIEW_SCHEMA, "decision": "approved",
                        "reviewer": "automated-development-reviewer",
                        "independent_human_review": False,
@@ -465,6 +468,16 @@ def execute(source_root, evidence_root):
             reservation_journal=evidence_root / "journal" / "reservations.sqlite3",
             cleanup=cleanup)
         _write_json(evidence_root / "standard-result.json", result)
+        _write_json(evidence_root / "qualification-completion.json", {
+            "schema_version": "pocketlab-lite.p4-stage2c-standard-completion/v1",
+            "status": result["status"], "qualification_run_id": run_id,
+            "source": result["source"], "contract_digest": contracts_digest,
+            "catalog_digest": result["catalog_digest"],
+            "standard_case_count": result["counts"]["standard_completed"],
+            "enhanced_excluded_count": result["counts"]["enhanced_excluded"],
+            "enhanced_executed_count": result["counts"]["enhanced_executed"],
+            "cleanup": result["cleanup"], "authority": result["authority"],
+        })
         return {"result": result, "run_id": run_id, "source_head": head,
                 "source_tree": tree, "contracts_digest": contracts_digest,
                 "executor_id": executor_id, "evidence_root": str(evidence_root),
@@ -476,7 +489,8 @@ def execute(source_root, evidence_root):
                    "source": {"head": head, "tree": tree},
                    "error": type(exc).__name__ + ":" + str(exc)[:160],
                    "completed_case_ids": sorted(item["body"]["case_id"] for item in receipts),
-                   "enhanced_executed": 0}
+                   "enhanced_executed": 0,
+                   "owned_scratch": str(scratch_root)}
         if not (evidence_root / "failure.json").exists():
             _write_json(evidence_root / "failure.json", failure)
         raise
