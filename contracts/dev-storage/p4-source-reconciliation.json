@@ -14595,7 +14595,22 @@
       "reason": "Formal current-source C4-C6 qualification and complete authoritative receipts/reviews are not present; no qualified evidence was archived.",
       "originals_preserved": true,
       "nas_access": "NOT RUN",
-      "deletion": "NOT PERFORMED"
+      "deletion": "NOT PERFORMED",
+      "read_only_verification": {
+        "qualification_manifest_count": 54,
+        "status_counts": {
+          "PASS": 7,
+          "AWAITING_OPERATOR": 21,
+          "BLOCKED": 23,
+          "RUNNING": 2,
+          "PREPARED": 1
+        },
+        "current_source_manifest_matches": 0,
+        "active_playwright_processes_observed": true,
+        "nas_findmnt_df": "NOT RUN; prerequisite failed before destination access",
+        "archive_creation": "NOT RUN",
+        "partial_archive": "NONE CREATED"
+      }
     },
     "ci": "Broad task lite:check and task lite:docs:check were not executed by policy; targeted local validation only.",
     "remaining": "Run the prepared applicable Standard Stage 2C workflow against the exact source identity, retain all receipts/journal/review/effect/resource evidence, and obtain separate authorization/prerequisites for any Enhanced actual qualification. Do not archive until the new archival precondition is verified."

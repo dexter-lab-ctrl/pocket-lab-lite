@@ -87,6 +87,8 @@ The exact commands and prerequisites are in [the Stage 2C handover](p4-stage-2c-
 
 The requested qualification-evidence archive was **not run**. The required precondition—fully complete applicable C4–C6 qualification, including formal Standard execution and required review/recovery evidence—does not hold. Therefore no NAS mount was used, no archive path or digest exists, no archive copy was created, and no local evidence was deleted. Any future archival run must first perform the read-only verification and fail closed for incomplete, active, partial, blocked, quarantined, unknown, or unreferenced artifacts.
 
+The bounded read-only archive gate inspected the repository contract, Taskfile targets and repository-owned qualification manifests without reading secret files. It found 54 historical run manifests: 7 `PASS`, 21 `AWAITING_OPERATOR`, 23 `BLOCKED`, 2 `RUNNING` and 1 `PREPARED`. No manifest was bound to the Stage 2B executable source or published head. Active Playwright MCP processes were also present. These active/resumable and non-complete states independently fail the archive gate; no process or evidence cleanup was attempted. NAS `findmnt`/`df`, archive creation, manifest hashing and tar extraction comparison were deliberately not run because the prerequisite failed before destination access.
+
 ## Rollback and forward boundary
 
 Rollback is source-only and should use reviewed forward revert commits in dependency order: qualification-selector/documentation reconciliation, producer integration, then the shared source correction only if its affected compatibility regressions are also reviewed. Do not alter historical evidence, external trust, runtime/device state, or retained archives. The branch remains open, Draft and unmerged.
