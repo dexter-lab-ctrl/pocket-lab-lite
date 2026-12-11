@@ -790,7 +790,7 @@ def _service_build_reviews(args):
         "initial_key_id": service_key_id, "rotations": [], "scopes": [],
     }
     migration_body = {
-        "schema_version": "p4-anchor-migration-review/v2",
+        "schema_version": "pocketlab-lite.p4-anchor-migration-review/v2",
         "workspace": args.workspace, "state_digest": _digest(state),
         "history_digest": _digest(history), "source_head": args.source_head,
         "source_tree": args.source_tree, "reviewed_at": now,
@@ -807,7 +807,7 @@ def _service_build_reviews(args):
     new_public = _public_key(new_key)
     new_key_id = _key_id(new_public)
     rotation_item = {
-        "schema_version": "p4-qualifier-rotation/v1",
+        "schema_version": "pocketlab-lite.p4-qualifier-rotation/v1",
         "workspace": args.workspace, "sequence": 1,
         "previous": state["trust"]["head"], "old_key_id": service_key_id,
         "new_key_id": new_key_id, "new_key": new_public, "at": now,
@@ -818,7 +818,7 @@ def _service_build_reviews(args):
         "new_signature": new_key.sign(_canonical(rotation_item)).hex(),
     }
     rotation_body = {
-        "schema_version": "p4-anchor-rotation-review/v1",
+        "schema_version": "pocketlab-lite.p4-anchor-rotation-review/v1",
         "workspace": args.workspace, "previous_checkpoint": _digest(state),
         "old_public_key": service_public, "event": rotation_event,
         "reviewed_at": now,
@@ -1465,7 +1465,9 @@ def _root_run(args):
             "--authority-uid", str(ids["executor_uid"]), "--output", reviewer_output,
         ]), timeout=180)
         _copy_owned(reviewer_output, final_root / "independent-review.signed.json", ids["executor_uid"])
-        report_path = final_root / "authority-report.json"
+        # The authority verifier intentionally requires an exact package set;
+        # keep its report beside, rather than inside, that package.
+        report_path = final_root.parent / (final_root.name + ".authority-report.json")
         report_result = json.loads(_run_as_executor(executor, source_root, [
             Path(source_root) / "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
             "qualify-current-source", "--handoff-root", HANDOFF_ROOT,
@@ -1506,7 +1508,7 @@ def _root_run(args):
         archive_path = final_root.parent / (final_root.name + ".tar.gz")
         with tarfile.open(archive_path, "w:gz") as archive_file:
             for item in sorted(final_root.iterdir()):
-                if item.name in {"authority-report.json"} or item.name.endswith(".json"):
+                if item.name.endswith(".json"):
                     archive_file.add(item, arcname=item.name, recursive=False)
         os.chmod(archive_path, 0o600)
         result = {"status": "C3_CLOSED", "evidence_root": str(final_root),
