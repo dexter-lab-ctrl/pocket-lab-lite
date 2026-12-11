@@ -336,18 +336,13 @@ def _reset_service(ids, source_root, service_root):
     ]), timeout=30)
 
 
-def _reset_local(local_root):
-    import dev_storage_receipts as receipts
-    from dev_storage_fs import absolute_dir
+def _reset_local(ids, source_root, repo, local_root, env):
+    """Reset the disposable local store, then initialize it as the client."""
     local_root = Path(local_root)
     parent = local_root / ".pocketlab-dev"
     if parent.exists():
         shutil.rmtree(parent)
-    _mkdir(parent, 0o700, owner=local_root.stat().st_uid)
-    domain = parent / "storage-p3"
-    _mkdir(domain, 0o700, owner=local_root.stat().st_uid)
-    with absolute_dir(domain) as fd:
-        receipts.initialize_domain(fd, qualification=True)
+    _run_client(ids, source_root, repo, local_root, "init-domain", env=env)
 
 
 def _copy_review_for_client(review, client_root, client_uid):
@@ -503,7 +498,7 @@ def _migration_setup(ids, source_root, repo, local_root, matrix_root, review_pat
 
 def _intent_only(ids, source_root, repo, local_root, matrix_root, review_path, env):
     _reset_service(ids, source_root, matrix_root)
-    _reset_local(local_root)
+    _reset_local(ids, source_root, repo, local_root, env)
     _seed_local(ids, source_root, repo, local_root, env)
     client_review = _copy_review_for_client(review_path, local_root, ids["client_uid"])
     rotation_review = Path(review_path).with_name("rotation-review.signed.json")
@@ -569,7 +564,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
 
     rows = []
     # 1. The external ledger is read before local durable intent exists.
-    _reset_service(ids, source_root, matrix_root); _reset_local(local_root)
+    _reset_service(ids, source_root, matrix_root)
+    _reset_local(ids, source_root, repo, local_root, env)
     _seed_local(ids, source_root, repo, local_root, env)
     server = _start_service(ids, source_root, matrix_root)
     before = _run_client(ids, source_root, repo, local_root, "state", env=env)
@@ -592,7 +588,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         restart="client-reopened-and-intent-read", reconcile="external-import-not-yet-run", retry="not-required"))
 
     # 3. A real SQLite transaction abort leaves no imported prefix, then exact import succeeds.
-    _reset_service(ids, source_root, matrix_root); _reset_local(local_root)
+    _reset_service(ids, source_root, matrix_root)
+    _reset_local(ids, source_root, repo, local_root, env)
     _seed_local(ids, source_root, repo, local_root, env)
     _copy_review_for_client(migration_review, local_root, ids["client_uid"])
     server = _start_service(ids, source_root, matrix_root)
@@ -632,7 +629,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         retry="exact-import-retry-passed"))
 
     # 4. External commit succeeds while the client loses its response; exact retry succeeds.
-    _reset_service(ids, source_root, matrix_root); _reset_local(local_root)
+    _reset_service(ids, source_root, matrix_root)
+    _reset_local(ids, source_root, repo, local_root, env)
     intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
     server = _start_service(ids, source_root, matrix_root)
     _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
