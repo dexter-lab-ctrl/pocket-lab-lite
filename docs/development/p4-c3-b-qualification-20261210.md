@@ -425,25 +425,25 @@ source; no implementation-only status is treated as qualification evidence.
 ## Final autonomous C3 Standard qualification — 2026-12-11
 
 The bounded workflow was executed successfully against executable source
-`d7b3f329413e1699b2f1a6b279dc60c6d3885077` / tree
-`bd7c0e8671ce56ca308d41c5cb55bc7536d80e17`.
+`27a73f828a4a489850071009ecde5275b69b879a` / tree
+`520679dc0173d6d46b08e2b6668ad2e52f36363d`.
 
 Sanitized retained outputs:
 
 - Evidence package:
-  `/home/dj/p4s/p4-c3-standard-autonomous-e1eab49ff7f44ca0aa961f99b8cacfa2`
+  `/home/dj/p4s/p4-c3-standard-autonomous-068a2a9d8a574cb88cb178c29f908833`
 - Archive SHA-256:
-  `7cec9a30d127627822c90ac26f9946d9a0640870a0d8a68582a8c030fe6f5d1d`
+  `21a5484e212dad55f741f677732a1e4efde6dcc0859b61824713ae27e1a39918`
 - Qualification run:
-  `e1eab49ff7f44ca0aa961f99b8cacfa2`
+  `068a2a9d8a574cb88cb178c29f908833`
 - Workspace identity:
-  `549bf796d1718fac89469b93f4b2076fcf273108a4a9f4b8bff7ef97a9d282b0`
+  `5925896957ec4d77e44186ae499334e68cd98ce6206dab7ad60257b071fc745f`
 - Trust/transport digest:
-  `bc16d0f8f9f8d9ab88747ed093be2ba128f0baa20c2709ebffa5ef91e629c579`
+  `07f1431c49ab5a2bd588553f8ae5eca50773fba3ad937df59b712b0332cb001b`
 - Ten-boundary matrix digest:
-  `78ac60e36862bfa7df1299ae45b51305949fe64bc65564d0b35552cd2ab77eb8`
+  `d7d3a427be626a97a039442992b780cabba25a3a3e81b8263a583cbf39acbcab`
 - Automated reviewer digest:
-  `288cde35c94f96a835f127ead64bc2502c7b8a656a1dee0602a73bfc3c4aada5`
+  `24a89746a5ed4825b896a5bc1c87a386c85570916e19a1ec0475bb551e20938f`
 
 The authority report returned `C3_CLOSED` with
 `current_source_handoff_verified=true`, `review_records_verified=true`,

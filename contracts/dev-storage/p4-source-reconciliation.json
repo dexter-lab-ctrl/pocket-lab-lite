@@ -6661,30 +6661,30 @@
   "increment_17_c3_autonomous_standard_qualification_result": {
     "date": "2026-12-11",
     "disposition": "C3 STANDARD — CLOSED — DEVELOPMENT QUALIFIED; ENHANCED DEFERRED — FAIL-CLOSED",
-    "executable_source_head": "d7b3f329413e1699b2f1a6b279dc60c6d3885077",
-    "executable_source_tree": "bd7c0e8671ce56ca308d41c5cb55bc7536d80e17",
-    "qualification_run_id": "e1eab49ff7f44ca0aa961f99b8cacfa2",
-    "workspace_identity": "549bf796d1718fac89469b93f4b2076fcf273108a4a9f4b8bff7ef97a9d282b0",
-    "evidence_root": "/home/dj/p4s/p4-c3-standard-autonomous-e1eab49ff7f44ca0aa961f99b8cacfa2",
-    "archive_sha256": "7cec9a30d127627822c90ac26f9946d9a0640870a0d8a68582a8c030fe6f5d1d",
+    "executable_source_head": "27a73f828a4a489850071009ecde5275b69b879a",
+    "executable_source_tree": "520679dc0173d6d46b08e2b6668ad2e52f36363d",
+    "qualification_run_id": "068a2a9d8a574cb88cb178c29f908833",
+    "workspace_identity": "5925896957ec4d77e44186ae499334e68cd98ce6206dab7ad60257b071fc745f",
+    "evidence_root": "/home/dj/p4s/p4-c3-standard-autonomous-068a2a9d8a574cb88cb178c29f908833",
+    "archive_sha256": "21a5484e212dad55f741f677732a1e4efde6dcc0859b61824713ae27e1a39918",
     "reviewer": {
       "classification": "AUTOMATED DEVELOPMENT REVIEWER",
       "uid": 994,
       "public_key": "dfbe7a575e216d9c7a31cedf086c378da1b8b5a44cfb0db90872400f0b670fa1",
-      "review_digest": "288cde35c94f96a835f127ead64bc2502c7b8a656a1dee0602a73bfc3c4aada5"
+      "review_digest": "24a89746a5ed4825b896a5bc1c87a386c85570916e19a1ec0475bb551e20938f"
     },
     "identities": {
       "client_uid": 997,
       "service_uid": 999,
-      "executor_id": "e5a8631eb621b13d6371572b0ef0224c31bb7a88156de995cb5dea992b43fe66"
+      "executor_id": "d49caffd39332f7b00832927133a87322cb10bf089b4f28f50d5eef85457f85f"
     },
     "evidence_digests": {
-      "trust_transport": "bc16d0f8f9f8d9ab88747ed093be2ba128f0baa20c2709ebffa5ef91e629c579",
-      "migration_review": "9c83f2563f8bdc52acabe2831aa21994ca77273b224f334843e9ffba9c115cc7",
-      "migration_intent": "2d4f287a43cb52f7e6f14e91014fa16d07a3c9f1891f19626517eafdb9a34070",
-      "rotation_review": "218d48786bd46312bd0fd901fe36c6ef2f80931ac145339d6ce4de8e60993344",
-      "ten_boundary_matrix": "78ac60e36862bfa7df1299ae45b51305949fe64bc65564d0b35552cd2ab77eb8",
-      "reconciliation": "0ddd5982545c8a27473fec900c7d5b57497fd8d0df831b727ec231ebd980f1c9"
+      "trust_transport": "07f1431c49ab5a2bd588553f8ae5eca50773fba3ad937df59b712b0332cb001b",
+      "migration_review": "ba438517b49b15776e479a126c9b7843317afbb0422bd77fe56e2984ee89dc82",
+      "migration_intent": "17ede75597761c5d237d704e0a8262303b19a7e8888bdfaa80ca8e81311fdc53",
+      "rotation_review": "9bef1a1d21e3fbde881715d9f9d6601d6c5b098d1933c465cf9344f257e7addc",
+      "ten_boundary_matrix": "d7d3a427be626a97a039442992b780cabba25a3a3e81b8263a583cbf39acbcab",
+      "reconciliation": "61dd7b36659f569e168dd1779f04c907903911e269753afbe6ab7b9b8e2f409f"
     },
     "final_flags": {
       "current_source_handoff_verified": true,
