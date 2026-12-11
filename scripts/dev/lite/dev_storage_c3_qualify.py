@@ -271,17 +271,11 @@ class ServiceProcess:
 
     def stop(self):
         if self.process.poll() is None:
-            try:
-                os.killpg(self.process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+            _terminate_process(self.process)
             try:
                 self.stdout, self.stderr = self.process.communicate(timeout=5)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(self.process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _terminate_process(self.process, force=True)
                 self.stdout, self.stderr = self.process.communicate(timeout=5)
         else:
             self.stdout, self.stderr = self.process.communicate(timeout=5)
@@ -290,6 +284,18 @@ class ServiceProcess:
                 raise RuntimeError("P4_C3_SOCKET_REPLACED")
             self.socket_path.unlink()
         return self.stdout + self.stderr
+
+
+def _terminate_process(process, *, force=False):
+    signal_value = signal.SIGKILL if force else signal.SIGTERM
+    try:
+        process_group = os.getpgid(process.pid)
+    except ProcessLookupError:
+        return
+    try:
+        os.killpg(process_group, signal_value)
+    except ProcessLookupError:
+        return
 
 
 def _start_service(ids, source_root, service_root):
@@ -323,8 +329,12 @@ def _start_service(ids, source_root, service_root):
                     and parent.st_uid == config["service_uid"]):
                 return ServiceProcess(process, socket_path)
         time.sleep(0.05)
-    process.terminate()
-    out, err = process.communicate(timeout=5)
+    _terminate_process(process)
+    try:
+        out, err = process.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        _terminate_process(process, force=True)
+        out, err = process.communicate(timeout=5)
     raise RuntimeError("P4_C3_SERVICE_SOCKET_TIMEOUT:" + err.decode("utf-8", "replace")[-400:])
 
 
@@ -1585,12 +1595,15 @@ def _root_run(args):
         }
         summary_path = final_root.parent / (final_root.name + ".summary.json")
         _write_json(summary_path, summary)
+        os.chown(summary_path, ids["executor_uid"], -1)
+        os.chmod(summary_path, 0o600)
         archive_path = final_root.parent / (final_root.name + ".tar.gz")
         with tarfile.open(archive_path, "w:gz") as archive_file:
             for item in sorted(final_root.iterdir()):
                 if item.name.endswith(".json"):
                     archive_file.add(item, arcname=item.name, recursive=False)
         os.chmod(archive_path, 0o600)
+        os.chown(archive_path, ids["executor_uid"], -1)
         result = {"status": "C3_CLOSED", "evidence_root": str(final_root),
                   "archive": str(archive_path), "summary": str(summary_path),
                   "report": str(report_path), "source_head": source_head,
