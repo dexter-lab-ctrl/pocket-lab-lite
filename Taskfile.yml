@@ -268,6 +268,21 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"'
 
+  lite:dev:storage:p4:standard:preflight:
+    desc: "Read-only all-case Standard readiness and Q8-003 infrastructure preflight"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py preflight --source-root "$PWD"'
+
+  lite:dev:storage:p4:q8-003:standard:qualify:
+    desc: "Execute one fresh canonical Q8-003 Standard allocation case"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003 --source-root "$PWD" --evidence-root "$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"'
+
+  lite:dev:storage:p4:q8-003:standard:replay:
+    desc: "Read-only replay of a completed standalone Q8-003 Standard case"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003-replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"'
+
   lite:dev:storage:p4:c1:regression:
     desc: Cooperative reference and lease regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]

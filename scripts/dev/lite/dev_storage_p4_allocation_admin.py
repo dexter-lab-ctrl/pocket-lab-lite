@@ -44,6 +44,7 @@ REVIEW_FIELDS = {
     "contracts_digest", "qualification_run_id", "executor_id", "producer_id",
     "artifact_class", "capabilities", "profile_id",
 }
+OPTIONAL_REVIEW_FIELDS = {"standard_reservation_journal"}
 
 
 class AllocationAdminError(RuntimeError):
@@ -150,7 +151,9 @@ def _source_identity(source_root):
 
 def _review(path, *, run_id, source_head, source_tree, executor_id):
     value = _read_json(path)
-    if (set(value) != REVIEW_FIELDS or value.get("repository") != REPOSITORY
+    if (not set(value).issuperset(REVIEW_FIELDS)
+            or not set(value).issubset(REVIEW_FIELDS | OPTIONAL_REVIEW_FIELDS)
+            or value.get("repository") != REPOSITORY
             or value.get("branch") != BRANCH
             or value.get("qualification_run_id") != run_id
             or value.get("source_head") != source_head
@@ -159,6 +162,7 @@ def _review(path, *, run_id, source_head, source_tree, executor_id):
             or not _hex(value.get("executor_id"), 64)
             or value.get("producer_id") != "pocketlab-lite.docs-playwright"
             or value.get("artifact_class") != "deterministic-completion-summary"
+            or value.get("profile_id") != "p4-small-completion-summary/v1"
             or value.get("capabilities") != ["archive", "recover"]):
         raise AllocationAdminError("P4_Q8_ALLOCATION_REVIEW_INVALID")
     return value
@@ -543,7 +547,9 @@ def stop(args):
         raise AllocationAdminError("P4_Q8_ALLOCATION_PID_REUSED")
     if wrapper_pid and _proc_start_time(wrapper_pid) not in {None, wrapper_start_time}:
         raise AllocationAdminError("P4_Q8_ALLOCATION_WRAPPER_PID_REUSED")
-    if _proc_start_time(pid) == start_time or _proc_start_time(wrapper_pid) == wrapper_start_time:
+    service_alive = _proc_start_time(pid) == start_time
+    wrapper_alive = wrapper_pid and _proc_start_time(wrapper_pid) == wrapper_start_time
+    if service_alive or wrapper_alive:
         _terminate_group(pgid)
     mount = Path(control["mount"])
     if _mount_type(mount) == "fuse.pocketlab-p4-accounting":

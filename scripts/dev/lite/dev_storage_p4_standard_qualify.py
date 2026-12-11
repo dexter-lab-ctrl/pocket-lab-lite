@@ -227,8 +227,184 @@ def _run_command(command, *, cwd, env, timeout, record_path, expected=(0,)):
     return record
 
 
+def _read_text(path, *, limit=4096):
+    path = Path(path)
+    value = path.read_text(encoding="utf-8")
+    if len(value) > limit:
+        raise QualificationFailure("P4_STAGE2C_PREFLIGHT_OUTPUT_LIMIT")
+    return value.strip()
+
+
+def _readiness_preflight(source_root):
+    """Perform the bounded read-only checks needed before a Standard run.
+
+    This deliberately does not create a run, install packages, enable a
+    controller, mount a filesystem, or invoke a producer.  The Q8-003 root
+    boundary remains the only component allowed to make its run-scoped FUSE
+    policy and identity changes.
+    """
+    source_root = Path(source_root).resolve()
+    head, tree = _source_identity(source_root)
+    if _git(source_root, "symbolic-ref", "--short", "HEAD") != BRANCH:
+        raise QualificationFailure("P4_STAGE2C_BRANCH_INVALID")
+    catalog = cases.load_catalog()
+    standard, enhanced = _case_map(catalog)
+    contracts_digest = p.digest(preflight.contracts())
+    checks = {}
+
+    fuse_device = Path("/dev/fuse")
+    checks["fuse_device"] = fuse_device.is_char_device()
+    checks["fusermount3"] = shutil.which("fusermount3") is not None
+    checks["wsl_root_boundary"] = False
+    wsl = Path("/mnt/c/Windows/system32/wsl.exe")
+    if wsl.is_file():
+        distro = os.environ.get("WSL_DISTRO_NAME", "Ubuntu")
+        root_probe = subprocess.run(
+            [str(wsl), "-d", distro, "-u", "root", "--", "/usr/bin/id", "-u"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, timeout=30, check=False)
+        checks["wsl_root_boundary"] = root_probe.returncode == 0 and root_probe.stdout.strip() == "0"
+
+    cgroup = Path("/sys/fs/cgroup")
+    checks["cgroup_v2"] = _read_text(cgroup / "cgroup.controllers") != ""
+    controllers = set(_read_text(cgroup / "cgroup.controllers").split())
+    subtree = set(_read_text(cgroup / "cgroup.subtree_control").split())
+    checks["cgroup_controllers"] = {"cpu", "memory", "pids"} <= controllers
+    checks["cgroup_delegated_controllers"] = {"cpu", "memory", "pids"} <= subtree
+
+    py_probe = subprocess.run(
+        ["/usr/bin/python3", "-c", "import cryptography, pyfuse3, trio"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, timeout=30, check=False)
+    checks["system_python_allocation_dependencies"] = py_probe.returncode == 0
+
+    node_bin = Path.home() / ".nvm/versions/node/v24.16.0/bin"
+    node = node_bin / "node"
+    npm = node_bin / "npm"
+    node_env = os.environ.copy()
+    node_env["PATH"] = str(node_bin) + os.pathsep + node_env.get("PATH", "")
+    node_probe = subprocess.run([str(node), "--version"], env=node_env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, timeout=30, check=False)
+    npm_probe = subprocess.run([str(npm), "--version"], env=node_env,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True, timeout=30, check=False)
+    checks["node_24"] = node.is_file() and node_probe.returncode == 0
+    checks["npm"] = npm.is_file() and npm_probe.returncode == 0
+    checks["package_lock"] = (source_root / "package-lock.json").is_file()
+    checks["playwright_dependency"] = (source_root / "node_modules/.bin/playwright").is_file()
+
+    stat = os.statvfs(source_root)
+    free_bytes = stat.f_bavail * stat.f_frsize
+    free_inodes = stat.f_favail
+    checks["backing_capacity"] = free_bytes >= 4 * 1024**3
+    checks["backing_inodes"] = free_inodes >= 4096
+    checks["private_qualification_scratch"] = (
+        QUALIFICATION_SCRATCH_PARENT.is_dir()
+        and not QUALIFICATION_SCRATCH_PARENT.is_symlink()
+        and QUALIFICATION_SCRATCH_PARENT.stat().st_mode & 0o077 == 0)
+    evidence_parent = Path("/home/dj/p4s")
+    checks["private_evidence_parent"] = (
+        evidence_parent.is_dir() and not evidence_parent.is_symlink()
+        and evidence_parent.stat().st_mode & 0o077 == 0)
+
+    if not all(checks.values()):
+        raise QualificationFailure("P4_STAGE2C_STANDARD_PREFLIGHT_FAILED")
+    return {
+        "schema_version": "pocketlab-lite.p4-stage2c-standard-readiness/v1",
+        "status": "READY",
+        "source": {"head": head, "tree": tree},
+        "contract_digest": contracts_digest,
+        "catalog_digest": p.digest(catalog),
+        "catalog_counts": {"total": len(catalog["cases"]),
+                           "standard": len(standard), "enhanced": len(enhanced)},
+        "standard_case_ids": [row["case_id"] for row in standard],
+        "enhanced_case_ids": enhanced,
+        "checks": checks,
+        "observations": {"free_bytes": free_bytes, "free_inodes": free_inodes,
+                         "cgroup_controllers": sorted(controllers),
+                         "cgroup_delegated_controllers": sorted(subtree),
+                         "node_version": node_probe.stdout.strip(),
+                         "npm_version": npm_probe.stdout.strip(),
+                         "fuse_policy_user_allow_other": any(
+                             line.strip() == "user_allow_other"
+                             for line in Path("/etc/fuse.conf").read_text(
+                                 encoding="utf-8").splitlines())},
+        "enhanced_execution": 0,
+        "execution_authorization": False,
+        "operational_trust": False,
+    }
+
+
+def _wsl_admin(checkout, arguments, *, timeout=120):
+    """Run one exact Q8-003 action through the existing WSL root boundary."""
+    wsl = Path("/mnt/c/Windows/system32/wsl.exe")
+    if not wsl.is_file():
+        raise QualificationFailure("P4_Q8_ALLOCATION_WSL_ADMIN_UNAVAILABLE")
+    distro = os.environ.get("WSL_DISTRO_NAME", "Ubuntu")
+    script = Path(checkout) / "scripts/dev/lite/dev_storage_p4_allocation_admin.py"
+    if script.is_symlink() or not script.is_file():
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_SOURCE_UNAVAILABLE")
+    result = subprocess.run(
+        [str(wsl), "-d", distro, "-u", "root", "--", "/usr/bin/python3",
+         str(script), *[str(item) for item in arguments]],
+        cwd=checkout, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        timeout=timeout, check=False)
+    if result.returncode:
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_FAILED")
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if not lines:
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_RESULT_MISSING")
+    try:
+        value = json.loads(lines[-1])
+    except (TypeError, ValueError) as exc:
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_RESULT_INVALID") from exc
+    if not isinstance(value, dict):
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_RESULT_INVALID")
+    return value
+
+
+def _provision_allocation(checkout, evidence_root, review, *, run_id, source_head,
+                          source_tree, workspace, executor_id):
+    request_path = Path(evidence_root) / "contexts" / "Q8-003.allocation-review.json"
+    _write_json(request_path, review)
+    output_path = Path(evidence_root) / "allocation-admin.json"
+    value = _wsl_admin(checkout, [
+        "provision", "--source-root", checkout, "--run-id", run_id,
+        "--source-head", source_head, "--source-tree", source_tree,
+        "--workspace", workspace, "--executor-id", executor_id,
+        "--executor-uid", os.getuid(), "--executor-gid", os.getgid(),
+        "--review", request_path, "--output", output_path,
+    ], timeout=120)
+    if (value.get("status") != "READY" or value.get("case_id") != "Q8-003"
+            or value.get("source") != {"head": source_head, "tree": source_tree}
+            or value.get("executor_uid") != os.getuid()
+            or value.get("executor_gid") != os.getgid()
+            or value.get("host_backing_allocation_measured") is not False):
+        raise QualificationFailure("P4_Q8_ALLOCATION_ADMIN_RESULT_INVALID")
+    descriptor = value.get("allocation")
+    if (not isinstance(descriptor, dict)
+            or set(descriptor) != {"mount", "socket", "public_key"}):
+        raise QualificationFailure("P4_Q8_ALLOCATION_DESCRIPTOR_MISSING")
+    return value
+
+
+def _stop_allocation(checkout, allocation_admin, evidence_root, *, suffix=""):
+    output = Path(evidence_root) / ("allocation-cleanup" + suffix + ".json")
+    value = _wsl_admin(checkout, [
+        "stop", "--run-root", allocation_admin["control_root"],
+        "--output", output,
+    ], timeout=120)
+    if (value.get("status") != "CLEANED" or value.get("case_id") != "Q8-003"
+            or value.get("service_stopped") is not True
+            or value.get("mount_unmounted") is not True
+            or not value.get("fuse_policy", {}).get("restored", False)):
+        raise QualificationFailure("P4_Q8_ALLOCATION_CLEANUP_INCOMPLETE")
+    return value
+
+
 def _review(root, run_root, run_id, executor_id, workspace, binding,
-            source_head, source_tree, contracts_digest):
+            source_head, source_tree, contracts_digest, allocation=None):
     review = {
         "repository": REPOSITORY, "branch": BRANCH,
         "source_head": source_head, "source_tree": source_tree,
@@ -240,6 +416,8 @@ def _review(root, run_root, run_id, executor_id, workspace, binding,
         "profile_id": binding["profile_id"],
         "standard_reservation_journal": str(Path(run_root) / "journal" / "reservations.sqlite3"),
     }
+    if allocation is not None:
+        review["allocation"] = allocation
     return review
 
 
@@ -354,6 +532,7 @@ def execute(source_root, evidence_root):
     archive_refs = {}
     execution_records = []
     case_by_id = {row["case_id"]: row for row in standard}
+    allocation_admin = None
     try:
         for case in standard:
             case_id = case["case_id"]
@@ -362,6 +541,14 @@ def execute(source_root, evidence_root):
             bindings[binding_key] = binding
             review = _review(checkout, evidence_root, run_id, executor_id,
                              workspace, binding, head, tree, contracts_digest)
+            if case_id == "Q8-003":
+                allocation_admin = _provision_allocation(
+                    checkout, evidence_root, review, run_id=run_id,
+                    source_head=head, source_tree=tree, workspace=workspace,
+                    executor_id=executor_id)
+                review = _review(checkout, evidence_root, run_id, executor_id,
+                                 workspace, binding, head, tree, contracts_digest,
+                                 allocation=allocation_admin["allocation"])
             review_path = _review_path(evidence_root, binding)
             if not review_path.exists():
                 _write_json(review_path, review)
@@ -444,6 +631,10 @@ def execute(source_root, evidence_root):
             signed = _read_json(signed_path, limit=64 * 1024)
             receipts.append(signed)
             previous[binding_key] = signed_path
+            if case_id == "Q8-003":
+                cleanup = _stop_allocation(checkout, allocation_admin, evidence_root)
+                _write_json(case_dir / "allocation-cleanup-meta.json", cleanup)
+                allocation_admin = None
             if lifecycle.get("operation") == "archive":
                 observation = signed["body"].get("lifecycle_observation")
                 if not isinstance(observation, dict):
@@ -493,6 +684,11 @@ def execute(source_root, evidence_root):
                 "checkout": str(checkout), "node": node,
                 "executions": execution_records}
     except Exception as exc:
+        if allocation_admin is not None:
+            try:
+                _stop_allocation(checkout, allocation_admin, evidence_root, suffix="-failure")
+            except Exception:
+                pass
         failure = {"schema_version": "pocketlab-lite.p4-stage2c-standard-failure/v1",
                    "status": "BLOCKED", "qualification_run_id": run_id,
                    "source": {"head": head, "tree": tree},
@@ -503,6 +699,135 @@ def execute(source_root, evidence_root):
         if not (evidence_root / "failure.json").exists():
             _write_json(evidence_root / "failure.json", failure)
         raise
+
+
+def execute_q8_003(source_root, evidence_root):
+    """Execute one fresh canonical Q8-003 Standard case before aggregation."""
+    import dev_storage_allocation as allocation
+
+    source_root = Path(source_root).resolve()
+    evidence_root = Path(evidence_root).resolve()
+    head, tree = _source_identity(source_root)
+    if _git(source_root, "symbolic-ref", "--short", "HEAD") != BRANCH:
+        raise QualificationFailure("P4_STAGE2C_BRANCH_INVALID")
+    catalog = cases.load_catalog()
+    standard, _ = _case_map(catalog)
+    case = next(row for row in standard if row["case_id"] == allocation.CASE)
+    contracts_digest = p.digest(preflight.contracts())
+    run_id = uuid.uuid4().hex
+    _private(evidence_root.parent)
+    _private(evidence_root, create=True)
+    scratch_root = QUALIFICATION_SCRATCH_PARENT / ("p4-" + run_id[:8] + "-q8")
+    if QUALIFICATION_SCRATCH_PARENT.exists():
+        _private(QUALIFICATION_SCRATCH_PARENT)
+    else:
+        _private(QUALIFICATION_SCRATCH_PARENT, create=True)
+    _private(scratch_root, create=True)
+    for relative in ("cases", "reviews", "journal", "contexts", "scratch"):
+        (evidence_root / relative).mkdir(mode=0o700)
+    key_path = evidence_root / "executor.key"
+    executor_id, public_key = _make_key(key_path)
+    _write_json(evidence_root / "executor-public.json", {
+        "executor_id": executor_id, "public_key": public_key})
+    checkout = evidence_root.parent / ("pocketlab-p4-q8-003-" + run_id)
+    _prepare_checkout(source_root, checkout)
+    with absolute_dir(checkout) as fd:
+        workspace = workspace_identity(checkout, fd)
+    binding = _case_binding(case, workspace)
+    base_review = _review(checkout, evidence_root, run_id, executor_id,
+                          workspace, binding, head, tree, contracts_digest)
+    allocation_admin = None
+    try:
+        allocation_admin = _provision_allocation(
+            checkout, evidence_root, base_review, run_id=run_id,
+            source_head=head, source_tree=tree, workspace=workspace,
+            executor_id=executor_id)
+        review = _review(checkout, evidence_root, run_id, executor_id,
+                         workspace, binding, head, tree, contracts_digest,
+                         allocation=allocation_admin["allocation"])
+        review_path = _review_path(evidence_root, binding)
+        _write_json(review_path, review)
+        case_dir = _case_output(evidence_root, allocation.CASE)
+        case_scratch = scratch_root / allocation.CASE
+        case_scratch.mkdir(mode=0o700, exist_ok=False)
+        env = _node_environment(evidence_root)
+        env["POCKETLAB_P4_QUALIFICATION_TMPDIR"] = str(case_scratch)
+        command = [sys.executable, str(checkout / "scripts/dev/lite/dev_storage_case_runner.py"),
+                   "collect", "--review", str(review_path), "--case-id", allocation.CASE,
+                   "--output", str(case_dir), "--intent", "collect-case:" + run_id + ":Q8-003"]
+        execution = _run_command(command, cwd=checkout, env=env,
+                                  timeout=case["resource_budget"]["seconds"] + 120,
+                                  record_path=case_dir / "execution.json")
+        draft_path = case_dir / "Q8-003.draft.json"
+        draft = _read_json(draft_path, limit=64 * 1024)
+        sign_command = [sys.executable, str(checkout / "scripts/dev/lite/dev_storage_case_runner.py"),
+                        "sign-case", "--review", str(review_path), "--draft", str(draft_path),
+                        "--key", str(key_path), "--output", str(case_dir),
+                        "--intent", "sign-case:" + p.digest(draft)]
+        signing = _run_command(sign_command, cwd=checkout, env=env,
+                                timeout=case["resource_budget"]["seconds"] + 120,
+                                record_path=case_dir / "sign-execution.json")
+        receipt = _read_json(case_dir / "Q8-003.signed.json", limit=64 * 1024)
+        proof = receipt["body"]["evidence_payload"]["resources"]["allocation_evidence"]
+        allocation_public_key = allocation_admin["allocation"]["public_key"]
+        peaks = allocation.verify_proof(proof, allocation.scope(review),
+                                        allocation_public_key)
+        cleanup = _stop_allocation(checkout, allocation_admin, evidence_root)
+        allocation_admin = None
+        result = {
+            "schema_version": "pocketlab-lite.p4-q8-003-standard-result/v1",
+            "status": "Q8_003_STANDARD_QUALIFIED", "case_id": allocation.CASE,
+            "qualification_run_id": run_id, "source": {"head": head, "tree": tree},
+            "contract_digest": contracts_digest, "catalog_digest": p.digest(catalog),
+            "executor_id": executor_id, "receipt_digest": p.digest(receipt),
+            "allocation_public_key": allocation_public_key,
+            "allocation_proof_digest": p.digest(proof), "allocation_peaks": peaks,
+            "allocation_terminal_disposition": proof["finish"]["body"]["value"]["disposition"],
+            "host_backing_allocation_measured": proof["finish"]["body"]["value"]["host_backing_allocation_measured"],
+            "execution": execution, "signing": signing, "cleanup": cleanup,
+            "independent_terminal_readback": True,
+            "execution_authorization": False, "operational_trust": False,
+        }
+        _write_json(evidence_root / "q8-003-result.json", result)
+        return {"result": result, "evidence_root": str(evidence_root),
+                "checkout": str(checkout), "source_head": head, "source_tree": tree}
+    except Exception as exc:
+        if allocation_admin is not None:
+            try:
+                _stop_allocation(checkout, allocation_admin, evidence_root, suffix="-failure")
+            except Exception:
+                pass
+        failure = {"schema_version": "pocketlab-lite.p4-q8-003-standard-failure/v1",
+                   "status": "BLOCKED", "qualification_run_id": run_id,
+                   "source": {"head": head, "tree": tree},
+                   "error": type(exc).__name__ + ":" + str(exc)[:160]}
+        if not (evidence_root / "failure.json").exists():
+            _write_json(evidence_root / "failure.json", failure)
+        raise
+
+
+def replay_q8_003(source_root, evidence_root):
+    """Read-only replay of the retained standalone Q8-003 receipt."""
+    import dev_storage_allocation as allocation
+    evidence_root = Path(evidence_root).resolve()
+    result = _read_json(evidence_root / "q8-003-result.json")
+    if result.get("status") != "Q8_003_STANDARD_QUALIFIED":
+        raise QualificationFailure("P4_Q8_ALLOCATION_REPLAY_NOT_QUALIFIED")
+    head, tree = _source_identity(Path(source_root).resolve())
+    if result.get("source") != {"head": head, "tree": tree}:
+        raise QualificationFailure("P4_Q8_ALLOCATION_REPLAY_SOURCE_CHANGED")
+    receipt = _read_json(evidence_root / "cases" / "Q8-003" / "Q8-003.signed.json",
+                         limit=64 * 1024)
+    proof = receipt["body"]["evidence_payload"]["resources"]["allocation_evidence"]
+    public = result["allocation_public_key"]
+    allocation.verify_proof(proof, proof["begin"]["body"]["scope"], public)
+    replay = {"schema_version": "pocketlab-lite.p4-q8-003-read-only-replay/v1",
+              "status": "PASSED", "source": result["source"],
+              "qualification_run_id": result["qualification_run_id"],
+              "receipt_digest": p.digest(receipt), "allocation_proof_digest": p.digest(proof),
+              "mutated": False, "re_signed": False}
+    _write_json(evidence_root / "q8-003-read-only-replay.json", replay)
+    return replay
 
 
 def replay(source_root, evidence_root):
@@ -540,7 +865,7 @@ def replay(source_root, evidence_root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("run", "replay"))
+    parser.add_argument("command", choices=("preflight", "run", "replay", "q8-003", "q8-003-replay"))
     parser.add_argument("--source-root", type=Path,
                         default=Path(__file__).resolve().parents[3])
     parser.add_argument("--evidence-root", type=Path)
@@ -551,11 +876,24 @@ def main(argv=None):
             if args.evidence_root is None:
                 raise p.PolicyError("P4_STAGE2C_EVIDENCE_ROOT_REQUIRED")
             value = execute(source_root, args.evidence_root.resolve())
-        else:
+        elif args.command == "replay":
             if args.evidence_root is None:
                 raise p.PolicyError("P4_STAGE2C_EVIDENCE_ROOT_REQUIRED")
             value = replay(source_root, args.evidence_root.resolve())
-        print(p.canonical({"status": "passed", **({"result": value["result"]} if isinstance(value, dict) and "result" in value else {})}).decode())
+        elif args.command == "q8-003":
+            if args.evidence_root is None:
+                raise p.PolicyError("P4_Q8_ALLOCATION_EVIDENCE_ROOT_REQUIRED")
+            value = execute_q8_003(source_root, args.evidence_root.resolve())
+        elif args.command == "q8-003-replay":
+            if args.evidence_root is None:
+                raise p.PolicyError("P4_Q8_ALLOCATION_EVIDENCE_ROOT_REQUIRED")
+            value = replay_q8_003(source_root, args.evidence_root.resolve())
+        elif args.command == "preflight":
+            value = _readiness_preflight(source_root)
+        output = {"status": "passed"}
+        if isinstance(value, dict):
+            output["result"] = value.get("result", value)
+        print(p.canonical(output).decode())
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
             p.PolicyError, KeyboardInterrupt) as exc:
