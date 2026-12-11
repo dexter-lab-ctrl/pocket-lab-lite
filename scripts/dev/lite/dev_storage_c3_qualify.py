@@ -493,6 +493,39 @@ def _migration_setup(ids, source_root, repo, local_root, matrix_root, review_pat
     return intent
 
 
+def _migration_checkpoint_digest(state_dir):
+    import sqlite3
+    database = Path(state_dir) / "anchor.sqlite3"
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT digest FROM checkpoints ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+    if row is None or not isinstance(row[0], str):
+        raise RuntimeError("P4_C3_MIGRATION_CHECKPOINT_MISSING")
+    return row[0]
+
+
+def _save_migration_snapshot(matrix_root, snapshot, service_uid):
+    state = Path(matrix_root) / "state"
+    for suffix in ("", "-wal", "-shm"):
+        if Path(str(state / "anchor.sqlite3") + suffix).exists():
+            if suffix:
+                raise RuntimeError("P4_C3_MIGRATION_SNAPSHOT_NOT_QUIESCED")
+    if snapshot.exists():
+        shutil.rmtree(snapshot)
+    shutil.copytree(state, snapshot, symlinks=False)
+    _chown_tree(snapshot, service_uid)
+    return _migration_checkpoint_digest(snapshot)
+
+
+def _restore_migration_snapshot(matrix_root, snapshot, service_uid):
+    state = Path(matrix_root) / "state"
+    if state.exists():
+        shutil.rmtree(state)
+    shutil.copytree(snapshot, state, symlinks=False)
+    _chown_tree(state, service_uid)
+
+
 def _intent_only(ids, source_root, repo, local_root, matrix_root, review_path, env):
     _reset_service(ids, source_root, matrix_root)
     _reset_local(ids, source_root, repo, local_root, env)
@@ -556,6 +589,24 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         "disposition": "pending-external-import", "execution_authorization": False,
     }
     intent_digest = policy.digest(intent_body)
+
+    # Establish one quiescent migration checkpoint first.  The exact
+    # checkpoint digest is needed to bind the separately signed rotation
+    # review; the snapshot is reused only by the two rotation boundaries.
+    _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    migration_snapshot = Path(matrix_root).parent / "migration-baseline"
+    checkpoint_digest = _save_migration_snapshot(
+        matrix_root, migration_snapshot, ids["service_uid"])
+    bound_rotation = Path(matrix_root) / "review-output/rotation-review.bound.signed.json"
+    _run(_service_command(ids["service"], source_root, [
+        Path(source_root) / SCRIPT_NAME, "service-worker", "bind-rotation-review",
+        "--review", rotation_review, "--output", bound_rotation,
+        "--service-key", Path(matrix_root) / "keys/service.key",
+        "--previous-checkpoint", checkpoint_digest,
+    ]), timeout=60)
+    os.replace(bound_rotation, rotation_review)
+    rotation_digest = _digest(_json(rotation_review))
+
     rows = []
     # 1. The external ledger is read before local durable intent exists.
     _reset_service(ids, source_root, matrix_root)
@@ -625,7 +676,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
     # 4. External commit succeeds while the client loses its response; exact retry succeeds.
     _reset_service(ids, source_root, matrix_root)
     _reset_local(ids, source_root, repo, local_root, env)
-    intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    intent = _intent_only(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    _restore_migration_snapshot(matrix_root, migration_snapshot, ids["service_uid"])
     server = _start_service(ids, source_root, matrix_root)
     _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
     lost = _run_client(ids, source_root, repo, local_root, "commit-loss", env=env)
@@ -638,7 +690,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         retry="exact-commit-retry-passed"))
 
     # 5. Terminal local reconciliation is performed only after external commit.
-    intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    intent = _intent_only(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    _restore_migration_snapshot(matrix_root, migration_snapshot, ids["service_uid"])
     server = _start_service(ids, source_root, matrix_root)
     reconciled = _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
     server.stop()
@@ -650,7 +703,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         retry="idempotent-reconcile-passed"))
 
     # 6. Lineage publication is interrupted after the terminal receipt and retried in a new process.
-    intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    intent = _intent_only(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    _restore_migration_snapshot(matrix_root, migration_snapshot, ids["service_uid"])
     server = _start_service(ids, source_root, matrix_root)
     fault = _run_client(ids, source_root, repo, local_root, "reconcile-lineage-fault", env=env)
     retry = _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
@@ -676,7 +730,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         restart="not-required", reconcile="stale-local-readback-rejected", retry="owner-review-required"))
 
     # 8. Reviewed rotation is authorized offline and committed through the real service.
-    intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    intent = _intent_only(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    _restore_migration_snapshot(matrix_root, migration_snapshot, ids["service_uid"])
     server = _start_service(ids, source_root, matrix_root)
     _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
     server.stop()
@@ -699,7 +754,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         reconcile="dual-signed-predecessor-accepted", retry="reviewed-rotation-passed"))
 
     # 9. Rotation writes its local event before a lost commit response; restart retries the exact event.
-    intent = _migration_setup(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    intent = _intent_only(ids, source_root, repo, local_root, matrix_root, migration_review, env)
+    _restore_migration_snapshot(matrix_root, migration_snapshot, ids["service_uid"])
     server = _start_service(ids, source_root, matrix_root)
     _run_client(ids, source_root, repo, local_root, "reconcile", env=env)
     server.stop()
@@ -849,6 +905,17 @@ def _service_sign_matrix(args):
     policy.validate_schema("p4-c3-ten-boundary-matrix", envelope)
     _write_json(args.output, envelope)
     return {"matrix_digest": policy.digest(envelope), "output": str(args.output)}
+
+
+def _service_bind_rotation_review(args):
+    policy = _load_source_modules(Path(__file__).resolve().parents[3])
+    service_key = _load_private_key(args.service_key)
+    review = _json(args.review)
+    body = {**review["body"], "previous_checkpoint": args.previous_checkpoint}
+    bound = {"body": body, "signature": service_key.sign(_canonical(body)).hex()}
+    policy.validate_schema("p4-anchor-rotation-review", bound)
+    _write_json(args.output, bound)
+    return {"review_digest": policy.digest(bound), "output": str(args.output)}
 
 
 def _client_store(root):
@@ -1564,6 +1631,11 @@ def _main(argv=None):
     sign.add_argument("--output", type=Path, required=True)
     sign.add_argument("--service-key", type=Path, required=True)
     sign.add_argument("--administrator-key", type=Path, required=True)
+    bind = service_sub.add_parser("bind-rotation-review")
+    bind.add_argument("--review", type=Path, required=True)
+    bind.add_argument("--output", type=Path, required=True)
+    bind.add_argument("--service-key", type=Path, required=True)
+    bind.add_argument("--previous-checkpoint", required=True)
     probe = sub.add_parser("cross-uid-probe")
     probe.add_argument("--workspace", required=True)
     probe.add_argument("--socket", type=Path, required=True)
@@ -1575,8 +1647,10 @@ def _main(argv=None):
     if args.command == "service-worker":
         if args.service_command == "build-reviews":
             result = _service_build_reviews(args)
-        else:
+        elif args.service_command == "sign-matrix":
             result = _service_sign_matrix(args)
+        else:
+            result = _service_bind_rotation_review(args)
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
     if args.command == "cross-uid-probe":
