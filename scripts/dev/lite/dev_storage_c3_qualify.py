@@ -1350,7 +1350,6 @@ def _root_run(args):
             "--output", observation_path, "--cross-uid-proof", cross_path,
             "--no-secret-log-proof", no_secret_path,
         ]), timeout=120)
-        server.stop()
         observation_stage = _copy_owned(observation_path, trust_stage / "exchange-observations.json",
                                         ids["service_uid"])
         trust_path = trust_stage / "trust-transport.signed.json"
@@ -1363,6 +1362,7 @@ def _root_run(args):
             "--executor-id", executor_id, "--service-key-file", service_root / "keys/service.key",
             "--administrator-key-file", administrator_key,
         ]), timeout=120)
+        server.stop()
 
         review_meta = _build_reviews(ids, source_root, service_root, source_head, source_tree, workspace)
         migration_review = Path(review_meta["migration_review"])
