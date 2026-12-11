@@ -36,6 +36,7 @@ def test_managed_browser_runs_are_distinct_and_protected(tmp_path, monkeypatch):
         assert all(item["execution_authorization"] is False for item in decision["decisions"])
     assert (first / "terminal.json").is_file()
     assert (second / "terminal.json").is_file()
+    assert (tmp_path / ".pocketlab-dev").stat().st_mode & 0o077 == 0
 
 
 def test_interrupted_run_preserves_owner_and_terminal(tmp_path, monkeypatch):

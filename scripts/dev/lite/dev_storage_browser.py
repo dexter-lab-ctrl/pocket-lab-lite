@@ -71,7 +71,12 @@ def managed_run(root):
     root = Path(root)
     source = _git_identity(root)
     reject_tracked(root / NAMESPACE)
-    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace:
+    # The lifecycle authority later reuses the same developer-storage parent.
+    # Keep the complete namespace private from its first creation; a public
+    # ``.pocketlab-dev`` parent would make an otherwise valid P3 admission
+    # fail and would expose producer-owned metadata to sibling users.
+    with absolute_dir(root) as repo, relative_dir(
+            repo, NAMESPACE, create=True, private=True) as namespace:
         require_private(namespace)
         run = uuid.uuid4().hex
         os.mkdir(run, 0o700, dir_fd=namespace)
