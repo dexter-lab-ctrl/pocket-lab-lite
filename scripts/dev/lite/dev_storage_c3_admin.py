@@ -476,7 +476,7 @@ def capture_exchange_observations(root, request_spec, output, *,
             nonlocal lost
             endpoint = Path(config["socket_path"])
             if spec["mode"] == "unavailable":
-                endpoint = endpoint.with_name(endpoint.name + ".missing")
+                endpoint = endpoint.with_name("missing")
             response = trust_anchor._socket_exchange(root, endpoint, request)
             raw["response"] = response
             if spec["mode"] == "response-loss" and not lost:

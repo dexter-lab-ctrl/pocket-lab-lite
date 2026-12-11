@@ -1102,7 +1102,7 @@ def _client_negative_readback(args):
         endpoint = Path(os.environ["POCKETLAB_P4_ANCHOR_SOCKET"])
         unavailable = False
         try:
-            anchor._socket_exchange(args.source_repo, endpoint.with_name(endpoint.name + ".missing"),
+            anchor._socket_exchange(args.source_repo, endpoint.with_name("missing"),
                                     {"workspace": state["workspace"], "nonce": "0" * 64,
                                      "action": "read", "expected": None, "checkpoint": None})
         except Exception as exc:
