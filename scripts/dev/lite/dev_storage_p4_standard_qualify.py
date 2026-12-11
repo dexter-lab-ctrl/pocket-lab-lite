@@ -153,24 +153,49 @@ def _node_environment(run_root):
     return env
 
 
+def _resolve_browser(root, env):
+    result = subprocess.run(
+        ["node", str(Path(root) / "scripts/dev/lite/resolve-browser.mjs"), "--json"],
+        cwd=root, env=env, capture_output=True, text=True, timeout=30, check=False)
+    if result.returncode:
+        return None
+    try:
+        value = json.loads(result.stdout)
+    except (TypeError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
 def _ensure_node_dependencies(root, run_root):
     """Install only run-scoped locked JS dependencies when actual lanes need them."""
-    if (root / "node_modules/.bin/playwright").is_file():
-        return {"status": "already-present", "browser_install": False}
     env = _node_environment(run_root)
     for relative in ("home", "npm-cache", "playwright-browsers"):
         Path(run_root, relative).mkdir(mode=0o700, parents=True, exist_ok=True)
-    command = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
-    started = time.monotonic()
-    result = subprocess.run(command, cwd=root, env=env, capture_output=True,
-                            text=True, timeout=1200, check=False)
-    if result.returncode:
-        raise QualificationFailure("P4_STAGE2C_NODE_DEPENDENCY_INSTALL_FAILED")
-    install = {"status": "installed", "browser_install": False,
-               "elapsed_ms": int((time.monotonic() - started) * 1000)}
+    if (root / "node_modules/.bin/playwright").is_file():
+        install = {"status": "already-present", "browser_install": False}
+    else:
+        command = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
+        started = time.monotonic()
+        result = subprocess.run(command, cwd=root, env=env, capture_output=True,
+                                text=True, timeout=1200, check=False)
+        if result.returncode:
+            raise QualificationFailure("P4_STAGE2C_NODE_DEPENDENCY_INSTALL_FAILED")
+        install = {"status": "installed", "browser_install": False,
+                   "elapsed_ms": int((time.monotonic() - started) * 1000)}
     browser = root / "node_modules/.bin/playwright"
     if not browser.is_file():
         raise QualificationFailure("P4_STAGE2C_PLAYWRIGHT_UNAVAILABLE")
+    resolved = _resolve_browser(root, env)
+    if resolved and resolved.get("executable_path"):
+        # The repository's WSL resolver intentionally uses the approved
+        # external Chrome binary.  A managed Chromium download is not
+        # supported on every current WSL distribution and is unnecessary for
+        # the mocked-browser contract when this resolver succeeds.
+        install.update({"browser": resolved.get("browser"),
+                        "browser_version": resolved.get("version"),
+                        "browser_launch_mode": resolved.get("launch_mode"),
+                        "browser_executable": resolved.get("executable_path")})
+        return install
     # Browser binaries are explicitly run-scoped; the active developer cache
     # is never consulted.
     result = subprocess.run([str(browser), "install", "chromium"], cwd=root,
