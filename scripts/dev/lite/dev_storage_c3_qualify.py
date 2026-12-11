@@ -100,7 +100,10 @@ def _run(argv, *, env=None, timeout=30, check=True, cwd=None, capture=True):
 
 
 def _git(repo, *args):
-    result = _run(["git", "-C", repo, *args], timeout=20)
+    repo = Path(repo).resolve()
+    # The root-side WSL entry point must not change global Git configuration;
+    # authorize only this exact checkout for this bounded read-only probe.
+    result = _run(["git", "-c", "safe.directory=" + str(repo), "-C", repo, *args], timeout=20)
     return result.stdout.decode().strip()
 
 
