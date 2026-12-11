@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
@@ -100,7 +101,14 @@ def load_json(path, limit=MAX_INPUT):
 def validate_schema(name, value):
     schema = load_json(CONTRACT / (name + ".schema.json"))
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
-    if not validator.is_valid(value):
+    errors = list(validator.iter_errors(value))
+    if errors:
+        if os.environ.get("P4_SCHEMA_DIAGNOSTICS") == "1":
+            for error in errors[:8]:
+                location = ".".join(str(item) for item in error.absolute_path)
+                print("P4_SCHEMA_DIAGNOSTIC " + json.dumps({
+                    "name": name, "path": location, "message": error.message,
+                }, sort_keys=True), file=sys.stderr)
         raise PolicyError("SCHEMA_INVALID_" + name.upper().replace("-", "_"))
 
 
