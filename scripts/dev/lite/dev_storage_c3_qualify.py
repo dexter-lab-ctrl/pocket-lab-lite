@@ -214,7 +214,7 @@ def _as_user(user, source_root, args, *, env=None, timeout=60):
     return _run(["runuser", "-u", user, "--", "/usr/bin/env",
                  *[f"{key}={value}" for key, value in base_env.items()
                    if key in {"PYTHONPATH", "POCKETLAB_P4_ANCHOR_SOCKET",
-                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY"}],
+                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE"}],
                  "/usr/bin/python3", Path(source_root) / "scripts/dev/lite" / SCRIPT_NAME,
                  "client-worker", *args], env=None, timeout=timeout)
 
@@ -226,7 +226,7 @@ def _service_command(user, source_root, args, *, env=None, timeout=60):
     return ["runuser", "-u", user, "--", "/usr/bin/env",
             *[f"{key}={value}" for key, value in base_env.items()
               if key in {"PYTHONPATH", "POCKETLAB_P4_ANCHOR_SOCKET",
-                         "POCKETLAB_P4_ANCHOR_PUBLIC_KEY"}],
+                         "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE"}],
             "/usr/bin/python3", *[str(item) for item in args]]
 
 
