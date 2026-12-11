@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import traceback
 import uuid
 
 
@@ -1599,5 +1600,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(_main())
     except Exception as exc:
+        if os.environ.get("P4_C3_DEBUG_TRACE") == "1":
+            traceback.print_exc()
         print("P4 C3 qualification blocked:", str(exc) or type(exc).__name__, file=sys.stderr)
         raise SystemExit(2)
