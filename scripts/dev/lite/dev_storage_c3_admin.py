@@ -511,7 +511,9 @@ def capture_exchange_observations(root, request_spec, output, *,
             )
         except p.PolicyError as exc:
             if spec["expected_error"] != str(exc):
-                raise p.PolicyError("P4_C3_ADMIN_EXPECTED_EXCHANGE_MISMATCH") from exc
+                raise p.PolicyError(
+                    "P4_C3_ADMIN_EXPECTED_EXCHANGE_MISMATCH:" + name + ":" + str(exc)
+                ) from exc
         raw["outcome"] = outcome if outcome is not None else {"expected_error": spec["expected_error"]}
         records[name] = {
             "observed": True,
