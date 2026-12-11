@@ -1253,8 +1253,7 @@ def _root_run(args):
     run_id = args.run_id
     if len(run_id) != 32 or any(char not in "0123456789abcdef" for char in run_id):
         raise RuntimeError("P4_C3_RUN_ID_INVALID")
-    metadata = _metadata(repo)
-    handoff = metadata["owner_approved_handoff"]
+    handoff = _metadata(repo)
     source_root = RUNS_ROOT / run_id / "reviewed-source"
     run_root = RUNS_ROOT / run_id
     final_root = Path(args.evidence_root)
