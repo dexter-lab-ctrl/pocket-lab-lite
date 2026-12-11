@@ -546,9 +546,9 @@ def stop(args):
     if _proc_start_time(pid) == start_time or _proc_start_time(wrapper_pid) == wrapper_start_time:
         _terminate_group(pgid)
     mount = Path(control["mount"])
-    if _mount_type(mount):
+    if _mount_type(mount) == "fuse.pocketlab-p4-accounting":
         _run(["fusermount3", "-u", str(mount)])
-    if _mount_type(mount):
+    if _mount_type(mount) == "fuse.pocketlab-p4-accounting":
         raise AllocationAdminError("P4_Q8_ALLOCATION_MOUNT_REMAINS")
     identity_result = _remove_identity(control["group_name"], control["service_name"])
     if identity_result.get("blocked"):
