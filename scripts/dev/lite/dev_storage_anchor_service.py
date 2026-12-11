@@ -16,7 +16,6 @@ import sqlite3
 import stat
 import struct
 import sys
-import traceback
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, read_bounded, require_private
@@ -462,8 +461,6 @@ def main():
         serve(ledger, key, args.socket, args.client_uid)
         return 0
     except (OSError, ValueError, TypeError, sqlite3.Error, ImportError, KeyboardInterrupt):
-        if os.environ.get("P4_C3_DEBUG_TRACE") == "1":
-            traceback.print_exc()
         print("P4 independent anchor stopped or blocked.", file=sys.stderr)
         return 2
 

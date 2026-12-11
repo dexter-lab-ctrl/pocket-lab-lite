@@ -23,7 +23,6 @@ import subprocess
 import sys
 import tarfile
 import time
-import traceback
 import uuid
 
 
@@ -222,7 +221,7 @@ def _as_user(user, source_root, args, *, env=None, timeout=60):
     return _run(["runuser", "-u", user, "--", "/usr/bin/env",
                  *[f"{key}={value}" for key, value in base_env.items()
                    if key in {"PYTHONPATH", "POCKETLAB_P4_ANCHOR_SOCKET",
-                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE"}],
+                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY"}],
                  "/usr/bin/python3", Path(source_root) / "scripts/dev/lite" / SCRIPT_NAME,
                  "client-worker", *args], env=None, timeout=timeout)
 
@@ -234,7 +233,7 @@ def _service_command(user, source_root, args, *, env=None, timeout=60):
     return ["runuser", "-u", user, "--", "/usr/bin/env",
             *[f"{key}={value}" for key, value in base_env.items()
               if key in {"PYTHONPATH", "POCKETLAB_P4_ANCHOR_SOCKET",
-                         "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE"}],
+                         "POCKETLAB_P4_ANCHOR_PUBLIC_KEY"}],
             "/usr/bin/python3", *[str(item) for item in args]]
 
 
@@ -1337,9 +1336,6 @@ def _copy_pre_review(source, destination, owner):
 def _root_run(args):
     if os.geteuid() != 0:
         raise RuntimeError("P4_C3_ROOT_ADMIN_REQUIRED")
-    # Preserve a traceback from a failed UID-scoped worker in the bounded
-    # outer diagnostic; the final command still returns a sanitized failure.
-    os.environ["P4_C3_DEBUG_TRACE"] = "1"
     repo = Path(args.repo).resolve()
     if not repo.is_dir() or not (repo / ".git").exists():
         raise RuntimeError("P4_C3_REPOSITORY_REQUIRED")
@@ -1709,7 +1705,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(_main())
     except Exception as exc:
-        if os.environ.get("P4_C3_DEBUG_TRACE") == "1":
-            traceback.print_exc()
         print("P4 C3 qualification blocked:", str(exc) or type(exc).__name__, file=sys.stderr)
         raise SystemExit(2)

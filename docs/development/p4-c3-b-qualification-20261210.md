@@ -374,3 +374,50 @@ reviewer and final authority. Without that return, valid CLI qualification
 would fail before independent review. No historical evidence was changed or
 reused, and C3 remains `PARTIAL — NOT CLOSED` until fresh external evidence,
 matrix records and independent review are present.
+
+## Owner-approved autonomous C3 Standard qualification — 2026-12-11
+
+The owner-approved assurance model is now implemented for the development-only
+Standard profile. It permits the Codex primary process to use the native WSL2
+administrator boundary to provision run-scoped Linux identities and disposable
+trust material. This is technical machine-administered separation within one
+administrative trust domain; it is not independent human review or independent
+operational assurance.
+
+The single bounded entry point is:
+
+```bash
+task lite:dev:storage:p4:c3:qualify
+```
+
+The workflow discovers and checks the exact clean source, invokes the WSL2
+root boundary only for bounded provisioning, creates distinct executor,
+anchor-service, client and automated-reviewer UIDs, checks effective group
+membership, creates protected native-Linux state under `/var/lib/p4c3/runs`,
+generates disposable Ed25519 keys outside the repository, starts the existing
+anchor service on a private Unix socket, captures real signed transport
+observations, executes the repository-defined ten-boundary matrix, runs the
+checked-in deterministic reviewer, runs the single aggregate authority and
+retains a sanitized package plus compressed archive. Run-scoped accounts,
+processes, sockets, keys and private state are removed after quiescence; the
+sanitized package, summary and authority report remain outside Git for review.
+
+The protected source snapshot is root-owned and read-only, the service key and
+SQLite state are service-owned, the client is admitted only through the exact
+reviewed group and `SO_PEERCRED` UID check, and the reviewer has a distinct UID
+and signing key. The reviewer is explicitly classified as an `AUTOMATED
+DEVELOPMENT REVIEWER`. It cannot be classified as an independent human
+reviewer, independent operational authority or production trust root.
+
+The final authority requires current-source handoff admission, all 22 C2
+receipt/release checks, actual transport evidence, all ten boundary records,
+reviewed migration and rotation continuity, exact reconciliation, valid
+separate signatures, negative-case evidence and Enhanced fail-closed
+separation. It emits `C3_CLOSED` only after those checks pass. Standard closure
+does not authorize production execution, operational signing, operational
+rotation, Enhanced C2 or C4–C8.
+
+This section records the implementation and acceptance model. The exact
+qualification result is recorded only in the sanitized signed package and
+authority report produced by the bounded command at the final executable
+source; no implementation-only status is treated as qualification evidence.
