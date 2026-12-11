@@ -214,6 +214,15 @@ def _run_command(command, *, cwd, env, timeout, record_path, expected=(0,)):
     result = subprocess.run(command, cwd=cwd, env=env, capture_output=True,
                             text=True, timeout=timeout, check=False)
     elapsed = int((time.monotonic() - started) * 1000)
+    schema_diagnostics = []
+    for line in result.stderr.splitlines():
+        if line.startswith("P4_SCHEMA_DIAGNOSTIC "):
+            try:
+                value = json.loads(line[len("P4_SCHEMA_DIAGNOSTIC "):])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict):
+                schema_diagnostics.append(value)
     record = {"command": command, "cwd": str(cwd), "started_at": _utc(),
               "elapsed_ms": elapsed, "exit_code": result.returncode,
               "stdout_digest": hashlib.sha256(result.stdout.encode()).hexdigest(),
@@ -225,6 +234,7 @@ def _run_command(command, *, cwd, env, timeout, record_path, expected=(0,)):
               "stderr_summary": re.sub(
                   r"/(?:[^\s:/]+/)*[^\s:/]+", "<path>",
                   " ".join(result.stderr.split()))[:512],
+              "schema_diagnostics": schema_diagnostics[:16],
               "expected_exit_codes": list(expected),
               "status": "passed" if result.returncode in expected else "failed"}
     _write_json(record_path, record)

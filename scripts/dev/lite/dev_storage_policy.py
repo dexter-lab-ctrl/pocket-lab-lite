@@ -104,7 +104,18 @@ def validate_schema(name, value):
     errors = list(validator.iter_errors(value))
     if errors:
         if os.environ.get("P4_SCHEMA_DIAGNOSTICS") == "1":
-            for error in errors[:8]:
+            leaves = []
+
+            def append_leaves(error):
+                if error.context:
+                    for child in error.context:
+                        append_leaves(child)
+                else:
+                    leaves.append(error)
+
+            for error in errors:
+                append_leaves(error)
+            for error in leaves[:16]:
                 location = ".".join(str(item) for item in error.absolute_path)
                 print("P4_SCHEMA_DIAGNOSTIC " + json.dumps({
                     "name": name,
