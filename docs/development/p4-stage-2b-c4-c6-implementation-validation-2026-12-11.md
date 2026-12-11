@@ -18,6 +18,8 @@ Stage 2B took over the live feature branch at source `11c13fea9066b9afad830cecab
 
 The authority flags remain `execution_authorization=false` and `operational_trust=false`. C7–C8 and Enhanced qualification remain outside this session.
 
+Before replacing PR #667, the exact prior PR body was preserved at [the SHA-associated PR history record](p4-pr-667-history-at-11c13fea.md). The PR remains open, Draft and unmerged.
+
 ## Preserved historical foundations
 
 The original C1, C2, additive C2-to-C3 and C3 evidence remains separately traceable at its recorded executable identities. No historical evidence, signature, receipt, or retained archive was rewritten or substituted for current-source evidence. The existing P2/P3 lifecycle authority, C1 dependency/lease authority, C2 effect/resource observers, C3 trust boundary and automated development reviewer were reused.

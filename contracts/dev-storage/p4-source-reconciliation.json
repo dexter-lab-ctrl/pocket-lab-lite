@@ -14354,6 +14354,7 @@
       "The existing integration digest now includes the new source-owned P4 selection/census and assurance entry points."
     ],
     "historical_evidence": "Increments 1–18, original C2 evidence, additive C2-to-C3 handover, C3 evidence and the existing PR history remain separate and unchanged.",
+    "pr_history_before_stage2b": "docs/development/p4-pr-667-history-at-11c13fea.md",
     "source_files": [
       "Taskfile.yml",
       "contracts/dev-storage/p4-component-terminal.schema.json",
