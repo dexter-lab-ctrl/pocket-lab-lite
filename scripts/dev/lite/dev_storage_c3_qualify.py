@@ -140,6 +140,10 @@ def _protected_copy(repo, destination):
         source = Path(repo) / relative
         target = destination / relative
         shutil.copytree(source, target, symlinks=False)
+    for relative in (Path("playwright.docs.config.ts"),
+                     Path("playwright.managed.config.ts")):
+        target = destination / relative
+        shutil.copyfile(Path(repo) / relative, target)
     for directory, dirs, files in os.walk(destination):
         os.chmod(directory, 0o755)
         os.chown(directory, 0, 0)
