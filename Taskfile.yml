@@ -258,6 +258,16 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4-c6'
 
+  lite:dev:storage:p4:c4-c6:standard:qualify:
+    desc: "Execute the exact current-source 39-case P4 Standard aggregate; Enhanced cases are excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py run --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"'
+
+  lite:dev:storage:p4:c4-c6:standard:replay:
+    desc: "Read-only replay of a completed current-source P4 Standard aggregate"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"'
+
   lite:dev:storage:p4:c1:regression:
     desc: Cooperative reference and lease regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]

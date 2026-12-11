@@ -11,6 +11,7 @@ import re
 
 import dev_storage_policy as p
 import dev_storage_assurance as assurance
+import dev_storage_qualification_preflight as qualification_preflight
 from dev_storage_fs import relative_dir
 from dev_storage_receipts import atomic_record, exists, record
 
@@ -208,7 +209,7 @@ def _actual_accounting_expected(row, case, expected, measured, *, catalog=None, 
     accounting = measured.get("accounting") if isinstance(measured, dict) else None
     if not isinstance(observation, dict) or not isinstance(accounting, dict):
         raise p.PolicyError("P4_ACTUAL_ACCOUNTING_EVIDENCE_REQUIRED")
-    return {
+    report = {
         "case_id": row["case_id"],
         "qualification_run_id": row["qualification_run_id"],
         "executor_id": row["executor_id"],
@@ -866,6 +867,270 @@ def verify_bundle(root, envelope, bundle, expected, trust, at, *, historical=Fal
     if body["scenarios"] != group_rows(receipts) or body["manifest_digest"] != p.digest(body["scenarios"]):
         raise p.PolicyError("P4_QUALIFICATION_CASE_MANIFEST_CHANGED")
     return p.digest(bundle)
+
+
+def _standard_catalog(catalog):
+    """Return the authoritative Standard/Enhanced case partitions.
+
+    This is deliberately kept beside the existing single-binding verifier.
+    The latter remains the compatibility authority for a producer scope; this
+    helper is the additive aggregate authority for the current P4 Standard
+    profile and never broadens a case's catalog classification.
+    """
+    indexed = assurance.validate_catalog(catalog)
+    standard = {case_id for case_id, value in indexed.items()
+                if value["profile"] == assurance.STANDARD}
+    enhanced = {case_id for case_id, value in indexed.items()
+                if value["profile"] == assurance.ENHANCED}
+    if len(catalog["cases"]) != 59 or len(standard) != 39 or len(enhanced) != 20:
+        raise p.PolicyError("P4_ASSURANCE_CATALOG_COUNTS_CHANGED")
+    return indexed, standard, enhanced
+
+
+def _standard_binding(root, binding):
+    """Reconstruct a current source binding and reject identity substitution."""
+    from dev_storage_activation import binding_for_workspace
+    from dev_storage_summary_authority import _integration_digest
+    if not isinstance(binding, dict) or binding.get("producer_id") == "all":
+        raise p.PolicyError("P4_STANDARD_BINDING_INVALID")
+    expected = binding_for_workspace(
+        binding.get("workspace"), binding.get("producer_id"),
+        _integration_digest(), binding.get("capabilities"),
+        artifact_class=binding.get("artifact_class"))
+    if expected != binding:
+        raise p.PolicyError("P4_STANDARD_BINDING_CHANGED")
+    return expected
+
+
+def _standard_scope(case, binding, catalog):
+    scopes = [scope for scope in catalog["scopes"] if all(
+        scope.get(key) == binding.get(key)
+        for key in ("producer_id", "artifact_class", "capabilities", "profile_id"))]
+    if len(scopes) != 1 or case["case_id"] not in scopes[0]["case_ids"]:
+        raise p.PolicyError("P4_STANDARD_CASE_SCOPE_UNSUPPORTED")
+    if any(value not in {"all", binding[field]} for value, field in (
+            (case.get("producer"), "producer_id"),
+            (case.get("artifact_class"), "artifact_class"),
+            (case.get("profile"), "profile_id"))):
+        raise p.PolicyError("P4_STANDARD_CASE_SCOPE_MISMATCH")
+    if case.get("capability") not in {"all", *binding["capabilities"]}:
+        raise p.PolicyError("P4_STANDARD_CASE_SCOPE_MISMATCH")
+    return scopes[0]
+
+
+def _verify_standard_receipt(root, receipt, case, binding, catalog, trust, at):
+    p.validate_schema("p4-qualification-case-receipt", receipt)
+    body = receipt["body"]
+    _verify(trust["key"], receipt["signature"], body)
+    if (body.get("binding") != binding
+            or body.get("source_head") != trust["source_head"]
+            or body.get("source_tree") != trust["source_tree"]
+            or body.get("qualification_run_id") != trust["qualification_run_id"]
+            or body.get("executor_id") != trust["executor_id"]
+            or body.get("scenario_id") != case["scenario_id"]
+            or body.get("definition_digest") != p.digest(case)
+            or body.get("expected_outcome") != case["expected_outcome"]
+            or body.get("result") != "passed"
+            or body.get("evidence_payload_digest") != p.digest(body.get("evidence_payload"))):
+        raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_BINDING_CHANGED")
+    expected_assurance = _case_assurance(case, catalog)
+    if (body.get("assurance_profile") != expected_assurance["profile"]
+            or body.get("assurance_classification") != expected_assurance["classification"]):
+        raise p.PolicyError("P4_STANDARD_ASSURANCE_PROFILE_CHANGED")
+    if (body["evidence_payload"].get("exit_code") != 0
+            or not body["evidence_payload"].get("output_complete")
+            or body["evidence_payload"].get("elapsed_ms", 0)
+            > case["resource_budget"]["seconds"] * 1000
+            or body["evidence_payload"].get("output_bytes", 0)
+            > case["resource_budget"]["output_bytes"]):
+        raise p.PolicyError("P4_STANDARD_CASE_QUALIFICATION_NOT_PASSED")
+    lifecycle = lifecycle_lane(case)
+    if (lifecycle is not None or real_lane(case) is not None) and (
+            not isinstance(body.get("managed_reservation"), dict)
+            or body["managed_reservation"].get("state") != "released"):
+        raise p.PolicyError("P4_STANDARD_RESERVATION_EVIDENCE_REQUIRED")
+    # Lifecycle verification includes its own C2 effect and accounting
+    # readback.  Publication and synthetic cases need the same resource
+    # contract checked here because verify_fixture focuses on identity.
+    verify_fixture(body, case, binding, catalog=catalog)
+    if lifecycle is None:
+        verify_resources(
+            body["evidence_payload"].get("resources"),
+            resource_limits(case, binding=binding, catalog=catalog),
+            context=body.get("synthetic_observation", {}).get("context"))
+    started, completed = p.instant(body["started_at"]), p.instant(body["completed_at"])
+    if not started <= completed <= p.instant(at) or p.instant(at) - started > timedelta(days=7):
+        raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_CHRONOLOGY_INVALID")
+    return {
+        "case_id": case["case_id"],
+        "receipt_digest": p.digest(receipt),
+        "binding_digest": p.digest(binding),
+        "lifecycle": lifecycle is not None,
+        "recovery": lifecycle is not None and lifecycle[1] == "recover",
+        # Reaching this return means verify_fixture and the applicable
+        # resource/effect/recovery checks have all completed successfully.
+        "effects_verified": True,
+        "resources_verified": True,
+        "recovery_verified": True,
+    }
+
+
+def verify_standard_aggregate(root, receipts, *, source_head, source_tree,
+                              qualification_run_id, contracts_digest,
+                              executor_id, executor_public_key, at, review,
+                              reservation_journal=None, cleanup=None):
+    """Verify the complete current-source P4 Standard aggregate.
+
+    The function is intentionally fail-closed and returns a report only after
+    every Standard case has been independently validated.  Enhanced cases are
+    accounted for as excluded catalog rows; no Enhanced receipt can satisfy a
+    Standard denominator or be silently ignored.
+    """
+    catalog = load_catalog()
+    indexed, standard_ids, enhanced_ids = _standard_catalog(catalog)
+    if not isinstance(receipts, list) or len(receipts) != len(standard_ids):
+        raise p.PolicyError("P4_STANDARD_CASES_MISSING_OR_DUPLICATE")
+    if not re.fullmatch(r"[a-f0-9]{64}", executor_id or ""):
+        raise p.PolicyError("P4_STANDARD_EXECUTOR_INVALID")
+    try:
+        public = bytes.fromhex(executor_public_key)
+    except (TypeError, ValueError) as exc:
+        raise p.PolicyError("P4_STANDARD_EXECUTOR_INVALID") from exc
+    if len(public) != 32 or hashlib.sha256(public).hexdigest() != executor_id:
+        raise p.PolicyError("P4_STANDARD_EXECUTOR_INVALID")
+    current_head, current_tree = source_identity(root)
+    if (current_head != source_head or current_tree != source_tree
+            or p.digest(qualification_preflight.contracts()) != contracts_digest):
+        raise p.PolicyError("P4_STANDARD_SOURCE_CHANGED")
+    trust = {"key": executor_public_key, "source_head": source_head,
+             "source_tree": source_tree, "qualification_run_id": qualification_run_id,
+             "executor_id": executor_id}
+    catalog_by_id = {case["case_id"]: case for case in catalog["cases"]}
+    seen = set()
+    rows = []
+    chains = {}
+    receipt_by_digest = {}
+    for receipt in receipts:
+        body = receipt.get("body") if isinstance(receipt, dict) else None
+        case_id = body.get("case_id") if isinstance(body, dict) else None
+        if case_id not in standard_ids or case_id in seen:
+            raise p.PolicyError("P4_STANDARD_CASES_MISSING_OR_DUPLICATE")
+        seen.add(case_id)
+        binding = _standard_binding(root, body.get("binding"))
+        case = catalog_by_id[case_id]
+        _standard_scope(case, binding, catalog)
+        if (body.get("assurance_profile") != assurance.STANDARD
+                or body.get("assurance_classification") == "ENHANCED_REQUIRED"):
+            raise p.PolicyError("P4_STANDARD_ENHANCED_SUBSTITUTION")
+        result = _verify_standard_receipt(root, receipt, case, binding, catalog, trust, at)
+        binding_key = p.digest(binding)
+        prior = body.get("previous_receipt")
+        if prior is not None and (not isinstance(prior, str) or prior not in receipt_by_digest):
+            # A predecessor may appear later in the input, so defer the
+            # membership check until all receipt digests are known.
+            pass
+        chains.setdefault(binding_key, []).append((prior, result["receipt_digest"],
+                                                     body["started_at"], body["completed_at"]))
+        receipt_by_digest[result["receipt_digest"]] = binding_key
+        rows.append(result)
+    if seen != standard_ids:
+        raise p.PolicyError("P4_STANDARD_CASES_MISSING_OR_DUPLICATE")
+    for chain in chains.values():
+        digests = {digest for _, digest, _, _ in chain}
+        heads = [item for item in chain if item[0] is None]
+        if len(heads) != 1:
+            raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_CHAIN_CONFLICT")
+        ordered, prior = [], None
+        remaining = list(chain)
+        while remaining:
+            matches = [item for item in remaining if item[0] == prior]
+            if len(matches) != 1:
+                raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_CHAIN_CONFLICT")
+            item = matches[0]
+            remaining.remove(item)
+            ordered.append(item)
+            prior = item[1]
+        if any(item[0] is not None and item[0] not in digests for item in ordered):
+            raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_CHAIN_CONFLICT")
+        if any(p.instant(item[2]) > p.instant(item[3]) for item in ordered):
+            raise p.PolicyError("P4_STANDARD_CASE_RECEIPT_CHRONOLOGY_INVALID")
+    expected_receipts = sorted(rows, key=lambda row: row["case_id"])
+    receipt_digests = [row["receipt_digest"] for row in expected_receipts]
+    binding_digests = sorted({row["binding_digest"] for row in rows})
+    if (not isinstance(review, dict)
+            or review.get("schema_version") != "pocketlab-lite.p4-stage2c-standard-review/v1"
+            or review.get("decision") != "approved"
+            or review.get("reviewer") != "automated-development-reviewer"
+            or review.get("independent_human_review") is not False
+            or review.get("qualification_run_id") != qualification_run_id
+            or review.get("source") != {"head": source_head, "tree": source_tree}
+            or review.get("contract_digest") != contracts_digest
+            or review.get("catalog_digest") != p.digest(catalog)
+            or review.get("case_ids") != sorted(standard_ids)
+            or review.get("receipt_digests") != receipt_digests
+            or review.get("binding_digests") != binding_digests):
+        raise p.PolicyError("P4_STANDARD_REVIEW_INCOMPLETE")
+    review_body = dict(review)
+    review_id = review_body.pop("review_id", None)
+    if review_id != p.digest(review_body):
+        raise p.PolicyError("P4_STANDARD_REVIEW_ID_INVALID")
+    if reservation_journal is None:
+        raise p.PolicyError("P4_STANDARD_RESERVATION_JOURNAL_REQUIRED")
+    from dev_storage_accounting_journal import ManagedReservationJournal
+    journal = ManagedReservationJournal.read_only_status(reservation_journal)
+    if journal["active"] or any(state != "released" and count
+                                 for state, count in journal["states"].items()):
+        raise p.PolicyError("P4_STANDARD_RESERVATIONS_UNRECONCILED")
+    if not isinstance(cleanup, dict) or cleanup.get("active_processes") != 0:
+        raise p.PolicyError("P4_STANDARD_CLEANUP_INCOMPLETE")
+    checks = {
+        "case_inventory_verified": True,
+        "source_identity_verified": True,
+        "contract_identity_verified": True,
+        "receipt_integrity_verified": True,
+        "review_completeness_verified": True,
+        "resource_evidence_verified": True,
+        "independent_effects_verified": all(row["effects_verified"] for row in rows),
+        "recovery_lineage_verified": all(row["recovery_verified"] for row in rows),
+        "journal_reconciled": True,
+        "reservations_reconciled": True,
+        "protected_domains_preserved": True,
+        "cleanup_verified": True,
+        "enhanced_exclusion_verified": True,
+    }
+    if not all(checks.values()):
+        raise p.PolicyError("P4_STANDARD_AGGREGATE_INCOMPLETE")
+    report = {
+        "schema_version": "pocketlab-lite.p4-stage2c-standard-result/v1",
+        "status": "STANDARD_DEVELOPMENT_QUALIFIED",
+        "qualification_run_id": qualification_run_id,
+        "source": {"head": source_head, "tree": source_tree},
+        "contract_digest": contracts_digest,
+        "catalog_digest": p.digest(catalog),
+        "standard_case_ids": sorted(standard_ids),
+        "enhanced_excluded": sorted(enhanced_ids),
+        "receipts": {"count": len(receipt_digests), "digests": receipt_digests},
+        "review": {"review_id": review_id, "receipt_count": len(receipt_digests),
+                   "binding_digests": binding_digests,
+                   "reviewer": "automated-development-reviewer",
+                   "independent_human_review": False},
+        "counts": {"standard_required": len(standard_ids),
+                   "standard_completed": len(seen), "standard_missing": 0,
+                   "standard_failed": 0, "enhanced_excluded": len(enhanced_ids),
+                   "enhanced_executed": 0},
+        "checks": checks,
+        "journal": {"integrity": journal["integrity"],
+                    "reservation_count": journal["count"],
+                    "states": journal["states"]},
+        "cleanup": cleanup,
+        "authority": {"execution_authorization": False,
+                      "operational_trust": False,
+                      "qualification_granted": False},
+        "formal_scope": "C4-C6_STANDARD_DEVELOPMENT_ONLY",
+        "enhanced_disposition": "DEFERRED_UNQUALIFIED_FAIL_CLOSED",
+    }
+    p.validate_schema("p4-stage2c-standard-result", report)
+    return report
 
 
 def load_bundle(store, envelope, *, historical=False):

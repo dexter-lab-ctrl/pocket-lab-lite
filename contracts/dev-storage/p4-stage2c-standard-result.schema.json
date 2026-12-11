@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "status", "qualification_run_id", "source",
+    "contract_digest", "catalog_digest", "standard_case_ids",
+    "enhanced_excluded", "receipts", "review", "counts", "checks",
+    "journal", "cleanup", "authority", "formal_scope",
+    "enhanced_disposition"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-stage2c-standard-result/v1"},
+    "status": {"const": "STANDARD_DEVELOPMENT_QUALIFIED"},
+    "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["head", "tree"],
+      "properties": {
+        "head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"}
+      }
+    },
+    "contract_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "catalog_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "standard_case_ids": {
+      "type": "array", "minItems": 39, "maxItems": 39,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"}
+    },
+    "enhanced_excluded": {
+      "type": "array", "minItems": 20, "maxItems": 20,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"}
+    },
+    "receipts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["count", "digests"],
+      "properties": {
+        "count": {"const": 39},
+        "digests": {"type": "array", "minItems": 39, "maxItems": 39,
+                     "uniqueItems": true,
+                     "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+      }
+    },
+    "review": {
+      "type": "object", "additionalProperties": false,
+      "required": ["review_id", "receipt_count", "binding_digests",
+                    "reviewer", "independent_human_review"],
+      "properties": {
+        "review_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "receipt_count": {"const": 39},
+        "binding_digests": {"type": "array", "minItems": 1,
+                              "uniqueItems": true,
+                              "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+        "reviewer": {"const": "automated-development-reviewer"},
+        "independent_human_review": {"const": false}
+      }
+    },
+    "counts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["standard_required", "standard_completed", "standard_missing",
+                    "standard_failed", "enhanced_excluded", "enhanced_executed"],
+      "properties": {
+        "standard_required": {"const": 39},
+        "standard_completed": {"const": 39},
+        "standard_missing": {"const": 0},
+        "standard_failed": {"const": 0},
+        "enhanced_excluded": {"const": 20},
+        "enhanced_executed": {"const": 0}
+      }
+    },
+    "checks": {
+      "type": "object", "additionalProperties": false,
+      "required": ["case_inventory_verified", "source_identity_verified",
+                    "contract_identity_verified", "receipt_integrity_verified",
+                    "review_completeness_verified", "resource_evidence_verified",
+                    "independent_effects_verified", "recovery_lineage_verified",
+                    "journal_reconciled", "reservations_reconciled",
+                    "protected_domains_preserved", "cleanup_verified",
+                    "enhanced_exclusion_verified"],
+      "properties": {
+        "case_inventory_verified": {"const": true},
+        "source_identity_verified": {"const": true},
+        "contract_identity_verified": {"const": true},
+        "receipt_integrity_verified": {"const": true},
+        "review_completeness_verified": {"const": true},
+        "resource_evidence_verified": {"const": true},
+        "independent_effects_verified": {"const": true},
+        "recovery_lineage_verified": {"const": true},
+        "journal_reconciled": {"const": true},
+        "reservations_reconciled": {"const": true},
+        "protected_domains_preserved": {"const": true},
+        "cleanup_verified": {"const": true},
+        "enhanced_exclusion_verified": {"const": true}
+      }
+    },
+    "journal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["integrity", "reservation_count", "states"],
+      "properties": {
+        "integrity": {"const": "ok"},
+        "reservation_count": {"type": "integer", "minimum": 1},
+        "states": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      }
+    },
+    "cleanup": {
+      "type": "object", "additionalProperties": false,
+      "required": ["active_processes"],
+      "properties": {
+        "active_processes": {"const": 0},
+        "active_reservations": {"const": 0},
+        "fixture_state": {"const": "terminal"}
+      }
+    },
+    "authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["execution_authorization", "operational_trust", "qualification_granted"],
+      "properties": {
+        "execution_authorization": {"const": false},
+        "operational_trust": {"const": false},
+        "qualification_granted": {"const": false}
+      }
+    },
+    "formal_scope": {"const": "C4-C6_STANDARD_DEVELOPMENT_ONLY"},
+    "enhanced_disposition": {"const": "DEFERRED_UNQUALIFIED_FAIL_CLOSED"}
+  }
+}

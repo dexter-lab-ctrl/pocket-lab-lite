@@ -372,6 +372,49 @@ class ManagedReservationJournal:
             _fail("MANAGED_INTEGRITY_FAILED")
         return {"journal_version": MANAGED_JOURNAL_VERSION, "integrity": result}
 
+    @staticmethod
+    def read_only_status(path):
+        """Read the managed journal without opening a write-capable handle.
+
+        Qualification replay and evidence archival must not advance SQLite
+        state merely by inspecting it.  The normal constructor is retained
+        for the mutating reservation path; this helper uses SQLite's read-only
+        URI mode and reports every current-run state for fail-closed replay.
+        """
+        path = Path(path)
+        _regular_private(path)
+        uri = "file:" + str(path).replace("%", "%25").replace("?", "%3f") + "?mode=ro"
+        try:
+            db = sqlite3.connect(uri, uri=True, timeout=5.0,
+                                 isolation_level=None)
+            db.execute("PRAGMA query_only=ON")
+            integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                _fail("MANAGED_INTEGRITY_FAILED")
+            rows = db.execute(
+                "SELECT reservation_id,state,binding_digest,terminal "
+                "FROM managed_reservations ORDER BY reservation_id").fetchall()
+            db.close()
+        except sqlite3.Error as exc:
+            raise JournalError("P4_ACCOUNTING_JOURNAL_MANAGED_READ_FAILED") from exc
+        states = {state: 0 for state in MANAGED_STATES}
+        reservations = []
+        for reservation_id, state, binding_digest, terminal in rows:
+            if state not in states:
+                _fail("MANAGED_STATE_INVALID")
+            states[state] += 1
+            reservations.append({
+                "reservation_id": reservation_id,
+                "state": state,
+                "binding_digest": binding_digest,
+                "terminal_digest": p.digest(_decode(terminal)) if terminal is not None else None,
+            })
+        active = [row for row in reservations if row["state"] in {
+            "reserved", "executing", "interrupted", "recovering"}]
+        return {"journal_version": MANAGED_JOURNAL_VERSION,
+                "integrity": integrity, "count": len(reservations),
+                "states": states, "active": active, "reservations": reservations}
+
 
 class Journal:
     """A single-authority SQLite state machine with exact replay semantics."""
