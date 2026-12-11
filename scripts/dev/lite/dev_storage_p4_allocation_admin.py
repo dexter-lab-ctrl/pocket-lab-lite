@@ -335,6 +335,48 @@ def _proc_start_time(pid):
         return None
 
 
+def _proc_uid_parent_command(pid):
+    try:
+        status = Path("/proc").joinpath(str(pid), "status").read_text(errors="replace")
+        uid_line = next(line for line in status.splitlines() if line.startswith("Uid:"))
+        ppid_line = next(line for line in status.splitlines() if line.startswith("PPid:"))
+        command = Path("/proc").joinpath(str(pid), "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        return int(uid_line.split()[1]), int(ppid_line.split()[1]), command
+    except (OSError, ValueError, StopIteration, UnicodeError):
+        return None
+
+
+def _service_child(parent_pid, service_uid, script):
+    for item in Path("/proc").iterdir():
+        if not item.name.isdigit():
+            continue
+        observed = _proc_uid_parent_command(int(item.name))
+        if observed is None:
+            continue
+        uid, ppid, command = observed
+        if uid == service_uid and ppid == parent_pid and script in command:
+            return int(item.name)
+    return None
+
+
+def _terminate_group(pgid):
+    try:
+        os.killpg(int(pgid), signal.SIGTERM)
+    except (OSError, ValueError):
+        return
+    deadline = time.monotonic() + 8
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(int(pgid), 0)
+        except OSError:
+            return
+        time.sleep(0.1)
+    try:
+        os.killpg(int(pgid), signal.SIGKILL)
+    except OSError:
+        pass
+
+
 def _mount_type(path):
     result = _run(["findmnt", "-T", str(path), "-o", "FSTYPE", "-n"], check=False)
     return result.stdout.strip()
@@ -355,21 +397,32 @@ def _start_service(source_snapshot, service_name, state, mount, socket_path, key
                                    stdin=subprocess.DEVNULL, stdout=stream,
                                    stderr=stream, start_new_session=True,
                                    close_fds=True)
-    started = time.monotonic()
-    while time.monotonic() - started < 30:
-        if process.poll() is not None:
-            raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_START_FAILED")
-        if Path(socket_path).exists() and _mount_type(mount) == "fuse.pocketlab-p4-accounting":
-            break
-        time.sleep(0.1)
-    else:
-        raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_MOUNT_TIMEOUT")
-    uid_line = Path(f"/proc/{process.pid}/status").read_text(errors="replace")
-    uid_rows = [line for line in uid_line.splitlines() if line.startswith("Uid:")]
-    if not uid_rows or int(uid_rows[0].split()[1]) != int(pwd.getpwnam(service_name).pw_uid):
-        raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_UID_INVALID")
-    return {"pid": process.pid, "pgid": os.getpgid(process.pid),
-            "start_time": _proc_start_time(process.pid), "service": service_name}
+    try:
+        started = time.monotonic()
+        service_uid = pwd.getpwnam(service_name).pw_uid
+        child_pid = None
+        while time.monotonic() - started < 30:
+            if process.poll() is not None:
+                raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_START_FAILED")
+            child_pid = _service_child(process.pid, service_uid, "dev_storage_allocation.py")
+            if (child_pid is not None and Path(socket_path).exists()
+                    and _mount_type(mount) == "fuse.pocketlab-p4-accounting"):
+                break
+            time.sleep(0.1)
+        if child_pid is None:
+            raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_UID_INVALID")
+        if _mount_type(mount) != "fuse.pocketlab-p4-accounting":
+            raise AllocationAdminError("P4_Q8_ALLOCATION_SERVICE_MOUNT_TIMEOUT")
+        return {"pid": child_pid, "wrapper_pid": process.pid,
+                "pgid": os.getpgid(process.pid), "start_time": _proc_start_time(child_pid),
+                "wrapper_start_time": _proc_start_time(process.pid), "service": service_name}
+    except BaseException:
+        _terminate_group(os.getpgid(process.pid))
+        try:
+            _run(["fusermount3", "-u", str(mount)], check=False)
+        except BaseException:
+            pass
+        raise
 
 
 def _read_control(run_root):
@@ -484,19 +537,14 @@ def stop(args):
     process = control["service_process"]
     pid, pgid = int(process["pid"]), int(process["pgid"])
     start_time = process.get("start_time")
+    wrapper_pid = int(process.get("wrapper_pid", 0))
+    wrapper_start_time = process.get("wrapper_start_time")
     if _proc_start_time(pid) not in {None, start_time}:
         raise AllocationAdminError("P4_Q8_ALLOCATION_PID_REUSED")
-    if _proc_start_time(pid) == start_time:
-        try:
-            os.killpg(pgid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        deadline = time.monotonic() + 12
-        while _proc_start_time(pid) == start_time and time.monotonic() < deadline:
-            time.sleep(0.1)
-        if _proc_start_time(pid) == start_time:
-            os.killpg(pgid, signal.SIGKILL)
-            time.sleep(0.2)
+    if wrapper_pid and _proc_start_time(wrapper_pid) not in {None, wrapper_start_time}:
+        raise AllocationAdminError("P4_Q8_ALLOCATION_WRAPPER_PID_REUSED")
+    if _proc_start_time(pid) == start_time or _proc_start_time(wrapper_pid) == wrapper_start_time:
+        _terminate_group(pgid)
     mount = Path(control["mount"])
     if _mount_type(mount):
         _run(["fusermount3", "-u", str(mount)])
