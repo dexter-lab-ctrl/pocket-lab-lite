@@ -905,11 +905,8 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             proof = allocation.finish(root, review, initial)
             peaks = allocation.verify_proof(proof, allocation.scope(review), cfg["public_key"])
             if "resources" in observed:
-                observed["resources"].update(
-                    schema_version="pocketlab-lite.p4-case-resources/v2",
-                    filesystem_peak_status="exact_virtual_fixed_block",
-                    allocation_evidence=proof,
-                    **{name + "_peak_bytes": peak for name, peak in peaks.items()})
+                observed["resources"] = exact_resource_payload(
+                    observed["resources"], proof, peaks)
                 cases.verify_resources(observed["resources"], budget,
                                        context=allocation.scope(review), allocation_key=cfg["public_key"])
             else:
@@ -982,6 +979,24 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
             managed_reservation.release()
     return {"case_id": case_id, "disposition": result, "draft_digest": p.digest(body),
             "qualification_granted": False, "execution_authorization": False}
+
+
+def exact_resource_payload(value, proof, peaks):
+    """Bind sampled resource evidence to the exact-allocation v2 contract."""
+    if not isinstance(value, dict):
+        raise p.PolicyError("P4_CASE_EXACT_RESOURCE_SHAPE_INVALID")
+    result = {
+        key: item for key, item in value.items()
+        if key not in {"coverage_status", "service_enforcement_status",
+                       "kernel_enforced"}
+    }
+    result.update(
+        schema_version="pocketlab-lite.p4-case-resources/v2",
+        filesystem_peak_status="exact_virtual_fixed_block",
+        allocation_evidence=proof,
+        **{name + "_peak_bytes": peak for name, peak in peaks.items()},
+    )
+    return result
 
 
 def independent_key(root, path, executor_id):

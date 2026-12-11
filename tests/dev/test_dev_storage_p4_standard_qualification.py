@@ -177,3 +177,36 @@ def test_q8_checkout_preserves_canonical_isolation_prefix():
 
     assert runner._q8_checkout_name("a" * 32) == (
         "pocketlab-p4-qualification-q8-003-" + "a" * 32)
+
+
+def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
+    from jsonschema import Draft202012Validator
+    import dev_storage_case_runner as runner
+
+    source = {
+        "schema_version": "pocketlab-lite.p4-case-resources/v1",
+        "scope_identity": "a" * 64, "cpu_usec": 1,
+        "peak_memory_bytes": 2, "peak_processes": 1, "oom_kills": 0,
+        "process_limit_events": 0, "population_drained": True,
+        "capacity_samples": 2,
+        "capacity_before": [{"filesystem_identity": "b" * 64,
+                              "free_bytes": 4, "free_inodes": 5}] * 2,
+        "capacity_minimum_sampled": [{"filesystem_identity": "b" * 64,
+                                       "free_bytes": 4, "free_inodes": 5}] * 2,
+        "temporary_peak_bytes": 0, "archive_restore_peak_bytes": 0,
+        "filesystem_peak_status": "unavailable_shared_filesystem",
+        "memory_limit_bytes": 6, "process_limit": 7,
+        "coverage_status": "managed_process_group_observed",
+        "service_enforcement_status": "sampled_process_group_no_kernel_limit",
+        "kernel_enforced": False,
+    }
+    resources = runner.exact_resource_payload(
+        source, {}, {"temporary": 8, "staging": 9,
+                     "archive_restore": 10, "aggregate": 11})
+    schema = p.load_json(ROOT / "contracts/dev-storage/p4-qualification-case-receipt.schema.json")
+    resource_schema = schema["properties"]["body"]["properties"][
+        "evidence_payload"]["properties"]["resources"]
+    assert Draft202012Validator(resource_schema).is_valid(resources)
+    assert "coverage_status" not in resources
+    assert "service_enforcement_status" not in resources
+    assert "kernel_enforced" not in resources
