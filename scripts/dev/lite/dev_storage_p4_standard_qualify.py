@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -219,6 +220,8 @@ def _run_command(command, *, cwd, env, timeout, record_path, expected=(0,)):
               "stderr_digest": hashlib.sha256(result.stderr.encode()).hexdigest(),
               "stdout_bytes": len(result.stdout.encode()),
               "stderr_bytes": len(result.stderr.encode()),
+              "stderr_reason_codes": sorted(set(re.findall(
+                  r"P4_[A-Z0-9_]{3,160}", result.stderr))),
               "expected_exit_codes": list(expected),
               "status": "passed" if result.returncode in expected else "failed"}
     _write_json(record_path, record)

@@ -157,3 +157,15 @@ def test_standard_journal_status_is_read_only(tmp_path):
     assert status["count"] == 0
     assert status["active"] == []
     assert before == after
+
+
+def test_execution_record_keeps_bounded_policy_reason_codes(tmp_path):
+    import dev_storage_p4_standard_qualify as runner
+
+    record = tmp_path / "execution.json"
+    runner._run_command(
+        [sys.executable, "-c", "import sys; sys.stderr.write('P4_EXACT_FAILURE\\n')"],
+        cwd=ROOT, env=None, timeout=10, record_path=record)
+
+    observed = p.load_json(record)
+    assert observed["stderr_reason_codes"] == ["P4_EXACT_FAILURE"]
