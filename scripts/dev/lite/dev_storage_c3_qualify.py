@@ -931,7 +931,7 @@ def _client_record_intent(args):
                                                "intent_digest": _digest(intent)})
 
 
-def _client_reconcile(args):
+def _client_reconcile(args, *, write=True):
     import dev_storage_activation as activation
     import dev_storage_trust_anchor as anchor
     with _client_store(args.local_root) as store:
@@ -944,10 +944,11 @@ def _client_reconcile(args):
         result = activation.reconcile_anchor(
             store, args.source_repo, "reconcile-anchor:" + _digest(checkpoint))
         state_after = activation._anchor_state(store, args.source_repo)
-    return _write_worker_output(args.output, {
+    value = {
         **result, "local_state_digest": _digest(state_after),
         "external_state_digest": _digest(checkpoint), "interruption_location": args.op,
-    })
+    }
+    return _write_worker_output(args.output, value) if write else value
 
 
 def _make_scope_transition(store, root, scope, state, *, head, transition="activated"):
@@ -1031,13 +1032,13 @@ def _client_reconcile_lineage_fault(args):
     activation._write_migration_lineage = fault
     try:
         try:
-            _client_reconcile(args)
+            _client_reconcile(args, write=False)
         except OSError as exc:
             if not str(exc).startswith("P4_C3_LINEAGE_PERSISTENCE_INTERRUPTED"):
                 raise
     finally:
         activation._write_migration_lineage = original
-    result = _client_reconcile(args)
+    result = _client_reconcile(args, write=False)
     result["interruption_location"] = "during-lineage-persistence"
     result["fault_observed"] = failed["value"]
     return _write_worker_output(args.output, result)
