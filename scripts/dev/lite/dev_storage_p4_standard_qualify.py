@@ -284,6 +284,18 @@ def _prepare_checkout(source_root, checkout):
     if _source_identity(checkout) != _source_identity(source_root):
         raise QualificationFailure("P4_STAGE2C_CHECKOUT_IDENTITY_MISMATCH")
     (checkout / ".venv").symlink_to(source_root / ".venv", target_is_directory=True)
+    # The approved run uses the existing source virtualenv through a symlink;
+    # keep that fixture-only path out of the cloned checkout's untracked-file
+    # census without changing the committed source or the source worktree.
+    exclude = checkout / ".git/info/exclude"
+    if exclude.is_symlink() or not exclude.is_file():
+        raise QualificationFailure("P4_STAGE2C_CHECKOUT_METADATA_INVALID")
+    existing = exclude.read_text(encoding="utf-8")
+    if ".venv" not in {line.strip() for line in existing.splitlines()}:
+        with exclude.open("a", encoding="utf-8") as handle:
+            if existing and not existing.endswith("\n"):
+                handle.write("\n")
+            handle.write(".venv\n")
     return checkout
 
 
