@@ -82,6 +82,21 @@ def test_browser_accepts_runner_qualification_scratch_name(tmp_path, monkeypatch
     assert selected.stat().st_mode & 0o077 == 0
 
 
+def test_runner_scratch_takes_precedence_over_general_developer_tmpdir(tmp_path, monkeypatch):
+    root = tmp_path / "pocketlab-p4-qualification-browser-priority"
+    root.mkdir(mode=0o700)
+    general = tmp_path / "general"
+    runner = tmp_path / "runner"
+    general.mkdir(mode=0o700)
+    runner.mkdir(mode=0o700)
+    owned = root / ("c" * 32)
+    owned.mkdir(mode=0o700)
+    monkeypatch.setenv("POCKETLAB_DEV_TMPDIR", str(general))
+    monkeypatch.setenv("POCKETLAB_P4_QUALIFICATION_TMPDIR", str(runner))
+
+    assert browser.qualification_tmpdir(root, owned) == runner / owned.name
+
+
 def test_managed_browser_keeps_only_bounded_p4_reporters():
     source = (ROOT / "playwright.managed.config.ts").read_text(encoding="utf-8")
     reporters = source[source.index("reporter: ["):source.index("  ],", source.index("reporter: ["))]

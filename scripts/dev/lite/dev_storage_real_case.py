@@ -42,6 +42,8 @@ LANES = {
 }
 READBACK_CONSUMER_ID = "p4-real-case-readback"
 PRESERVATION_CONSUMER_ID = "p4-real-case-preservation"
+ASSURANCE_REPORT_CONSUMER_ID = "p4-assurance-report-reader"
+ASSURANCE_COMPARE_CONSUMER_ID = "p4-assurance-compare-reader"
 
 
 def ensure_private_state_root(root):
@@ -242,6 +244,69 @@ def readback(root, lane, runs, expected_head):
                     if identity(current) != namespace_identity:
                         raise p.PolicyError("P4_REAL_CASE_PROVENANCE_CHANGED")
     return {"producer": producer, "workspace": workspace, "source_head": expected_head, "artifacts": observed}
+
+
+def _assurance_component_rows(root, runs, *, consumer_id):
+    """Read sanitized validation summaries while holding the full C1 lease.
+
+    Assurance report and comparison consumers are separate from producer
+    readback.  The lease spans both descriptor-bound owner/payload reads and
+    the complete comparison, so a caller cannot release the durable reference
+    between the two observations.
+    """
+    if (not isinstance(runs, (list, tuple)) or not 1 <= len(runs) <= 2
+            or len(set(runs)) != len(runs)
+            or any(not re.fullmatch(r"[a-f0-9]{32}", run) for run in runs)):
+        raise p.PolicyError("P4_ASSURANCE_READER_SCOPE_INVALID")
+    producer = "security-assurance"
+    base, schema, artifact_class, profile = namespaces_for("validation")[0]
+    targets = [(base, run) for run in sorted(runs)]
+    rows = []
+    with absolute_dir(root) as repo, references.consumer_read_leases(
+            repo, targets, consumer_id=consumer_id, dependency_root=root) as leased:
+        for run in sorted(runs):
+            namespace, fd = leased[(base, run)]
+            reject_tracked(root / base / run)
+            owner = record(fd, "owner.json", schema)
+            expected = components.expected(repo, root, fd, producer,
+                                           owner["upstream_run_id"])
+            if owner != expected or owner["run_id"] != run:
+                raise p.PolicyError("P4_ASSURANCE_READER_PROVENANCE_CHANGED")
+            raw = read_bounded(fd, components.NAME, 4096, private=True)
+            if raw != components.payload(owner):
+                raise p.PolicyError("P4_ASSURANCE_READER_PAYLOAD_CHANGED")
+            rows.append({
+                "producer": producer,
+                "artifact_class": artifact_class,
+                "profile_id": profile,
+                "run_id": run,
+                "owner_digest": p.digest(owner),
+                "source_digest": owner["source_digest"],
+                "source_commit": owner["source_commit"],
+                "payload_digest": owner["payload_digest"],
+                "consumer_id": consumer_id,
+            })
+            with relative_dir(namespace, run, private=True) as current:
+                if identity(current) != identity(fd):
+                    raise p.PolicyError("P4_ASSURANCE_READER_PROVENANCE_CHANGED")
+    return rows
+
+
+def assurance_readback(root, runs):
+    """Supported sanitized assurance report reader with a descriptor lease."""
+    return {"producer": "security-assurance", "consumer_id": ASSURANCE_REPORT_CONSUMER_ID,
+            "artifacts": _assurance_component_rows(
+                root, runs, consumer_id=ASSURANCE_REPORT_CONSUMER_ID)}
+
+
+def assurance_compare(root, runs):
+    """Compare two exact validation summaries under one durable read window."""
+    if len(runs) != 2:
+        raise p.PolicyError("P4_ASSURANCE_COMPARE_SCOPE_INVALID")
+    rows = _assurance_component_rows(
+        root, runs, consumer_id=ASSURANCE_COMPARE_CONSUMER_ID)
+    return {"producer": "security-assurance", "consumer_id": ASSURANCE_COMPARE_CONSUMER_ID,
+            "before": rows[0], "after": rows[1], "changed": rows[0] != rows[1]}
 
 
 MAX_PRESERVED = 32

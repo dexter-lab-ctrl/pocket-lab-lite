@@ -238,6 +238,26 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_pypi_generation.py'
 
+  lite:dev:storage:p4:c4:qualify:
+    desc: "Prepare the exact C4 Standard-compatible Stage 2C selection; Enhanced cases remain excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4'
+
+  lite:dev:storage:p4:c5:qualify:
+    desc: "Prepare the exact C5 Standard Stage 2C selection; no formal qualification is executed"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c5'
+
+  lite:dev:storage:p4:c6:qualify:
+    desc: "Prepare the exact C6A Standard Stage 2C selection; C6B Enhanced cases remain excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c6'
+
+  lite:dev:storage:p4:c4-c6:qualify:
+    desc: "Prepare the complete applicable C4-C6 Standard case selection; no formal aggregate is executed"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4-c6'
+
   lite:dev:storage:p4:c1:regression:
     desc: Cooperative reference and lease regression source (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]

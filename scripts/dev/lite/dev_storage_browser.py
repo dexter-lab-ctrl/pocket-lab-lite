@@ -37,8 +37,13 @@ def qualification_tmpdir(root, owned):
     direct producer name for existing callers.  Repeat the ownership and
     boundary checks here because this is the writer's process boundary.
     """
-    configured = (os.environ.get("POCKETLAB_DEV_TMPDIR")
-                  or os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR"))
+    # The qualification runner's explicit, independently validated scratch
+    # takes precedence over the general developer temporary root.  The latter
+    # is commonly set by Taskfile and may intentionally point below the
+    # checkout; allowing it to shadow the runner value made the producer
+    # reject an otherwise valid isolated qualification fixture.
+    configured = (os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR")
+                  or os.environ.get("POCKETLAB_DEV_TMPDIR"))
     if configured is None:
         return owned / "tmp"
     scratch = Path(configured)

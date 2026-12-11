@@ -3256,10 +3256,15 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     # recovery or human-authority requirement.
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
+    component_authority = None
     if cleanup_ok and updated.get("p4_storage_owner_digest"):
         try:
             from dev_storage_component_authority import (
-                CONTROLLER_RETAINED_ROLES, protected_component_inventory)
+                CONTROLLER_RETAINED_ROLES, protected_component_inventory,
+                reconcile_terminal_inventory)
+            component_authority = (CONTROLLER_RETAINED_ROLES,
+                                   protected_component_inventory,
+                                   reconcile_terminal_inventory)
             updated["cleanup"]["p4_protected_components"] = protected_component_inventory(
                 Path(updated["run_root"]), "qualification-controller", updated["run_id"],
                 updated["candidate_sha"], _git(ROOT, "rev-parse", updated["candidate_sha"] + "^{tree}"),
@@ -3272,16 +3277,6 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
         # Preserve the exact protected observation in the producer's manifest,
         # so the existing cleanup-source digest binds it.
         _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
-    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
-    if cleanup_ok and updated.get("p4_storage_owner_digest"):
-        try:
-            sibling = str(Path(__file__).resolve().parent)
-            if sibling not in sys.path:
-                sys.path.insert(0, sibling)
-            from dev_storage_component_authority import publish_controller
-            publish_controller(ROOT, updated)
-        except (OSError, ValueError, KeyError, TypeError, ImportError):
-            print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
     if remove_root and cleanup_ok:
         root = Path(str(updated["run_root"]))
         if not root.is_absolute() or root.resolve() != root or root == ROOT or root == Path("/") or root.is_symlink():
@@ -3296,7 +3291,42 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
         shutil.rmtree(root)
+        if root.exists():
+            raise QualificationControllerError("run_root_cleanup_incomplete", "The owned run root remained after bounded cleanup.")
         updated["cleanup"]["root_removed"] = True
+    if cleanup_ok and updated.get("p4_storage_owner_digest"):
+        try:
+            if component_authority is None:
+                raise ValueError("P4_COMPONENT_AUTHORITY_UNAVAILABLE")
+            retained_roles, observe_components, reconcile_components = component_authority
+            inventory = updated["cleanup"].get("p4_protected_components")
+            if not isinstance(inventory, dict):
+                raise ValueError("P4_COMPONENT_INVENTORY_UNAVAILABLE")
+            if updated["cleanup"].get("root_removed") is True:
+                updated["cleanup"]["p4_terminal_components"] = reconcile_components(
+                    inventory, root_removed=True, root_absence_observed=not root.exists())
+            else:
+                terminal_inventory = observe_components(
+                    Path(updated["run_root"]), "qualification-controller", updated["run_id"],
+                    updated["candidate_sha"], _git(ROOT, "rev-parse", updated["candidate_sha"] + "^{tree}"),
+                    updated["p4_storage_owner_digest"],
+                    paths={role: updated["paths"][role] for role in retained_roles},
+                    keep_root=False, quiescent=True, baseline_commit=updated["baseline_sha"])
+                updated["cleanup"]["p4_terminal_components"] = reconcile_components(
+                    inventory, root_removed=False, terminal_inventory=terminal_inventory)
+        except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+            updated["cleanup"]["p4_terminal_components"] = {
+                "status": "unresolved", "reference_complete": False,
+                "execution_authorization": False}
+        try:
+            sibling = str(Path(__file__).resolve().parent)
+            if sibling not in sys.path:
+                sys.path.insert(0, sibling)
+            from dev_storage_component_authority import publish_controller
+            publish_controller(ROOT, updated)
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
+    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
     return updated
 
 

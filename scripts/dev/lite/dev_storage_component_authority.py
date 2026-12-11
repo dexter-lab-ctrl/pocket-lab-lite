@@ -166,7 +166,8 @@ def protected_component_inventory(root, producer, upstream, commit, source_tree,
             relative = paths[role]
             row = {"component_id": p.digest([producer, upstream, role]),
                    "role": role, "ownership": "unresolved",
-                   "classification": "protected", "identity_digest": None}
+                   "classification": "protected", "path_state": "unresolved",
+                   "identity_digest": None}
             try:
                 with relative_dir(fd, relative) as member:
                     member_identity = identity(member)
@@ -176,6 +177,7 @@ def protected_component_inventory(root, producer, upstream, commit, source_tree,
                         if identity(current) != member_identity:
                             raise p.PolicyError("P4_COMPONENT_ROOT_CHANGED")
                     row.update(ownership="producer-declared",
+                               path_state="present",
                                identity_digest=p.digest(member_identity))
             except (OSError, ValueError, TypeError):
                 pass
@@ -199,9 +201,151 @@ def protected_component_inventory(root, producer, upstream, commit, source_tree,
             "execution_authorization": False}
 
 
+def reconcile_terminal_inventory(inventory, *, root_removed,
+                                 root_absence_observed=False,
+                                 terminal_inventory=None):
+    """Bind a terminal component disposition to the producer observation.
+
+    ``protected_component_inventory`` is deliberately a point-in-time
+    observation.  This helper makes the terminal boundary explicit: a removed
+    root can only report removal when the caller independently observed the
+    owned path absent, while a retained root must be observed again and every
+    producer-declared identity must remain byte-for-byte bound.  Missing,
+    aliased or changed rows remain unresolved; they are never silently adopted
+    as new content.
+    """
+    if not isinstance(inventory, dict) or type(root_removed) is not bool:
+        raise p.PolicyError("P4_COMPONENT_TERMINAL_INVALID")
+    required = ("producer_id", "run_id", "source_commit", "source_tree",
+                "root_identity", "root_owner_digest", "keep_root",
+                "components")
+    if any(key not in inventory for key in required) or not isinstance(inventory["components"], list):
+        raise p.PolicyError("P4_COMPONENT_TERMINAL_INVALID")
+    rows = inventory["components"]
+    roles = [row.get("role") for row in rows if isinstance(row, dict)]
+    if len(roles) != len(set(roles)) or any(not isinstance(role, str) for role in roles):
+        raise p.PolicyError("P4_COMPONENT_TERMINAL_INVALID")
+
+    if root_removed:
+        if not root_absence_observed or terminal_inventory is not None:
+            raise p.PolicyError("P4_COMPONENT_TERMINAL_REMOVAL_UNCONFIRMED")
+        terminal_rows = []
+        for row in rows:
+            if not isinstance(row, dict):
+                raise p.PolicyError("P4_COMPONENT_TERMINAL_INVALID")
+            # An unresolved pre-cleanup role is still unresolved after the
+            # root disappears; only an owned, observed row can be classified
+            # as removed.
+            state = "removed" if row.get("path_state") == "present" else "unresolved"
+            terminal_rows.append({
+                "component_id": row.get("component_id"),
+                "role": row.get("role"),
+                "disposition": state,
+                "identity_digest": row.get("identity_digest") if state == "removed" else None,
+            })
+        terminal_state = "removed"
+    else:
+        if root_absence_observed or not isinstance(terminal_inventory, dict):
+            raise p.PolicyError("P4_COMPONENT_TERMINAL_REOBSERVATION_REQUIRED")
+        identity_fields = ("producer_id", "run_id", "source_commit", "source_tree",
+                           "root_identity", "root_owner_digest", "keep_root")
+        if any(terminal_inventory.get(key) != inventory.get(key) for key in identity_fields):
+            raise p.PolicyError("P4_COMPONENT_TERMINAL_PROVENANCE_CHANGED")
+        after = {row.get("role"): row for row in terminal_inventory.get("components", [])
+                 if isinstance(row, dict)}
+        if set(after) != set(roles):
+            raise p.PolicyError("P4_COMPONENT_TERMINAL_ROLE_CHANGED")
+        terminal_rows = []
+        for row in rows:
+            current = after[row["role"]]
+            before_identity = row.get("identity_digest")
+            after_identity = current.get("identity_digest")
+            if (row.get("path_state") == "present" and current.get("path_state") == "present"
+                    and before_identity != after_identity):
+                raise p.PolicyError("P4_COMPONENT_TERMINAL_IDENTITY_CHANGED")
+            retained = (row.get("path_state") == "present"
+                        and current.get("path_state") == "present"
+                        and before_identity == after_identity)
+            terminal_rows.append({
+                "component_id": row.get("component_id"),
+                "role": row.get("role"),
+                "disposition": "retained" if retained else "unresolved",
+                "identity_digest": before_identity if retained else None,
+            })
+        terminal_state = "retained"
+
+    result = {
+        "schema_version": "pocketlab-lite.p4-component-terminal/v1",
+        "producer_id": inventory["producer_id"],
+        "run_id": inventory["run_id"],
+        "source_commit": inventory["source_commit"],
+        "source_tree": inventory["source_tree"],
+        "baseline_commit": inventory.get("baseline_commit"),
+        "root_owner_digest": inventory["root_owner_digest"],
+        "root_identity": inventory["root_identity"],
+        "root_state": terminal_state,
+        "components": terminal_rows,
+        "reference_complete": False,
+        "execution_authorization": False,
+    }
+    p.validate_schema("p4-component-terminal", result)
+    return result
+
+
+def publish_controller_source(root, run):
+    """Persist the controller's immutable cleanup observation before projection.
+
+    The controller run root may be removed at the terminal boundary, so the
+    source record must live in the repository-owned producer namespace.  It is
+    an observation only; it contains no authority or raw run evidence.
+    """
+    from dev_storage_planning import now_utc
+
+    root = Path(root)
+    if root != p.ROOT or not isinstance(run, dict):
+        raise p.PolicyError("P4_COMPONENT_SCOPE_INVALID")
+    upstream = run["run_id"]
+    component_id("qualification-controller", upstream)
+    cleanup = run["cleanup"]
+    if cleanup.get("status") != "PASS" or cleanup.get("run_owned_services_stopped") is not True:
+        raise p.PolicyError("P4_COMPONENT_SOURCE_UNSUCCESSFUL")
+    marker = run["p4_storage_owner_digest"]
+    source_base = profiles.COMPONENTS["qualification-controller"][2]
+    reject_tracked(root / source_base)
+    with absolute_dir(root) as repo, relative_dir(repo, source_base, create=True) as namespace:
+        require_private(namespace)
+        with lock(namespace):
+            name = upstream + ".json"
+            value = {
+                "schema_version": CONTROLLER,
+                "run_id": upstream,
+                "source_commit": run["candidate_sha"],
+                "baseline_commit": run["baseline_sha"],
+                "workspace": workspace_identity(root, repo),
+                "root_owner_digest": marker,
+                "cleanup_digest": p.digest(cleanup),
+                "completed_at": now_utc(),
+                "services_stopped": True,
+                "qualification_granted": False,
+                "execution_authorization": False,
+            }
+            if exists(namespace, name):
+                existing = record(namespace, name, "p4-controller-cleanup-source")
+                if any(existing.get(key) != value.get(key) for key in (
+                        "run_id", "source_commit", "baseline_commit", "workspace",
+                        "root_owner_digest", "cleanup_digest", "services_stopped",
+                        "qualification_granted", "execution_authorization")):
+                    raise p.PolicyError("P4_COMPONENT_SOURCE_CHANGED")
+                return existing
+            atomic_record(namespace, name, value, schema="p4-controller-cleanup-source")
+            with relative_dir(repo, source_base) as current:
+                if identity(current) != identity(namespace):
+                    raise p.PolicyError("P4_COMPONENT_NAMESPACE_CHANGED")
+            return value
+
+
 def publish_controller(root, run):
     from dev_storage_protected import require_root_owner
-    from dev_storage_planning import now_utc
     root = Path(root)
     if root != p.ROOT or run.get("production_execution") is not False:
         raise p.PolicyError("P4_COMPONENT_SCOPE_INVALID")
@@ -213,24 +357,18 @@ def publish_controller(root, run):
             "trust_services_stopped", "runtime_services_stopped", "assurance_key_removed")):
         raise p.PolicyError("P4_COMPONENT_SOURCE_UNSUCCESSFUL")
     marker = run["p4_storage_owner_digest"]
-    require_root_owner(Path(run["run_root"]), "qualification-controller", upstream,
-                       run["candidate_sha"], marker)
-    base = profiles.COMPONENTS["qualification-controller"][2]
-    reject_tracked(root / base)
-    with absolute_dir(root) as repo, relative_dir(repo, base, create=True) as fd:
-        require_private(fd)
-        with lock(fd):
-            value = {"schema_version": CONTROLLER, "run_id": upstream,
-                     "source_commit": run["candidate_sha"], "baseline_commit": run["baseline_sha"],
-                     "workspace": workspace_identity(root, repo), "root_owner_digest": marker,
-                     "cleanup_digest": p.digest(cleanup), "completed_at": now_utc(),
-                     "services_stopped": True, "qualification_granted": False,
-                     "execution_authorization": False}
-            name = upstream + ".json"
-            # Never replace a historical observation or adopt an incomplete run.
-            if exists(fd, name):
-                return None
-            atomic_record(fd, name, value, schema="p4-controller-cleanup-source")
+    cleanup_root_removed = cleanup.get("root_removed") is True
+    if cleanup_root_removed:
+        terminal = cleanup.get("p4_terminal_components")
+        if (not isinstance(terminal, dict)
+                or terminal.get("root_state") != "removed"
+                or terminal.get("run_id") != upstream
+                or terminal.get("root_owner_digest") != marker):
+            raise p.PolicyError("P4_COMPONENT_TERMINAL_REMOVAL_UNCONFIRMED")
+    else:
+        require_root_owner(Path(run["run_root"]), "qualification-controller", upstream,
+                           run["candidate_sha"], marker)
+    publish_controller_source(root, run)
     return publish(root, "qualification-controller", upstream)
 
 

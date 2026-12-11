@@ -13,6 +13,7 @@ Safety properties:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -252,7 +253,13 @@ def safe_extract_zip(archive: Path, dest: Path) -> None:
 
 def run_capture(argv: list[str], timeout: int = 20) -> tuple[int, str]:
     try:
-        proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False)
+        from dev_storage_cache_coordination import managed_process_scope
+    except ImportError:
+        managed_process_scope = None
+    try:
+        scope = managed_process_scope() if managed_process_scope is not None else contextlib.nullcontext()
+        with scope:
+            proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return 127, ""
     return proc.returncode, ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()

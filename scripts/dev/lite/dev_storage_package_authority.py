@@ -248,6 +248,11 @@ class PackageAuthority(SummaryAuthority):
                 with relative_dir(store.root, self.base) as current:
                     if identity(current) != identity(namespace):
                         raise p.PolicyError("P4_PRODUCER_NAMESPACE_CHANGED")
+                # Read back the immutable review while the namespace and
+                # artifact writer leases are still held.  A successful atomic
+                # write without this exact readback is not publication proof.
+                if record(fd, REVIEW, "p4-package-classification") != review:
+                    raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHANGED")
         return {"review_digest": digest, "execution_authorization": False}
 
     def members(self, owner):

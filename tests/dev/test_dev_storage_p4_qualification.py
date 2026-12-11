@@ -97,3 +97,35 @@ def test_copy_only_qualification_allows_exact_restore_action(monkeypatch):
     assert qualification.permits_copy_only(decision, "restore") is True
     assert qualification.permits_copy_only(decision, "archive") is False
     assert qualification.permits_copy_only(decision, "quarantine") is False
+
+
+def test_stage2c_selection_preserves_standard_enhanced_boundary():
+    import dev_storage_p4_qualification as stage2c
+
+    catalog = p.load_json(p.CONTRACT / "p4-qualification-cases.json")
+    plans = {
+        workstream: stage2c.build_plan(
+            catalog, workstream, source_head="a" * 40,
+            source_tree="b" * 40, contract_digest="c" * 64)
+        for workstream in ("c4", "c5", "c6", "c4-c6")
+    }
+    assert plans["c4"]["case_count"] == 17
+    assert plans["c5"]["case_count"] == 35
+    assert plans["c6"]["case_count"] == 21
+    assert plans["c4-c6"]["case_count"] == 39
+    assert all(not case_id.startswith(("Q4-005", "Q4-006", "Q4-007", "Q4-008"))
+               for case_id in plans["c4-c6"]["case_ids"])
+    assert plans["c4-c6"]["catalog_counts"] == {
+        "total": 59, "standard": 39, "enhanced": 20}
+    assert plans["c4-c6"]["authority"]["execution_authorization"] is False
+    assert plans["c4-c6"]["formal_qualification"] == "NOT_EXECUTED"
+
+
+def test_stage2c_selection_rejects_catalog_count_drift():
+    import dev_storage_p4_qualification as stage2c
+
+    catalog = p.load_json(p.CONTRACT / "p4-qualification-cases.json")
+    catalog["cases"] = catalog["cases"][:-1]
+    with pytest.raises(p.PolicyError, match="P4_ASSURANCE_CATALOG_INCOMPLETE"):
+        stage2c.build_plan(catalog, "c5", source_head="a" * 40,
+                           source_tree="b" * 40, contract_digest="c" * 64)

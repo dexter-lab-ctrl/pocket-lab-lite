@@ -944,10 +944,15 @@ def main(argv: list[str] | None = None) -> int:
             payload["p4_quiescence"] = observation
         payload["p4_root_disposition"] = "operator-retained" if args.keep_root else "cleanup-pending" if cleanup_ok else "shutdown-unresolved"
         payload["cleanup"] = {"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "root_removed": False}
+        component_authority = None
         if storage_run_digest is not None:
             try:
                 from dev_storage_component_authority import (
-                    RUNTIME_RETAINED_ROLES, protected_component_inventory)
+                    RUNTIME_RETAINED_ROLES, protected_component_inventory,
+                    reconcile_terminal_inventory)
+                component_authority = (RUNTIME_RETAINED_ROLES,
+                                       protected_component_inventory,
+                                       reconcile_terminal_inventory)
                 require_owned_root(repo, root, run_id, storage_run_digest)
                 payload["p4_protected_components"] = protected_component_inventory(
                     root, "coordinated-runtime", run_id, candidate,
@@ -973,8 +978,39 @@ def main(argv: list[str] | None = None) -> int:
                 payload["p4_root_disposition"] = "ownership-unresolved"
             else:
                 shutil.rmtree(root, ignore_errors=False)
+                if root.exists():
+                    raise ValueError("runtime root remained after cleanup")
                 payload["cleanup"]["root_removed"] = True
                 payload["p4_root_disposition"] = "removed"
+            # The report is rewritten below after the terminal observation;
+            # this intermediate write preserves the pre-removal record if a
+            # later terminal reconciliation is interrupted.
+            _json_write(report, payload)
+        if storage_run_digest is not None:
+            try:
+                if component_authority is None:
+                    raise ValueError("P4_COMPONENT_AUTHORITY_UNAVAILABLE")
+                retained_roles, observe_components, reconcile_components = component_authority
+                inventory = payload.get("p4_protected_components")
+                if not isinstance(inventory, dict):
+                    raise ValueError("runtime component inventory unavailable")
+                if payload["cleanup"].get("root_removed") is True:
+                    payload["p4_terminal_components"] = reconcile_components(
+                        inventory, root_removed=True, root_absence_observed=not root.exists())
+                else:
+                    require_owned_root(repo, root, run_id, storage_run_digest)
+                    terminal_inventory = observe_components(
+                        root, "coordinated-runtime", run_id, candidate,
+                        _git(repo, "rev-parse", candidate + "^{tree}"),
+                        payload["p4_storage_owner_digest"],
+                        paths={role: role for role in retained_roles},
+                        keep_root=args.keep_root, quiescent=cleanup_ok)
+                    payload["p4_terminal_components"] = reconcile_components(
+                        inventory, root_removed=False, terminal_inventory=terminal_inventory)
+            except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+                payload["p4_terminal_components"] = {
+                    "status": "unresolved", "reference_complete": False,
+                    "execution_authorization": False}
             _json_write(report, payload)
         if storage_run_digest is not None:
             try:

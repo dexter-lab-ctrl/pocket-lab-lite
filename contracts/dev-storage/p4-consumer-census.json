@@ -5,7 +5,11 @@
     "readback": "scripts/dev/lite/dev_storage_real_case.py:readback",
     "preservation": "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
     "lease": "scripts/dev/lite/dev_storage_references.py:consumer_read_leases",
-    "dependency": "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope"
+    "dependency": "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope",
+    "assurance_read": "scripts/dev/lite/security_assurance_report.py:read_managed_validation_summary",
+    "assurance_compare": "scripts/dev/lite/security_assurance_report.py:compare_managed_validation_summaries",
+    "cache_generation": "scripts/dev/lite/dev_storage_cache_coordination.py:managed_generation",
+    "cache_process": "scripts/dev/lite/dev_storage_cache_coordination.py:managed_process_scope"
   },
   "consumers": [
     {
@@ -99,12 +103,16 @@
       "lane": "validation",
       "consumer_ids": [
         "p4-real-case-readback",
-        "p4-real-case-preservation"
+        "p4-real-case-preservation",
+        "p4-assurance-report-reader",
+        "p4-assurance-compare-reader"
       ],
       "producer_id": "security-assurance",
       "entry_points": [
         "scripts/dev/lite/dev_storage_real_case.py:readback",
-        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
+        "scripts/dev/lite/security_assurance_report.py:read_managed_validation_summary",
+        "scripts/dev/lite/security_assurance_report.py:compare_managed_validation_summaries"
       ],
       "artifacts": [
         {
@@ -175,12 +183,16 @@
       "lane": "cache-github",
       "consumer_ids": [
         "p4-real-case-readback",
-        "p4-real-case-preservation"
+        "p4-real-case-preservation",
+        "p4-cache-generation-reader",
+        "p4-cache-process-reader"
       ],
       "producer_id": "developer-tool-cache",
       "entry_points": [
         "scripts/dev/lite/dev_storage_real_case.py:readback",
-        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
+        "scripts/dev/lite/dev_storage_cache_coordination.py:managed_generation",
+        "scripts/dev/lite/dev_storage_cache_coordination.py:managed_process_scope"
       ],
       "artifacts": [
         {
@@ -196,7 +208,7 @@
       "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
       "coordination": "existing domain, namespace, artifact and durable dependency locks",
       "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
-      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "subprocess_lifetime": "managed_process_scope rechecks the generation descriptor through producer and verification subprocesses",
       "dependency_types": [
         "publication_dependency",
         "active_reference"
@@ -213,12 +225,16 @@
       "lane": "cache-pypi",
       "consumer_ids": [
         "p4-real-case-readback",
-        "p4-real-case-preservation"
+        "p4-real-case-preservation",
+        "p4-cache-generation-reader",
+        "p4-cache-process-reader"
       ],
       "producer_id": "developer-tool-cache",
       "entry_points": [
         "scripts/dev/lite/dev_storage_real_case.py:readback",
-        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts"
+        "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
+        "scripts/dev/lite/dev_storage_cache_coordination.py:managed_generation",
+        "scripts/dev/lite/dev_storage_cache_coordination.py:managed_process_scope"
       ],
       "artifacts": [
         {
@@ -234,7 +250,7 @@
       "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
       "coordination": "existing domain, namespace, artifact and durable dependency locks",
       "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
-      "subprocess_lifetime": "no child process is spawned by the readback consumer",
+      "subprocess_lifetime": "managed_process_scope rechecks the generation descriptor through producer and verification subprocesses",
       "dependency_types": [
         "publication_dependency",
         "active_reference"

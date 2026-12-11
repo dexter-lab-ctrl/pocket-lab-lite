@@ -50,6 +50,24 @@ def test_managed_flag_is_not_producer_authority(tmp_path):
         tools.github_release({}, tmp_path, "amd64", True, managed=True)
 
 
+def test_managed_process_scope_holds_generation_identity_through_child_boundary(tmp_path, monkeypatch):
+    from dev_storage_fs import absolute_dir, relative_dir
+    import dev_storage_policy as p
+
+    root = tmp_path / "repo"
+    root.mkdir(mode=0o700)
+    monkeypatch.setattr(p, "ROOT", root)
+    run = "a" * 32
+    tool = {"id": "fixture", "version": "1", "install": {"method": "github-release"}}
+    relative = ".pocketlab-dev/tools/p4-cache-generations"
+    with absolute_dir(root) as repo, relative_dir(repo, relative, create=True, private=True) as namespace:
+        with relative_dir(namespace, run, create=True, private=True) as generation:
+            with coordination.managed_generation(root, namespace, generation, run, tool, "amd64"):
+                with coordination.managed_process_scope():
+                    assert coordination.require_managed_generation(
+                        root / relative / run, tool, "amd64") == generation
+
+
 def test_managed_github_readback_rejects_extra_members(tmp_path):
     import hashlib
     import json

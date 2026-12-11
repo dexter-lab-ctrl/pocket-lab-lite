@@ -153,6 +153,41 @@ def validation_items(validation_dir: Path) -> list[dict[str, Any]]:
     return items
 
 
+def managed_validation_items(root: Path, component_run: str, validation_dir: Path,
+                             *, consumer_id="p4-assurance-report-reader") -> list[dict[str, Any]]:
+    """Read validation command records under the exact component lease.
+
+    The command records are raw local evidence and remain private.  This
+    helper only provides a supported reader boundary for the bounded report
+    and comparison projections; the durable C1 reference stays active through
+    the complete directory read.
+    """
+    if not re.fullmatch(r"[a-f0-9]{32}", str(component_run)):
+        raise ValueError("P4_VALIDATION_COMPONENT_RUN_INVALID")
+    root = Path(root).resolve()
+    validation_dir = Path(validation_dir).resolve()
+    if validation_dir != root / ".pocketlab-dev" / "validation":
+        raise ValueError("P4_VALIDATION_READER_SCOPE_INVALID")
+    from dev_storage_component_authority import expected
+    from dev_storage_fs import absolute_dir, identity, relative_dir
+    from dev_storage_receipts import record
+    import dev_storage_profiles as profiles
+    import dev_storage_references as references
+    base = profiles.COMPONENTS["security-assurance"][1]
+    with absolute_dir(root) as repo, references.consumer_read_leases(
+            repo, [(base, component_run)], consumer_id=consumer_id,
+            dependency_root=root) as leased:
+        namespace, fd = leased[(base, component_run)]
+        owner = record(fd, "owner.json", "p4-component-owner")
+        if owner != expected(repo, root, fd, "security-assurance", owner["upstream_run_id"]):
+            raise ValueError("P4_VALIDATION_READER_PROVENANCE_CHANGED")
+        result = validation_items(validation_dir)
+        with relative_dir(namespace, component_run, private=True) as current:
+            if identity(current) != identity(fd):
+                raise ValueError("P4_VALIDATION_READER_PROVENANCE_CHANGED")
+        return result
+
+
 def write_validation_indexes(validation_dir: Path, items: list[dict[str, Any]], allure_output: Path) -> None:
     passed = sum(item.get("status") == "passed" for item in items)
     failed = sum(item.get("status") != "passed" for item in items)
@@ -198,11 +233,14 @@ def write_validation_indexes(validation_dir: Path, items: list[dict[str, Any]], 
     write_json(validation_dir / "test-artifact-index.json", artifacts)
 
 
-def allure(validation_dir: Path, output: Path) -> int:
+def allure(validation_dir: Path, output: Path, *, root: Path | None = None,
+           component_run: str | None = None) -> int:
     output.mkdir(parents=True, exist_ok=True)
     for stale in output.glob("*-result.json"):
         stale.unlink()
-    items = validation_items(validation_dir)
+    items = (managed_validation_items(root, component_run, validation_dir)
+             if component_run is not None and root is not None
+             else validation_items(validation_dir))
     for item in items:
         identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, f"pocketlab-lite:{item['name']}"))
         started = item.get("started_at")
@@ -244,14 +282,17 @@ def allure(validation_dir: Path, output: Path) -> int:
     return 0
 
 
-def html_report(validation_dir: Path, output: Path) -> int:
+def html_report(validation_dir: Path, output: Path, *, root: Path | None = None,
+                component_run: str | None = None) -> int:
     """Generate a dependency-free bounded HTML index over Allure-compatible records.
 
     This is intentionally not presented as the upstream Allure UI. When an
     independently provisioned pinned Allure CLI is present, operators can run
     `allure generate allure-results --clean -o allure-report` instead.
     """
-    items = validation_items(validation_dir)
+    items = (managed_validation_items(root, component_run, validation_dir)
+             if component_run is not None and root is not None
+             else validation_items(validation_dir))
     output.mkdir(parents=True, exist_ok=True)
     rows = []
     for item in items:
@@ -280,9 +321,11 @@ def main() -> int:
     allure_parser = sub.add_parser("allure")
     allure_parser.add_argument("--validation-dir", default=".pocketlab-dev/validation")
     allure_parser.add_argument("--output", default="allure-results")
+    allure_parser.add_argument("--component-run")
     html_parser = sub.add_parser("html")
     html_parser.add_argument("--validation-dir", default=".pocketlab-dev/validation")
     html_parser.add_argument("--output", default="allure-report")
+    html_parser.add_argument("--component-run")
     args = parser.parse_args()
     if args.command == "run":
         command = args.remainder
@@ -292,8 +335,12 @@ def main() -> int:
             raise SystemExit("No command supplied after --")
         return run_record(args.name, Path(args.validation_dir), command, list(args.artifact))
     if args.command == "html":
-        return html_report(Path(args.validation_dir), Path(args.output))
-    return allure(Path(args.validation_dir), Path(args.output))
+        return html_report(Path(args.validation_dir), Path(args.output),
+                           root=Path(__file__).resolve().parents[3],
+                           component_run=args.component_run)
+    return allure(Path(args.validation_dir), Path(args.output),
+                  root=Path(__file__).resolve().parents[3],
+                  component_run=args.component_run)
 
 
 if __name__ == "__main__":

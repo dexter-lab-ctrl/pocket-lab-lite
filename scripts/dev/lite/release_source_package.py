@@ -162,6 +162,36 @@ def validate_release_output_directory(repo_root: Path, version: str) -> Path:
         or not _under(canonical_root, canonical_destination)
     ):
         raise SourcePackageError("release output path escapes the release root")
+    # A bind-mounted or otherwise remounted destination can retain a benign
+    # lexical spelling while changing the physical namespace underneath the
+    # release root.  Keep the ordinary release producer on the repository's
+    # exact mount identity; the managed developer-package producer owns its
+    # reserved namespace separately.
+    try:
+        try:
+            from dev_storage_archive import mount_details
+        except ModuleNotFoundError as exc:
+            # The release helper is also loaded directly by the focused
+            # contract tests, where scripts/dev/lite is not on sys.path.  Use
+            # the repository-owned mount observer in that invocation too;
+            # never silently fall back to lexical path checks.
+            if exc.name != "dev_storage_archive":
+                raise
+            module_dir = str(Path(__file__).resolve().parent)
+            if module_dir not in sys.path:
+                sys.path.insert(0, module_dir)
+            from dev_storage_archive import mount_details
+        from dev_storage_fs import absolute_dir
+        with absolute_dir(repo_root) as repo_fd, absolute_dir(canonical_root) as root_fd, absolute_dir(canonical_destination) as destination_fd:
+            repo_mount = mount_details(repo_fd)["mount_identity"]
+            root_mount = mount_details(root_fd)["mount_identity"]
+            destination_mount = mount_details(destination_fd)["mount_identity"]
+            if root_mount != repo_mount or destination_mount != root_mount:
+                raise SourcePackageError("release output mount identity is not repository-owned")
+    except SourcePackageError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SourcePackageError("release output mount identity is unresolved") from exc
     return canonical_destination
 
 

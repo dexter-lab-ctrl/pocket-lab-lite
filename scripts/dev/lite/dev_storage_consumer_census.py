@@ -18,6 +18,10 @@ ENTRYPOINTS = {
     "preservation": "scripts/dev/lite/dev_storage_real_case.py:preserved_artifacts",
     "lease": "scripts/dev/lite/dev_storage_references.py:consumer_read_leases",
     "dependency": "scripts/dev/lite/dev_storage_dependency_authority.py:consumer_scope",
+    "assurance_read": "scripts/dev/lite/security_assurance_report.py:read_managed_validation_summary",
+    "assurance_compare": "scripts/dev/lite/security_assurance_report.py:compare_managed_validation_summaries",
+    "cache_generation": "scripts/dev/lite/dev_storage_cache_coordination.py:managed_generation",
+    "cache_process": "scripts/dev/lite/dev_storage_cache_coordination.py:managed_process_scope",
 }
 
 
@@ -38,18 +42,29 @@ def entries():
              "profile": profile}
             for base, _schema, artifact_class, profile in real_case.namespaces_for(lane)
         ]
+        consumer_ids = [READBACK_CONSUMER_ID, PRESERVATION_CONSUMER_ID]
+        entry_points = [ENTRYPOINTS["readback"], ENTRYPOINTS["preservation"]]
+        if case_id == "Q4-003":
+            consumer_ids += ["p4-assurance-report-reader", "p4-assurance-compare-reader"]
+            entry_points += [ENTRYPOINTS["assurance_read"], ENTRYPOINTS["assurance_compare"]]
+        if case_id in {"Q4-005", "Q4-006"}:
+            consumer_ids += ["p4-cache-generation-reader", "p4-cache-process-reader"]
+            entry_points += [ENTRYPOINTS["cache_generation"], ENTRYPOINTS["cache_process"]]
         result.append({
             "case_id": case_id,
             "lane": lane,
-            "consumer_ids": [READBACK_CONSUMER_ID, PRESERVATION_CONSUMER_ID],
+            "consumer_ids": consumer_ids,
             "producer_id": producer,
-            "entry_points": [ENTRYPOINTS["readback"], ENTRYPOINTS["preservation"]],
+            "entry_points": entry_points,
             "artifacts": artifacts,
             "consumption_type": ["read", "retain"],
             "identity_binding": "exact workspace, producer, run, class, profile, root and payload identity",
             "coordination": "existing domain, namespace, artifact and durable dependency locks",
             "lease_boundary": "consumer_read_leases encloses descriptor-bound readback and preservation",
-            "subprocess_lifetime": "no child process is spawned by the readback consumer",
+            "subprocess_lifetime": (
+                "managed_process_scope rechecks the generation descriptor through producer and verification subprocesses"
+                if case_id in {"Q4-005", "Q4-006"}
+                else "no child process is spawned by the readback consumer"),
             "dependency_types": ["publication_dependency", "active_reference"],
             "external_boundary": "unknown or unmanaged readers remain protected and unproven",
             "regression_tests": [

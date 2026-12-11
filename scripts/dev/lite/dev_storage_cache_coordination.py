@@ -21,6 +21,37 @@ _MANAGED = ContextVar("p4_managed_cache_producer", default=None)
 
 
 @contextmanager
+def managed_process_scope():
+    """Keep a managed-generation boundary through a child-process read.
+
+    Ordinary installers have already been rejected by
+    ``reject_managed_installer_root``.  This narrow scope is for producer or
+    verification subprocesses that are explicitly running inside the managed
+    generation context; it rechecks descriptor identity before and after the
+    child lifetime and never creates lifecycle authority.
+    """
+    selected = _MANAGED.get()
+    if selected is None:
+        yield
+        return
+    from dev_storage_fs import absolute_dir, identity, require_private
+    generation, namespace_fd, generation_fd, _tool_digest, _arch = selected
+    with absolute_dir(generation.parent) as namespace, absolute_dir(generation) as current:
+        require_private(namespace)
+        require_private(current)
+        if identity(namespace) != identity(namespace_fd) or identity(current) != identity(generation_fd):
+            raise ValueError("P4_CACHE_ROOT_CHANGED")
+    try:
+        yield
+    finally:
+        with absolute_dir(generation.parent) as namespace, absolute_dir(generation) as current:
+            require_private(namespace)
+            require_private(current)
+            if identity(namespace) != identity(namespace_fd) or identity(current) != identity(generation_fd):
+                raise ValueError("P4_CACHE_ROOT_CHANGED")
+
+
+@contextmanager
 def managed_generation(repo, namespace_fd, generation_fd, run, tool, arch):
     """Producer-only cooperative reader boundary; caller owns both directory locks.
 

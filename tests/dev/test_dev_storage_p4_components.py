@@ -45,6 +45,41 @@ def test_fixed_validation_component(tmp_path, monkeypatch):
         components.publish(tmp_path, producer, upstream)
 
 
+def test_controller_terminal_source_is_published_before_component_projection(tmp_path, monkeypatch):
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    run_id = "a" * 24
+    marker = "d" * 64
+    run = {
+        "run_id": run_id,
+        "production_execution": False,
+        "candidate_sha": "b" * 40,
+        "baseline_sha": "c" * 40,
+        "p4_storage_owner_digest": marker,
+        "run_root": str(tmp_path / "removed-run"),
+        "cleanup": {
+            "status": "PASS",
+            "run_owned_services_stopped": True,
+            "candidate_review_services_stopped": True,
+            "trust_services_stopped": True,
+            "runtime_services_stopped": True,
+            "assurance_key_removed": True,
+            "root_removed": True,
+            "p4_terminal_components": {
+                "root_state": "removed", "run_id": run_id,
+                "root_owner_digest": marker,
+            },
+        },
+    }
+    result = components.publish_controller(tmp_path, run)
+    assert result == components.component_id("qualification-controller", run_id)
+    source_base = profiles.COMPONENTS["qualification-controller"][2]
+    with absolute_dir(tmp_path) as root, relative_dir(
+            root, source_base, private=True) as source:
+        source_record = record(source, run_id + ".json", "p4-controller-cleanup-source")
+    assert source_record["cleanup_digest"] == p.digest(run["cleanup"])
+    assert source_record["qualification_granted"] is False
+
+
 def test_component_scope_never_inherits_other_classes(tmp_path):
     for producer, (cls, _, _) in profiles.COMPONENTS.items():
         assert profiles.classes_for(producer) == {cls}
@@ -88,3 +123,41 @@ def test_stage2a_protected_component_inventory_never_grants_authority(tmp_path):
         components.protected_component_inventory(
             root, "qualification-controller", run, commit, "c" * 40, marker,
             paths=paths, keep_root=True, quiescent=True, baseline_commit="d" * 40)
+
+
+def test_terminal_inventory_distinguishes_removed_and_unresolved_roles():
+    inventory = {
+        "producer_id": "qualification-controller", "run_id": "a" * 24,
+        "source_commit": "b" * 40, "source_tree": "c" * 40,
+        "baseline_commit": "d" * 40, "root_identity": "e" * 64,
+        "root_owner_digest": "f" * 64, "keep_root": False,
+        "components": [
+            {"component_id": "1" * 64, "role": "candidate",
+             "path_state": "present", "identity_digest": "2" * 64},
+            {"component_id": "3" * 64, "role": "baseline",
+             "path_state": "unresolved", "identity_digest": None},
+        ],
+    }
+    terminal = components.reconcile_terminal_inventory(
+        inventory, root_removed=True, root_absence_observed=True)
+    assert terminal["root_state"] == "removed"
+    assert {row["role"]: row["disposition"] for row in terminal["components"]} == {
+        "candidate": "removed", "baseline": "unresolved"}
+    with pytest.raises(p.PolicyError, match="P4_COMPONENT_TERMINAL_REMOVAL_UNCONFIRMED"):
+        components.reconcile_terminal_inventory(inventory, root_removed=True)
+
+
+def test_terminal_inventory_rejects_recreated_role_identity():
+    inventory = {
+        "producer_id": "coordinated-runtime", "run_id": "a" * 24,
+        "source_commit": "b" * 40, "source_tree": "c" * 40,
+        "root_identity": "d" * 64, "root_owner_digest": "e" * 64,
+        "keep_root": True,
+        "components": [{"component_id": "1" * 64, "role": "runtime",
+                         "path_state": "present", "identity_digest": "2" * 64}],
+    }
+    after = {**inventory, "components": [{"component_id": "1" * 64, "role": "runtime",
+                                            "path_state": "present", "identity_digest": "3" * 64}]}
+    with pytest.raises(p.PolicyError, match="P4_COMPONENT_TERMINAL_IDENTITY_CHANGED"):
+        components.reconcile_terminal_inventory(inventory, root_removed=False,
+                                                terminal_inventory=after)
