@@ -1143,6 +1143,12 @@ def _client_rotate(args, *, lose_response=False):
         activation.anchor.client_for = factory
     try:
         with _client_store(args.local_root) as store:
+            state_before = activation._anchor_state(store, args.source_repo)
+            predecessor = activation.anchor.client_for(args.source_repo).request(
+                state_before["workspace"], "read")["current"]
+            if predecessor is None:
+                raise RuntimeError("P4_C3_ROTATION_PREDECESSOR_MISSING")
+            predecessor_digest = _digest(predecessor)
             result = activation.rotate_trust(
                 store, args.source_repo, event,
                 "rotate-qualifier:" + event["body"]["old_key_id"] + ":" +
@@ -1160,6 +1166,7 @@ def _client_rotate(args, *, lose_response=False):
     if state is not None:
         result = {**result, "response_lost": lost["value"],
                   "state_digest": _digest(state)}
+    result["external_state_digest"] = predecessor_digest
     result["interruption_location"] = "during-reviewed-rotation" if lose_response else "rotation"
     return _write_worker_output(args.output, result)
 

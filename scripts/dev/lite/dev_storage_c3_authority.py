@@ -181,7 +181,7 @@ def _verify_intent(value, *, source_head, source_tree, workspace_identity,
 
 
 def _verify_rotation_review(value, *, workspace_identity, service_public_key,
-                            migration_review):
+                            migration_review, migration_checkpoint_digest):
     try:
         p.validate_schema("p4-anchor-rotation-review", value)
         p.validate_schema("p4-qualifier-rotation", value["body"]["event"])
@@ -196,7 +196,7 @@ def _verify_rotation_review(value, *, workspace_identity, service_public_key,
                       if history["rotations"] else history["initial_key_id"])
     if body["workspace"] != workspace_identity or item["workspace"] != workspace_identity:
         raise p.PolicyError("P4_C3_AUTHORITY_ROTATION_WORKSPACE_INVALID")
-    if (body["previous_checkpoint"] != p.digest(migration_body["state"])
+    if (body["previous_checkpoint"] != migration_checkpoint_digest
             or item["previous"] != migration_body["state"]["trust"]["head"]
             or item["sequence"] != migration_body["state"]["trust"]["generation"]):
         raise p.PolicyError("P4_C3_AUTHORITY_ROTATION_PREDECESSOR_INVALID")
@@ -354,17 +354,27 @@ def verify_pre_review(
         workspace_identity=workspace_identity, migration_review_digest=migration["digest"],
         service_key_id=trust["service_key_id"],
     )
-    rotation = _verify_rotation_review(
-        _member(root, ROTATION_REVIEW_NAME), workspace_identity=workspace_identity,
-        service_public_key=service_public_key, migration_review=migration,
-    )
+    rotation_value = _member(root, ROTATION_REVIEW_NAME)
     matrix = _verify_matrix(
         _member(root, MATRIX_NAME), source_head=source_head, source_tree=source_tree,
         handoff_manifest_digest=manifest_digest, qualification_run_id=qualification_run_id,
         workspace_identity=workspace_identity, executor_id=executor_id,
         trust_digest=trust["digest"], migration_review_digest=migration["digest"],
-        intent_digest=intent["digest"], rotation_review_digest=rotation["digest"],
+        intent_digest=intent["digest"], rotation_review_digest=p.digest(rotation_value),
         service_public_key=service_public_key, administrator_public_key=administrator_public_key,
+    )
+    rotation_rows = {
+        row["boundary_id"]: row["external_durable_state_digest"]
+        for row in matrix["body"]["boundaries"]
+        if row["boundary_id"] in {"during-reviewed-rotation", "exact-retry-after-restart"}
+    }
+    if (set(rotation_rows) != {"during-reviewed-rotation", "exact-retry-after-restart"}
+            or len(set(rotation_rows.values())) != 1):
+        raise p.PolicyError("P4_C3_AUTHORITY_ROTATION_PREDECESSOR_INVALID")
+    rotation = _verify_rotation_review(
+        rotation_value, workspace_identity=workspace_identity,
+        service_public_key=service_public_key, migration_review=migration,
+        migration_checkpoint_digest=next(iter(rotation_rows.values())),
     )
     reconciliation = _verify_reconciliation(
         _member(root, RECONCILIATION_NAME), source_head=source_head, source_tree=source_tree,
