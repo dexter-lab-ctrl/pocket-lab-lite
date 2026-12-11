@@ -1170,10 +1170,10 @@ def _cross_uid_probe(args):
     return 0
 
 
-def _create_owned_directory(path, uid, *, mode=0o700):
+def _create_owned_directory(path, uid, *, mode=0o700, group=-1):
     path = Path(path)
     path.mkdir(mode=mode, parents=False, exist_ok=False)
-    os.chown(path, uid, -1)
+    os.chown(path, uid, group)
     os.chmod(path, mode)
     return path
 
@@ -1285,7 +1285,10 @@ def _root_run(args):
         executor = _executor_name(ids["executor_uid"])
         _protected_copy(repo, source_root)
         client_root = _create_owned_directory(run_root / "client-work", ids["client_uid"])
-        service_parent = _create_owned_directory(run_root / "service-parent", ids["service_uid"])
+        service_parent = _create_owned_directory(
+            run_root / "service-parent", ids["service_uid"], mode=0o750,
+            group=ids["service_gid"],
+        )
         reviewer_root = _create_owned_directory(run_root / "reviewer-work", ids["reviewer_uid"])
         trust_stage = _create_owned_directory(run_root / "trust-stage", ids["service_uid"])
         reviewer_evidence = reviewer_root / "evidence"
