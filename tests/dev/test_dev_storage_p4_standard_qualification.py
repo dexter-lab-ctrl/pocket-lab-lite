@@ -169,6 +169,7 @@ def test_execution_record_keeps_bounded_policy_reason_codes(tmp_path):
 
     observed = p.load_json(record)
     assert observed["stderr_reason_codes"] == ["P4_EXACT_FAILURE"]
+    assert observed["stderr_summary"] == "P4_EXACT_FAILURE"
 
 
 def test_q8_checkout_preserves_canonical_isolation_prefix():

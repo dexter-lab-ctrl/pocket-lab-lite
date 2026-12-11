@@ -222,6 +222,9 @@ def _run_command(command, *, cwd, env, timeout, record_path, expected=(0,)):
               "stderr_bytes": len(result.stderr.encode()),
               "stderr_reason_codes": sorted(set(re.findall(
                   r"P4_[A-Z0-9_]{3,160}", result.stderr))),
+              "stderr_summary": re.sub(
+                  r"/(?:[^\s:/]+/)*[^\s:/]+", "<path>",
+                  " ".join(result.stderr.split()))[:512],
               "expected_exit_codes": list(expected),
               "status": "passed" if result.returncode in expected else "failed"}
     _write_json(record_path, record)
