@@ -43,6 +43,7 @@ OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_jou
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
             "POCKETLAB_P4_QUALIFICATION_TMPDIR",
             "POCKETLAB_P4_QUALIFICATION_FAULT")
+REASON_CODE_RE = re.compile(r"P4_[A-Z0-9_]{3,160}")
 # Case receipts include the evidence payload and an independent signature.
 # Keep one bounded limit for draft, signed, predecessor and bundle readback
 # paths; a 16 KiB draft limit can leave no room for the signed envelope for
@@ -250,6 +251,7 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
     complete = True
     code = None
     disposition = "incomplete"
+    reason_codes = set()
     process = None
     try:
         if resource_scope is None:
@@ -296,6 +298,8 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
                     disposition = "passed" if code == 0 else "failed"
                     break
                 allowed = min(len(chunk), output_limit - count)
+                reason_codes.update(REASON_CODE_RE.findall(
+                    chunk[:allowed].decode("utf-8", errors="replace")))
                 digest.update(chunk[:allowed])
                 if combined_digest is not None:
                     combined_digest.update(chunk[:allowed])
@@ -340,6 +344,7 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
     payload = {"exit_code": code if code is not None and -255 <= code <= 255 else None,
                "elapsed_ms": min(elapsed, 3600000), "output_bytes": count,
                "output_digest": digest.hexdigest(), "output_complete": complete}
+    payload["reason_codes"] = sorted(reason_codes)
     if resource_scope is not None:
         try:
             payload["resources"] = resource_scope.observation()
@@ -368,6 +373,7 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
     complete = True
     result = "incomplete"
     baseline = observation = None
+    diagnostic_reason_codes = set()
     payload = {"exit_code": None, "output_bytes": 0, "output_complete": False}
     phase_env = dict(env)
     for phase, command in (("before", before), ("operation", argv), ("after", after)):
@@ -402,6 +408,7 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
             if scoped_sampling:
                 resource_scope.filesystem_sampling = previous_sampling
         total += payload["output_bytes"]
+        diagnostic_reason_codes.update(payload.get("reason_codes", []))
         complete = complete and payload["output_complete"]
         if result != "passed":
             break
@@ -424,6 +431,9 @@ def capture_observed_case(argv, *, cwd, env, seconds, output_limit, resource_sco
     output = {"exit_code": payload["exit_code"], "elapsed_ms": min(elapsed, 3600000),
               "output_bytes": total, "output_digest": digest.hexdigest(),
               "output_complete": complete}
+    if os.environ.get("P4_CAPTURE_DIAGNOSTICS") == "1" and diagnostic_reason_codes:
+        print("P4_CAPTURE_DIAGNOSTIC " + p.canonical({
+            "reason_codes": sorted(diagnostic_reason_codes)}).decode(), file=sys.stderr)
     if "resources" in payload:
         output["resources"] = payload["resources"]
     return result, output, baseline, observation
