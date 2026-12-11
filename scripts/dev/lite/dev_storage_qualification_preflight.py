@@ -28,7 +28,8 @@ CATALOG = "p4-qualification-scenarios.json"
 def git(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
-    result = subprocess.run(["git", "-C", str(root), *args], env=env,
+    result = subprocess.run(["git", "-c", "safe.directory=" + str(root),
+                             "-C", str(root), *args], env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             timeout=10, check=False)
     if result.returncode or len(result.stdout) > 4096:
