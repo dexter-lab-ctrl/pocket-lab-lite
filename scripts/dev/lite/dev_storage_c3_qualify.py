@@ -886,7 +886,7 @@ def _client_seed(args):
     key = os.environ["POCKETLAB_P4_ANCHOR_PUBLIC_KEY"]
     with _client_store(args.local_root) as store:
         workspace = activation.workspace_identity(args.local_root, store.root)
-        body = {"schema_version": "p4-qualification-trust/v1",
+        body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
                 "workspace": workspace, "key": key, "key_id": _key_id(key)}
         receipts.atomic_record(store.domain, activation.TRUST, store.seal(body))
     return _write_worker_output(args.output, {"workspace": workspace,
