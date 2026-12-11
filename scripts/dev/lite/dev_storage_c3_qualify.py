@@ -979,12 +979,14 @@ def _client_commit_loss(args):
 
         client.exchange = exchange
         try:
-            activation._commit_anchor(store, client, state, candidate)
+            # This seam intentionally has no local event yet: the external
+            # commit succeeds, then its response is lost before local ack.
+            client.commit(candidate["state"], candidate)
         except OSError as exc:
             if not str(exc).startswith("P4_C3_RESPONSE_LOST"):
                 raise
         retry_client = activation.anchor.client_for(args.source_repo)
-        retry = retry_client.commit(state, candidate)
+        retry = retry_client.commit(candidate["state"], candidate)
         state_after = activation._anchor_state(store, args.source_repo)
     return _write_worker_output(args.output, {
         "response_lost_after_external_commit": lost["value"],
@@ -1002,7 +1004,9 @@ def _client_external_later(args):
             store, args.source_repo, "p4-c3-later-checkpoint", state,
             head="4" * 64,
         )
-        activation._commit_anchor(store, client, state, candidate)
+        # Preserve a deliberately stale local state while advancing only the
+        # independently retained external checkpoint.
+        client.commit(candidate["state"], candidate)
         status = activation.anchor_status(store, args.source_repo)
     if status["state"] != "owner_review_required":
         raise RuntimeError("P4_C3_LATER_CHECKPOINT_NOT_FENCED")
