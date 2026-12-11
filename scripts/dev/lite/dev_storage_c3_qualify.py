@@ -352,11 +352,6 @@ def _copy_review_for_client(review, client_root, client_uid):
     return _copy_as_owner(review, destination, client_uid, mode=0o600)
 
 
-def _copy_review_for_service(review, service_root, service_uid):
-    destination = Path(service_root) / Path(review).name
-    return _copy_as_owner(review, destination, service_uid, mode=0o640)
-
-
 def _run_client(ids, source_root, source_repo, local_root, op, *, env, extra=()):
     output = Path(local_root) / f"worker-{uuid.uuid4().hex}.json"
     args = ["--op", op, "--source-root", source_root, "--source-repo", source_repo,
@@ -561,9 +556,6 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         "disposition": "pending-external-import", "execution_authorization": False,
     }
     intent_digest = policy.digest(intent_body)
-    for path in (migration_review, rotation_review):
-        _copy_review_for_service(path, matrix_root, ids["service_uid"])
-
     rows = []
     # 1. The external ledger is read before local durable intent exists.
     _reset_service(ids, source_root, matrix_root)
@@ -606,7 +598,7 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         Path(source_root) / "scripts/dev/lite/dev_storage_anchor_service.py", "migrate",
         "--state-dir", Path(matrix_root) / "state", "--workspace", workspace,
         "--key-file", Path(matrix_root) / "keys/service.key",
-        "--migration-review", Path(matrix_root) / migration_review.name,
+        "--migration-review", migration_review,
         "--intent", "migrate-reviewed-anchor:" + migration_digest,
     ]), timeout=90, check=False)
     with __import__("sqlite3").connect(db) as connection:
@@ -617,7 +609,7 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         Path(source_root) / "scripts/dev/lite/dev_storage_anchor_service.py", "migrate",
         "--state-dir", Path(matrix_root) / "state", "--workspace", workspace,
         "--key-file", Path(matrix_root) / "keys/service.key",
-        "--migration-review", Path(matrix_root) / migration_review.name,
+        "--migration-review", migration_review,
         "--intent", "migrate-reviewed-anchor:" + migration_digest,
     ]), timeout=90)
     server = _start_service(ids, source_root, matrix_root)
@@ -692,7 +684,7 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         Path(source_root) / "scripts/dev/lite/dev_storage_anchor_service.py", "authorize-rotation",
         "--state-dir", Path(matrix_root) / "state", "--workspace", workspace,
         "--key-file", Path(matrix_root) / "keys/service.key",
-        "--rotation-review", Path(matrix_root) / rotation_review.name,
+        "--rotation-review", rotation_review,
         "--intent", "authorize-reviewed-rotation:" + rotation_digest,
     ]), timeout=90)
     server = _start_service(ids, source_root, matrix_root)
@@ -715,7 +707,7 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         Path(source_root) / "scripts/dev/lite/dev_storage_anchor_service.py", "authorize-rotation",
         "--state-dir", Path(matrix_root) / "state", "--workspace", workspace,
         "--key-file", Path(matrix_root) / "keys/service.key",
-        "--rotation-review", Path(matrix_root) / rotation_review.name,
+        "--rotation-review", rotation_review,
         "--intent", "authorize-reviewed-rotation:" + rotation_digest,
     ]), timeout=90)
     server = _start_service(ids, source_root, matrix_root)
