@@ -37,6 +37,7 @@ ORIGIN = "https://github.com/dexter-lab-ctrl/pocket-lab-lite"
 REVIEW_SCHEMA = "pocketlab-lite.p4-stage2c-standard-review/v1"
 RESULT_SCHEMA = "pocketlab-lite.p4-stage2c-standard-result/v1"
 MAX_COMMAND_OUTPUT = 16 * 1024
+QUALIFICATION_SCRATCH_PARENT = Path("/home/dj/p4")
 
 
 class QualificationFailure(p.PolicyError):
@@ -326,7 +327,15 @@ def execute(source_root, evidence_root):
     run_id = uuid.uuid4().hex
     _private(evidence_root.parent)
     _private(evidence_root, create=True)
-    scratch_root = evidence_root.parent / ("p4s2c-" + run_id[:8])
+    # Chromium's process-singleton socket is nested below the producer's
+    # run/UUID/profile directories and has a strict Unix socket path limit.
+    # Keep the owned qualification scratch root short and private; the
+    # evidence root and source checkout remain under the run-scoped parent.
+    if QUALIFICATION_SCRATCH_PARENT.exists():
+        _private(QUALIFICATION_SCRATCH_PARENT)
+    else:
+        _private(QUALIFICATION_SCRATCH_PARENT, create=True)
+    scratch_root = QUALIFICATION_SCRATCH_PARENT / ("p4-" + run_id[:8])
     _private(scratch_root, create=True)
     for relative in ("cases", "reviews", "journal", "archives", "contexts", "scratch"):
         (evidence_root / relative).mkdir(mode=0o700)
