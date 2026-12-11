@@ -116,6 +116,10 @@ def validate_release_output_directory(repo_root: Path, version: str) -> Path:
         raise SourcePackageError(f"invalid release dry-run version: {version}")
     if version in {".", ".."}:
         raise SourcePackageError("release dry-run version cannot be a path-navigation component")
+    # This namespace belongs exclusively to the managed developer package
+    # producer. Ordinary dry-run publication must not adopt its root.
+    if version == "p4-developer-packages":
+        raise SourcePackageError("release dry-run version is reserved for managed developer packages")
 
     repo_root = Path(repo_root).absolute()
     if repo_root.is_symlink() or not repo_root.is_dir():

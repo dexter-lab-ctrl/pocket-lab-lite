@@ -111,3 +111,23 @@ def test_standard_package_classification_uses_only_exact_active_context(monkeypa
     monkeypatch.setitem(context, "producer_run_id", "d" * 32)
     with pytest.raises(p.PolicyError, match="P4_PACKAGE_CLASSIFICATION_UNTRUSTED"):
         package_authority._classification_key(None, Path("/owned"), owner, body, "now")
+
+@pytest.mark.parametrize("field", ["active_references", "retained_references",
+                                  "incoming_references", "unresolved_transactions",
+                                  "conflicting_references"])
+def test_stage2a_classification_rejects_durable_dependencies(tmp_path, monkeypatch, field):
+    import dev_storage_dependency_authority as dependencies
+    view = dict(publication_complete=True, unresolved_transactions=[],
+                conflicting_references=[], active_references=[],
+                retained_references=[], incoming_references=[])
+    view[field] = ["unresolved"]
+    monkeypatch.setattr(dependencies, "require_publication", lambda *args: {})
+    monkeypatch.setattr(dependencies, "target_status", lambda *args: view)
+    with pytest.raises(p.PolicyError, match="P4_PACKAGE_REFERENCE_PRESENT"):
+        package_authority.require_classification_dependencies(tmp_path, {})
+
+
+def test_stage2a_release_dry_run_cannot_adopt_managed_package_namespace(tmp_path):
+    with pytest.raises(integrity.package.SourcePackageError, match="reserved"):
+        integrity.package.validate_release_output_directory(tmp_path, "p4-developer-packages")
+    assert not (tmp_path / ".pocketlab-dev").exists()

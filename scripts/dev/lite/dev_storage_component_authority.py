@@ -181,9 +181,11 @@ def protected_component_inventory(root, producer, upstream, commit, source_tree,
                 pass
             rows.append(row)
         # Duplicate role identities are ambiguous, not multiple owned artifacts.
+        counts = {row["identity_digest"]: sum(
+            other["identity_digest"] == row["identity_digest"] for other in rows)
+            for row in rows}
         for row in rows:
-            if row["identity_digest"] is not None and sum(
-                    other["identity_digest"] == row["identity_digest"] for other in rows) != 1:
+            if row["identity_digest"] is not None and counts[row["identity_digest"]] != 1:
                 row.update(ownership="unresolved", identity_digest=None)
         with absolute_dir(root) as current:
             if identity(current) != bound:

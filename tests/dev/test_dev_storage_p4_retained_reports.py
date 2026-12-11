@@ -74,3 +74,27 @@ def test_legacy_session_receipt_does_not_prove_containment(tmp_path, monkeypatch
         atomic_record(fd, children.END, terminal, schema="p4-child-session")
         with pytest.raises(p.PolicyError, match="P4_CHILD_SESSION_NOT_QUIESCENT"):
             children.verified_terminal(fd, owned.name, p.digest(terminal))
+
+def test_stage2a_projection_rejects_changed_terminal_pair(tmp_path, monkeypatch):
+    import dev_storage_report_authority as reports
+    run = "a" * 32
+    path = tmp_path / reports.projection_path("browser-tests", run)
+    path.parent.mkdir(parents=True)
+    values = iter([("2026-12-11T00:00:00Z", "b" * 64),
+                   ("2026-12-11T00:00:00Z", "c" * 64)])
+    monkeypatch.setattr(reports, "_source_record", lambda *args: next(values))
+    monkeypatch.setattr(reports, "record", lambda *args, **kwargs: {"stable": True})
+    with absolute_dir(tmp_path) as repo:
+        with pytest.raises(p.PolicyError, match="P4_REPORT_SOURCE_CHANGED"):
+            reports.projection(repo, "browser-tests", run)
+
+
+def test_stage2a_validation_source_identity_rejects_dirty_source(tmp_path, monkeypatch):
+    import validation_evidence as validation
+    import dev_storage_qualification_preflight as preflight
+    def git(root, *args):
+        if args[0] == "status":
+            return " M tracked.py"
+        return "a" * 40
+    monkeypatch.setattr(preflight, "git", git)
+    assert validation.p4_source_identity(tmp_path) is None

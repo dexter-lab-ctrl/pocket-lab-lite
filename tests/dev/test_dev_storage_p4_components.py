@@ -62,3 +62,29 @@ def test_lineage_class_isolation():
     run = "a" * 32
     assert Store.lineage_slot(producer, run, profiles.SMALL) != Store.lineage_slot(producer, run, profiles.TREE)
     assert Store.lineage_slot(producer, run, profiles.SMALL) == Store.lineage_slot(producer, run)
+
+def test_stage2a_protected_component_inventory_never_grants_authority(tmp_path):
+    from dev_storage_protected import publish_root_owner
+    root = tmp_path / "owned"
+    root.mkdir(mode=0o700)
+    run, commit = "a" * 24, "b" * 40
+    marker = publish_root_owner(root, "qualification-controller", run, commit)
+    for role in components.CONTROLLER_RETAINED_ROLES:
+        (root / role).mkdir(mode=0o700)
+    paths = {role: role for role in components.CONTROLLER_RETAINED_ROLES}
+    paths["candidate"] = "baseline"
+    first = components.protected_component_inventory(
+        root, "qualification-controller", run, commit, "c" * 40, marker,
+        paths=paths, keep_root=False, quiescent=True, baseline_commit="d" * 40)
+    second = components.protected_component_inventory(
+        root, "qualification-controller", run, commit, "c" * 40, marker,
+        paths=paths, keep_root=False, quiescent=True, baseline_commit="d" * 40)
+    assert first == second
+    assert first["execution_authorization"] is False
+    assert first["reference_complete"] is False
+    assert all(row["classification"] == "protected" for row in first["components"])
+    assert {row["role"] for row in first["components"] if row["ownership"] == "unresolved"} == {"candidate", "baseline"}
+    with pytest.raises(p.PolicyError, match="P4_COMPONENT_KEEP_ROOT_CHANGED"):
+        components.protected_component_inventory(
+            root, "qualification-controller", run, commit, "c" * 40, marker,
+            paths=paths, keep_root=True, quiescent=True, baseline_commit="d" * 40)

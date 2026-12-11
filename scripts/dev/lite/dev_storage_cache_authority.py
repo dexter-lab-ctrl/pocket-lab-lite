@@ -108,7 +108,7 @@ def require_replacement_dependency(root, original, replacement, comparison):
     rows = [row for row in dependencies.direct_dependencies(root, target)
             if row["source"] == source and row["relation_type"] == "replacement_lineage"
             and row["state"] == "retained"]
-    if len(rows) != 1 or rows[0].get("plan_id") != p.digest(comparison):
+    if len(rows) != 1 or rows[0]["lineage"].get("plan_id") != p.digest(comparison):
         raise p.PolicyError("P4_CACHE_REPLACEMENT_DEPENDENCY_INCOMPLETE")
     return rows[0]
 
@@ -160,7 +160,7 @@ def bind_replacement(store, root, old, replacement, *, intent, at):
                 raise p.PolicyError("P4_CACHE_REPLACEMENT_CHANGED")
             dependencies.record_link(
                 root, left[2], right[2], "replacement_lineage", state="retained",
-                at=at, plan_id=p.digest(comparison))
+                at=value["bound_at"], plan_id=p.digest(comparison))
             require_replacement_dependency(root, left[2], right[2], comparison)
             with relative_dir(store.root, payload.NAMESPACE, private=True) as current:
                 if identity(current) != identity(namespace):

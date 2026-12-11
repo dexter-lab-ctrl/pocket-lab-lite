@@ -67,6 +67,21 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def p4_source_identity(root: Path) -> tuple[str, str] | None:
+    """Observe exact tracked source only; never infer it from SOURCE_COMMIT."""
+    try:
+        from dev_storage_qualification_preflight import git
+        head = git(root, "rev-parse", "HEAD")
+        tree = git(root, "rev-parse", head + "^{tree}")
+        if (not re.fullmatch(r"[a-f0-9]{40,64}", head)
+                or not re.fullmatch(r"[a-f0-9]{40,64}", tree)
+                or git(root, "status", "--porcelain", "--untracked-files=no")):
+            return None
+        return head, tree
+    except (ImportError, OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def run_record(name: str, validation_dir: Path, command: list[str], artifact_paths: list[str]) -> int:
     validation_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The real-producer P4 readback path treats validation evidence as a
@@ -76,6 +91,9 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
     commands_dir = validation_dir / "commands"
     commands_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     commands_dir.chmod(0o700)
+    canonical = Path(__file__).resolve().parents[3] / ".pocketlab-dev/validation"
+    managed = validation_dir.resolve() == canonical
+    exact_before = p4_source_identity(canonical.parents[1]) if managed else None
     started_at = utc_now()
     started_monotonic = time.monotonic()
     result = subprocess.run(command, text=True, capture_output=True)
@@ -97,10 +115,15 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
         "stdout": sanitize(result.stdout),
         "stderr": sanitize(result.stderr),
     }
+    exact_after = p4_source_identity(canonical.parents[1]) if managed else None
+    exact = (exact_before is not None and exact_before == exact_after
+             and exact_before[0] == payload["source_commit"])
+    if managed:
+        payload["p4_source_tree"] = exact_before[1] if exact else None
+        payload["p4_source_identity_stable"] = exact
     write_json(commands_dir / f"{name}.json", payload)
     # A separately owned, compact observation does not expose raw tool output.
-    canonical = Path(__file__).resolve().parents[3] / ".pocketlab-dev/validation"
-    if validation_dir.resolve() == canonical:
+    if managed:
         try:
             from dev_storage_protected import validation_receipt
             from dev_storage_fs import absolute_dir, relative_dir, require_private
@@ -109,11 +132,10 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
                 require_private(target)
                 upstream = uuid.uuid4().hex
                 atomic_record(target, upstream + ".json", validation_receipt(payload), schema="p4-validation-receipt")
-            if result.returncode == 0 and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", str(payload["source_commit"])):
+            if result.returncode == 0 and exact:
                 from dev_storage_component_authority import publish
-                from dev_storage_qualification_preflight import git
                 root = canonical.parents[1]
-                if git(root, "rev-parse", "HEAD") == payload["source_commit"]:
+                if p4_source_identity(root) == exact_before:
                     publish(root, "security-assurance", upstream)
         except (ImportError, OSError, ValueError, KeyError, TypeError):
             print("WARNING protected validation receipt unavailable; original evidence preserved", file=sys.stderr)

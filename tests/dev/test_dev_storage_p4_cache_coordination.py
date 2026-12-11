@@ -294,3 +294,24 @@ def test_actual_tool_check_cannot_execute_managed_generation_or_symlink(tmp_path
     monkeypatch.setattr(tools.shutil, "which", lambda name: str(binary))
     with pytest.raises(ValueError, match="P4_MANAGED_CACHE_INSTALLER_SCOPE_FORBIDDEN"):
         tools.locate_binary(tool, install)
+
+def test_stage2a_replacement_requires_exact_durable_lineage(tmp_path, monkeypatch):
+    import dev_storage_cache_authority as authority
+    import dev_storage_dependency_authority as dependencies
+    import dev_storage_policy as p
+    original, replacement = {"run": "original"}, {"run": "replacement"}
+    comparison = {"old_run_id": "a" * 32, "replacement_run_id": "b" * 32}
+    monkeypatch.setattr(dependencies, "endpoint_for_owner", lambda owner: owner)
+    rows = []
+    monkeypatch.setattr(dependencies, "direct_dependencies", lambda *args: rows)
+    with pytest.raises(p.PolicyError, match="P4_CACHE_REPLACEMENT_DEPENDENCY_INCOMPLETE"):
+        authority.require_replacement_dependency(tmp_path, original, replacement, comparison)
+    rows.append({"source": original, "relation_type": "replacement_lineage",
+                 "state": "retained", "lineage": {"plan_id": "c" * 64}})
+    with pytest.raises(p.PolicyError, match="P4_CACHE_REPLACEMENT_DEPENDENCY_INCOMPLETE"):
+        authority.require_replacement_dependency(tmp_path, original, replacement, comparison)
+    rows[0]["lineage"]["plan_id"] = p.digest(comparison)
+    assert authority.require_replacement_dependency(tmp_path, original, replacement, comparison) == rows[0]
+    rows.append(dict(rows[0]))
+    with pytest.raises(p.PolicyError, match="P4_CACHE_REPLACEMENT_DEPENDENCY_INCOMPLETE"):
+        authority.require_replacement_dependency(tmp_path, original, replacement, comparison)
