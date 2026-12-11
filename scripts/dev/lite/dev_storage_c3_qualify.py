@@ -133,7 +133,9 @@ def _load_source_modules(source_root):
 
 def _protected_copy(repo, destination):
     destination = Path(destination)
-    _mkdir(destination, 0o755)
+    repo = Path(repo).resolve()
+    _run(["git", "-c", "safe.directory=" + str(repo), "clone", "--no-local",
+          "--no-checkout", "--no-tags", repo, destination], timeout=120)
     for relative in (Path("scripts/dev/lite"), Path("contracts/dev-storage")):
         source = Path(repo) / relative
         target = destination / relative
@@ -1312,7 +1314,7 @@ def _root_run(args):
         administrator_key = run_root / "administrator.key"
         _generate_owned_key(administrator_key, ids["service_uid"])
 
-        workspace = _prepare_workspace(ids, source_root, repo, client_root)
+        workspace = _prepare_workspace(ids, source_root, source_root, client_root)
         executor_id = _digest({"role": "executor", "uid": ids["executor_uid"],
                                "source_head": source_head, "run_id": run_id})
         provision = _run_anchor_admin(
@@ -1374,7 +1376,7 @@ def _root_run(args):
         migration_review = Path(review_meta["migration_review"])
         rotation_review = Path(review_meta["rotation_review"])
         matrix_result = _run_matrix(
-            ids, source_root, repo, client_root, service_root, review_meta,
+            ids, source_root, source_root, client_root, service_root, review_meta,
             source_head, source_tree, handoff["manifest_digest"], run_id, workspace,
             executor_id, _digest(_json(trust_path)), env,
         )
