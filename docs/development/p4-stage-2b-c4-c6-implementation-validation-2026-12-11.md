@@ -16,7 +16,7 @@ Stage 2B took over the live feature branch at source `11c13fea9066b9afad830cecab
 | Qualification preparation | Exact current-source Standard selection and read-only preflight implemented. The formal autonomous qualification was not executed. |
 | Archival | Not run. Formal C4–C6 qualification is not complete, so the conditional evidence-archive gate fails closed. Originals were not moved or deleted. |
 
-The authority flags remain `execution_authorization=false` and `operational_trust=false`. C7–C8 and Enhanced qualification remain outside this session.
+The authority flags remain `execution_authorization=false` and `operational_trust=false`. C7–C8 and Enhanced qualification remain outside this session. The final published documentation HEAD/tree is `b6d93c7c2f5fd68b6db6d7b71f1f86bb82b1f887` / `979b233f2749cd39e48748c21523b08fa35b6cd0`; the executable qualification identity remains the separate source commit/tree above.
 
 Before replacing PR #667, the exact prior PR body was preserved at [the SHA-associated PR history record](p4-pr-667-history-at-11c13fea.md). The PR remains open, Draft and unmerged.
 

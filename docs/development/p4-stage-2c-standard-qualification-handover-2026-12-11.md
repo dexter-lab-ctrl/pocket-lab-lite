@@ -8,6 +8,8 @@ Date: 2026-12-11. **PREPARED, NOT EXECUTED.** This handover is source-bound to t
 | --- | --- |
 | Stage 2B executable source | `20cdb05174479e193c79854daff23fcf5458d3d3` |
 | Stage 2B executable tree | `934121fc5f3fbbf141501d908045b8b242b4717f` |
+| Published documentation HEAD | `b6d93c7c2f5fd68b6db6d7b71f1f86bb82b1f887` |
+| Published documentation tree | `979b233f2749cd39e48748c21523b08fa35b6cd0` |
 | Contract fingerprint | `448a4bb37cdfb1d43debc006fed5a4bfafb0ddb64d8bceb3859e56fa87b2a7ef` |
 | Selection-schema digest | `70674474ed380e90e5d68a3f53270b0740c175023313ac2788ad1f03e5df64a3` |
 | Integration digest | `a74e017a6c13e5e4ae20557d50ba50ad7571972cf24c6b1dbf67f82f4ee9b275` |
