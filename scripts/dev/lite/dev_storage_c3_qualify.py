@@ -216,7 +216,9 @@ def _as_user(user, source_root, args, *, env=None, timeout=60):
     return _run(["runuser", "-u", user, "--", "/usr/bin/env",
                  *[f"{key}={value}" for key, value in base_env.items()
                    if key in {"PYTHONPATH", "POCKETLAB_P4_ANCHOR_SOCKET",
-                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE"}],
+                              "POCKETLAB_P4_ANCHOR_PUBLIC_KEY", "P4_C3_DEBUG_TRACE",
+                              "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0",
+                              "GIT_CONFIG_VALUE_0"}],
                  "/usr/bin/python3", Path(source_root) / "scripts/dev/lite" / SCRIPT_NAME,
                  "client-worker", *args], env=None, timeout=timeout)
 
@@ -357,10 +359,16 @@ def _copy_review_for_service(review, service_root, service_uid):
 
 def _run_client(ids, source_root, source_repo, local_root, op, *, env, extra=()):
     output = Path(local_root) / f"worker-{uuid.uuid4().hex}.json"
+    worker_env = dict(env or {})
+    worker_env.update({
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "safe.directory",
+        "GIT_CONFIG_VALUE_0": str(Path(source_repo).resolve()),
+    })
     args = ["--op", op, "--source-root", source_root, "--source-repo", source_repo,
             "--local-root", local_root,
             "--output", output, *[str(item) for item in extra]]
-    result = _as_user(ids["client"], source_root, args, env=env, timeout=90)
+    result = _as_user(ids["client"], source_root, args, env=worker_env, timeout=90)
     value = _json(output)
     output.unlink(missing_ok=True)
     return value
