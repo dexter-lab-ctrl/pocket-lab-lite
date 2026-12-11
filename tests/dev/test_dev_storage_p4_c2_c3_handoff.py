@@ -58,3 +58,24 @@ def test_handoff_schema_is_valid():
     schema = p.load_json(ROOT / "contracts/dev-storage/p4-c2-c3-handoff.schema.json")
     from jsonschema import Draft202012Validator
     Draft202012Validator.check_schema(schema)
+
+
+def test_recovery_reservation_lineage_is_explicit():
+    catalog = handoff.cases.load_catalog()
+    predecessor = next(item for item in catalog["cases"] if item["case_id"] == "Q8-008")
+    recovery = next(item for item in catalog["cases"] if item["case_id"] == "Q9-003")
+    receipt_binding = {
+        "producer_id": recovery["producer"],
+        "artifact_class": recovery["artifact_class"],
+        "profile_id": recovery["profile"],
+    }
+    journal_binding = {
+        "case_id": predecessor["case_id"],
+        "operation": predecessor["lifecycle"]["operation"],
+        "producer_id": predecessor["producer"],
+        "artifact_class": predecessor["artifact_class"],
+        "producer_profile": predecessor["profile"],
+    }
+    assert handoff._journal_binding_relation(
+        catalog, recovery["case_id"], receipt_binding, journal_binding
+    ) == ("Q8-008", "recovery_predecessor")

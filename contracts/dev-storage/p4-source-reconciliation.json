@@ -6395,5 +6395,59 @@
       "Ten-boundary migration, rotation and recovery evidence with independent review"
     ],
     "operational_status": "No operational signing, operational rotation, production activation, Enhanced C2, C4-C8 or historical-record repair was performed."
+  },
+  "increment_12_c2_current_source_standard_handoff": {
+    "disposition": "CURRENT-SOURCE STANDARD REQUALIFICATION COMPLETE — ADDITIVE C2-TO-C3 HANDOFF",
+    "qualification_status": "22/22 ACTUAL STANDARD PRODUCER AND RECOVERY CASES SIGNED — DEVELOPMENT-ONLY",
+    "source_revision_validated": "3c28bc7fa40343965f79906ac70c6e37625b8c63",
+    "source_tree_validated": "f8a720397a0dfeaddc541a5c85d351b1e39e1e9f",
+    "qualification_run_id": "bb6bc57d4febee131b5fac7cc75f8143",
+    "workspace_identity": "c89e8918b406699c6461edc322925926d0c69e4ed4f94ccf1b64990993068a42",
+    "executor_id": "db03d63c29a95113bde4410ece45f473af42bb4e649e8e01a1d375ecc58ecf49",
+    "development_public_key": "92ffa15497fe206c693999daab67da20c7d273da9fee0bf58ebdf5e83266c932",
+    "contract_fingerprint": "e5cd990ea8faccc299207240518309335d6bacd2a3354c2a63c0a9dee8558668",
+    "handoff_package": {
+      "directory": "/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d",
+      "archive": "/home/dj/p4s/C2-C3-current-source-standard-20261211-3c28bc7f-bb6bc57d.tar.gz",
+      "status": "READY_FOR_EXTERNAL_C3_REVIEW",
+      "manifest_digest": "d385020a51d261d2a326d0a3a09eb04a3ff644b15d678aa9fa099da0db112a8c",
+      "manifest_file_sha256": "7b2bb14f61ecae09cfebfddf93dd612a6b67ab287199beab3a642ed27c4ba107",
+      "archive_sha256": "6d1f28a385ae8d4488fd652a5ab7090f2239203dd57d41ec488e40e7e083553a",
+      "receipt_count": 22,
+      "review_count": 22,
+      "journal_row_count": 22,
+      "released_row_count": 22,
+      "journal_integrity": "ok",
+      "journal_quick_check": "ok",
+      "journal_sha256": "a2245a379e3a292c55a8e572a6e5cc63ac7dab86ba475fc5d1529e36377ef074",
+      "evidence_root_identity": "c558ba2d09a69449f4f06a0509cc06269ee5c7509a3116a5e8eff0510e6e3ced",
+      "review_root_identity": "c8cce3c60eca1a340b0886aa2a9c335f43ab016bc7dbdfd4e3908d36f8397b57",
+      "special_case_classification": {
+        "shared_required": ["Q0-001", "Q1-001", "Q3-001", "Q3-002", "Q5-001", "Q6-001", "Q7-001", "Q7-002", "Q8-001", "Q8-002", "Q9-001", "Q10-001", "Q11-001", "Q11-002", "Q12-001"],
+        "protected_rejection_required": ["Q2-001"],
+        "historical_compatibility": ["Q8-003"],
+        "status": "SEPARATE EVIDENCE OR PROTECTED/HISTORICAL CLASSIFICATION — NOT SILENTLY PROMOTED"
+      },
+      "recovery_binding_policy": "A Q9 reservation row may retain the exact predecessor Q8 operation binding; journal-reconciliation.json records the unique recovery_predecessor relationship and terminal receipt binding. No row was edited or substituted.",
+      "original_custody": false,
+      "historical_substitution": false,
+      "enhanced_assurance": "DEFERRED — UNQUALIFIED — FAIL-CLOSED"
+    },
+    "corrected_handoff_defects": [
+      "Accepted only catalog-proven recovery-predecessor journal bindings while retaining exact source, run, workspace, producer, profile and terminal digest checks.",
+      "Raised bounded input-copy allowance for the actual SQLite snapshot from the JSON-only 64 KiB limit to the existing 64 MiB package limit.",
+      "Corrected package verification to report the manifest case count field that the schema actually defines."
+    ],
+    "qualification_scope": {
+      "actual_standard_cases": "22/22 signed and read back",
+      "actual_q9_recovery_cases": ["Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-010", "Q9-011"],
+      "q4_publication_cases": ["Q4-001", "Q4-002", "Q4-003", "Q4-004"],
+      "q8_archive_restore_cases": ["Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-018", "Q8-019"],
+      "reservation_reconciliation": "22 unique receipt IDs map to 22 unique released journal rows",
+      "signer": "development-only disposable Ed25519 identity; private key excluded from package and repository"
+    },
+    "c2_disposition": "C2 STANDARD BASELINE — CLOSED for the revised Standard acceptance contract; Enhanced remains deferred and fail-closed",
+    "c3_disposition": "C3 NOT CLOSED — current-source package is ready for external C3 review, but original custody, independently administered non-same-UID trust/transport, ten-boundary execution evidence and independent review remain required",
+    "restrictions": "No historical custody repair, operational signing, production activation, merge, release or C3 implementation"
   }
 }

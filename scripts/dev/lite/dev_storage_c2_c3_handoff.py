@@ -319,7 +319,26 @@ def _journal_rows(path, quiescence):
         connection.close()
 
 
-def _reconcile_journal(receipts, rows):
+def _journal_binding_relation(catalog, receipt_case_id, receipt_binding, journal_binding):
+    journal_case_id = journal_binding.get("case_id")
+    if journal_case_id == receipt_case_id:
+        return journal_case_id, "exact_case"
+    candidates = []
+    for candidate in catalog["cases"]:
+        lifecycle = candidate.get("lifecycle") or {}
+        if (lifecycle.get("recovery") != receipt_case_id
+                or lifecycle.get("operation") != journal_binding.get("operation")
+                or candidate.get("producer") != journal_binding.get("producer_id")
+                or candidate.get("artifact_class") != journal_binding.get("artifact_class")
+                or candidate.get("profile") != journal_binding.get("producer_profile")):
+            continue
+        candidates.append(candidate["case_id"])
+    if len(candidates) != 1 or journal_case_id != candidates[0]:
+        raise p.PolicyError("P4_C2_C3_HANDOFF_JOURNAL_BINDING_INVALID")
+    return journal_case_id, "recovery_predecessor"
+
+
+def _reconcile_journal(receipts, rows, catalog):
     if len(rows) != len(receipts):
         raise p.PolicyError("P4_C2_C3_HANDOFF_JOURNAL_ROW_COUNT_INVALID")
     mapped = set()
@@ -338,8 +357,10 @@ def _reconcile_journal(receipts, rows):
                 or row["terminal"].get("case_id") != case_id
                 or row["terminal"].get("evidence_payload_digest") != body["evidence_payload_digest"]):
             raise p.PolicyError("P4_C2_C3_HANDOFF_JOURNAL_TERMINAL_INVALID")
+        journal_binding_case_id, binding_relation = _journal_binding_relation(
+            catalog, case_id, body["binding"], row["binding"])
         expected = {
-            "case_id": case_id, "qualification_run_id": body["qualification_run_id"],
+            "qualification_run_id": body["qualification_run_id"],
             "executor_id": body["executor_id"], "source_head": body["source_head"],
             "source_tree": body["source_tree"], "workspace": body["binding"]["workspace"],
             "producer_id": body["binding"]["producer_id"],
@@ -350,7 +371,9 @@ def _reconcile_journal(receipts, rows):
             raise p.PolicyError("P4_C2_C3_HANDOFF_JOURNAL_BINDING_INVALID")
         result.append({"case_id": case_id, "reservation_id": rid,
                        "receipt_digest": p.digest(receipt), "state": "released",
-                       "terminal_digest": reservation["terminal_digest"]})
+                       "terminal_digest": reservation["terminal_digest"],
+                       "journal_binding_case_id": journal_binding_case_id,
+                       "binding_relation": binding_relation})
     if mapped != set(rows):
         raise p.PolicyError("P4_C2_C3_HANDOFF_JOURNAL_UNREFERENCED_ROW")
     return result
@@ -393,8 +416,8 @@ def _digest_files(root, *, exclude):
     return entries
 
 
-def _copy_input_json(source, destination):
-    _copy_bytes(_read_bytes(source, 64 * 1024), destination)
+def _copy_input_json(source, destination, *, limit=64 * 1024):
+    _copy_bytes(_read_bytes(source, limit), destination)
 
 
 def _classifications(catalog, qualified_ids):
@@ -487,7 +510,7 @@ def export(args):
     reviews = _verify_reviews(receipts, review_root, args.journal_snapshot, source,
                               source_contracts["contract_fingerprint"])
     rows, quiescence = _journal_rows(args.journal_snapshot, args.quiescence_record)
-    reservation_rows = _reconcile_journal(receipts, rows)
+    reservation_rows = _reconcile_journal(receipts, rows, catalog)
     run_id = next(iter(identity_set))[2]
     workspace_id = next(iter(identity_set))[3]
     executor_id = next(iter(identity_set))[4]
@@ -504,11 +527,13 @@ def export(args):
                          output / "receipts" / evidence_filename(case, "signed"))
         _copy_input_json(_review_path(review_root, case_id),
                          output / "reviews" / evidence_filename(case, "review"))
-    _copy_input_json(args.journal_snapshot, output / "journal" / "standard-reservations.sqlite3")
+    _copy_input_json(args.journal_snapshot, output / "journal" / "standard-reservations.sqlite3",
+                     limit=MAX_FILE_BYTES)
     for suffix in ("-wal", "-shm"):
         sidecar = Path(str(args.journal_snapshot) + suffix)
         if sidecar.exists() or sidecar.is_symlink():
-            _copy_input_json(sidecar, output / "journal" / ("standard-reservations.sqlite3" + suffix))
+            _copy_input_json(sidecar, output / "journal" / ("standard-reservations.sqlite3" + suffix),
+                             limit=MAX_FILE_BYTES)
     _copy_input_json(args.quiescence_record, output / "journal-quiescence.json")
     _write_json(output / "metadata" / "source.json", {
         "schema_version": "pocketlab-lite.p4-c2-source-identity/v1", **source,
@@ -535,6 +560,11 @@ def export(args):
         "all_receipt_rows_match": True, "rows": reservation_rows})
 
     files = _digest_files(output, exclude={MANIFEST_NAME, MANIFEST_SHA_NAME})
+    manifest_reservation_rows = [
+        {key: row[key] for key in ("case_id", "reservation_id", "receipt_digest",
+                                   "state", "terminal_digest")}
+        for row in reservation_rows
+    ]
     manifest = {
         "schema_version": HANDOFF_VERSION,
         "package_classification": "NEW_CURRENT_SOURCE_C2_QUALIFICATION",
@@ -543,7 +573,7 @@ def export(args):
         "source": source, "qualification_run_id": run_id,
         "workspace_identity": workspace_id, "executor_id": executor_id,
         "case_ids": sorted(receipts), "case_count": len(receipts),
-        "receipt_to_reservation": reservation_rows,
+        "receipt_to_reservation": manifest_reservation_rows,
         "terminal_reservation_count": sum(row["state"] == "released" for row in reservation_rows),
         "review_count": len(reviews), "public_key_index": "public-key-index.json",
         "evidence_root_identity": p.digest(sorted(p.digest(receipt) for receipt in receipts.values())),
@@ -598,7 +628,7 @@ def verify_package(root):
     if status.get("source_head") != manifest["source"]["source_head"]:
         raise p.PolicyError("P4_C2_C3_HANDOFF_STATUS_CHANGED")
     return {"status": "VERIFIED", "manifest_digest": manifest["manifest_digest"],
-            "receipt_count": manifest["receipt_count"], "journal_rows": manifest["terminal_reservation_count"]}
+            "receipt_count": manifest["case_count"], "journal_rows": manifest["terminal_reservation_count"]}
 
 
 def archive(args):
