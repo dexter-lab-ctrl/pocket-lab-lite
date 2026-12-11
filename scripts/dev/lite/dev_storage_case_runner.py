@@ -344,7 +344,14 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
         try:
             payload["resources"] = resource_scope.observation()
             accounting = getattr(resource_scope, "accounting", None)
-            if accounting is None or getattr(accounting, "finalized", False):
+            # Exact allocation evidence is attached only after the operation
+            # and terminal proof are complete below.  The initial Standard
+            # scope observation is intentionally v1-shaped, so validating it
+            # against the exact v2 contract here would mark a valid Q8-003
+            # execution incomplete before the signed proof is bound.
+            exact_pending = getattr(resource_scope, "budget", {}).get(
+                "exact_storage_required", False)
+            if (accounting is None or getattr(accounting, "finalized", False)) and not exact_pending:
                 cases.verify_resources(payload["resources"], resource_scope.budget)
         except (OSError, ValueError, KeyError, TypeError):
             disposition = "incomplete"
