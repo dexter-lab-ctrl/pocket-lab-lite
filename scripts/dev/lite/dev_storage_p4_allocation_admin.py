@@ -345,7 +345,7 @@ def _start_service(source_snapshot, service_name, state, mount, socket_path, key
     env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent",
            "PYTHONPATH": str(source_snapshot / "scripts/dev/lite"),
            "LANG": "C", "LC_ALL": "C"}
-    command = ["runuser", "-u", service_name, "--", "/usr/bin/python3",
+    command = ["/usr/sbin/runuser", "-u", service_name, "--", "/usr/bin/python3",
                str(source_snapshot / "scripts/dev/lite/dev_storage_allocation.py"),
                "--state", state, "--mount", mount, "--socket", socket_path,
                "--key", key, "--scope", scope, "--uid", str(executor_uid),
