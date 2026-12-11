@@ -1487,7 +1487,9 @@ def _root_run(args):
         ], timeout=180).stdout)
         _copy_owned(trust_path, final_root / "trust-transport.signed.json", ids["executor_uid"])
         _copy_owned(migration_review, final_root / "migration-review.signed.json", ids["executor_uid"])
-        _write_json(final_root / "migration-intent.json", matrix_result["intent"])
+        intent_output = _write_json(final_root / "migration-intent.json", matrix_result["intent"])
+        os.chown(intent_output, ids["executor_uid"], -1)
+        os.chmod(intent_output, 0o600)
         _copy_owned(rotation_review, final_root / "rotation-review.signed.json", ids["executor_uid"])
         _copy_owned(matrix_path, final_root / "ten-boundary-matrix.signed.json", ids["executor_uid"])
         trust_digest = _digest(_json(final_root / "trust-transport.signed.json"))
@@ -1518,7 +1520,9 @@ def _root_run(args):
             "execution_authorization": False, "operational_activation": False,
             "enhanced_assurance": "DEFERRED — UNQUALIFIED — FAIL-CLOSED",
         }
-        _write_json(final_root / "reconciliation.json", reconciliation)
+        reconciliation_output = _write_json(final_root / "reconciliation.json", reconciliation)
+        os.chown(reconciliation_output, ids["executor_uid"], -1)
+        os.chmod(reconciliation_output, 0o600)
 
         reviewer_key = reviewer_root / "reviewer.key"
         _generate_owned_key(reviewer_key, ids["reviewer_uid"])
