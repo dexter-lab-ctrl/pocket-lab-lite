@@ -599,7 +599,8 @@ def _run_matrix(ids, source_root, repo, local_root, matrix_root, review_meta,
         matrix_root, migration_snapshot, ids["service_uid"])
     bound_rotation = Path(matrix_root) / "review-output/rotation-review.bound.signed.json"
     _run(_service_command(ids["service"], source_root, [
-        Path(source_root) / SCRIPT_NAME, "service-worker", "bind-rotation-review",
+        Path(source_root) / "scripts/dev/lite" / SCRIPT_NAME,
+        "service-worker", "bind-rotation-review",
         "--review", rotation_review, "--output", bound_rotation,
         "--service-key", Path(matrix_root) / "keys/service.key",
         "--previous-checkpoint", checkpoint_digest,
