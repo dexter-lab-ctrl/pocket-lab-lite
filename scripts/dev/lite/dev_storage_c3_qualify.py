@@ -154,7 +154,7 @@ def _account_name(prefix, run_id):
     return f"{prefix}{run_id[:10]}"
 
 
-def _provision_identities(run_id):
+def _provision_identities(run_id, executor_uid):
     group_name = _account_name("plc3g", run_id)
     service_name = _account_name("plc3s", run_id)
     client_name = _account_name("plc3c", run_id)
@@ -186,7 +186,7 @@ def _provision_identities(run_id):
         "client_uid": pwd.getpwnam(client_name).pw_uid,
         "reviewer_uid": pwd.getpwnam(reviewer_name).pw_uid,
         "service_gid": pwd.getpwnam(service_name).pw_gid,
-        "executor_uid": os.getuid(),
+        "executor_uid": executor_uid,
     }
     _run(["id", "-u", client_name])
     groups = _run(["id", "-G", client_name]).stdout.decode().split()
@@ -1355,7 +1355,9 @@ def _root_run(args):
     ids = None
     server = None
     try:
-        ids = _provision_identities(run_id)
+        if args.executor_uid == 0:
+            raise RuntimeError("P4_C3_EXECUTOR_UID_INVALID")
+        ids = _provision_identities(run_id, args.executor_uid)
         executor = _executor_name(ids["executor_uid"])
         _protected_copy(repo, source_root)
         client_root = _create_owned_directory(run_root / "client-work", ids["client_uid"])
@@ -1612,6 +1614,7 @@ def _main(argv=None):
     root_parser.add_argument("--evidence-root", type=Path, required=True)
     root_parser.add_argument("--source-head", required=True)
     root_parser.add_argument("--source-tree", required=True)
+    root_parser.add_argument("--executor-uid", type=int, required=True)
     qualify_parser = sub.add_parser("qualify")
     qualify_parser.add_argument("--repo", type=Path, default=REPO)
     worker_parser = sub.add_parser("client-worker")
@@ -1680,7 +1683,7 @@ def _main(argv=None):
                    str(Path(__file__).resolve()), "root-run", "--repo", args.repo,
                    "--run-id", run_id, "--result", result_path,
                    "--evidence-root", evidence_root, "--source-head", source_head,
-                   "--source-tree", source_tree]
+                   "--source-tree", source_tree, "--executor-uid", str(os.getuid())]
         result = _run(command, timeout=900)
         print(result.stdout.decode())
         return 0
