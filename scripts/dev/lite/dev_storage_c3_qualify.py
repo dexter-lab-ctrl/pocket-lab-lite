@@ -1275,7 +1275,9 @@ def _root_run(args):
     if run_root.exists() or final_root.exists():
         raise RuntimeError("P4_C3_RUN_RESOURCE_CONFLICT")
     RUNS_ROOT.mkdir(mode=0o755, parents=True, exist_ok=True)
-    run_root.mkdir(mode=0o711)
+    # The run container needs read/execute traversal for UID-scoped workers;
+    # every child holding state, keys, sockets or evidence remains private.
+    run_root.mkdir(mode=0o755)
     ids = None
     server = None
     try:
