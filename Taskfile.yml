@@ -278,6 +278,13 @@ tasks:
       - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_custodian.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_custodian.py'
 
+  lite:dev:storage:p4:c2:c3:handoff:
+    desc: Verify and package a new current-source 22-case Standard C2 handoff
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_c3_handoff.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py export --evidence-root "$POCKETLAB_P4_C2_C3_EVIDENCE_ROOT" --index "$POCKETLAB_P4_C2_C3_INDEX" --review-root "$POCKETLAB_P4_C2_C3_REVIEW_ROOT" --journal-snapshot "$POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT" --quiescence-record "$POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD" --output "$POCKETLAB_P4_C2_C3_HANDOFF_ROOT"'
+
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
     cmds:
