@@ -631,6 +631,304 @@ def verify_package(root):
             "receipt_count": manifest["case_count"], "journal_rows": manifest["terminal_reservation_count"]}
 
 
+def _package_journal_rows(root, manifest):
+    journal_relative = _relative(manifest["journal_snapshot"])
+    quiescence_relative = _relative(manifest["journal_quiescence"], ".json")
+    journal = root / journal_relative
+    quiescence = _read_json(root / quiescence_relative, 64 * 1024)
+    p.validate_schema("p4-c3-journal-quiescence", quiescence)
+    raw = _read_bytes(journal)
+    if (quiescence["writer_quiesced"] is not True
+            or quiescence["journal_size"] != len(raw)
+            or quiescence["journal_sha256"] != hashlib.sha256(raw).hexdigest()):
+        raise p.PolicyError("P4_C3_CURRENT_JOURNAL_QUIESCENCE_INVALID")
+    observed_sidecars = {}
+    for suffix in ("-wal", "-shm"):
+        sidecar = root / (journal_relative + suffix)
+        if sidecar.exists() or sidecar.is_symlink():
+            observed_sidecars[suffix] = {
+                "suffix": suffix,
+                "sha256": hashlib.sha256(_read_bytes(sidecar)).hexdigest(),
+                "size": len(_read_bytes(sidecar)),
+            }
+    expected_sidecars = {row["suffix"]: row for row in quiescence["sidecars"]}
+    if expected_sidecars != observed_sidecars:
+        raise p.PolicyError("P4_C3_CURRENT_JOURNAL_SIDECAR_MISMATCH")
+    # The quiescence record retains the source journal identity, but admission
+    # reads only the sealed package copy.  It never follows that source path.
+    if (not isinstance(quiescence["journal_path"], str)
+            or not Path(quiescence["journal_path"]).is_absolute()):
+        raise p.PolicyError("P4_C3_CURRENT_JOURNAL_SOURCE_IDENTITY_INVALID")
+    connection = sqlite3.connect(f"file:{journal}?mode=ro", uri=True)
+    try:
+        if (connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+                or connection.execute("PRAGMA quick_check").fetchone()[0] != "ok"):
+            raise p.PolicyError("P4_C3_CURRENT_JOURNAL_INTEGRITY_INVALID")
+        metadata = connection.execute(
+            "SELECT value FROM managed_metadata WHERE name='identity'"
+        ).fetchone()
+        if metadata is None or p.decode(metadata[0]) != {
+                "profile": "standard",
+                "schema_version": "pocketlab-lite.p4-standard-reservation-journal/v1"}:
+            raise p.PolicyError("P4_C3_CURRENT_JOURNAL_IDENTITY_INVALID")
+        rows = {}
+        for reservation_id, state, binding_digest, binding, terminal in connection.execute(
+                "SELECT reservation_id,state,binding_digest,binding,terminal "
+                "FROM managed_reservations"):
+            if reservation_id in rows:
+                raise p.PolicyError("P4_C3_CURRENT_JOURNAL_DUPLICATE")
+            rows[reservation_id] = {
+                "reservation_id": reservation_id,
+                "state": state,
+                "binding_digest": binding_digest,
+                "binding": p.decode(binding),
+                "terminal": p.decode(terminal) if terminal else None,
+            }
+        return rows, quiescence
+    finally:
+        connection.close()
+
+
+def _validate_current_source_manifest(manifest, expected, case_ids):
+    if manifest.get("manifest_digest") != expected["manifest_digest"]:
+        raise p.PolicyError("P4_C3_CURRENT_MANIFEST_DIGEST_MISMATCH")
+    if (manifest.get("repository") != "dexter-lab-ctrl/pocket-lab-lite"
+            or manifest.get("package_classification") != "NEW_CURRENT_SOURCE_C2_QUALIFICATION"
+            or manifest.get("historical_substitution") is not False
+            or manifest.get("original_custody") is not False):
+        raise p.PolicyError("P4_C3_CURRENT_SOURCE_CLASSIFICATION_INVALID")
+    source = manifest.get("source") or {}
+    for key in ("source_head", "source_tree"):
+        if source.get(key) != expected[key]:
+            raise p.PolicyError("P4_C3_CURRENT_SOURCE_IDENTITY_MISMATCH")
+    if (manifest.get("qualification_run_id") != expected["qualification_run_id"]
+            or manifest.get("workspace_identity") != expected["workspace_identity"]
+            or manifest.get("executor_id") != expected["executor_id"]):
+        raise p.PolicyError("P4_C3_CURRENT_RUN_IDENTITY_MISMATCH")
+    if (manifest.get("case_ids") != sorted(case_ids)
+            or manifest.get("case_count") != 22
+            or manifest.get("review_count") != 22
+            or manifest.get("terminal_reservation_count") != 22
+            or manifest.get("public_key_index") != "public-key-index.json"
+            or manifest.get("journal_snapshot") != "journal/standard-reservations.sqlite3"
+            or manifest.get("journal_quiescence") != "journal-quiescence.json"):
+        raise p.PolicyError("P4_C3_CURRENT_CASE_SET_INVALID")
+
+
+def _validate_current_classification(catalog, value, qualified_ids):
+    rows = {row["case_id"]: row for row in value["cases"]}
+    if any(row["classification"] == "ENHANCED_REQUIRED"
+           and row["status"] != "DEFERRED_OR_SEPARATE_EVIDENCE"
+           for row in rows.values()):
+        raise p.PolicyError("P4_C3_CURRENT_ENHANCED_DOWNGRADE")
+    expected = _classifications(catalog, set(qualified_ids))
+    if value != expected:
+        raise p.PolicyError("P4_C3_CURRENT_CLASSIFICATION_MISMATCH")
+    shared = [row for row in rows.values() if row["classification"] == "SHARED_REQUIRED"]
+    if len(shared) != 15:
+        raise p.PolicyError("P4_C3_CURRENT_SHARED_CLASSIFICATION_INVALID")
+    if (rows["Q2-001"]["classification"] != "PROTECTED_REJECTION_REQUIRED"
+            or rows["Q2-001"]["status"] != "DEFERRED_OR_SEPARATE_EVIDENCE"
+            or rows["Q8-003"]["classification"] != "HISTORICAL_COMPATIBILITY"
+            or rows["Q8-003"]["status"] != "DEFERRED_OR_SEPARATE_EVIDENCE"):
+        raise p.PolicyError("P4_C3_CURRENT_PROTECTED_OR_HISTORICAL_CLASSIFICATION_INVALID")
+
+
+def _validate_current_manifest_files(manifest, receipt_paths, review_paths):
+    listed = {item["path"] for item in manifest["files"]}
+    if len(listed) != len(manifest["files"]):
+        raise p.PolicyError("P4_C3_CURRENT_MANIFEST_FILE_DUPLICATE")
+    listed_receipts = {path for path in listed
+                       if path.startswith("receipts/") and path.endswith(".signed.json")}
+    listed_reviews = {path for path in listed
+                      if path.startswith("reviews/") and path.endswith(".review.json")}
+    if listed_receipts != set(receipt_paths) or listed_reviews != set(review_paths):
+        raise p.PolicyError("P4_C3_CURRENT_EVIDENCE_SET_MISMATCH")
+
+
+def _validate_current_public_key_index(index, case_ids):
+    if set(index) != set(case_ids):
+        raise p.PolicyError("P4_C3_CURRENT_PUBLIC_KEY_INDEX_INVALID")
+    receipt_paths = set()
+    for case_id in sorted(case_ids):
+        entry = index[case_id]
+        if (not isinstance(entry, dict) or set(entry) != {"path", "public_key"}
+                or not re.fullmatch(r"[a-f0-9]{64}", entry["public_key"])):
+            raise p.PolicyError("P4_C3_CURRENT_PUBLIC_KEY_INDEX_INVALID")
+        relative = _relative(entry["path"], ".signed.json")
+        if not relative.startswith("receipts/") or relative in receipt_paths:
+            raise p.PolicyError("P4_C3_CURRENT_RECEIPT_PATH_INVALID")
+        receipt_paths.add(relative)
+    return receipt_paths
+
+
+def admit_current_source(handoff_root, *, manifest_digest, manifest_file_sha256,
+                         source_head, source_tree, qualification_run_id,
+                         workspace_identity, executor_id, archive=None,
+                         archive_sha256=None, historical_root=None):
+    """Admit only the owner-approved current-source handoff into C3.
+
+    This is a read-only admission boundary.  It accepts no signing key,
+    service socket, operational trust reference or caller-controlled trust
+    root, and it deliberately rejects any historical input path.
+    """
+    if historical_root is not None:
+        raise p.PolicyError("P4_C3_CURRENT_HISTORICAL_INPUT_REJECTED")
+    if (archive is None) != (archive_sha256 is None):
+        raise p.PolicyError("P4_C3_CURRENT_ARCHIVE_DIGEST_REQUIRED")
+    root = _private_dir(handoff_root)
+    package_result = verify_package(root)
+    manifest_raw = _read_bytes(root / MANIFEST_NAME, 512 * 1024)
+    actual_manifest_file_sha256 = hashlib.sha256(manifest_raw).hexdigest()
+    if actual_manifest_file_sha256 != manifest_file_sha256:
+        raise p.PolicyError("P4_C3_CURRENT_MANIFEST_FILE_DIGEST_MISMATCH")
+    sidecar = _read_bytes(root / MANIFEST_SHA_NAME, 4096)
+    expected_sidecar = (actual_manifest_file_sha256 + "  " + MANIFEST_NAME + "\n").encode()
+    if sidecar != expected_sidecar:
+        raise p.PolicyError("P4_C3_CURRENT_MANIFEST_SIDECAR_INVALID")
+    manifest = p.decode(manifest_raw)
+    catalog = cases.load_catalog()
+    cases_by_id = _current_cases(catalog)
+    expected = {
+        "manifest_digest": manifest_digest,
+        "source_head": source_head,
+        "source_tree": source_tree,
+        "qualification_run_id": qualification_run_id,
+        "workspace_identity": workspace_identity,
+        "executor_id": executor_id,
+    }
+    _validate_current_source_manifest(manifest, expected, cases_by_id)
+
+    index = _read_json(root / manifest["public_key_index"], 64 * 1024)
+    receipt_paths = _validate_current_public_key_index(index, cases_by_id)
+    receipts = {}
+    for case_id in sorted(cases_by_id):
+        entry = index[case_id]
+        relative = _relative(entry["path"], ".signed.json")
+        receipts[case_id] = _read_json(root / relative, 64 * 1024)
+        _verify_receipt(case_id, receipts[case_id], entry["public_key"],
+                        manifest["source"], catalog)
+    review_paths = set()
+    for case_id in sorted(cases_by_id):
+        candidates = sorted((root / "reviews").glob(case_id + "*.review.json"))
+        if len(candidates) != 1 or candidates[0].is_symlink():
+            raise p.PolicyError("P4_C3_CURRENT_REVIEW_SET_INVALID")
+        relative = candidates[0].relative_to(root).as_posix()
+        review_paths.add(relative)
+    _validate_current_manifest_files(manifest, receipt_paths, review_paths)
+
+    contract_metadata = _read_json(root / manifest["contract_metadata"], 64 * 1024)
+    if contract_metadata != _metadata_digest_files(catalog):
+        raise p.PolicyError("P4_C3_CURRENT_CONTRACT_METADATA_MISMATCH")
+    rows, quiescence = _package_journal_rows(root, manifest)
+    reviews = _verify_reviews(receipts, root / "reviews",
+                              Path(quiescence["journal_path"]), manifest["source"],
+                              contract_metadata["contract_fingerprint"])
+    reconciliation = _reconcile_journal(receipts, rows, catalog)
+    expected_mapping = [
+        {key: row[key] for key in ("case_id", "reservation_id", "receipt_digest",
+                                   "state", "terminal_digest")}
+        for row in reconciliation
+    ]
+    if manifest["receipt_to_reservation"] != expected_mapping:
+        raise p.PolicyError("P4_C3_CURRENT_MANIFEST_JOURNAL_MAPPING_INVALID")
+    journal_metadata = _read_json(root / "metadata/journal-reconciliation.json", 512 * 1024)
+    expected_journal_metadata = {
+        "schema_version": "pocketlab-lite.p4-standard-journal-reconciliation/v1",
+        "row_count": 22, "receipt_count": 22, "all_rows_released": True,
+        "all_receipt_rows_match": True, "rows": reconciliation,
+    }
+    if journal_metadata != expected_journal_metadata:
+        raise p.PolicyError("P4_C3_CURRENT_JOURNAL_RECONCILIATION_INVALID")
+    if not all(row["state"] == "released" for row in reconciliation):
+        raise p.PolicyError("P4_C3_CURRENT_RELEASE_STATE_INVALID")
+    for row in reconciliation:
+        journal_row = rows[row["reservation_id"]]
+        journal_case_id, binding_relation = _journal_binding_relation(
+            catalog, row["case_id"], receipts[row["case_id"]]["body"]["binding"],
+            journal_row["binding"])
+        if (journal_case_id != row["journal_binding_case_id"]
+                or binding_relation != row["binding_relation"]):
+            raise p.PolicyError("P4_C3_CURRENT_RECOVERY_LINEAGE_INVALID")
+        if binding_relation == "recovery_predecessor":
+            if journal_case_id == row["case_id"]:
+                raise p.PolicyError("P4_C3_CURRENT_RECOVERY_PREDECESSOR_INVALID")
+        elif binding_relation != "exact_case" or journal_case_id != row["case_id"]:
+            raise p.PolicyError("P4_C3_CURRENT_EXACT_BINDING_INVALID")
+
+    run_metadata = _read_json(root / "metadata/run.json", 512 * 1024)
+    if (run_metadata.get("qualification_run_id") != qualification_run_id
+            or run_metadata.get("workspace") != workspace_identity
+            or run_metadata.get("executor_id") != executor_id
+            or run_metadata.get("case_count") != 22
+            or run_metadata.get("development_only_signer") is not True
+            or run_metadata.get("receipt_digests") != {
+                case_id: p.digest(receipts[case_id]) for case_id in sorted(receipts)}
+            or run_metadata.get("review_digests") != {
+                case_id: reviews[case_id]["digest"] for case_id in sorted(reviews)}):
+        raise p.PolicyError("P4_C3_CURRENT_RUN_METADATA_INVALID")
+    source_metadata = _read_json(root / "metadata/source.json", 64 * 1024)
+    if (source_metadata.get("repository") != manifest["repository"]
+            or source_metadata.get("source_head") != source_head
+            or source_metadata.get("source_tree") != source_tree
+            or source_metadata.get("historical_substitution") is not False
+            or source_metadata.get("original_custody") is not False):
+        raise p.PolicyError("P4_C3_CURRENT_SOURCE_METADATA_INVALID")
+    workspace_metadata = _read_json(root / "metadata/workspace.json", 64 * 1024)
+    if (workspace_metadata.get("workspace_identity") != workspace_identity
+            or workspace_metadata.get("source_head") != source_head
+            or workspace_metadata.get("source_tree") != source_tree
+            or workspace_metadata.get("workspace_path_not_retained") is not True):
+        raise p.PolicyError("P4_C3_CURRENT_WORKSPACE_METADATA_INVALID")
+    classifications = _read_json(root / manifest["case_classification"], 512 * 1024)
+    _validate_current_classification(catalog, classifications, cases_by_id)
+    status = _read_json(root / STATUS_NAME, 64 * 1024)
+    if (status.get("status") != "READY_FOR_EXTERNAL_C3_REVIEW"
+            or status.get("source_head") != source_head
+            or status.get("source_tree") != source_tree
+            or status.get("qualification_run_id") != qualification_run_id
+            or status.get("workspace_identity") != workspace_identity
+            or status.get("receipt_count") != 22
+            or status.get("receipt_rows_released") != 22
+            or status.get("review_count") != 22
+            or status.get("journal_verified") is not True
+            or status.get("historical_substitution") is not False
+            or status.get("original_custody") is not False
+            or status.get("development_only_signer") is not True
+            or status.get("enhanced_assurance") != "DEFERRED — UNQUALIFIED — FAIL-CLOSED"):
+        raise p.PolicyError("P4_C3_CURRENT_STATUS_INVALID")
+    actual_archive_sha256 = None
+    if archive is not None:
+        archive_raw = _read_bytes(archive, MAX_TOTAL_BYTES)
+        actual_archive_sha256 = hashlib.sha256(archive_raw).hexdigest()
+        if actual_archive_sha256 != archive_sha256:
+            raise p.PolicyError("P4_C3_CURRENT_ARCHIVE_DIGEST_MISMATCH")
+    return {
+        "status": "CURRENT_SOURCE_C3_ADMISSION_VERIFIED",
+        "current_source_handoff_verified": True,
+        "review_records_verified": True,
+        "journal_verified": True,
+        "receipt_count": 22,
+        "released_reservation_count": 22,
+        "recovery_lineage_verified": True,
+        "source_head": source_head,
+        "source_tree": source_tree,
+        "qualification_run_id": qualification_run_id,
+        "workspace_identity": workspace_identity,
+        "executor_id": executor_id,
+        "manifest_digest": manifest_digest,
+        "manifest_file_sha256": actual_manifest_file_sha256,
+        "archive_sha256": actual_archive_sha256,
+        "original_custody": False,
+        "historical_substitution": False,
+        "enhanced_assurance": "DEFERRED — UNQUALIFIED — FAIL-CLOSED",
+        "operational_trust": False,
+        "new_trust_transport_verified": False,
+        "ten_boundary_matrix_verified": False,
+        "independent_review_verified": False,
+    }
+
+
 def archive(args):
     root = _private_dir(args.handoff_root)
     output = _outside(args.output)
@@ -668,6 +966,18 @@ def main():
     export_parser.add_argument("--output", type=Path, required=True)
     verify_parser = sub.add_parser("verify")
     verify_parser.add_argument("--handoff-root", type=Path, required=True)
+    admit_parser = sub.add_parser("admit-current-source")
+    admit_parser.add_argument("--handoff-root", type=Path, required=True)
+    admit_parser.add_argument("--manifest-digest", required=True)
+    admit_parser.add_argument("--manifest-file-sha256", required=True)
+    admit_parser.add_argument("--archive", type=Path)
+    admit_parser.add_argument("--archive-sha256")
+    admit_parser.add_argument("--source-head", required=True)
+    admit_parser.add_argument("--source-tree", required=True)
+    admit_parser.add_argument("--qualification-run-id", required=True)
+    admit_parser.add_argument("--workspace-identity", required=True)
+    admit_parser.add_argument("--executor-id", required=True)
+    admit_parser.add_argument("--historical-root", type=Path)
     archive_parser = sub.add_parser("archive")
     archive_parser.add_argument("--handoff-root", type=Path, required=True)
     archive_parser.add_argument("--output", type=Path, required=True)
@@ -677,6 +987,20 @@ def main():
             result = export(args)
         elif args.command == "verify":
             result = verify_package(args.handoff_root)
+        elif args.command == "admit-current-source":
+            result = admit_current_source(
+                args.handoff_root,
+                manifest_digest=args.manifest_digest,
+                manifest_file_sha256=args.manifest_file_sha256,
+                source_head=args.source_head,
+                source_tree=args.source_tree,
+                qualification_run_id=args.qualification_run_id,
+                workspace_identity=args.workspace_identity,
+                executor_id=args.executor_id,
+                archive=args.archive,
+                archive_sha256=args.archive_sha256,
+                historical_root=args.historical_root,
+            )
         else:
             result = archive(args)
         print(p.canonical(result).decode())

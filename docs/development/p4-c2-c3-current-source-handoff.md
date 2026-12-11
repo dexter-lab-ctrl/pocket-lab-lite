@@ -60,6 +60,31 @@ $PYTHON scripts/dev/lite/dev_storage_c2_c3_handoff.py archive \
   --output "$POCKETLAB_P4_C2_C3_HANDOFF_ROOT.tar.gz"
 ```
 
+Before current-source C3 execution, the same verifier provides the narrow
+read-only admission boundary. It rechecks the sealed manifest and archive
+digests, all 22 signed receipts and reviews, the public-key index, the
+quiesced packaged journal, exact release mappings and recovery-predecessor
+lineage. It also preserves the 15 shared cases, protected Q2-001,
+historical Q8-003 and deferred Enhanced classification. It accepts no key,
+socket, operational trust reference or historical root:
+
+```bash
+$PYTHON scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source \
+  --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" \
+  --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" \
+  --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" \
+  --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" \
+  --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" \
+  --source-head "$POCKETLAB_P4_C3_SOURCE_HEAD" \
+  --source-tree "$POCKETLAB_P4_C3_SOURCE_TREE" \
+  --qualification-run-id "$POCKETLAB_P4_C3_QUALIFICATION_RUN_ID" \
+  --workspace-identity "$POCKETLAB_P4_C3_WORKSPACE_IDENTITY" \
+  --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID"
+```
+
+Successful admission is C3-A only. It does not establish independent
+trust/transport, ten-boundary migration evidence or independent review.
+
 The status is `READY_FOR_EXTERNAL_C3_REVIEW` only. An external C3 reviewer
 must still establish custody acceptance, independent trust/transport and the
 reviewed C3 migration/interruption matrix.

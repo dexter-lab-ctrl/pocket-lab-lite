@@ -261,10 +261,10 @@ tasks:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_standard.py tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_qualification.py'
 
   lite:dev:storage:p4:c3:regression:
-    desc: Historical migration and external trust transition regression source (isolated fixtures only)
+    desc: C3 migration, external trust transition and current-source admission regressions (isolated fixtures only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_c3_current_source.py'
 
   lite:dev:storage:p4:c3:historical:
     desc: Genuine historical Git objects and bounded evidence path checks (requires full reviewed Git history)
@@ -284,6 +284,14 @@ tasks:
       - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_c3_handoff.py'
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py export --evidence-root "$POCKETLAB_P4_C2_C3_EVIDENCE_ROOT" --index "$POCKETLAB_P4_C2_C3_INDEX" --review-root "$POCKETLAB_P4_C2_C3_REVIEW_ROOT" --journal-snapshot "$POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT" --quiescence-record "$POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD" --output "$POCKETLAB_P4_C2_C3_HANDOFF_ROOT"'
+
+  lite:dev:storage:p4:c3:current-source:
+    desc: Admit the owner-approved current-source C2 handoff into the C3 entry path
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_current_source.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --source-head "$POCKETLAB_P4_C3_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_QUALIFICATION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID"'
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
