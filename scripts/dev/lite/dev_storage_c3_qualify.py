@@ -353,7 +353,8 @@ def _copy_review_for_service(review, service_root, service_uid):
 
 def _run_client(ids, source_root, source_repo, local_root, op, *, env, extra=()):
     output = Path(local_root) / f"worker-{uuid.uuid4().hex}.json"
-    args = ["--op", op, "--source-root", source_repo, "--local-root", local_root,
+    args = ["--op", op, "--source-root", source_root, "--source-repo", source_repo,
+            "--local-root", local_root,
             "--output", output, *[str(item) for item in extra]]
     result = _as_user(ids["client"], source_root, args, env=env, timeout=90)
     value = _json(output)
