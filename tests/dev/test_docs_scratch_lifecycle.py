@@ -12,6 +12,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 MODULE_PATH = ROOT / "scripts/dev/lite/docs_scratch_lifecycle.py"
 spec = importlib.util.spec_from_file_location("docs_scratch_lifecycle_test", MODULE_PATH)
 lifecycle = importlib.util.module_from_spec(spec)
@@ -365,3 +366,15 @@ def test_documentation_runner_and_config_keep_reports_separate_from_owned_scratc
     assert "lite:test:docs:" in tasks
     assert "playwright-mcp" not in runner
     assert "rm -rf" not in runner
+
+
+def test_containment_required_run_preserves_scratch_without_terminal_proof(tmp_path: Path):
+    repo = fixture_repo(tmp_path)
+    scratch = tmp_path / "scratch"
+    evidence = tmp_path / "evidence"
+    manifest = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence,
+                                    require_child_containment=True)
+    result = lifecycle.finalize_run(Path(manifest["manifest_path"]), outcome="success", exit_code=0)
+    assert result["cleanup"]["removed_owned_scratch"] is False
+    assert result["cleanup"]["status"] == "protected-unresolved-process-identity"
+    assert Path(manifest["owned_scratch_path"]).is_dir()

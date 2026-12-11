@@ -10,6 +10,7 @@ import os
 import dev_storage_archive as archive
 import dev_storage_capacity as capacity
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 import dev_storage_tree as tree
 from dev_storage_fs import identity, open_member, rename_noreplace, stat_key, measure
 from dev_storage_planning import check_id, make_plan, admit_plan
@@ -28,7 +29,13 @@ def checkpoint(store, fd, plan, approval, phase, data):
         raise p.PolicyError("P3_CHECKPOINT_INVALID")
     body = {"operation_id": plan["plan_id"], "approval_id": approval["approval_id"],
             "phase": phase, "data": data}
-    atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body))
+    if phase == "admitted" and profiles.plan_profile(plan) == profiles.TREE:
+        snapshot = data["source"]
+        if snapshot is not None:
+            body = {**body, "data": {**data, "source": {**snapshot, "identities": sorted(snapshot["identities"].items())}}}
+        atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body), limit=1024 * 1024)
+    else:
+        atomic_record(fd, "checkpoint-" + phase + ".json", store.seal(body))
 
 
 def read_checkpoint(store, fd, plan, approval, phase, *, required=False):
@@ -37,12 +44,23 @@ def read_checkpoint(store, fd, plan, approval, phase, *, required=False):
         if required:
             raise p.PolicyError("P3_RECOVERY_CHECKPOINT_MISSING")
         return None
-    body = store.unseal(record(fd, name))
+    large = phase == "admitted" and profiles.plan_profile(plan) == profiles.TREE
+    body = store.unseal(record(fd, name, limit=1024 * 1024) if large else record(fd, name))
     if (set(body) != {"operation_id", "approval_id", "phase", "data"}
             or body["operation_id"] != plan["plan_id"] or body["approval_id"] != approval["approval_id"]
             or body["phase"] != phase or not isinstance(body["data"], dict)):
         raise p.PolicyError("P3_RECOVERY_CHECKPOINT_CONFLICT")
-    return body["data"]
+    data = body["data"]
+    if large and data.get("source") is not None:
+        source = data["source"]
+        rows = source.get("identities")
+        if not isinstance(rows, list) or len(rows) > 768 or any(not isinstance(row, list) or len(row) != 2 for row in rows):
+            raise p.PolicyError("P4_CHECKPOINT_INVENTORY_INVALID")
+        identities = dict(rows)
+        if len(identities) != len(rows):
+            raise p.PolicyError("P4_CHECKPOINT_INVENTORY_INVALID")
+        data = {**data, "source": {**source, "identities": identities}}
+    return data
 
 
 def normalized(member):
@@ -74,7 +92,8 @@ def object_at(stack, parent, name, members):
     return fd, tree.observe(fd, members[0]["name"])
 
 
-def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=False):
+def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=False,
+            additional_reasons=()):
     from dev_storage_execution import eligible
     original_id = check_id(original_id)
     active = store.active()
@@ -86,6 +105,9 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             or "details" not in original):
         raise p.PolicyError("P3_RECOVERY_ORIGINAL_CONFLICT")
     owner = manager._owner(store, run)
+    selected = profiles.owner_profile(manager.authority.producer_id, owner)
+    if selected != profiles.active() or selected != profiles.plan_profile(original):
+        raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
     member = manager._known_member(owner)
     members = normalized(member)
     if original["details"]["members"] != members:
@@ -183,7 +205,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
         elif action == "quarantine":
             if original_snapshot is None:
                 raise p.PolicyError("P3_RECOVERY_ADMISSION_MISSING")
-            dest = stack.enter_context(store.directory("quarantine"))
+            dest = manager._destination(stack, store, "quarantine", mutate=mutate)
             destination_identity = p.digest(identity(dest))
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
@@ -203,20 +225,24 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                 observed["published"] = p.digest(identity(quarantined["fd"]))
                 disposition = "confirm_quarantine"
         elif action == "restore":
-            dest = stack.enter_context(store.directory("restores"))
-            destination_identity = p.digest(identity(dest))
-            if destination_identity != original["destination"]["identity"]:
-                raise p.PolicyError("P3_DESTINATION_CHANGED")
             reference_id = original["destination"]["reference"]
             reference_receipt, reference_plan = manager._reference(store, reference_id, run, {"archive", "quarantine"})
             if reference_plan["action"] == "archive":
                 manager._archive_reference(stack, store, owner, reference_id, mutate=mutate, at=at)
                 archive_digest = reference_receipt["archive_digest"]
             else:
+                quarantine = manager._destination(stack, store, "quarantine", mutate=False)
                 quarantined = manager._source(stack, store, owner, quarantine=True)
+                if identity(quarantine) != identity(quarantined["parent"]):
+                    raise p.PolicyError("P3_SOURCE_PARENT_CHANGED")
                 if quarantined["fingerprint"] != reference_receipt["source_after"]:
                     raise p.PolicyError("P3_RECOVERY_SOURCE_CHANGED")
-            final, partial, retained = run + ".payload", ".partial-" + original_id, ".retained-" + original_id
+            dest = manager._destination(stack, store, "restores", mutate=mutate)
+            destination_identity = p.digest(identity(dest))
+            if destination_identity != original["destination"]["identity"]:
+                raise p.PolicyError("P3_DESTINATION_CHANGED")
+            from dev_storage_planning import plan_restore_target
+            final, partial, retained = plan_restore_target(original), ".partial-" + original_id, ".retained-" + original_id
             present = [name for name in (final, partial, retained) if exists(dest, name)]
             if not present and not (stage or ready or effect):
                 disposition = "cancel_no_effect"
@@ -254,7 +280,7 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
             dest, destination_identity = ref["fd"], ref["identity"]
             if destination_identity != original["destination"]["identity"]:
                 raise p.PolicyError("P3_DESTINATION_CHANGED")
-            parent = stack.enter_context(store.directory("quarantine"))
+            parent = manager._destination(stack, store, "quarantine", mutate=mutate)
             if p.digest(identity(parent)) != admitted["source_parent"]:
                 raise p.PolicyError("P3_RECOVERY_SOURCE_PARENT_CHANGED")
             name = run + ".payload"
@@ -276,9 +302,21 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     # observed absence, but no protected object becomes eligible for deletion.
     config, registry, report, decision, material = manager._policy(owner, source, at)
     candidate = eligible(decision, "retire" if disposition == "resume_retirement" else "restore")
+    if not candidate and original["action"] in {"archive", "restore"}:
+        # A Standard qualification copy may be admitted by the signed
+        # test-only context while the ordinary P2 retention predicate remains
+        # non-executable.  Recovery must preserve that already-admitted
+        # operation; otherwise an interruption after a verified publication
+        # cannot be reconciled.  The original plan, approval, checkpoints,
+        # policy and exact workspace are still revalidated below.
+        from dev_storage_qualification_authority import current as qualification_context
+        candidate = qualification_context() is not None and original["reasons"] == []
     if disposition in {"cancel_unstarted", "cancel_no_effect"}:
         candidate = True  # cancellation of intent only; no artifact mutation
     reasons = [] if candidate else ["P3_P2_REVIEW_NOT_ELIGIBLE", *decision["reason_codes"]]
+    if disposition not in {"cancel_unstarted", "cancel_no_effect"}:
+        reasons.extend(additional_reasons)
+    reasons = sorted(set(reasons))
     if receipt and not receipt["recovery_required"] and receipt["outcome"] == "completed":
         if (disposition not in {"confirm_archive", "confirm_quarantine", "confirm_restore", "confirm_retirement"}
                 or receipt["source_after"] != source_after or receipt["archive_digest"] != archive_digest):
@@ -291,7 +329,10 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
     resource = capacity.observe(source["parent"], dest, at, req, provider=manager.provider)
     if mutate:
         capacity.admit(resource, at=at)
-    observation = p.digest([active, original, original_approval, receipt, states, admitted, stage, ready, effect, observed])
+    dependency_snapshot = manager._dependency_snapshot(owner)
+    observation = p.digest([active, original, original_approval, receipt, states,
+                            admitted, stage, ready, effect, observed,
+                            dependency_snapshot])
     recovery_detail = {"original_id": original_id, "original_approval": original_approval["approval_id"],
                        "original_receipt_digest": p.digest(receipt) if receipt else None,
                        "observation_digest": observation, "disposition": disposition, "observed": observed}
@@ -299,6 +340,16 @@ def prepare(manager, stack, store, run, original_id, *, at, created_at, mutate=F
                "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                "format": None, "sensitivity": decision["sensitivity"], "capacity": req,
                "recovery": recovery_detail}
+    selected = profiles.owner_profile(manager.authority.producer_id, owner)
+    if selected != profiles.active() or selected != profiles.plan_profile(original):
+        raise p.PolicyError("P4_PROFILE_AUTHORITY_CHANGED")
+    if selected is not None:
+        details["profile"] = profiles.select(manager.authority.producer_id, members, selected)
+    if manager.authority.producer_id != "p3-qualification-fixture":
+        from dev_storage_planning import authority_binding
+        details["authority"] = authority_binding(manager.authority.producer_id, run, owner["activation"], profile=selected)
+        if details["authority"] != original.get("details", {}).get("authority"):
+            raise p.PolicyError("P4_RECOVERY_ORIGINAL_AUTHORITY_REQUIRED")
     plan = make_plan(artifact=decision, source={"identity": p.digest(owner), "fingerprint": source["fingerprint"]},
                      metadata=manager.authority.metadata(owner), observation_id=observation,
                      policy_digest=report["policy_digest"], registry_digest=p.digest(registry),
@@ -392,9 +443,12 @@ def apply(manager, store, plan, approval):
     admit_plan(plan, at=manager.clock(), expected=oid)
     store.load_approval(oid, at=manager.clock(), approval_id=approval["approval_id"])
     with ExitStack() as stack:
-        manager.authority.coordinate(stack, store)
+        manager._recovery_scope(stack, store, plan["producer_run_id"], original_id)
+        manager.authority.coordinate(stack, store, run=plan["producer_run_id"])
+        recovery_owner = manager._owner(store, plan["producer_run_id"])
         current, context = prepare(manager, stack, store, plan["producer_run_id"], original_id,
-                                   at=manager.clock(), created_at=plan["created_at"], mutate=True)
+                                   at=manager.clock(), created_at=plan["created_at"], mutate=True,
+                                   additional_reasons=manager._dependency_reasons(recovery_owner))
         if current != plan or plan["reasons"]:
             raise p.PolicyError("P3_REVALIDATION_CHANGED")
         if context["journal"] is None:

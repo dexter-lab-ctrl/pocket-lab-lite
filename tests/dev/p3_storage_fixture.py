@@ -33,7 +33,7 @@ def create_workspace(tmp_path, monkeypatch, kind="file"):
     monkeypatch.setattr(archive.os, "fstatvfs", lambda fd: capacity())
     return SimpleNamespace(root=root, archive=destination, run=run, clock=clock,
         manager=manager, domain=root / DOMAIN,
-        source=root / DOMAIN / "fixtures" / run / {"file": archive.MEMBER, "tree": "artifact", "compressed": "payload.gz"}[kind],
+        source=root / DOMAIN / "fixtures" / run / {"file": archive.MEMBER, "tree": "artifact", "compressed": "payload.gz", "profile-tree": "artifact", "profile-compressed": "payload.gz"}[kind],
         quarantine=root / DOMAIN / "quarantine" / (run + ".payload"),
         restore=root / DOMAIN / "restores" / (run + ".payload"))
 

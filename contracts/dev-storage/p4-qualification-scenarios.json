@@ -1,0 +1,275 @@
+{
+  "schema_version": "pocketlab-lite.p4-qualification-catalog/v1",
+  "status": "AUTHORED — NOT EXECUTED",
+  "qualification_granted": false,
+  "scenarios": [
+    {
+      "id": "Q0",
+      "title": "Exact baseline and workspace identity",
+      "requirements": [
+        "P4.0"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:qualification:preflight",
+      "scope": "Preflight only; no managed run.",
+      "preconditions": "Clean independently synchronized exact branch and reviewed HEAD.",
+      "fixture": "Preflight only; no managed run.",
+      "expected_evidence": "HEAD/tree, workspace, policy, registry, schema and catalog digests; mismatch blocks.",
+      "safety": "Read-only; never change Git state.",
+      "cleanup": "No files created by preflight.",
+      "recovery": "Resynchronize explicitly; no automatic checkout.",
+      "source_coverage": "authored",
+      "remaining": "Execute independently and retain exact-head evidence.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q1",
+      "title": "Static source and contract checks",
+      "requirements": [
+        "P4.0",
+        "P4.11"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:qualification:static",
+      "scope": "Static sources and existing isolated contract fixtures.",
+      "preconditions": "Exact Q0 baseline; local Python and Node toolchain.",
+      "fixture": "Static sources and existing isolated contract fixtures.",
+      "expected_evidence": "Compile/import, schema, CLI compatibility, reporter type and task registration; zero failed checks.",
+      "safety": "No production commands or producer activation.",
+      "cleanup": "Remove only test-owned temporary outputs.",
+      "recovery": "Record failure; do not sign evidence until fixed.",
+      "source_coverage": "partial",
+      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q2",
+      "title": "Producer provenance and lifecycle",
+      "requirements": [
+        "P4.2",
+        "P4.3",
+        "P4.4",
+        "P4.5",
+        "P4.6"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Successful, failed, interrupted, forged, replaced and historical roots.",
+      "preconditions": "Private isolated fixtures; producer-owned markers.",
+      "fixture": "Successful, failed, interrupted, forged, replaced and historical roots.",
+      "expected_evidence": "Correct owner/terminal pairing; wrong or missing metadata blocks; protected provenance survives.",
+      "safety": "No live runtime or historical adoption.",
+      "cleanup": "Fixture owner only; retain ambiguous evidence.",
+      "recovery": "Preserve incomplete roots and record reason.",
+      "source_coverage": "partial",
+      "remaining": "Complete missing source cases and independently execute; this group is not qualification evidence.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q3",
+      "title": "Activation and trust boundaries",
+      "requirements": [
+        "P4.1"
+      ],
+      "producer": "docs/browser derivatives",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Scoped activation, wrong class/action, rotation, replay, revoke, expiry and historical generation.",
+      "preconditions": "Ephemeral signer, isolated private evidence domain.",
+      "fixture": "Scoped activation, wrong class/action, rotation, replay, revoke, expiry and historical generation.",
+      "expected_evidence": "Separate grants; signature/binding/chronology mismatch denies; old key historical only.",
+      "safety": "Never provision real key or activate real capability during test.",
+      "cleanup": "Delete only isolated test domain.",
+      "recovery": "Keep fenced evidence; no new activation during unresolved work.",
+      "source_coverage": "partial",
+      "remaining": "C3: exact current checkpoint retry; bounded source-bound history manifest and v2 independently reviewed migration input; interrupted dual-signed rotation replay. Legacy unbound history, ordered migration per historical transition and exhaustive fault cases remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q4",
+      "title": "Actual producer integration",
+      "requirements": [
+        "P4.2",
+        "P4.3",
+        "P4.4",
+        "P4.5",
+        "P4.6",
+        "P4.7"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Isolated managed docs and browser, controller/runtime components, developer package, validation derivative and cache.",
+      "preconditions": "All relevant source authorities implemented and independently reviewed.",
+      "fixture": "Isolated managed docs and browser, controller/runtime components, developer package, validation derivative and cache.",
+      "expected_evidence": "Positive and negative cases per producer; raw evidence and production domains blocked.",
+      "safety": "Actual runs only in separately approved Dev-PC sandbox; no Server Phone/NAS.",
+      "cleanup": "Producer-owned cleanup only.",
+      "recovery": "Retain failure evidence; missing authority is a source blocker.",
+      "source_coverage": "partial",
+      "remaining": "Eight actual producer observation lanes authored. Actual eligible controller/runtime component authority and independent lifecycle-effect cases remain incomplete.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q5",
+      "title": "Reference closure and protected domains",
+      "requirements": [
+        "P4.8",
+        "P4.10"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Empty and held derivative, missing closure, unknown member, cross-producer and protected references.",
+      "preconditions": "Exact reference contract and bounded registry.",
+      "fixture": "Empty and held derivative, missing closure, unknown member, cross-producer and protected references.",
+      "expected_evidence": "No false complete closure; permanent holds block; unknown or conflicting references preserve source.",
+      "safety": "No inference from absent files or stale readers.",
+      "cleanup": "Do not clear holds or protected evidence.",
+      "recovery": "Investigate incomplete closure without mutation.",
+      "source_coverage": "partial",
+      "remaining": "C1: profile-specific closure plus shared descriptor-root view; no global reader proof; unresolved managed cache references protect all applicable scopes. Additional alias, protected-domain and recovery cases remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q6",
+      "title": "Reader/writer coordination and leases",
+      "requirements": [
+        "P4.8",
+        "P4.10"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Lock contention, timeout, namespace replacement, PID reuse and active reader/writer races.",
+      "preconditions": "Private fixtures with independent process ownership.",
+      "fixture": "Lock contention, timeout, namespace replacement, PID reuse and active reader/writer races.",
+      "expected_evidence": "Bounded fail-closed admission; locks released; no stale-PID stealing.",
+      "safety": "No production process signaling.",
+      "cleanup": "Reap test-owned children only.",
+      "recovery": "Preserve fence and uncertain lease; never guess quiescence.",
+      "source_coverage": "partial",
+      "remaining": "C1: kernel descriptor reader/writer leases, bounded cancellation, sibling ordering, actual observation reader and cache replacement hooks. Complete supported consumers, destination/recovery hierarchy and cross-producer integration remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q7",
+      "title": "Operational profile and capacity limits",
+      "requirements": [
+        "P4.9"
+      ],
+      "producer": "docs/browser derivatives and synthetic fixtures",
+      "command": "task lite:dev:storage:p4:regression",
+      "scope": "Small summary, bounded sanitized report tree, synthetic 600-member tree and compressed fixture; oversized input. Distinct actual managed compressed package profile (unqualified).",
+      "preconditions": "Known generated members and explicit resource budget.",
+      "fixture": "Small summary, bounded sanitized report tree, synthetic 600-member tree and compressed fixture; oversized input.",
+      "expected_evidence": "Exact profile/digest, bounds, streaming verification, resource rejection; no real compressed qualification claimed.",
+      "safety": "Use small bounded fixtures; no multi-GiB stress without separate budget.",
+      "cleanup": "Retain exact source; clean test-owned destinations.",
+      "recovery": "Block on capacity, changed payload or incomplete verification.",
+      "source_coverage": "partial",
+      "remaining": "C2: cgroup memory/pid event and peak rejection, capacity samples and explicit exact-accounting rejection. Genuine independent temporary, staging, archive/restore and aggregate allocation high-water still missing.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q8",
+      "title": "Archive, restore and prohibited mutations",
+      "requirements": [
+        "P4.8",
+        "P4.9",
+        "P4.10"
+      ],
+      "producer": "docs/browser derivatives and synthetic fixtures",
+      "command": "task lite:dev:storage:p4:regression && task lite:dev:storage:p3:regression",
+      "scope": "Copy operations, wrong class/destination, digest tampering, links, mount crossings and destructive denials.",
+      "preconditions": "Verified private fixture and exact reviewed plan.",
+      "fixture": "Copy operations, wrong class/destination, digest tampering, links, mount crossings and destructive denials.",
+      "expected_evidence": "Exact approval and lineage, verified copy, source intact; real quarantine/retire denied.",
+      "safety": "Never target live, release, security or historical data.",
+      "cleanup": "Remove test-owned copies only.",
+      "recovery": "Retain ambiguous partial publication and fence.",
+      "source_coverage": "partial",
+      "remaining": "C2: Q8-002 parent-observed invocation-owned P3 synthetic copy lifecycle; v4 receipt, independent readback before signing. Actual producer lifecycle effects, mutation/recovery and exact peaks remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q9",
+      "title": "Interruption and fenced recovery",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "docs/browser derivatives and synthetic fixtures",
+      "command": "task lite:dev:storage:p3:recovery && task lite:dev:storage:p4:regression",
+      "scope": "Interrupted archive/restore, revoked/expired original grant and repeat recovery.",
+      "preconditions": "Original authenticated plan, approval and active operation fence.",
+      "fixture": "Interrupted archive/restore, revoked/expired original grant and repeat recovery.",
+      "expected_evidence": "Only original operation lineage; verified completion or retained uncertainty; idempotent recovery.",
+      "safety": "No fabricated completion or replacement activation.",
+      "cleanup": "Retain evidence; clean only verified isolated outputs.",
+      "recovery": "Use original authenticated recovery; stop on conflict.",
+      "source_coverage": "partial",
+      "remaining": "C3: exact pending and already committed rotation retries; no duplicate anchor advancement. Complete historical ordered migration checkpoint/reconciliation and every fault boundary remain; C7 fenced execution still pending.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q10",
+      "title": "Historical compatibility and redaction",
+      "requirements": [
+        "P4.8",
+        "P4.11"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:regression && task lite:dev:storage:policy:regression && task lite:dev:storage:p3:regression && task lite:dev:storage:p2:regression",
+      "scope": "Legacy v1/v2 plan, archive, receipt and recovery contracts; sensitive sentinel tests.",
+      "preconditions": "Existing isolated P1A/P2/P3 fixtures.",
+      "fixture": "Legacy v1/v2 plan, archive, receipt and recovery contracts; sensitive sentinel tests.",
+      "expected_evidence": "No historical reinterpretation or disclosure of raw reports, paths, keys or credentials.",
+      "safety": "No actual historical artifact adoption.",
+      "cleanup": "Test-owned fixtures only.",
+      "recovery": "Retain failures; do not regenerate evidence in place.",
+      "source_coverage": "partial",
+      "remaining": "C3: original Git schema-set digest and existing historical envelope verification; unbound legacy history blocked from new migration. Full original implementation/profile reconstruction and compatibility coverage remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q11",
+      "title": "Bounded independent Dev-PC qualification",
+      "requirements": [
+        "P4.2",
+        "P4.3",
+        "P4.4",
+        "P4.5",
+        "P4.6",
+        "P4.7",
+        "P4.9"
+      ],
+      "producer": "all",
+      "command": "task lite:dev:storage:p4:qualification:preflight && task lite:dev:storage:p4:regression",
+      "scope": "Eight explicit isolated actual producer observation lanes and separate signed case collection; real lifecycle operation and interrupted recovery lanes remain incomplete.",
+      "preconditions": "Source implementation complete and separately reviewed exact HEAD; approved local sandbox and resource budget.",
+      "fixture": "Actual managed producer observation; independent lifecycle-effect cases still missing.",
+      "expected_evidence": "Independent per-case evidence and resource observations; no unsupported capability marked passed.",
+      "safety": "No Server Phone, NAS, production services or release promotion.",
+      "cleanup": "Producer-owned cleanup only; retain qualification records.",
+      "recovery": "Do not issue signed qualification until all required cases exist and pass.",
+      "source_coverage": "missing",
+      "remaining": "C2: Q11-002 resource verifier regression source; eight Q4 actual producer observation lanes retained. Independently provisioned delegated cgroup, exact storage-accounting mechanism, full fixture/effect cases and signer remain.",
+      "execution_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "Q12",
+      "title": "Documentation, CI and final reconciliation",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "command": "task lite:docs:generate && task lite:docs:check",
+      "scope": "Generated docs, Codebase Map and exact-head CI.",
+      "preconditions": "Exact independently reviewed source and complete Q0-Q11 evidence.",
+      "fixture": "Generated docs, Codebase Map and exact-head CI.",
+      "expected_evidence": "Review deterministic changes, reconcile all requirements, preserve independent evidence; no merge decision implied.",
+      "safety": "No release, merge or activation.",
+      "cleanup": "Keep final evidence and generated review artifacts.",
+      "recovery": "Resolve failures separately; no qualification claim until complete.",
+      "source_coverage": "partial",
+      "remaining": "Session 1 partial source reconciliation; 24 authored subordinate cases, 20 partial real operation scopes, 0 qualified or activated. Generated documentation reconciliation and CI deferred.",
+      "execution_status": "NOT_EXECUTED"
+    }
+  ]
+}

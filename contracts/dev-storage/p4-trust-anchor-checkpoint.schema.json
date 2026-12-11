@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace",
+    "sequence",
+    "previous",
+    "state_digest",
+    "trust_generation",
+    "scope",
+    "activation_generation",
+    "revoked",
+    "transition",
+    "at",
+    "previous_record",
+    "state"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "pocketlab-lite.p4-trust-anchor-checkpoint/v1",
+        "pocketlab-lite.p4-trust-anchor-checkpoint/v2",
+        "pocketlab-lite.p4-trust-anchor-checkpoint/v3"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "previous": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "state_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "trust_generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+    },
+    "activation_generation": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 128
+    },
+    "revoked": {
+      "type": "boolean"
+    },
+    "transition": {
+      "enum": [
+        "bootstrap",
+        "rotate",
+        "activated",
+        "renewed",
+        "revoked",
+        "migrated"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "previous_record": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace",
+        "trust",
+        "scopes"
+      ],
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "trust": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generation",
+            "head"
+          ],
+          "properties": {
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 33
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "scopes": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "generation",
+              "head",
+              "revoked"
+            ],
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              },
+              "head": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "revoked": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "migration_review_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "migration_history_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "migration_source_head": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "migration_source_tree": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "pocketlab-lite.p4-trust-anchor-checkpoint/v2"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "migration_review_digest"
+        ],
+        "properties": {
+          "transition": {
+            "const": "migrated"
+          },
+          "sequence": {
+            "const": 1
+          },
+          "previous": {
+            "type": "null"
+          },
+          "previous_record": {
+            "type": "null"
+          },
+          "scope": {
+            "const": "trust"
+          },
+          "activation_generation": {
+            "const": 0
+          },
+          "revoked": {
+            "const": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.p4-trust-anchor-checkpoint/v3"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "migration_review_digest",
+            "migration_history_digest",
+            "migration_source_head",
+            "migration_source_tree"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "sequence": {
+                    "const": 1
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "transition": {
+                    "const": "migrated"
+                  },
+                  "previous": {
+                    "type": "null"
+                  },
+                  "previous_record": {
+                    "type": "null"
+                  },
+                  "scope": {
+                    "const": "trust"
+                  },
+                  "activation_generation": {
+                    "const": 0
+                  },
+                  "revoked": {
+                    "const": false
+                  },
+                  "trust_generation": {
+                    "const": 1
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "transition": {
+                    "enum": [
+                      "rotate",
+                      "activated",
+                      "renewed",
+                      "revoked"
+                    ]
+                  },
+                  "previous": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "migration_review_digest"
+            ]
+          },
+          "properties": {
+            "transition": {
+              "not": {
+                "const": "migrated"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "not": {
+              "const": "pocketlab-lite.p4-trust-anchor-checkpoint/v3"
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "migration_history_digest"
+              ]
+            },
+            {
+              "required": [
+                "migration_source_head"
+              ]
+            },
+            {
+              "required": [
+                "migration_source_tree"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

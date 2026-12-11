@@ -1,0 +1,159 @@
+"""Stage 2C aggregate-authority tests.
+
+These tests exercise the profile boundary and aggregate receipt contract with
+the canonical catalog.  They do not run producers or lifecycle operations.
+"""
+import hashlib
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+
+import dev_storage_case_evidence as evidence
+import dev_storage_policy as p
+from dev_storage_assurance import ENHANCED, STANDARD, validate_catalog
+
+
+def _catalog():
+    return evidence.load_catalog()
+
+
+def _ids():
+    catalog = _catalog()
+    index = validate_catalog(catalog)
+    return (sorted(case_id for case_id, row in index.items()
+                   if row["profile"] == STANDARD),
+            sorted(case_id for case_id, row in index.items()
+                   if row["profile"] == ENHANCED))
+
+
+def test_standard_catalog_partition_is_exact_and_enhanced_is_excluded():
+    standard, enhanced = _ids()
+    assert len(standard) == 39
+    assert len(enhanced) == 20
+    assert not set(standard) & set(enhanced)
+    assert {"Q4-001", "Q4-002", "Q4-003", "Q4-004"} <= set(standard)
+    assert {"Q4-005", "Q4-006", "Q4-007", "Q4-008"} <= set(enhanced)
+
+
+def test_standard_aggregate_requires_every_standard_case(monkeypatch):
+    standard, _ = _ids()
+    with pytest.raises(p.PolicyError, match="P4_STANDARD_CASES_MISSING_OR_DUPLICATE"):
+        evidence.verify_standard_aggregate(
+            ROOT, [], source_head="a" * 40, source_tree="b" * 40,
+            qualification_run_id="c" * 32, contracts_digest="d" * 64,
+            executor_id="e" * 64, executor_public_key="00" * 32,
+            at="2026-12-11T12:00:00Z", review={},
+            reservation_journal=ROOT / "missing-journal", cleanup={"active_processes": 0})
+
+
+def test_standard_aggregate_accepts_complete_standard_set_without_enhanced(monkeypatch, tmp_path):
+    standard, _ = _ids()
+    catalog = _catalog()
+    binding = {"repository": "dexter-lab-ctrl/pocket-lab-lite",
+               "workspace": "1" * 64, "producer_id": "source-packaging",
+               "artifact_class": "developer-source-package",
+               "capabilities": ["archive", "recover"],
+               "profile_id": "p4-managed-compressed-package/v1",
+               "profile_digest": "2" * 64, "integration_digest": "3" * 64,
+               "policy_digest": "4" * 64, "registry_digest": "5" * 64,
+               "contract_digest": "6" * 64}
+    receipts = []
+    previous = None
+    for case_id in standard:
+        body = {"case_id": case_id, "binding": binding,
+                "previous_receipt": previous, "assurance_profile": STANDARD,
+                "assurance_classification": validate_catalog(catalog)[case_id]["classification"],
+                "started_at": "2026-12-11T11:00:00Z",
+                "completed_at": "2026-12-11T11:00:01Z"}
+        receipt = {"body": body, "signature": "0" * 128}
+        receipts.append(receipt)
+        previous = p.digest(receipt)
+
+    monkeypatch.setattr(evidence, "source_identity", lambda root: ("a" * 40, "b" * 40))
+    monkeypatch.setattr(evidence, "_standard_binding", lambda root, value: value)
+    monkeypatch.setattr(evidence, "_standard_scope", lambda case, value, catalog: {})
+    monkeypatch.setattr(
+        evidence, "_verify_standard_receipt",
+        lambda root, receipt, case, value, catalog, trust, at: {
+            "case_id": case["case_id"], "receipt_digest": p.digest(receipt),
+            "binding_digest": p.digest(value), "lifecycle": False, "recovery": False,
+            "effects_verified": True, "resources_verified": True,
+            "recovery_verified": True})
+    preflight = __import__("dev_storage_qualification_preflight")
+    monkeypatch.setattr(preflight, "contracts", lambda: {"test": "contracts"})
+
+    class Journal:
+        @staticmethod
+        def read_only_status(path):
+            return {"integrity": "ok", "count": 39, "active": [],
+                    "states": {"released": 39}}
+
+    import dev_storage_accounting_journal
+    monkeypatch.setattr(dev_storage_accounting_journal, "ManagedReservationJournal", Journal)
+    monkeypatch.setattr(evidence, "p", p)
+    public = bytes.fromhex("11" * 32)
+    executor_id = hashlib.sha256(public).hexdigest()
+    contract_digest = p.digest({"test": "contracts"})
+    digest_rows = sorted(
+        ({"case_id": row["body"]["case_id"], "receipt_digest": p.digest(row)}
+         for row in receipts), key=lambda row: row["case_id"])
+    review = {
+        "schema_version": "pocketlab-lite.p4-stage2c-standard-review/v1",
+        "decision": "approved", "reviewer": "automated-development-reviewer",
+        "independent_human_review": False, "qualification_run_id": "c" * 32,
+        "source": {"head": "a" * 40, "tree": "b" * 40},
+        "contract_digest": contract_digest, "catalog_digest": p.digest(catalog),
+        "case_ids": standard,
+        "receipt_digests": [row["receipt_digest"] for row in digest_rows],
+        "binding_digests": [p.digest(binding)],
+    }
+    review["review_id"] = p.digest(review)
+    result = evidence.verify_standard_aggregate(
+        ROOT, receipts, source_head="a" * 40, source_tree="b" * 40,
+        qualification_run_id="c" * 32, contracts_digest=contract_digest,
+        executor_id=executor_id, executor_public_key=public.hex(),
+        at="2026-12-11T12:00:00Z", review=review,
+        reservation_journal=tmp_path / "journal.sqlite3",
+        cleanup={"active_processes": 0, "active_reservations": 0,
+                 "fixture_state": "terminal"})
+    assert result["status"] == "STANDARD_DEVELOPMENT_QUALIFIED"
+    assert result["counts"] == {
+        "standard_required": 39, "standard_completed": 39,
+        "standard_missing": 0, "standard_failed": 0,
+        "enhanced_excluded": 20, "enhanced_executed": 0}
+    assert result["authority"] == {
+        "execution_authorization": False, "operational_trust": False,
+        "qualification_granted": False}
+
+
+def test_enhanced_case_cannot_enter_standard_aggregate(monkeypatch):
+    standard, enhanced = _ids()
+    assert enhanced
+    receipts = [{"body": {"case_id": enhanced[0]}, "signature": "0" * 128}]
+    with pytest.raises(p.PolicyError, match="P4_STANDARD_CASES_MISSING_OR_DUPLICATE"):
+        evidence.verify_standard_aggregate(
+            ROOT, receipts, source_head="a" * 40, source_tree="b" * 40,
+            qualification_run_id="c" * 32, contracts_digest="d" * 64,
+            executor_id="e" * 64, executor_public_key="00" * 32,
+            at="2026-12-11T12:00:00Z", review={},
+            reservation_journal=ROOT / "missing-journal", cleanup={"active_processes": 0})
+
+
+def test_standard_journal_status_is_read_only(tmp_path):
+    from dev_storage_accounting_journal import ManagedReservationJournal
+
+    journal_path = tmp_path / "reservations.sqlite3"
+    journal = ManagedReservationJournal(journal_path)
+    journal.close()
+    before = journal_path.stat().st_mtime_ns
+    status = ManagedReservationJournal.read_only_status(journal_path)
+    after = journal_path.stat().st_mtime_ns
+
+    assert status["integrity"] == "ok"
+    assert status["count"] == 0
+    assert status["active"] == []
+    assert before == after

@@ -170,6 +170,196 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p3_execution.py tests/dev/test_dev_storage_p3_archive.py tests/dev/test_dev_storage_p3_general.py tests/dev/test_dev_storage_p3_recovery.py tests/dev/test_dev_storage_p3_provider_evidence.py tests/dev/test_dev_storage_p3_capacity.py'
 
+  lite:dev:storage:p4:browser:managed:
+    desc: Explicit opt-in managed mocked browser run (retains protected reports; no live runtime)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py'
+
+  lite:dev:storage:p4:source:managed:
+    desc: Explicit managed developer source package; protected local artifact, never a release
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
+
+  lite:dev:storage:p4:cache:regenerate:
+    desc: Explicit fresh bounded GitHub/PyPI tool-cache generation (no retirement)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"'
+
+  lite:dev:storage:p4:qualification:preflight:
+    desc: Read-only P4 independently reviewed HEAD, tree, branch, workspace and contract fingerprint preflight
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_qualification_preflight.py --expected-head "$POCKETLAB_P4_EXPECTED_HEAD" --expected-branch "$POCKETLAB_P4_EXPECTED_BRANCH" --expected-tree "$POCKETLAB_P4_EXPECTED_TREE" --expected-workspace "$POCKETLAB_P4_EXPECTED_WORKSPACE" --expected-contracts "$POCKETLAB_P4_EXPECTED_CONTRACTS"'
+
+  lite:dev:storage:p4:qualification:case:
+    desc: Explicit isolated Dev-PC source-owned case collection (unsigned receipt draft only)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}'
+
+  lite:dev:storage:p4:qualification:real-case:
+    desc: Independently reviewed isolated actual producer observation; no operation or activation
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --real-producer --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}'
+
+  lite:dev:storage:p4:qualification:sign-case:
+    desc: Explicit independent case signing; never activates a capability
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py sign-case --review "$POCKETLAB_P4_REVIEW" --draft "$POCKETLAB_P4_CASE_DRAFT" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+
+  lite:dev:storage:p4:qualification:assemble:
+    desc: Explicit independent signed case bundle assembly; never activates a capability
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py assemble --review "$POCKETLAB_P4_REVIEW" --signed-dir "$POCKETLAB_P4_SIGNED_DIR" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"'
+
+  lite:dev:storage:p4:qualification:static:
+    desc: Independent P4 static and schema-definition qualification; no real producer operations
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py scripts/dev/lite/documentation_security_tools.py scripts/dev/lite/qualification_controller.py scripts/dev/lite/run-docs-tests.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_qualification.py'
+
+  lite:dev:storage:p4:regression:
+    desc: Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py'
+
+  lite:dev:storage:p4:c4:regression:
+    desc: "P4 C4 component provenance regressions (not actual qualification)"
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_protected.py'
+
+  lite:dev:storage:p4:c5:regression:
+    desc: "P4 C5 managed derivative regressions (not actual qualification)"
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_docs_scratch_lifecycle.py'
+
+  lite:dev:storage:p4:c6:regression:
+    desc: "P4 C6 package/cache producer regressions (not actual qualification)"
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_pypi_generation.py'
+
+  lite:dev:storage:p4:c4:qualify:
+    desc: "Prepare the exact C4 Standard-compatible Stage 2C selection; Enhanced cases remain excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4'
+
+  lite:dev:storage:p4:c5:qualify:
+    desc: "Prepare the exact C5 Standard Stage 2C selection; no formal qualification is executed"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c5'
+
+  lite:dev:storage:p4:c6:qualify:
+    desc: "Prepare the exact C6A Standard Stage 2C selection; C6B Enhanced cases remain excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c6'
+
+  lite:dev:storage:p4:c4-c6:qualify:
+    desc: "Prepare the complete applicable C4-C6 Standard case selection; no formal aggregate is executed"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4-c6'
+
+  lite:dev:storage:p4:c4-c6:standard:qualify:
+    desc: "Execute the exact current-source 39-case P4 Standard aggregate; Enhanced cases are excluded"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py run --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"'
+
+  lite:dev:storage:p4:c4-c6:standard:replay:
+    desc: "Read-only replay of a completed current-source P4 Standard aggregate"
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"'
+
+  lite:dev:storage:p4:c1:regression:
+    desc: Cooperative reference and lease regression source (isolated fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_c1b.py'
+
+  lite:dev:storage:p4:c2:regression:
+    desc: Independent C2 lifecycle, resource and accounting regression source (isolated fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_qualification.py'
+
+  lite:dev:storage:p4:c2:authority:regression:
+    desc: Dedicated C2 accounting, transport, journal, enforcement and trust regression (disposable fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py'
+
+  lite:dev:storage:p4:c2:enforcement:discover:
+    desc: Read-only Dev-PC enforcement capability discovery for an explicitly private workspace
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_accounting_enforcement.py discover "$POCKETLAB_P4_ENFORCEMENT_WORKSPACE"'
+
+  lite:dev:storage:p4:c2:source:
+    desc: Bounded C2 source compile and accounting/lifecycle regression suite
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_accounting_protocol.py scripts/dev/lite/dev_storage_accounting_client.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_accounting_service.py scripts/dev/lite/dev_storage_accounting_transport.py scripts/dev/lite/dev_storage_accounting_trust.py scripts/dev/lite/dev_storage_activation.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_lifecycle_effects.py scripts/dev/lite/dev_storage_real_lifecycle_case.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py'
+
+  lite:dev:storage:p4:c2:standard:
+    desc: Focused Standard WSL2 admission, reservation, supervision and profile regressions
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_assurance.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_case_resources.py scripts/dev/lite/dev_storage_actual_accounting.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_activation.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_standard.py tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_qualification.py'
+
+  lite:dev:storage:p4:c3:regression:
+    desc: C3 migration, external trust transition and current-source admission regressions (isolated fixtures only)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_c3_current_source.py tests/dev/test_dev_storage_p4_c3_authority.py tests/dev/test_dev_storage_p4_c3_qualify.py'
+
+  lite:dev:storage:p4:c3:historical:
+    desc: Genuine historical Git objects and bounded evidence path checks (requires full reviewed Git history)
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_historical.py'
+
+  lite:dev:storage:p4:c3:custodian:
+    desc: Bounded external custody intake and quiesced-journal regressions
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_custodian.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_custodian.py'
+
+  lite:dev:storage:p4:c2:c3:handoff:
+    desc: Verify and package a new current-source 22-case Standard C2 handoff
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_c3_handoff.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py export --evidence-root "$POCKETLAB_P4_C2_C3_EVIDENCE_ROOT" --index "$POCKETLAB_P4_C2_C3_INDEX" --review-root "$POCKETLAB_P4_C2_C3_REVIEW_ROOT" --journal-snapshot "$POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT" --quiescence-record "$POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD" --output "$POCKETLAB_P4_C2_C3_HANDOFF_ROOT"'
+
+  lite:dev:storage:p4:c3:current-source:
+    desc: Admit the owner-approved current-source C2 handoff into the C3 entry path
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_current_source.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --source-head "$POCKETLAB_P4_C3_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_QUALIFICATION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID"'
+
+  lite:dev:storage:p4:c3:authority:
+    desc: Single read-only C3 authority over current-source handoff and fresh external evidence
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py scripts/dev/lite/dev_storage_c3_admin.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_authority.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py qualify-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --handoff-source-head "$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD" --handoff-source-tree "$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE" --handoff-qualification-run-id "$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID" --handoff-workspace-identity "$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY" --handoff-executor-id "$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID" --evidence-root "$POCKETLAB_P4_C3_EVIDENCE_ROOT" --source-head "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_EXECUTION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID" --service-public-key "$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY" --administrator-public-key "$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY" --reviewer-public-key "$POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY" --output "$POCKETLAB_P4_C3_AUTHORITY_REPORT"'
+
+  lite:dev:storage:p4:c3:reviewer:
+    desc: Separately administered programmable C3 reviewer; signs only the exact pre-review reconciliation
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_reviewer.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py review-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --handoff-source-head "$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD" --handoff-source-tree "$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE" --handoff-qualification-run-id "$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID" --handoff-workspace-identity "$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY" --handoff-executor-id "$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID" --evidence-root "$POCKETLAB_P4_C3_EVIDENCE_ROOT" --source-head "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_EXECUTION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID" --service-public-key "$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY" --administrator-public-key "$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY" --reviewer-key-file "$POCKETLAB_P4_C3_REVIEWER_KEY_FILE" --reviewer-uid "$POCKETLAB_P4_C3_REVIEWER_UID" --authority-uid "$POCKETLAB_P4_C3_AUTHORITY_UID" --output "$POCKETLAB_P4_C3_EVIDENCE_ROOT/independent-review.signed.json"'
+
+  lite:dev:storage:p4:c3:qualify:
+    desc: Unattended bounded C3 Standard development qualification on native WSL2
+    deps: [lite:dev:scratch:prepare]
+    cmds:
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_qualify.py scripts/dev/lite/dev_storage_c3_admin.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_c3_qualify.py qualify'
+
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
     cmds:

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "status", "source_head", "source_tree",
+    "handoff_manifest_digest", "trust_transport_digest",
+    "ten_boundary_matrix_digest", "migration_review_digest", "intent_digest",
+    "rotation_review_digest", "qualification_run_id", "workspace_identity",
+    "executor_id", "flags", "unresolved_issues", "cleanup", "execution_authorization",
+    "operational_activation", "enhanced_assurance"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-c3-reconciliation/v1"},
+    "status": {"const": "READY_FOR_INDEPENDENT_REVIEW"},
+    "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "trust_transport_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "ten_boundary_matrix_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "migration_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "intent_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "rotation_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_source_handoff_verified", "review_records_verified", "journal_verified",
+        "receipt_count", "released_reservation_count", "recovery_lineage_verified",
+        "new_trust_transport_verified", "ten_boundary_matrix_verified",
+        "independent_review_verified"
+      ],
+      "properties": {
+        "current_source_handoff_verified": {"const": true},
+        "review_records_verified": {"const": true},
+        "journal_verified": {"const": true},
+        "receipt_count": {"const": 22},
+        "released_reservation_count": {"const": 22},
+        "recovery_lineage_verified": {"const": true},
+        "new_trust_transport_verified": {"const": true},
+        "ten_boundary_matrix_verified": {"const": true},
+        "independent_review_verified": {"const": true}
+      }
+    },
+    "unresolved_issues": {"const": []},
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persistent_processes", "private_state_quiesced", "evidence_retained", "secret_material_in_package"],
+      "properties": {
+        "persistent_processes": {"const": false},
+        "private_state_quiesced": {"const": true},
+        "evidence_retained": {"const": true},
+        "secret_material_in_package": {"const": false}
+      }
+    },
+    "execution_authorization": {"const": false},
+    "operational_activation": {"const": false},
+    "enhanced_assurance": {"const": "DEFERRED — UNQUALIFIED — FAIL-CLOSED"}
+  }
+}

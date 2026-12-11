@@ -25,6 +25,18 @@ for _name in dir(_core):
 
 REPORTS_DIR = REPO_ROOT / "docs" / "generated" / "enterprise" / "hubs" / "security-assurance" / "reports"
 
+
+def read_managed_validation_summary(root, runs):
+    """Read sanitized P4 validation summaries under the existing C1 lease."""
+    from dev_storage_real_case import assurance_readback
+    return assurance_readback(root, runs)
+
+
+def compare_managed_validation_summaries(root, runs):
+    """Compare two managed validation summaries under one C1 read window."""
+    from dev_storage_real_case import assurance_compare
+    return assurance_compare(root, runs)
+
 _ORIGINAL_RENDER_MARKDOWN = _core.render_markdown
 _ORIGINAL_RENDER_INDEX = _core.render_index
 

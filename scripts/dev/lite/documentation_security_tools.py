@@ -13,6 +13,7 @@ Safety properties:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -24,12 +25,18 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import venv
 import zipfile
 from pathlib import Path
 from typing import Any
+
+try:
+    from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation
+except ImportError:
+    from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation
 
 ROOT = Path(__file__).resolve().parents[3]
 META = ROOT / "contracts/metadata/documentation-security-tools.json"
@@ -159,23 +166,29 @@ def request_headers(url: str) -> dict[str, str]:
     return headers
 
 
-def request(url: str, *, offline: bool = False) -> bytes:
+def request(url: str, *, offline: bool = False, max_bytes: int | None = None) -> bytes:
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=request_headers(url)), timeout=45) as response:
-            return response.read()
+            data = response.read() if max_bytes is None else response.read(max_bytes + 1)
+            if max_bytes is not None and len(data) > max_bytes:
+                raise ValueError("P4_CACHE_METADATA_LIMIT")
+            return data
     except urllib.error.URLError as exc:
         fail(f"download failed safely for {url}: {type(exc).__name__}", 4)
 
 
-def download_file(url: str, target: Path, *, offline: bool = False) -> None:
+def download_file(url: str, target: Path, *, offline: bool = False, max_bytes: int | None = None, max_seconds: int | None = None) -> None:
     """Download to a cache file with safe best-effort HTTP Range resume."""
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
     start = partial.stat().st_size if partial.exists() else 0
+    if max_bytes is not None and start > max_bytes:
+        raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+    deadline = time.monotonic() + max_seconds if max_seconds is not None else None
     headers = request_headers(url)
     if start:
         headers["Range"] = f"bytes={start}-"
@@ -191,7 +204,10 @@ def download_file(url: str, target: Path, *, offline: bool = False) -> None:
                     chunk = response.read(1024 * 1024)
                     if not chunk:
                         break
+                    if (max_bytes is not None and start + len(chunk) > max_bytes) or (deadline is not None and time.monotonic() > deadline):
+                        raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
                     fh.write(chunk)
+                    start += len(chunk)
                 fh.flush()
                 os.fsync(fh.fileno())
         os.replace(partial, target)
@@ -237,7 +253,13 @@ def safe_extract_zip(archive: Path, dest: Path) -> None:
 
 def run_capture(argv: list[str], timeout: int = 20) -> tuple[int, str]:
     try:
-        proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False)
+        from dev_storage_cache_coordination import managed_process_scope
+    except ImportError:
+        managed_process_scope = None
+    try:
+        scope = managed_process_scope() if managed_process_scope is not None else contextlib.nullcontext()
+        with scope:
+            proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return 127, ""
     return proc.returncode, ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
@@ -245,6 +267,7 @@ def run_capture(argv: list[str], timeout: int = 20) -> tuple[int, str]:
 
 def local_binary(tool: dict[str, Any], install_root: Path) -> Path | None:
     local = install_root / "bin" / str(tool["binary"])
+    reject_managed_installer_root(local)
     if local.is_file() and os.access(local, os.X_OK):
         return local
     return None
@@ -255,21 +278,29 @@ def locate_binary(tool: dict[str, Any], install_root: Path) -> Path | None:
     if local is not None:
         return local
     found = shutil.which(str(tool["binary"]))
+    if found:
+        reject_managed_installer_root(Path(found))
     return Path(found) if found else None
 
 
 def version_matches(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
+    reject_managed_installer_root(binary)
     command = list(tool.get("validation_command") or [])
     if not command:
         return True, "validation not required"
     command[0] = str(binary)
     code, output = run_capture(command)
+    reject_managed_installer_root(binary)
     first = output.splitlines()[0] if output else "no version output"
     expected = str(tool["version"])
     return code == 0 and expected in output, first[:180]
 
 
-def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool) -> tuple[Path, str]:
+def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: bool, *, managed: bool = False) -> tuple[Path, str]:
+    if managed:
+        require_managed_generation(cache_root, tool, arch)
+    else:
+        reject_managed_installer_root(cache_root)
     spec = tool["install"]
     supported = spec.get("supported_arches")
     if supported and arch not in supported:
@@ -280,6 +311,11 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     cache_dir = cache_root / tool["id"] / tool["version"] / arch
     cache_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = cache_dir / "verified.json"
+    if managed and offline:
+        from dev_storage_cache_generation import github_payload
+        fd = require_managed_generation(cache_root, tool, arch)
+        name, digest, _ = github_payload(fd, tool, arch)
+        return cache_dir / name, digest
     if offline and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         artifact = cache_dir / manifest["asset_name"]
@@ -290,15 +326,23 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
         fail(f"no verified offline cache for {tool['id']} {tool['version']} {arch}", 4)
 
     api = f"https://api.github.com/repos/{spec['repository']}/releases/tags/{spec['tag']}"
-    release = json.loads(request(api).decode("utf-8"))
+    fetch = (lambda url: request(url, max_bytes=2 * 1024 * 1024)) if managed else request
+    release = json.loads(fetch(api).decode("utf-8"))
     assets = release.get("assets") or []
     matches = [a for a in assets if re.fullmatch(pattern, str(a.get("name", "")))]
     if len(matches) != 1:
         fail(f"{tool['id']}: expected exactly one release asset matching {pattern!r}; found {len(matches)}", 5)
     asset = matches[0]
     asset_name = asset["name"]
+    if not isinstance(asset_name, str) or Path(asset_name).name != asset_name or asset_name in {"", ".", ".."}:
+        raise ValueError("P4_CACHE_ASSET_NAME_INVALID")
     artifact = cache_dir / asset_name
-    download_file(asset["browser_download_url"], artifact)
+    if managed:
+        if type(asset.get("size")) is not int or not 0 < asset["size"] <= 256 * 1024 * 1024:
+            raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+        download_file(asset["browser_download_url"], artifact, max_bytes=256 * 1024 * 1024, max_seconds=300)
+    else:
+        download_file(asset["browser_download_url"], artifact)
 
     expected = ""
     digest = str(asset.get("digest") or "")
@@ -307,7 +351,7 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     if not expected:
         checksum_assets = [a for a in assets if re.search(r"(?i)(sha256|checksums?)", str(a.get("name", "")))]
         for checksum_asset in checksum_assets:
-            text = request(checksum_asset["browser_download_url"]).decode("utf-8", errors="replace")
+            text = fetch(checksum_asset["browser_download_url"]).decode("utf-8", errors="replace")
             for line in text.splitlines():
                 stripped = line.strip()
                 m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$", stripped)
@@ -332,9 +376,12 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
         artifact.unlink(missing_ok=True)
         fail(f"{tool['id']}: SHA-256 mismatch for {asset_name}", 5)
     atomic_write_text(manifest_path, json.dumps({"asset_name": asset_name, "sha256": expected, "release_tag": spec["tag"]}, sort_keys=True, indent=2) + "\n")
+    if managed:
+        require_managed_generation(cache_root, tool, arch)
     return artifact, expected
 
 
+@coordinated_install
 def install_github(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     artifact, digest = github_release(tool, cache_root, arch, offline)
     spec = tool["install"]
@@ -378,10 +425,25 @@ def _wheelhouse_manifest(wheelhouse: Path) -> list[dict[str, str]]:
 def _verify_wheelhouse(wheelhouse: Path, expected: list[dict[str, str]]) -> bool:
     if not wheelhouse.is_dir() or not expected:
         return False
-    actual = {p.name: sha256(p) for p in wheelhouse.iterdir() if p.is_file()}
-    return all(actual.get(row.get("name", "")) == row.get("sha256") for row in expected)
+    if wheelhouse.is_symlink() or len(expected) > 2048:
+        return False
+    wanted = {row.get("name"): row.get("sha256") for row in expected}
+    if len(wanted) != len(expected) or any(not isinstance(name, str) or Path(name).name != name
+            or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+            for name, digest in wanted.items()):
+        return False
+    actual = {}
+    for item in wheelhouse.iterdir():
+        if len(actual) >= len(wanted) or item.name not in wanted or item.is_symlink():
+            return False
+        info = item.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return False
+        actual[item.name] = sha256(item)
+    return actual == wanted
 
 
+@coordinated_install
 def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arch: str, offline: bool) -> Path:
     """Install a pinned PyPI tool from a content-verified local wheelhouse.
 
@@ -534,11 +596,13 @@ def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arc
 
 def smoke_test(tool: dict[str, Any], binary: Path) -> tuple[bool, str]:
     """Run a bounded post-install command-shape check without scanning the repository."""
+    reject_managed_installer_root(binary)
     smoke = list(tool.get("smoke_command") or [])
     if not smoke:
         return True, "version-validation-only"
     smoke[0] = str(binary)
     code, output = run_capture(smoke, timeout=30)
+    reject_managed_installer_root(binary)
     return code == 0, (output.splitlines()[0] if output else f"exit={code}")[:180]
 
 
@@ -609,6 +673,12 @@ def main() -> int:
         fail("heavy Documentation Platform tooling belongs on WSL2/CI; Termux remains lightweight", 3)
     install_root = Path(args.install_root).expanduser().resolve()
     cache_root = Path(args.cache_root).expanduser().resolve()
+    if args.mode in {"install", "check"}:
+        try:
+            reject_managed_installer_root(install_root)
+            reject_managed_installer_root(cache_root)
+        except ValueError as exc:
+            fail(str(exc), 4)
     arch = arch_id()
     meta = load_meta()
     selected = [x for x in meta["tools"] if x.get("required") or args.include_optional]

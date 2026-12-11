@@ -1,9 +1,10 @@
 """P3 Linux/WSL filesystem primitives. No arbitrary-path removal interface."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import ctypes
 import errno
+import fcntl
 import hashlib
 import os
 from pathlib import Path
@@ -12,7 +13,11 @@ import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
 
-MAX_ENTRIES = 1024
+# Standard managed producer roots include bounded producer output plus the
+# append-only qualification/dependency journals.  Keep traversal finite while
+# leaving headroom for legitimate journal history; this is still a hard
+# measurement boundary, not an unbounded filesystem walk.
+MAX_ENTRIES = 8192
 MAX_DEPTH = 16
 MAX_SECONDS = 2.0
 MAX_METADATA = 256 * 1024
@@ -130,6 +135,7 @@ def parent_dir(root, relative):
 @contextmanager
 def open_member(parent, name, *, directory=False, metadata_only=False, private=False):
     component(name)
+    parent_identity = identity(parent)
     before = os.stat(name, dir_fd=parent, follow_symlinks=False)
     if directory:
         if not stat.S_ISDIR(before.st_mode):
@@ -142,6 +148,8 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
         after = os.fstat(fd)
         if stat_key(before) != stat_key(after):
             raise PolicyError("P3_SOURCE_CHANGED")
+        if identity(parent) != parent_identity:
+            raise PolicyError("P3_PARENT_CHANGED")
         same_mount(fd, parent)
         if private:
             require_private(fd)
@@ -149,7 +157,13 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
                 raise PolicyError("P3_HARDLINK_AMBIGUITY")
         yield fd
     finally:
-        os.close(fd)
+        changed = False
+        try:
+            changed = identity(parent) != parent_identity
+        finally:
+            os.close(fd)
+        if changed:
+            raise PolicyError("P3_PARENT_CHANGED")
 
 
 def read_bounded(parent, name, limit=MAX_METADATA, *, private=True):
@@ -164,14 +178,14 @@ def read_bounded(parent, name, limit=MAX_METADATA, *, private=True):
         return raw
 
 
-def hash_fd(fd, limit=MAX_PAYLOAD):
+def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     before = os.fstat(fd)
     if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > limit:
         raise PolicyError("P3_PAYLOAD_LIMIT_OR_LINK")
     os.lseek(fd, 0, os.SEEK_SET)
     total = 0
     h = hashlib.sha256()
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + seconds
     while True:
         data = os.read(fd, 1024 * 1024)
         if not data:
@@ -254,3 +268,77 @@ def measure(root, relative):
         return {"complete": False, "apparent_bytes": None, "allocated_bytes": None,
                 "fingerprint": None, "entries": min(entries, MAX_ENTRIES),
                 "reason": str(exc) if isinstance(exc, PolicyError) else "P3_MEASUREMENT_UNAVAILABLE"}
+
+
+@contextmanager
+def descriptor_lease(fd, *, shared=False, timeout=1.0, cancelled=None,
+                     busy="P3_LOCK_BUSY"):
+    """Cooperative directory-inode lease, never a global reader-closure proof.
+
+    Reopen the directory rather than dup its open file description: two
+    acquisitions in the same process must contend just like separate processes.
+    The kernel owns release, including process exit. No PID/expiry stealing.
+    """
+    if not 0 <= timeout <= 60:
+        raise PolicyError("P4_LEASE_TIMEOUT_INVALID")
+    expected = identity(fd)
+    lease = os.open(".", DIR_FLAGS, dir_fd=fd)
+    try:
+        if identity(lease) != expected:
+            raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+        deadline = time.monotonic() + timeout
+        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        while True:
+            if cancelled is not None and cancelled():
+                raise PolicyError("P4_LEASE_CANCELLED")
+            try:
+                fcntl.flock(lease, mode | fcntl.LOCK_NB)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EAGAIN, errno.EACCES):
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise PolicyError(busy) from None
+                time.sleep(min(0.025, remaining))
+        if identity(fd) != expected or identity(lease) != expected:
+            raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+        if cancelled is not None and cancelled():
+            raise PolicyError("P4_LEASE_CANCELLED")
+        yield expected
+        if identity(fd) != expected or identity(lease) != expected:
+            raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+    finally:
+        os.close(lease)
+
+
+@contextmanager
+def ordered_artifact_leases(descriptors, *, shared=False, timeout=1.0, cancelled=None):
+    """Acquire sibling artifacts after the existing domain/namespace locks.
+
+    Sort by mount and physical inode, not producer name or caller-selected path.
+    Reject aliases (including different mount IDs for the same inode).
+    Callers must still verify pathname/namespace and mount closure separately.
+    """
+    if not 0 <= timeout <= 60:
+        raise PolicyError("P4_LEASE_TIMEOUT_INVALID")
+    rows = []
+    for fd in descriptors:
+        if len(rows) >= 64:
+            raise PolicyError("P4_LEASE_SCOPE_LIMIT")
+        bound = identity(fd)
+        rows.append(((bound["mount"], bound["device"], bound["inode"]), fd, bound))
+    if len({(row[2]["device"], row[2]["inode"]) for row in rows}) != len(rows):
+        raise PolicyError("P4_LEASE_ALIAS")
+    deadline = time.monotonic() + timeout
+    with ExitStack() as stack:
+        for _, fd, bound in sorted(rows, key=lambda row: row[0]):
+            current = stack.enter_context(descriptor_lease(
+                fd, shared=shared, timeout=max(0, deadline - time.monotonic()),
+                cancelled=cancelled))
+            if current != bound:
+                raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+        for _, fd, bound in rows:
+            if identity(fd) != bound:
+                raise PolicyError("P4_LEASE_IDENTITY_CHANGED")
+        yield

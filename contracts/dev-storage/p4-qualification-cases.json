@@ -1,0 +1,1556 @@
+{
+  "schema_version": "pocketlab-lite.p4-qualification-case-catalog/v1",
+  "status": "AUTHORED — NOT EXECUTED",
+  "cases": [
+    {
+      "case_id": "Q0-001",
+      "scenario_id": "Q0",
+      "requirements": [
+        "P4.0"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Independently reviewed exact source and workspace",
+      "command": [
+        "task",
+        "lite:dev:storage:p4:qualification:preflight"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 30,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q1-001",
+      "scenario_id": "Q1",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Existing static contract tasks",
+      "command": [
+        "task",
+        "lite:dev:storage:p4:qualification:static"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 300,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q2-001",
+      "scenario_id": "Q2",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated protected producer provenance fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q3-001",
+      "scenario_id": "Q3",
+      "requirements": [
+        "P4.1"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated authority and signature regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q5-001",
+      "scenario_id": "Q5",
+      "requirements": [
+        "P4.8"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Read-only producer recognition fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_producers.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q7-001",
+      "scenario_id": "Q7",
+      "requirements": [
+        "P4.9"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Bounded isolated profile fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_profiles.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q7-002",
+      "scenario_id": "Q7",
+      "requirements": [
+        "P4.5"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated pinned-tree byte verification fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_package_integrity.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-001",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated P3 archive regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p3_archive.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q9-001",
+      "scenario_id": "Q9",
+      "requirements": [
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated P3 recovery regression fixtures",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p3_recovery.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q10-001",
+      "scenario_id": "Q10",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Existing P2 policy compatibility fixtures",
+      "command": [
+        "task",
+        "lite:dev:storage:policy:regression"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q3-002",
+      "scenario_id": "Q3",
+      "requirements": [
+        "P4.1"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Independent in-memory anchor service, nonce/rollback, ordered import, exact signed migration intent, terminal reconciliation continuity and independently reviewed historical association fixtures.",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-001",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "pocketlab-lite.docs-playwright",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed docs producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "docs"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-002",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.2"
+      ],
+      "producer": "browser-tests",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed browser producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "browser"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-003",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.6"
+      ],
+      "producer": "security-assurance",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh actual managed validation producer and exact new derivative ownership; isolated reviewed checkout.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "validation"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q6-001",
+      "scenario_id": "Q6",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Actual cross-process cache lock, exact namespace/artifact ordering, nested namespace rejection, managed destination re-admission and ordinary executable alias rejection fixtures.",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_cache_coordination.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q11-001",
+      "scenario_id": "Q11",
+      "requirements": [
+        "P4.2",
+        "P4.6"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated real producer observation opt-in and output boundaries",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_real_case.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q12-001",
+      "scenario_id": "Q12",
+      "requirements": [
+        "P4.11"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Canonical source reconciliation and case catalog consistency",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "-k",
+        "reconciliation"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Exit code, bounded output digest, elapsed time and independently signed exact-case receipt.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-004",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.5",
+        "P4.9",
+        "P4.11"
+      ],
+      "producer": "source-packaging",
+      "artifact_class": "developer-source-package",
+      "capability": "all",
+      "profile": "p4-managed-compressed-package/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Actual clean tracked-source compressed package and validated SBOM in a private isolated checkout",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "package"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-005",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.9",
+        "P4.11"
+      ],
+      "producer": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capability": "all",
+      "profile": "p4-managed-cache-payload/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh exact pinned GitHub release syft payload, actual upstream and offline digest readback",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "cache-github"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-006",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.7",
+        "P4.8",
+        "P4.9",
+        "P4.11"
+      ],
+      "producer": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capability": "all",
+      "profile": "p4-managed-cache-payload/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Fresh exact pinned PyPI semgrep wheelhouse, hash-locked dependencies and offline proof readback",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "cache-pypi"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-007",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.3"
+      ],
+      "producer": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capability": "all",
+      "profile": "p4-small-completion-summary/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Actual controller prepare and retained cleanup, exact reviewed candidate and first-parent baseline; fresh run only.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "controller"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q4-008",
+      "scenario_id": "Q4",
+      "requirements": [
+        "P4.4"
+      ],
+      "producer": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capability": "all",
+      "profile": "p4-small-completion-summary/v1",
+      "preconditions": "Explicit real-producer opt-in; isolated private exact-head Dev-PC; dependencies independently provisioned; no active server.",
+      "fixture": "Actual isolated runtime preflight and retained root, service shutdown and exact terminal derivative; no cutover.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_real_case.py",
+        "runtime"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 5 actual publication receipt: independent descriptor-bound new payload and owner/source/reference readback; separately observed pre-existing registered payload and metadata fingerprints must remain unchanged and be re-read at signing. Cgroup aggregate process resources and sampled reserves only. No actual lifecycle mutation or exact physical allocation qualification.",
+      "resource_budget": {
+        "seconds": 1800,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Preserve new producer-owned evidence; no arbitrary cleanup.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-002",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.1",
+        "P4.10",
+        "P4-Q"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; reviewed cgroup delegation, private disjoint retained output and sufficient real filesystem capacity. Not actual producer qualification.",
+      "fixture": "Fresh private invocation-owned synthetic P3 file; parent descriptor-bound source, archive and restore readback; not real producer coverage",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "copy"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Version 4 synthetic observation: exact run, case, candidate, source preservation, archive verification, restored member identity, observed prohibited effects; cgroup counters; no exact storage peak claim.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152,
+        "exact_storage_required": false
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Retain invocation-owned scope in private collection output for independent signing readback. No automatic cleanup.",
+      "recovery": "Preserve incomplete scope; require a new qualification run for retry.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q11-002",
+      "scenario_id": "Q11",
+      "requirements": [
+        "P4.1",
+        "P4-Q"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; isolated Dev-PC; no live runtime.",
+      "fixture": "Isolated bounded case-collector regression fixtures; synthetic counter records do not prove physical allocation peaks",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/dev/test_dev_storage_p4_case_runner.py"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "Bounded subprocess observation, changed cgroup limits, memory.max event rejection, missing/unsupported measurement, budget and original schema digest regressions; signed receipt only after independent execution. No physical allocation high-water claim.",
+      "resource_budget": {
+        "seconds": 120,
+        "output_bytes": 2097152
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Only fixture-owned cleanup; preserve evidence.",
+      "recovery": "Record interruption or failure; do not sign a passing manifest.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-003",
+      "scenario_id": "Q8",
+      "requirements": [
+        "P4.1",
+        "P4.10"
+      ],
+      "producer": "all",
+      "artifact_class": "all",
+      "capability": "all",
+      "profile": "all",
+      "preconditions": "Independent exact-head review; dedicated Linux Dev-PC, reviewed separate-UID fixed-block allocation filesystem and cgroup delegation; fresh mount and separate retained receipt directory.",
+      "fixture": "Fresh synthetic P3 file in independently managed single-case allocation filesystem; separate signed baseline and frozen terminal observation.",
+      "command": [
+        "python",
+        "scripts/dev/lite/dev_storage_synthetic_case.py",
+        "copy"
+      ],
+      "expected_outcome": "exit_zero",
+      "expected_evidence": "P3 source preservation, archive and restore member verification plus independently signed exact virtual fixed-block temporary, staging, archive/restore and aggregate peaks; host backing allocation not measured.",
+      "resource_budget": {
+        "seconds": 180,
+        "output_bytes": 2097152,
+        "exact_storage_required": true
+      },
+      "safety": "Fixed source-owned command; no production, NAS, live phone or historical operations.",
+      "cleanup": "Retain frozen filesystem and private independent ledger for signing readback; administrator alone controls teardown.",
+      "recovery": "Preserve any incomplete or uncertain scope; do not reuse or remount to fabricate evidence.",
+      "receipt_contract": "p4-qualification-case-receipt",
+      "execution_status": "AUTHORED — NOT EXECUTED"
+    },
+    {
+      "case_id": "Q8-004", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"],
+      "producer": "pocketlab-lite.docs-playwright", "artifact_class": "deterministic-completion-summary", "capability": "archive", "profile": "p4-small-completion-summary/v1",
+      "preconditions": "Reviewed exact case context and isolated actual docs producer output.", "fixture": "Actual completion-summary publication in the case-owned checkout.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt plus independent before/after source, archive, lineage and preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No repository-wide docs generation, production, NAS, phone or release storage.", "cleanup": "Preserve private case evidence; no arbitrary cleanup.", "recovery": "Recovery is a separate exact case and must retain uncertain state.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-002", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-005", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "pocketlab-lite.docs-playwright", "artifact_class": "deterministic-completion-summary", "capability": "restore", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact case context, an exact authorized archive reference and isolated actual docs producer output.", "fixture": "Actual completion-summary publication with an independently verified archive lineage.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt plus independent destination member, metadata, lineage and preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No production or live user-data restore.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-002", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-002", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-006", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "pocketlab-lite.docs-playwright", "artifact_class": "sanitized-test-report-tree", "capability": "archive", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact case context and isolated actual docs report producer output.", "fixture": "Actual sanitized report tree publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt, exact member manifest and independent preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Retained reports and raw traces remain protected.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-010", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-010", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-007", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "pocketlab-lite.docs-playwright", "artifact_class": "sanitized-test-report-tree", "capability": "restore", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact case context and exact report archive reference.", "fixture": "Actual sanitized report tree with verified archive lineage.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt and independently verified tree destination.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw traces and retained reports remain protected.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-010", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-010", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-008", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "deterministic-completion-summary", "capability": "archive", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context, isolated bounded browser producer and quiescent child sessions.", "fixture": "Actual browser completion-summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive effect and independent retained-report preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No live device or production browser bridge.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-003", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-003", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-009", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "deterministic-completion-summary", "capability": "restore", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context, exact archive reference and quiescent browser child sessions.", "fixture": "Actual browser completion-summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore effect and independent destination/preservation readback.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No live device or production browser bridge.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-003", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-003", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-010", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "sanitized-test-report-tree", "capability": "archive", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact context and isolated sanitized browser report tree.", "fixture": "Actual browser report tree publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt and exact tree-member observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Child-session and retained-report protection remains active.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-011", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-011", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-011", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "sanitized-test-report-tree", "capability": "restore", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact context and exact report archive reference.", "fixture": "Actual browser report tree publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt and exact tree-member observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw browser traces remain protected.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-011", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-011", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-012", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "security-assurance", "artifact_class": "sanitized-validation-summary", "capability": "archive", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context and actual sanitized validation derivative.", "fixture": "Actual validation summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "validation", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt and independent effect/preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw security evidence, credentials and investigation records remain protected.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-004", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "validation", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-004", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-013", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "security-assurance", "artifact_class": "sanitized-validation-summary", "capability": "restore", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context, exact archive reference and sanitized derivative.", "fixture": "Actual validation summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "validation", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt and exact destination/preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw security evidence remains protected.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-004", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "validation", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-004", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-014", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "qualification-controller", "artifact_class": "controller-cleanup-summary", "capability": "archive", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context and independently cleaned disposable controller run.", "fixture": "Actual controller cleanup summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "controller", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt and protected-root preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No service, trust-root or production controller mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-008", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "controller", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-008", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-015", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "qualification-controller", "artifact_class": "controller-cleanup-summary", "capability": "restore", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context and exact controller archive reference.", "fixture": "Actual controller cleanup summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "controller", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt and exact destination/preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No service, trust-root or production controller mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-008", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "controller", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-008", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-016", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "coordinated-runtime", "artifact_class": "runtime-cleanup-summary", "capability": "archive", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context and stopped disposable coordinated runtime.", "fixture": "Actual coordinated-runtime cleanup summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "runtime", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt and retained-root preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No Server Phone, NAS, service cutover or production runtime operation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-009", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "runtime", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-009", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-017", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "coordinated-runtime", "artifact_class": "runtime-cleanup-summary", "capability": "restore", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact context, exact archive reference and stopped disposable runtime.", "fixture": "Actual coordinated-runtime cleanup summary publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "runtime", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt and exact destination/preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No Server Phone, NAS, service cutover or production runtime operation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-009", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "runtime", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-009", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-018", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "source-packaging", "artifact_class": "developer-source-package", "capability": "archive", "profile": "p4-managed-compressed-package/v1", "preconditions": "Reviewed exact context, package classification and isolated actual package producer.", "fixture": "Actual clean source package publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "package", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive receipt, package member integrity and independent preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No release promotion, publish or real release storage.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-005", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "package", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-005", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-019", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "source-packaging", "artifact_class": "developer-source-package", "capability": "restore", "profile": "p4-managed-compressed-package/v1", "preconditions": "Reviewed exact context, classification and exact package archive reference.", "fixture": "Actual clean source package publication.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "package", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt, package member integrity and preservation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No release promotion or publish.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-005", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "package", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-005", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-020", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "archive", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, fresh isolated GitHub cache generation and replacement/reference closure.", "fixture": "Actual GitHub-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-github", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive effect, generation identity, dependency/reference snapshot and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No installed environment or real cache mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-006", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-github", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-006", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-021", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "quarantine", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, bounded replacement closure and active-reader checks.", "fixture": "Actual GitHub-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-github", "quarantine"], "expected_outcome": "exit_zero", "expected_evidence": "P3 quarantine effect, exact generation identity, reference snapshot and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Unknown readers and active dependencies remain blocking.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-006", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-github", "operation": "quarantine", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "quarantine_published", "preservation": "independent-before-after", "recovery": "Q9-006", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-022", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "retire", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, verified archive/quarantine lineage, replacement and grace period.", "fixture": "Actual GitHub-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-github", "retire"], "expected_outcome": "exit_zero", "expected_evidence": "P3 retirement receipt, retained archive/replacement lineage and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Production cache retirement remains blocked.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-006", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-github", "operation": "retire", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "source_retired", "preservation": "independent-before-after", "recovery": "Q9-006", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-023", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "restore", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context and verified cache archive/quarantine lineage.", "fixture": "Actual GitHub-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-github", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt, payload identity and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No actual Dev-PC tool cache mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-006", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-github", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-006", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-024", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "archive", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, fresh isolated PyPI cache generation and reference closure.", "fixture": "Actual PyPI-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-pypi", "archive"], "expected_outcome": "exit_zero", "expected_evidence": "P3 archive effect, generation identity and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No actual Python environment or real tool cache mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-007", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-pypi", "operation": "archive", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "archive_published", "preservation": "independent-before-after", "recovery": "Q9-007", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-025", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "quarantine", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, bounded replacement closure and active-reader checks.", "fixture": "Actual PyPI-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-pypi", "quarantine"], "expected_outcome": "exit_zero", "expected_evidence": "P3 quarantine effect, exact generation identity and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Unknown readers and installed-environment dependencies remain blocking.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-007", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-pypi", "operation": "quarantine", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "quarantine_published", "preservation": "independent-before-after", "recovery": "Q9-007", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-026", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "retire", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context, verified archive/quarantine lineage, replacement and grace period.", "fixture": "Actual PyPI-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-pypi", "retire"], "expected_outcome": "exit_zero", "expected_evidence": "P3 retirement receipt, retained lineage and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Production and installed-environment retirement remains blocked.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-007", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-pypi", "operation": "retire", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "source_retired", "preservation": "independent-before-after", "recovery": "Q9-007", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q8-027", "scenario_id": "Q8", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "restore", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact context and verified PyPI cache archive/quarantine lineage.", "fixture": "Actual PyPI-managed cache payload.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-pypi", "restore"], "expected_outcome": "exit_zero", "expected_evidence": "P3 restore receipt, payload identity and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No actual Python environment or real tool cache mutation.", "cleanup": "Preserve private case evidence.", "recovery": "Q9-007", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-pypi", "operation": "restore", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "restore_published", "preservation": "independent-before-after", "recovery": "Q9-007", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-002", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "pocketlab-lite.docs-playwright", "artifact_class": "deterministic-completion-summary", "capability": "recover", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact interrupted archive/restore/quarantine lineage and case context.", "fixture": "Actual docs producer operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Operation-specific recovery observation bound to original plan, checkpoint, receipt, terminal effect and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Uncertain recovery remains protective; no process-wide termination.", "cleanup": "Retain partial evidence for independent review.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-003", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "deterministic-completion-summary", "capability": "recover", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact interrupted browser lifecycle and quiescent child sessions.", "fixture": "Actual browser producer operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original operation, recovery plan and filesystem terminal state independently verified.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No live device or production bridge.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-004", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "security-assurance", "artifact_class": "sanitized-validation-summary", "capability": "recover", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact interrupted sanitized validation lifecycle.", "fixture": "Actual validation derivative operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "validation", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Operation-specific recovery effect and protected raw evidence preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw security evidence remains protected.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "validation", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-005", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "source-packaging", "artifact_class": "developer-source-package", "capability": "recover", "profile": "p4-managed-compressed-package/v1", "preconditions": "Reviewed exact interrupted package lifecycle and independent classification.", "fixture": "Actual package operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "package", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original package plan, recovery lineage, terminal archive/partial state and preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No release storage or package publication.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "package", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-006", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "recover", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact interrupted GitHub cache lifecycle, replacement and reader closure.", "fixture": "Actual cache archive/quarantine/retirement operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-github", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original cache operation, recovery disposition, replacement lineage and protected-generation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Unknown or active readers remain blocking.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-github", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-007", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "capability": "recover", "profile": "p4-managed-cache-payload/v1", "preconditions": "Reviewed exact interrupted PyPI cache lifecycle, replacement and reader closure.", "fixture": "Actual PyPI cache operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "cache-pypi", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original cache operation, recovery disposition and protected-generation observation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Installed environments and unknown readers remain protected.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "cache-pypi", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-008", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "qualification-controller", "artifact_class": "controller-cleanup-summary", "capability": "recover", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact interrupted controller cleanup lifecycle and protected roots.", "fixture": "Actual controller summary operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "controller", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original operation, recovery disposition and protected-root preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No service or trust-root mutation.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "controller", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-009", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "coordinated-runtime", "artifact_class": "runtime-cleanup-summary", "capability": "recover", "profile": "p4-small-completion-summary/v1", "preconditions": "Reviewed exact interrupted coordinated-runtime cleanup and retained root.", "fixture": "Actual runtime summary operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "runtime", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original operation, recovery disposition and retained-root preservation.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No Server Phone, NAS or production runtime operation.", "cleanup": "Retain partial evidence.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "runtime", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-010", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "pocketlab-lite.docs-playwright", "artifact_class": "sanitized-test-report-tree", "capability": "recover", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact interrupted docs report-tree lifecycle and case context.", "fixture": "Actual docs report-tree operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "docs", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original report-tree operation, recovery lineage, terminal member state and preservation independently verified.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "Raw traces and retained reports remain protected.", "cleanup": "Retain partial evidence for independent review.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "docs", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    },
+    {
+      "case_id": "Q9-011", "scenario_id": "Q9", "requirements": ["P4.10", "P4.11"], "producer": "browser-tests", "artifact_class": "sanitized-test-report-tree", "capability": "recover", "profile": "p4-generated-tree/v1", "preconditions": "Reviewed exact interrupted browser report-tree lifecycle and quiescent child sessions.", "fixture": "Actual browser report-tree operation interrupted at a supported P3 checkpoint.", "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py", "browser", "recover"], "expected_outcome": "exit_zero", "expected_evidence": "Original report-tree operation, recovery lineage, terminal member state and preservation independently verified.", "resource_budget": {"seconds": 1800, "output_bytes": 2097152}, "safety": "No live device or production browser bridge; raw traces remain protected.", "cleanup": "Retain partial evidence for independent review.", "recovery": "Exact recovery retry only.", "receipt_contract": "p4-qualification-case-receipt", "execution_status": "AUTHORED — NOT EXECUTED", "implementation_status": "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING", "lifecycle": {"lane": "browser", "operation": "recover", "entry_point": "dev_storage_real_lifecycle_case.py", "qualification_context": "p4-qualification-execution/v1", "effect": "operation-specific-recovery", "preservation": "independent-before-after", "recovery": "original-plan-and-checkpoint", "c2b_accounting": "required-separate-evidence"}
+    }
+  ],
+  "scopes": [
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-004",
+        "Q9-002"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-005",
+        "Q9-002"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-006",
+        "Q9-010"
+      ]
+    },
+    {
+      "producer_id": "pocketlab-lite.docs-playwright",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-001",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-007",
+        "Q9-010"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-008",
+        "Q9-003"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "deterministic-completion-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-009",
+        "Q9-003"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-010",
+        "Q9-011"
+      ]
+    },
+    {
+      "producer_id": "browser-tests",
+      "artifact_class": "sanitized-test-report-tree",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-generated-tree/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-011",
+        "Q9-011"
+      ]
+    },
+    {
+      "producer_id": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-003",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-012",
+        "Q9-004"
+      ]
+    },
+    {
+      "producer_id": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q4-003",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-013",
+        "Q9-004"
+      ]
+    },
+    {
+      "producer_id": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-007",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-014",
+        "Q9-008"
+      ]
+    },
+    {
+      "producer_id": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-007",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-015",
+        "Q9-008"
+      ]
+    },
+    {
+      "producer_id": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-008",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-016",
+        "Q9-009"
+      ]
+    },
+    {
+      "producer_id": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-small-completion-summary/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-008",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-017",
+        "Q9-009"
+      ]
+    },
+    {
+      "producer_id": "source-packaging",
+      "artifact_class": "developer-source-package",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-managed-compressed-package/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-004",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-018",
+        "Q9-005"
+      ]
+    },
+    {
+      "producer_id": "source-packaging",
+      "artifact_class": "developer-source-package",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-managed-compressed-package/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-004",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-019",
+        "Q9-005"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "archive",
+        "recover"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-020",
+        "Q8-024",
+        "Q9-006",
+        "Q9-007"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "quarantine",
+        "recover"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-021",
+        "Q8-025",
+        "Q9-006",
+        "Q9-007"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "recover",
+        "retire"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-022",
+        "Q8-026",
+        "Q9-006",
+        "Q9-007"
+      ]
+    },
+    {
+      "producer_id": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "capabilities": [
+        "recover",
+        "restore"
+      ],
+      "profile_id": "p4-managed-cache-payload/v1",
+      "source_coverage": "partial",
+      "case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q5-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q9-001",
+        "Q10-001",
+        "Q3-002",
+        "Q6-001",
+        "Q11-001",
+        "Q12-001",
+        "Q4-005",
+        "Q4-006",
+        "Q8-002",
+        "Q11-002",
+        "Q8-003",
+        "Q8-023",
+        "Q8-027",
+        "Q9-006",
+        "Q9-007"
+      ]
+    }
+  ],
+  "assurance_profiles": [
+    {
+      "profile": "standard",
+      "classification": "SHARED_REQUIRED",
+      "case_ids": ["Q0-001", "Q1-001", "Q3-001", "Q3-002", "Q5-001", "Q6-001", "Q7-001", "Q7-002", "Q8-001", "Q8-002", "Q9-001", "Q10-001", "Q11-001", "Q11-002", "Q12-001"]
+    },
+    {
+      "profile": "standard",
+      "classification": "PROTECTED_REJECTION_REQUIRED",
+      "case_ids": ["Q2-001"]
+    },
+    {
+      "profile": "standard",
+      "classification": "HISTORICAL_COMPATIBILITY",
+      "case_ids": ["Q8-003"]
+    },
+    {
+      "profile": "standard",
+      "classification": "STANDARD_REQUIRED",
+      "case_ids": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q8-004", "Q8-005", "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011", "Q8-012", "Q8-013", "Q8-018", "Q8-019", "Q9-002", "Q9-003", "Q9-004", "Q9-005", "Q9-010", "Q9-011"]
+    },
+    {
+      "profile": "enhanced",
+      "classification": "ENHANCED_REQUIRED",
+      "case_ids": ["Q4-005", "Q4-006", "Q4-007", "Q4-008", "Q8-014", "Q8-015", "Q8-016", "Q8-017", "Q8-020", "Q8-021", "Q8-022", "Q8-023", "Q8-024", "Q8-025", "Q8-026", "Q8-027", "Q9-006", "Q9-007", "Q9-008", "Q9-009"]
+    }
+  ]
+}

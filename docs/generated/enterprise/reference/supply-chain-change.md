@@ -77,7 +77,7 @@ Compared **lite-2026.08.19.2** → **current-source** using verified canonical e
 
 | Ecosystem | Name | Version |
 | --- | --- | --- |
-| PyPI | cryptography | 42.0.0 |
+| PyPI | cryptography | 44.0 |
 
 ### Dependencies removed
 

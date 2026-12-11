@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "signature"
+      ],
+      "properties": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "key_id",
+            "binding",
+            "issued_at",
+            "expires_at",
+            "origin",
+            "scenarios",
+            "manifest_digest"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.p4-qualification-evidence/v1"
+            },
+            "key_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "binding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "repository",
+                "workspace",
+                "producer_id",
+                "artifact_class",
+                "capabilities",
+                "profile_id",
+                "profile_digest",
+                "integration_digest",
+                "policy_digest",
+                "registry_digest",
+                "contract_digest"
+              ],
+              "properties": {
+                "repository": {
+                  "const": "dexter-lab-ctrl/pocket-lab-lite"
+                },
+                "workspace": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "producer_id": {
+                  "enum": [
+                    "pocketlab-lite.docs-playwright",
+                    "browser-tests"
+                  ]
+                },
+                "artifact_class": {
+                  "enum": [
+                    "deterministic-completion-summary",
+                    "sanitized-test-report-tree"
+                  ]
+                },
+                "capabilities": {
+                  "enum": [
+                    [
+                      "archive",
+                      "recover",
+                      "restore"
+                    ],
+                    [
+                      "archive",
+                      "recover"
+                    ],
+                    [
+                      "recover",
+                      "restore"
+                    ]
+                  ]
+                },
+                "profile_id": {
+                  "enum": [
+                    "p4-small-completion-summary/v1",
+                    "p4-generated-tree/v1"
+                  ]
+                },
+                "profile_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "integration_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "policy_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "registry_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "contract_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "origin": {
+              "const": "independent-qualification"
+            },
+            "scenarios": {
+              "type": "array",
+              "minItems": 13,
+              "maxItems": 13,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scenario_id",
+                  "result",
+                  "evidence_digest"
+                ],
+                "properties": {
+                  "scenario_id": {
+                    "enum": [
+                      "Q0",
+                      "Q1",
+                      "Q2",
+                      "Q3",
+                      "Q4",
+                      "Q5",
+                      "Q6",
+                      "Q7",
+                      "Q8",
+                      "Q9",
+                      "Q10",
+                      "Q11",
+                      "Q12"
+                    ]
+                  },
+                  "result": {
+                    "const": "passed"
+                  },
+                  "evidence_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            },
+            "manifest_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{128}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "signature"
+      ],
+      "properties": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "key_id",
+            "binding",
+            "issued_at",
+            "expires_at",
+            "origin",
+            "scenarios",
+            "manifest_digest",
+            "source_head",
+            "source_tree",
+            "qualification_run_id",
+            "case_catalog_digest",
+            "executor_id"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.p4-qualification-evidence/v2"
+            },
+            "key_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "binding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "repository",
+                "workspace",
+                "producer_id",
+                "artifact_class",
+                "capabilities",
+                "profile_id",
+                "profile_digest",
+                "integration_digest",
+                "policy_digest",
+                "registry_digest",
+                "contract_digest"
+              ],
+              "properties": {
+                "repository": {
+                  "const": "dexter-lab-ctrl/pocket-lab-lite"
+                },
+                "workspace": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "producer_id": {
+                  "enum": [
+                    "pocketlab-lite.docs-playwright",
+                    "browser-tests",
+                    "security-assurance",
+                    "qualification-controller",
+                    "coordinated-runtime",
+                    "source-packaging",
+                    "developer-tool-cache"
+                  ]
+                },
+                "artifact_class": {
+                  "enum": [
+                    "deterministic-completion-summary",
+                    "sanitized-test-report-tree",
+                    "sanitized-validation-summary",
+                    "controller-cleanup-summary",
+                    "runtime-cleanup-summary",
+                    "developer-source-package",
+                    "managed-cache-generation-payload"
+                  ]
+                },
+                "capabilities": {
+                  "enum": [
+                    [
+                      "archive",
+                      "recover",
+                      "restore"
+                    ],
+                    [
+                      "archive",
+                      "recover"
+                    ],
+                    [
+                      "recover",
+                      "restore"
+                    ]
+                  ]
+                },
+                "profile_id": {
+                  "enum": [
+                    "p4-small-completion-summary/v1",
+                    "p4-generated-tree/v1",
+                    "p4-managed-compressed-package/v1",
+                    "p4-managed-cache-payload/v1"
+                  ]
+                },
+                "profile_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "integration_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "policy_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "registry_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "contract_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "origin": {
+              "const": "independent-qualification"
+            },
+            "scenarios": {
+              "type": "array",
+              "minItems": 13,
+              "maxItems": 13,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scenario_id",
+                  "result",
+                  "evidence_digest"
+                ],
+                "properties": {
+                  "scenario_id": {
+                    "enum": [
+                      "Q0",
+                      "Q1",
+                      "Q2",
+                      "Q3",
+                      "Q4",
+                      "Q5",
+                      "Q6",
+                      "Q7",
+                      "Q8",
+                      "Q9",
+                      "Q10",
+                      "Q11",
+                      "Q12"
+                    ]
+                  },
+                  "result": {
+                    "const": "passed"
+                  },
+                  "evidence_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            },
+            "manifest_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "source_head": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "source_tree": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "qualification_run_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "case_catalog_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "executor_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "operational_accounting": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["policy_id", "policy_version", "policy_digest", "root_key_id",
+                            "authority_ids", "qualification_key_id", "bundle_digest",
+                            "source_head", "source_tree", "development_only",
+                            "execution_authorization"],
+              "properties": {
+                "policy_id": {"type": "string", "minLength": 1, "maxLength": 160},
+                "policy_version": {"type": "integer", "minimum": 1},
+                "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "root_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "authority_ids": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["physical_backing", "service_resource"],
+                  "properties": {
+                    "physical_backing": {"type": "string", "minLength": 1, "maxLength": 160},
+                    "service_resource": {"type": "string", "minLength": 1, "maxLength": 160}
+                  }
+                },
+                "qualification_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+                "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+                "development_only": {"const": false},
+                "execution_authorization": {"const": false}
+              }
+            }
+          }
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{128}$"
+        }
+      }
+    }
+  ]
+}

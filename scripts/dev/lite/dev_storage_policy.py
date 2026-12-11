@@ -127,7 +127,7 @@ def fresh(value, now, seconds):
 def safe_path(value):
     return (isinstance(value, str) and len(value) <= 512 and
             not value.startswith("/") and "\\" not in value and ":" not in value and
-            all(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", p) and p not in {".", ".."}
+            all(re.fullmatch(r"[A-Za-z0-9_.@-]{1,128}", p) and p not in {".", ".."}
                 for p in value.split("/")) and PurePosixPath(value).as_posix() == value)
 
 
@@ -271,7 +271,15 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
         reasons.add("SENSITIVITY_UNRESOLVED" if row["sensitivity"] == "unknown" else "SENSITIVE_ARTIFACT")
     # Registry sensitivity cannot be lowered by caller-supplied facts except
     # a producer-supported, explicitly routine scratch classification.
-    if (producer["sensitivity"] in {"restricted", "unknown"}
+    # A fixed isolated derivative is the only routine exception for these
+    # restricted producers. Raw source evidence remains restricted, and this
+    # advisory classification never substitutes for exact operation authority.
+    from dev_storage_profiles import COMPONENTS
+    component = COMPONENTS.get(pid)
+    isolated = (component is not None and row["manifest_schema"] == "pocketlab-lite.p4-component-summary/v1"
+                and row["artifact_type"] == "regenerable_scratch"
+                and re.fullmatch(re.escape(component[1]) + r"/[a-f0-9]{32}/summary\.json", row["logical_path"]) is not None)
+    if (producer["sensitivity"] in {"restricted", "unknown"} and not isolated
             or (producer["sensitivity"] == "potentially_sensitive"
                 and row["artifact_type"] not in {"successful_managed_scratch", "abandoned_scratch",
                                                   "regenerable_scratch", "reusable_cache"})):

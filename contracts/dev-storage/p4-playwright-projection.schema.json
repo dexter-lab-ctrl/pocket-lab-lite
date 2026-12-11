@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "run_id",
+    "outcome",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-playwright-projection/v1"
+    },
+    "producer_id": {
+      "enum": [
+        "pocketlab-lite.docs-playwright",
+        "browser-tests"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "outcome": {
+      "const": "passed"
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 700,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "test_id",
+          "project",
+          "status",
+          "retry"
+        ],
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "project": {
+            "enum": [
+              "docs-desktop",
+              "docs-mobile",
+              "mocked-desktop",
+              "mocked-mobile"
+            ]
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "timedOut",
+              "skipped",
+              "interrupted"
+            ]
+          },
+          "retry": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    }
+  }
+}

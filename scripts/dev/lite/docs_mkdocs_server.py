@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 from pathlib import Path
 import re
@@ -15,6 +16,19 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(SCRIPT_DIR))
 import docs_scratch_lifecycle as lifecycle  # noqa: E402
+
+
+def _set_parent_death_signal() -> None:
+    """Terminate the detached MkDocs child if its owned launcher disappears."""
+
+    if not sys.platform.startswith("linux"):
+        return
+    libc = ctypes.CDLL(None, use_errno=True)
+    # PR_SET_PDEATHSIG prevents a Playwright hard-abort from orphaning the
+    # separate MkDocs process group beyond the child-session supervisor.
+    if libc.prctl(1, signal.SIGTERM, 0, 0, 0) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
 
 
 def _quoted_yaml_path(path: Path) -> str:
@@ -138,6 +152,7 @@ def main() -> int:
         stdout=log_handle or None,
         stderr=subprocess.STDOUT if log_handle else None,
         start_new_session=True,
+        preexec_fn=_set_parent_death_signal if sys.platform.startswith("linux") else None,
     )
     if manifest is not None:
         try:

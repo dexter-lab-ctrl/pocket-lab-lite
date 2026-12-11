@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body", "signature"],
+  "properties": {
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "transaction_id", "generation_reservation_id",
+        "begin_binding_digest", "binding", "authority_id", "authority_type",
+        "key_id", "at"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-generation-reservation/v1"},
+        "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "generation_reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "begin_binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_id", "qualification_run_id", "executor_id", "source_head", "source_tree",
+            "producer_id", "artifact_class", "profile_id", "operation", "workspace",
+            "contract_digest", "resource_scope_identity", "producer_run_id", "artifact_generation"
+          ],
+          "properties": {
+            "case_id": {"type": "string", "minLength": 1, "maxLength": 160},
+            "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+            "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+            "producer_id": {"type": "string", "minLength": 1, "maxLength": 160},
+            "artifact_class": {"type": "string", "minLength": 1, "maxLength": 160},
+            "profile_id": {"type": "string", "minLength": 1, "maxLength": 160},
+            "operation": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
+            "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "contract_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "resource_scope_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "qualification_context_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "producer_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "artifact_generation": {"type": "string", "pattern": "^[a-f0-9]{32}$"}
+          }
+        },
+        "authority_id": {"type": "string", "minLength": 1, "maxLength": 160},
+        "authority_type": {"enum": ["physical_backing", "service_resource"]},
+        "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  }
+}

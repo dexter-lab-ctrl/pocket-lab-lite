@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "run_id",
+    "completed_at",
+    "source_digest",
+    "workspace",
+    "root_identity",
+    "payload_digest",
+    "profile",
+    "members"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-sanitized-report-tree/v1"
+    },
+    "producer_id": {
+      "enum": [
+        "pocketlab-lite.docs-playwright",
+        "browser-tests"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "root_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profile": {
+      "const": "p4-generated-tree/v1"
+    },
+    "members": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 702,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "type",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^report(?:/(?:summary|test-[a-f0-9]{64}-(?:[0-9]|10))\\.json)?$"
+          },
+          "type": {
+            "enum": [
+              "directory",
+              "file"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -4628,6 +4628,120 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_dev_storage_p4_allocation_fs.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_allocation_fs.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_authority.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_browser.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_browser.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_cache_coordination.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_cache_coordination.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_case_runner.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_case_runner.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_components.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_components.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_dependencies.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_migration_continuity.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_migration_continuity.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_package_integrity.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_package_integrity.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_producers.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_producers.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_profiles.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_profiles.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_protected.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_pypi_generation.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_pypi_generation.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_qualification.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_real_case.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_real_case.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_retained_reports.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_retained_reports.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_synthetic_case.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_synthetic_case.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_trust_anchor.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_dev_storage_policy.py"
       ],
       "source": "tests/dev/test_dev_storage_policy.py"
@@ -5414,6 +5528,12 @@
     },
     {
       "entities": [
+        "test:tests/e2e/managed-global-setup.ts"
+      ],
+      "source": "tests/e2e/managed-global-setup.ts"
+    },
+    {
+      "entities": [
         "test:tests/nats/test_subject_permissions.py"
       ],
       "source": "tests/nats/test_subject_permissions.py"
@@ -5515,6 +5635,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "8d4e07968f022fadc869bbc2cfac742a7f138f1d4ca3704ba50d4657e95234a4"
+    "source_fingerprint": "617dc9eed66411ed67b31adbd01e20f180090bc62f0a998feed59fd269248066"
   }
 }

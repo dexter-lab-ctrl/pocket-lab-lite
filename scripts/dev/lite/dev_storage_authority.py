@@ -87,7 +87,7 @@ def initialize_qualification(root, *, at, kind="file"):
     """
     root = Path(root)
     p.instant(at)
-    if kind not in {"file", "tree", "compressed"}:
+    if kind not in {"file", "tree", "compressed", "profile-tree", "profile-compressed"}:
         raise p.PolicyError("P3_FIXTURE_KIND_INVALID")
     if not root.is_absolute() or root.name in {"", ".", "..", ".git", ".pocketlab-dev"}:
         raise p.PolicyError("P3_FIXTURE_ROOT_INVALID")
@@ -98,7 +98,10 @@ def initialize_qualification(root, *, at, kind="file"):
         os.fsync(parent)
         with open_member(parent, root.name, directory=True, private=True) as repo:
             if archive.mount_details(repo)["filesystem"] not in archive.LOCAL_DURABLE_FS:
-                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+                from dev_storage_allocation import allocation_binding_active, require_active_mount
+                if not allocation_binding_active():
+                    raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+                require_active_mount(repo)
             with relative_dir(repo, DOMAIN, create=True, private=True) as domain:
                 marker = {"schema_version": FIXTURE_VERSION, "workspace": workspace_identity(root, repo),
                           "nonce": uuid.uuid4().hex}
@@ -120,8 +123,12 @@ def initialize_qualification(root, *, at, kind="file"):
                             owner["schema_version"] = FIXTURE_VERSION.replace("/v1", "/v2")
                             expected = expected_members(run, kind)
                             owner["payload_digest"] = p.digest(expected)
-                            if kind == "compressed":
+                            if kind in {"compressed", "profile-compressed"}:
                                 atomic_bytes(owned, "payload.gz", gzip.compress(data, mtime=0))
+                            elif kind == "profile-tree":
+                                with relative_dir(owned, "artifact", create=True, private=True) as artifact:
+                                    for index in range(600):
+                                        atomic_bytes(artifact, f"item-{index:04d}.txt", data)
                             else:
                                 with relative_dir(owned, "artifact", create=True, private=True) as artifact:
                                     with relative_dir(artifact, "nested", create=True, private=True) as nested:
@@ -139,7 +146,7 @@ def fixture_kind(owner):
 
 
 def logical_name(owner):
-    return {"file": archive.MEMBER, "compressed": "payload.gz", "tree": "artifact"}[fixture_kind(owner)]
+    return {"file": archive.MEMBER, "compressed": "payload.gz", "tree": "artifact", "profile-tree": "artifact", "profile-compressed": "payload.gz"}[fixture_kind(owner)]
 
 
 def expected_members(run, kind):
@@ -152,7 +159,9 @@ def expected_members(run, kind):
     if kind == "tree":
         return [directory("artifact"), directory("artifact/empty"), directory("artifact/nested"),
                 file("artifact/nested/data.bin", bytes(range(32))), file("artifact/note.txt", data)]
-    if kind == "compressed":
+    if kind == "profile-tree":
+        return [directory("artifact")] + [file(f"artifact/item-{index:04d}.txt", data) for index in range(600)]
+    if kind in {"compressed", "profile-compressed"}:
         return [file("payload.gz", gzip.compress(data, mtime=0))]
     if kind == "file":
         return [file(archive.MEMBER, data)]
@@ -175,7 +184,7 @@ class ExecutionAuthority(Protocol):
     def stable(self, store, owner, source): ...
     def members(self, owner): ...
     def facts(self, owner, source, at): ...
-    def coordinate(self, stack, store): ...
+    def coordinate(self, stack, store, *, run=None, shared=False): ...
     def metadata(self, owner): ...
     def original_name(self, owner): ...
 
@@ -187,11 +196,17 @@ class QualificationAuthority:
     def __init__(self, root):
         self.root = Path(root)
 
-    def coordinate(self, stack, store):
+    def coordinate(self, stack, store, *, run=None, shared=False):
         # Distinct lock on the invocation-owned fixture namespace. There is no
         # live producer after initialization; all fixture operations use it.
         fd = stack.enter_context(store.directory("fixtures"))
-        stack.enter_context(lock(fd))
+        stack.enter_context(lock(fd, shared=shared))
+        if run is not None:
+            artifact = stack.enter_context(relative_dir(fd, run_id(run), private=True))
+            stack.enter_context(lock(artifact, shared=shared))
+            with relative_dir(fd, run, private=True) as current:
+                if identity(current) != identity(artifact):
+                    raise p.PolicyError("P4_REFERENCE_ROOT_CHANGED")
         self.admit(store)
 
     def metadata(self, owner):
@@ -203,6 +218,10 @@ class QualificationAuthority:
     def admit(self, store):
         require_private(store.root)
         store.stable()
+        if archive.mount_details(store.root)["filesystem"] not in archive.LOCAL_DURABLE_FS:
+            from dev_storage_allocation import allocation_binding_active, require_active_mount
+            if allocation_binding_active():
+                require_active_mount(store.root)
         if exists(store.root, ".git"):
             raise p.PolicyError("P3_REAL_PRODUCER_AUTHORITY_REQUIRED")
         with absolute_dir(self.root) as current:
@@ -224,7 +243,7 @@ class QualificationAuthority:
             owner = record(fd, "owner.json")
         kind = fixture_kind(owner)
         keys = {"schema_version", "run_id", "created_at", "workspace", "nonce", "payload_digest"}
-        if kind not in {"file", "tree", "compressed"}:
+        if kind not in {"file", "tree", "compressed", "profile-tree", "profile-compressed"}:
             raise p.PolicyError("P3_FIXTURE_KIND_INVALID")
         version = FIXTURE_VERSION
         if kind != "file":
@@ -256,7 +275,7 @@ class QualificationAuthority:
                 return {"parent": fd, "name": name, "path": path, "fd": None,
                         "fingerprint": None, "allocated": None, "snapshot": None}
             raise p.PolicyError("P3_SOURCE_ABSENT")
-        opened = stack.enter_context(open_member(fd, name, directory=fixture_kind(owner) == "tree", private=True))
+        opened = stack.enter_context(open_member(fd, name, directory=fixture_kind(owner) in {"tree", "profile-tree"}, private=True))
         snapshot = tree.observe(opened, logical)
         if snapshot["members"] != expected_members(run, fixture_kind(owner)):
             raise p.PolicyError("P3_FIXTURE_PAYLOAD_CHANGED")
@@ -276,7 +295,7 @@ class QualificationAuthority:
             if exists(source["parent"], source["name"]):
                 raise p.PolicyError("P3_SOURCE_CHANGED")
             return
-        with open_member(source["parent"], source["name"], directory=fixture_kind(owner) == "tree", private=True) as current:
+        with open_member(source["parent"], source["name"], directory=fixture_kind(owner) in {"tree", "profile-tree"}, private=True) as current:
             snapshot = tree.observe(current, logical_name(owner))
             if (identity(current) != identity(source["fd"]) or snapshot != source["snapshot"]
                     or p.digest([p.digest(owner), source["path"], snapshot["fingerprint"]]) != source["fingerprint"]):
@@ -293,17 +312,37 @@ class QualificationAuthority:
         row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
         if source["fd"] is not None:
             row["measurement"].update(apparent_bytes=source["snapshot"]["apparent"],
-                allocated_bytes=source["allocated"], measured_scope="subtree" if fixture_kind(owner) == "tree" else "exact",
+                allocated_bytes=source["allocated"], measured_scope="subtree" if fixture_kind(owner) in {"tree", "profile-tree"} else "exact",
                 measurement_status="current", allocation_identity=p.digest(identity(source["fd"])),
                 disjoint=True, reason=None)
         return row, []
 
 
-def registered_authority(root, producer_id=PRODUCER):
+def registered_authority(root, producer_id=PRODUCER, *, artifact_class=None):
     # No dynamic import, caller-supplied class or manifest permission flag.
-    if producer_id != PRODUCER:
-        raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
-    return QualificationAuthority(root)
+    if producer_id == PRODUCER and artifact_class is None:
+        return QualificationAuthority(root)
+    from dev_storage_summary_authority import PRODUCERS, SummaryAuthority
+    from dev_storage_activation import SUMMARY_CLASS, REPORT_CLASS
+    repository_marker = Path(root) / DOMAIN / "repository.json"
+    if (producer_id in PRODUCERS
+            and (artifact_class == SUMMARY_CLASS
+                 or (artifact_class is None and repository_marker.is_file()))):
+        return SummaryAuthority(root, producer_id)
+    if producer_id in PRODUCERS and artifact_class == REPORT_CLASS:
+        from dev_storage_report_authority import ReportAuthority
+        return ReportAuthority(root, producer_id)
+    from dev_storage_profiles import COMPONENTS, PACKAGE_CLASS, CACHE_CLASS
+    if producer_id == "developer-tool-cache" and artifact_class == CACHE_CLASS:
+        from dev_storage_cache_authority import CacheAuthority
+        return CacheAuthority(root)
+    if producer_id == "source-packaging" and artifact_class == PACKAGE_CLASS:
+        from dev_storage_package_authority import PackageAuthority
+        return PackageAuthority(root)
+    if producer_id in COMPONENTS and artifact_class == COMPONENTS[producer_id][0]:
+        from dev_storage_component_authority import ComponentAuthority
+        return ComponentAuthority(root, producer_id)
+    raise p.PolicyError("P3_PRODUCER_AUTHORITY_UNSUPPORTED")
 
 
 def initialize_repository_evidence(root, *, intent):

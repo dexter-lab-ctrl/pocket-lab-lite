@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 555,
+  "page_count": 562,
   "page_types": [
     "overview",
     "guide",
@@ -5543,6 +5543,167 @@
       "source_or_generator": "development/lite-ui-completeness-4-to-6.md",
       "title": "Sections 4–6 — shared controls, Home, Apps",
       "url": "/development/lite-ui-completeness-4-to-6/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-3a87d96.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-3a87d96",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-3a87d96.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-3a87d96.md",
+      "title": "PR #667 historical description at 3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
+      "url": "/development/p4-pr-667-history-at-3a87d96/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-41e17a20.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-41e17a20",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-41e17a20.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-41e17a20.md",
+      "title": "PR #667 prior authored description — 41e17a20",
+      "url": "/development/p4-pr-667-history-at-41e17a20/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-61c8c2d.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-61c8c2d",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "evidence",
+      "path": "development/p4-pr-667-history-at-61c8c2d.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-61c8c2d.md",
+      "title": "Developer Storage Lifecycle · Phase P4 — independent evidence and trust continuation",
+      "url": "/development/p4-pr-667-history-at-61c8c2d/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-64c345f8.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-64c345f8",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-64c345f8.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-64c345f8.md",
+      "title": "PR #667 historical description at 64c345f8da969ab6ea2b82472ff229aad5f38650",
+      "url": "/development/p4-pr-667-history-at-64c345f8/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-9f0680b7.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-9f0680b7",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-9f0680b7.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-9f0680b7.md",
+      "title": "PR #667 prior authored description — 9f0680b7",
+      "url": "/development/p4-pr-667-history-at-9f0680b7/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-ddcd8e76.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-ddcd8e76",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-ddcd8e76.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-ddcd8e76.md",
+      "title": "Pocket Lab Lite | Developer Storage Lifecycle — Phase P4",
+      "url": "/development/p4-pr-667-history-at-ddcd8e76/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-e75a8290.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-e75a8290",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-e75a8290.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-e75a8290.md",
+      "title": "Pocket Lab Lite | Developer Storage Lifecycle — Phase P4",
+      "url": "/development/p4-pr-667-history-at-e75a8290/"
     },
     {
       "additional_audiences": [],
@@ -19143,7 +19304,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "9785bf33787c947922e1a05078c8853a4a57f66611f97214db960a034f003f5c",
+  "source_fingerprint": "6854383dbc410016204bf0e6d9796880d2d8c8676dd458f05f5886c4832a0999",
   "top_level": [
     "start-here",
     "use",

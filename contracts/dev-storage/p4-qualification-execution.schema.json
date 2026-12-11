@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body", "signature"],
+  "properties": {
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "authority", "repository", "qualification_run_id",
+        "case_id", "source_head", "source_tree", "branch", "contracts_digest",
+        "workspace", "producer_id", "artifact_class", "profile_id", "action",
+        "producer_run_id", "artifact_generation", "artifact_id",
+        "destination_identity", "plan_id", "key_id", "public_key", "issued_at",
+        "expires_at", "production_activation", "execution_authorization",
+        "context_id"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-qualification-execution/v1"},
+        "authority": {"const": "p4-qualification-only-test-authority/v1"},
+        "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "case_id": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "branch": {"type": "string", "minLength": 1, "maxLength": 240},
+        "contracts_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "producer_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "artifact_class": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "profile_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"},
+        "assurance_profile": {"enum": ["standard", "enhanced", null]},
+        "assurance_classification": {"enum": [
+          "STANDARD_REQUIRED", "ENHANCED_REQUIRED", "SHARED_REQUIRED",
+          "PROTECTED_REJECTION_REQUIRED", "HISTORICAL_COMPATIBILITY", "NOT_APPLICABLE", null
+        ]},
+        "action": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
+        "producer_run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "artifact_generation": {"type": "string", "minLength": 1, "maxLength": 160},
+        "artifact_id": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
+        "destination_identity": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
+        "plan_id": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
+        "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "issued_at": {"type": "string", "format": "date-time"},
+        "expires_at": {"type": "string", "format": "date-time"},
+        "production_activation": {"const": false},
+        "execution_authorization": {"const": false},
+        "accounting_authority": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["authority_id", "authority_type", "key_id", "public_key", "boundary_identity"],
+          "properties": {
+            "authority_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+            "authority_type": {"enum": ["physical_backing", "service_resource"]},
+            "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "context_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  }
+}

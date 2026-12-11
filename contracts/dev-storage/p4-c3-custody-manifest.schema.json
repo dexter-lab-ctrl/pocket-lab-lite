@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "custody_id",
+    "custody_digest",
+    "created_at",
+    "repository",
+    "source",
+    "case_ids",
+    "files",
+    "bindings",
+    "owner",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-c3-custody-manifest/v1"
+    },
+    "custody_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "custody_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "const": "dexter-lab-ctrl/pocket-lab-lite"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["closure_head", "closure_tree", "source_head", "source_tree"],
+      "properties": {
+        "closure_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "closure_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"}
+      }
+    },
+    "case_ids": {
+      "type": "array",
+      "minItems": 22,
+      "maxItems": 59,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^Q[0-9-]+$"}
+    },
+    "files": {
+      "type": "array",
+      "minItems": 47,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "path", "sha256", "size"],
+        "properties": {
+          "role": {
+            "enum": [
+              "public-key-index",
+              "receipt",
+              "review",
+              "journal",
+              "journal-sidecar",
+              "quiescence"
+            ]
+          },
+          "case_id": {"type": "string", "pattern": "^Q[0-9-]+$"},
+          "path": {"type": "string", "pattern": "^sealed/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "size": {"type": "integer", "minimum": 0, "maximum": 67108864}
+        }
+      }
+    },
+    "bindings": {
+      "type": "array",
+      "minItems": 22,
+      "maxItems": 59,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "receipt_digest",
+          "qualification_run_id",
+          "workspace",
+          "source_head",
+          "source_tree",
+          "reservation_id"
+        ],
+        "properties": {
+          "case_id": {"type": "string", "pattern": "^Q[0-9-]+$"},
+          "receipt_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9-]{8,128}$"},
+          "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+          "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+          "reservation_id": {"type": "string", "pattern": "^[a-f0-9-]{8,128}$"}
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_uid",
+        "owner_gid",
+        "client_uid",
+        "mechanical_uid_separation",
+        "administrative_independence"
+      ],
+      "properties": {
+        "owner_uid": {"type": "integer", "minimum": 0},
+        "owner_gid": {"type": "integer", "minimum": 0},
+        "client_uid": {"type": "integer", "minimum": 0},
+        "mechanical_uid_separation": {"const": true},
+        "administrative_independence": {"const": "not_attested"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified_receipts", "review_records_verified", "journal_verified"],
+      "properties": {
+        "verified_receipts": {"type": "integer", "minimum": 22, "maximum": 59},
+        "review_records_verified": {"const": true},
+        "journal_verified": {"const": true}
+      }
+    }
+  }
+}

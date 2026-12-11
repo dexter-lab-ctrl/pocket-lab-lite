@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "signature"
+  ],
+  "properties": {
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "workspace",
+        "state_digest",
+        "history_digest",
+        "source_head",
+        "source_tree",
+        "reviewed_at",
+        "state"
+      ],
+      "properties": {
+        "schema_version": {
+          "enum": [
+            "pocketlab-lite.p4-anchor-migration-review/v1",
+            "pocketlab-lite.p4-anchor-migration-review/v2"
+          ]
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "history_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "source_tree": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "workspace",
+            "trust",
+            "scopes"
+          ],
+          "properties": {
+            "workspace": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "trust": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "generation",
+                "head"
+              ],
+              "properties": {
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 33
+                },
+                "head": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "scopes": {
+              "type": "object",
+              "maxProperties": 32,
+              "propertyNames": {
+                "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "generation",
+                  "head",
+                  "revoked"
+                ],
+                "properties": {
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "head": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "revoked": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "history": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "workspace",
+            "initial_trust_digest",
+            "initial_key_id",
+            "rotations",
+            "scopes"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.p4-migration-history/v1"
+            },
+            "workspace": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "initial_trust_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "initial_key_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "rotations": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sequence",
+                  "previous",
+                  "old_key_id",
+                  "new_key_id",
+                  "at",
+                  "digest"
+                ],
+                "properties": {
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "previous": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "old_key_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "new_key_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            },
+            "scopes": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope",
+                  "events"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+                  },
+                  "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "sequence",
+                        "previous",
+                        "transition",
+                        "at",
+                        "digest",
+                        "evidence"
+                      ],
+                      "properties": {
+                        "sequence": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 128
+                        },
+                        "previous": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "transition": {
+                          "enum": [
+                            "activated",
+                            "renewed",
+                            "revoked"
+                          ]
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "digest": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "evidence": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "source_head",
+                                "source_tree",
+                                "key_id",
+                                "digest",
+                                "binding_digest",
+                                "contract_digest"
+                              ],
+                              "properties": {
+                                "source_head": {
+                                  "type": "string",
+                                  "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                                },
+                                "source_tree": {
+                                  "type": "string",
+                                  "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                                },
+                                "key_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "binding_digest": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "contract_digest": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "association_digest": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "schema_version": {
+                "const": "pocketlab-lite.p4-anchor-migration-review/v2"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "history"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "history"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{128}$"
+    }
+  }
+}

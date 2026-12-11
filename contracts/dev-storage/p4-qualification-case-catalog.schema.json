@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "cases",
+    "scopes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-qualification-case-catalog/v1"
+    },
+    "status": {
+      "const": "AUTHORED — NOT EXECUTED"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "scenario_id",
+          "requirements",
+          "producer",
+          "artifact_class",
+          "capability",
+          "profile",
+          "preconditions",
+          "fixture",
+          "command",
+          "expected_outcome",
+          "expected_evidence",
+          "resource_budget",
+          "safety",
+          "cleanup",
+          "recovery",
+          "receipt_contract",
+          "execution_status"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"
+          },
+          "scenario_id": {
+            "enum": [
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4",
+              "Q5",
+              "Q6",
+              "Q7",
+              "Q8",
+              "Q9",
+              "Q10",
+              "Q11",
+              "Q12"
+            ]
+          },
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^P4(?:\\.(?:[0-9]|1[01])|-R[1-4]|-Q)$"
+            }
+          },
+          "producer": {
+            "type": "string"
+          },
+          "artifact_class": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "preconditions": {
+            "type": "string"
+          },
+          "fixture": {
+            "type": "string"
+          },
+          "command": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "expected_outcome": {
+            "const": "exit_zero"
+          },
+          "expected_evidence": {
+            "type": "string"
+          },
+          "resource_budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seconds",
+              "output_bytes"
+            ],
+            "properties": {
+              "seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3600
+              },
+              "output_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8388608
+              },
+              "exact_storage_required": {
+                "type": "boolean",
+                "description": "Requires independently signed exact virtual fixed-block allocation high-water proof; v1 sampled resource evidence is insufficient."
+              },
+              "physical_backing_required": {
+                "type": "boolean",
+                "description": "Requires independently enforced physical allocation transaction, not sampled local blocks."
+              },
+              "service_attribution_required": {
+                "type": "boolean",
+                "description": "Requires independent service resource and allocation authority."
+              }
+            }
+          },
+          "safety": {
+            "type": "string"
+          },
+          "cleanup": {
+            "type": "string"
+          },
+          "recovery": {
+            "type": "string"
+          },
+          "receipt_contract": {
+            "const": "p4-qualification-case-receipt"
+          },
+          "execution_status": {
+            "const": "AUTHORED — NOT EXECUTED"
+          },
+          "implementation_status": {
+            "type": "string",
+            "enum": [
+              "SOURCE_AUTHORED",
+              "EXECUTABLE_CASE_IMPLEMENTED — DEV-PC VALIDATION PENDING",
+              "DEV-PC_FIXTURE_VALIDATED — OPERATIONAL_PREREQUISITE_PENDING"
+            ]
+          },
+          "lifecycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lane",
+              "operation",
+              "entry_point",
+              "qualification_context",
+              "effect",
+              "preservation",
+              "recovery",
+              "c2b_accounting"
+            ],
+            "properties": {
+              "lane": {
+                "type": "string"
+              },
+              "operation": {
+                "enum": [
+                  "archive",
+                  "restore",
+                  "quarantine",
+                  "retire",
+                  "recover"
+                ]
+              },
+              "entry_point": {
+                "const": "dev_storage_real_lifecycle_case.py"
+              },
+              "qualification_context": {
+                "const": "p4-qualification-execution/v1"
+              },
+              "effect": {
+                "type": "string"
+              },
+              "preservation": {
+                "const": "independent-before-after"
+              },
+              "recovery": {
+                "type": "string"
+              },
+              "c2b_accounting": {
+                "const": "required-separate-evidence"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "producer_id",
+          "artifact_class",
+          "capabilities",
+          "profile_id",
+          "source_coverage",
+          "case_ids"
+        ],
+        "properties": {
+          "producer_id": {
+            "type": "string"
+          },
+          "artifact_class": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "profile_id": {
+            "type": "string"
+          },
+          "source_coverage": {
+            "enum": [
+              "partial",
+              "complete"
+            ]
+          },
+          "case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"
+            }
+          }
+        }
+      }
+    },
+    "assurance_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["profile", "classification", "case_ids"],
+        "properties": {
+          "profile": {"enum": ["standard", "enhanced"]},
+          "classification": {
+            "enum": [
+              "STANDARD_REQUIRED",
+              "ENHANCED_REQUIRED",
+              "SHARED_REQUIRED",
+              "PROTECTED_REJECTION_REQUIRED",
+              "HISTORICAL_COMPATIBILITY",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"}
+          }
+        }
+      }
+    }
+  }
+}

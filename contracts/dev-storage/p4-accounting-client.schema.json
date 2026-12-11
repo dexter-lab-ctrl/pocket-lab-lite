@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "development_only", "executor", "authorities"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-accounting-client/v1"},
+    "development_only": {"const": true},
+    "executor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executor_id", "public_key"],
+      "properties": {
+        "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "executor_private_key_path": {"type": "string", "minLength": 1, "maxLength": 512},
+    "authorities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["physical_backing", "service_resource"],
+      "properties": {
+        "physical_backing": {"$ref": "#/$defs/authority_entry"},
+        "service_resource": {"$ref": "#/$defs/authority_entry"}
+      }
+    }
+  },
+  "$defs": {
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authority_id", "authority_type", "key_id", "public_key", "boundary_identity"],
+      "properties": {
+        "authority_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "authority_type": {"enum": ["physical_backing", "service_resource"]},
+        "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "authority_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authority", "endpoint", "boundary", "reservation"],
+      "properties": {
+        "authority": {"$ref": "#/$defs/authority"},
+        "endpoint": {"type": "string", "minLength": 1, "maxLength": 103},
+        "boundary": {"type": "object", "minProperties": 1},
+        "reservation": {"type": "object", "minProperties": 1}
+      }
+    }
+  }
+}

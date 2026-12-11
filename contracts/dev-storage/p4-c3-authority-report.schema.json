@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status", "current_source_handoff_verified", "review_records_verified",
+    "journal_verified", "receipt_count", "released_reservation_count",
+    "recovery_lineage_verified", "new_trust_transport_verified",
+    "ten_boundary_matrix_verified", "independent_review_verified",
+    "source_head", "source_tree", "handoff_source_head", "handoff_source_tree",
+    "handoff_manifest_digest", "qualification_run_id", "workspace_identity",
+    "executor_id", "evidence", "execution_authorization", "operational_trust",
+    "operational_activation", "enhanced_assurance", "unresolved_issues"
+  ],
+  "properties": {
+    "status": {"const": "C3_CLOSED"},
+    "current_source_handoff_verified": {"const": true},
+    "review_records_verified": {"const": true},
+    "journal_verified": {"const": true},
+    "receipt_count": {"const": 22},
+    "released_reservation_count": {"const": 22},
+    "recovery_lineage_verified": {"const": true},
+    "new_trust_transport_verified": {"const": true},
+    "ten_boundary_matrix_verified": {"const": true},
+    "independent_review_verified": {"const": true},
+    "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "handoff_source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "handoff_source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trust_transport_digest", "migration_review_digest",
+        "migration_intent_digest", "rotation_review_digest",
+        "ten_boundary_matrix_digest", "reconciliation_digest",
+        "independent_review_digest"
+      ],
+      "properties": {
+        "trust_transport_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "migration_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "migration_intent_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "rotation_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "ten_boundary_matrix_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reconciliation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "independent_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "execution_authorization": {"const": false},
+    "operational_trust": {"const": false},
+    "operational_activation": {"const": false},
+    "enhanced_assurance": {"const": "DEFERRED — UNQUALIFIED — FAIL-CLOSED"},
+    "unresolved_issues": {"const": []}
+  }
+}

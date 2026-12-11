@@ -16,6 +16,7 @@ import tarfile
 import time
 
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 import dev_storage_tree as tree
 from dev_storage_fs import (MAX_PAYLOAD, absolute_dir, component, hash_fd, identity, mount_id,
                             open_member, rename_noreplace, require_private, stat_key)
@@ -42,11 +43,35 @@ def mount_details(fd):
             if int(fields[0]) != wanted:
                 continue
             mountpoint = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[4])
+            mount_root = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[3])
             return {"filesystem": tail[0], "mountpoint": Path(mountpoint),
+                    "mount_root": Path(mount_root), "device": fields[2],
                     "mount_identity": p.digest([fields[0], fields[2], fields[3], fields[4], tail[0], tail[1]])}
     except (OSError, ValueError, IndexError, UnicodeError) as exc:
         raise p.PolicyError("P3_MOUNT_OBSERVATION_UNAVAILABLE") from exc
     raise p.PolicyError("P3_MOUNT_OBSERVATION_UNAVAILABLE")
+
+
+def assert_disjoint_local(fd, path, workspace_fd, workspace):
+    """Detect a lexical or bind-mount alias into the protected workspace.
+
+    Mount roots and device coordinates are inspected only, not emitted.
+    The caller supplies already-open descriptors. Missing coordinates block
+    rather than treating a different mount ID as independent storage.
+    """
+    left, right = mount_details(fd), mount_details(workspace_fd)
+    try:
+        def coordinate(details, location):
+            return details["mount_root"] / Path(location).relative_to(details["mountpoint"])
+        a, b = coordinate(left, path), coordinate(right, workspace)
+        if left["device"] == right["device"] and (a == b or a.is_relative_to(b) or b.is_relative_to(a)):
+            raise p.PolicyError("P4_ARCHIVE_WORKSPACE_ALIAS")
+        if os.fstat(fd).st_dev == os.fstat(workspace_fd).st_dev and left["device"] != right["device"]:
+            raise p.PolicyError("P4_ARCHIVE_WORKSPACE_IDENTITY_UNCERTAIN")
+    except (KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, p.PolicyError):
+            raise
+        raise p.PolicyError("P4_ARCHIVE_WORKSPACE_IDENTITY_UNCERTAIN") from exc
 
 
 def provider_identity(fd, path):
@@ -95,7 +120,7 @@ def nas_observation(root=None, expected_mount=None):
 
 
 @contextmanager
-def local_provider(root, workspace):
+def local_provider(root, workspace, *, qualification=False):
     if not root:
         raise p.PolicyError("P3_ARCHIVE_ROOT_REQUIRED")
     path, workspace = Path(root), Path(workspace)
@@ -106,7 +131,12 @@ def local_provider(root, workspace):
         require_private(fd)
         details = mount_details(fd)
         if details["filesystem"] not in LOCAL_DURABLE_FS:
-            raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+            if not qualification:
+                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+            from dev_storage_allocation import allocation_binding_active, require_active_mount
+            if not allocation_binding_active():
+                raise p.PolicyError("P3_LOCAL_PROVIDER_UNSUPPORTED")
+            require_active_mount(fd)
         yield fd, provider_identity(fd, path)
 
 
@@ -178,7 +208,7 @@ def write_archive(fd, source_fd, member, fmt):
 
 def verify_tar(fd, manifest, *, restore_fd=None):
     """Strict single-member USTAR; no generic extraction or PAX extensions."""
-    if manifest.get("schema_version") == "pocketlab-lite.dev-storage-archive/v2":
+    if manifest.get("schema_version") in {"pocketlab-lite.dev-storage-archive/v2", "pocketlab-lite.dev-storage-archive/v3"}:
         return verify_general_tar(fd, manifest, restore_fd=restore_fd)
     members = manifest["members"]
     if len(members) != 1 or members[0]["name"] != MEMBER:
@@ -247,6 +277,9 @@ def verify_bundle(provider_fd, name, *, plan, expected_member, expected_archive_
                 or manifest["producer_run_id"] != plan["producer_run_id"]
                 or manifest["logical_path"] != plan["logical_path"]
                 or manifest["source_fingerprint"] != plan["source"]["fingerprint"]
+                or manifest.get("profile") != plan.get("details", {}).get("profile")
+                or manifest.get("authority") != plan.get("details", {}).get("authority")
+                or (plan.get("details", {}).get("authority") is not None and manifest["schema_version"] != "pocketlab-lite.dev-storage-archive/v3")
                 or manifest["members"] != (expected_member if isinstance(expected_member, list) else [expected_member])
                 or ("details" in plan and (manifest["format"] != plan["details"]["format"]
                                            or manifest["sensitivity"] != plan["details"]["sensitivity"]))
@@ -292,7 +325,7 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=
                 write_general_archive(fd, source_fd, member, fmt)
             else:
                 write_archive(fd, source_fd, member, fmt)
-            archive_digest = hash_fd(fd, tree.MAX_ARCHIVE if general else MAX_ARCHIVE)
+            archive_digest = tree._profile_hash(fd, profiles.limit("max_archive_bytes", tree.MAX_ARCHIVE) if general else MAX_ARCHIVE)
         finally:
             os.close(fd)
         manifest = {"schema_version": "pocketlab-lite.dev-storage-archive/v2" if general else ARCHIVE_VERSION, "archive_id": oid,
@@ -305,6 +338,11 @@ def publish(provider_fd, source_fd, *, plan, member, at, revalidate, checkpoint=
                     "source_allocated_bytes": plan["estimate"]["current_allocation"],
                     "sensitivity": plan.get("details", {}).get("sensitivity", "routine"), "verification": "verified",
                     "restore_policy": "no-clobber-private-staging"}
+        if plan.get("details", {}).get("profile"):
+            manifest["profile"] = plan["details"]["profile"]
+        if plan.get("details", {}).get("authority"):
+            manifest["schema_version"] = "pocketlab-lite.dev-storage-archive/v3"
+            manifest["authority"] = plan["details"]["authority"]
         atomic_record(bundle, "manifest.json", manifest, schema="p3-archive")
         os.fsync(bundle)
     verified = verify_bundle(provider_fd, staging, plan=plan, expected_member=member, expected_archive_digest=archive_digest)
@@ -337,7 +375,7 @@ def write_general_archive(fd, source_fd, members, fmt):
     before = tree.observe(source_fd, members[0]["name"])
     if before["members"] != members:
         raise p.PolicyError("P3_SOURCE_CHANGED")
-    deadline = time.monotonic() + tree.WORK_SECONDS
+    deadline = time.monotonic() + profiles.limit("work_seconds", tree.WORK_SECONDS)
     with os.fdopen(os.dup(fd), "wb") as raw:
         with (gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0)
               if fmt == "tar.gz" else nullcontext(raw)) as out:
@@ -382,9 +420,9 @@ def verify_general_tar(fd, manifest, *, restore_fd=None):
     if manifest["format"] != tree.format_for(members):
         raise p.PolicyError("P3_ARCHIVE_FORMAT_UNSUPPORTED")
     initial = os.fstat(fd)
-    if hash_fd(fd, tree.MAX_ARCHIVE) != manifest["archive_digest"]:
+    if tree._profile_hash(fd, profiles.limit("max_archive_bytes", tree.MAX_ARCHIVE)) != manifest["archive_digest"]:
         raise p.PolicyError("P3_ARCHIVE_DIGEST_MISMATCH")
-    deadline = time.monotonic() + tree.WORK_SECONDS
+    deadline = time.monotonic() + profiles.limit("work_seconds", tree.WORK_SECONDS)
     with os.fdopen(os.dup(fd), "rb") as raw:
         with (gzip.GzipFile(fileobj=raw, mode="rb") if manifest["format"] == "tar.gz"
               else nullcontext(raw)) as stream:
@@ -423,7 +461,7 @@ def verify_general_tar(fd, manifest, *, restore_fd=None):
                     raise p.PolicyError("P3_ARCHIVE_INVENTORY_MISMATCH")
             except (tarfile.TarError, EOFError, gzip.BadGzipFile, UnicodeError) as exc:
                 raise p.PolicyError("P3_ARCHIVE_CORRUPT") from exc
-    if stat_key(initial) != stat_key(os.fstat(fd)) or hash_fd(fd, tree.MAX_ARCHIVE) != manifest["archive_digest"]:
+    if stat_key(initial) != stat_key(os.fstat(fd)) or tree._profile_hash(fd, profiles.limit("max_archive_bytes", tree.MAX_ARCHIVE)) != manifest["archive_digest"]:
         raise p.PolicyError("P3_ARCHIVE_CHANGED")
     if restore_fd is not None and tree.observe(restore_fd, members[0]["name"])["members"] != members:
         raise p.PolicyError("P3_RESTORE_VERIFICATION_FAILED")

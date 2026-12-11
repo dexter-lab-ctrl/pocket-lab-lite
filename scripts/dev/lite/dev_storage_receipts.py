@@ -2,19 +2,17 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import hmac
 import os
 import re
 import secrets
 import stat
-import time
 import uuid
 
 import dev_storage_policy as p
 from dev_storage_fs import (absolute_dir, component, identity, open_member, read_bounded,
-                            relative_dir, rename_noreplace, require_private, same_mount)
+                            relative_dir, rename_noreplace, require_private, same_mount, descriptor_lease)
 from dev_storage_planning import admit_plan, check_id
 
 DOMAIN = ".pocketlab-dev/storage-p3"
@@ -51,14 +49,14 @@ def atomic_bytes(fd, name, raw, *, limit=MAX_RECORD):
     os.fsync(fd)
 
 
-def atomic_record(fd, name, value, *, schema=None):
+def atomic_record(fd, name, value, *, schema=None, limit=MAX_RECORD):
     if schema:
         p.validate_schema(schema, value)
-    atomic_bytes(fd, name, p.canonical(value) + b"\n")
+    atomic_bytes(fd, name, p.canonical(value) + b"\n", limit=limit)
 
 
-def record(fd, name, schema=None):
-    value = p.decode(read_bounded(fd, name, MAX_RECORD))
+def record(fd, name, schema=None, *, limit=MAX_RECORD):
+    value = p.decode(read_bounded(fd, name, limit))
     if not isinstance(value, dict):
         raise p.PolicyError("P3_RECORD_INVALID")
     if schema:
@@ -67,21 +65,10 @@ def record(fd, name, schema=None):
 
 
 @contextmanager
-def lock(fd):
-    """Lock an already-open private directory; never expire another owner's lock."""
-    deadline = time.monotonic() + LOCK_SECONDS
-    while True:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            break
-        except BlockingIOError:
-            if time.monotonic() >= deadline:
-                raise p.PolicyError("P3_LOCK_BUSY")
-            time.sleep(0.025)
-    try:
+def lock(fd, *, shared=False, timeout=LOCK_SECONDS, cancelled=None):
+    """Existing receipt/producer lock domain; optionally coordinate readers."""
+    with descriptor_lease(fd, shared=shared, timeout=timeout, cancelled=cancelled):
         yield
-    finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 def exists(fd, name):
@@ -251,42 +238,82 @@ class Store:
             self.publish_lineage(run, plan["action"], oid, receipt)
         self._write_active(None, None, None)
 
+    @staticmethod
+    def lineage_slot(producer, run, profile=None):
+        if producer == "p3-qualification-fixture":
+            return run
+        key = [producer, run]
+        if profile not in {None, "p4-small-completion-summary/v1"}:
+            key.append(profile)
+        return "p4-" + p.digest(key)
+
     def publish_lineage(self, run, action, oid, receipt):
         component(run)
         check_id(oid)
         if action not in {"quarantine", "retire", "restore"}:
             raise p.PolicyError("P3_LINEAGE_INVALID")
+        _, plan = self.load_approval(oid)
+        if plan["producer_run_id"] != run or plan["action"] != action:
+            raise p.PolicyError("P3_LINEAGE_CONFLICT")
+        scoped = plan["schema_version"] == "pocketlab-lite.dev-storage-plan/v3"
+        producer = plan["producer_id"]
+        profile = (plan.get("details", {}).get("profile") or {}).get("profile_id")
+        slot = self.lineage_slot(producer, run, profile) if scoped else run
+        # Older P4 records used a producer/run-only slot. Preserve matching
+        # historical records; never let another class's record grant authority.
+        prior = self.lineage(run, action, producer=producer, profile=profile)
+        if prior is not None:
+            if prior != (oid, receipt):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            return
         with self.directory("lineage") as index:
-            with relative_dir(index, run, create=True, private=True) as fd:
+            with relative_dir(index, slot, create=True, private=True) as fd:
                 name = action + ".json"
                 body = {"operation_id": oid, "run": run, "action": action,
                         "receipt_digest": p.digest(receipt)}
+                if scoped:
+                    body["producer_id"] = producer
                 if exists(fd, name):
                     if self.unseal(record(fd, name)) != body:
                         raise p.PolicyError("P3_LINEAGE_CONFLICT")
                 else:
                     atomic_record(fd, name, self.seal(body))
 
-    def lineage(self, run, action):
+    def lineage(self, run, action, *, producer="p3-qualification-fixture", profile=None):
         component(run)
         if action not in {"quarantine", "retire", "restore"}:
             raise p.PolicyError("P3_LINEAGE_INVALID")
-        try:
-            with self.directory("lineage/" + run) as fd:
-                body = self.unseal(record(fd, action + ".json"))
-        except FileNotFoundError:
-            return None
-        if (set(body) != {"operation_id", "run", "action", "receipt_digest"}
-                or body["run"] != run or body["action"] != action):
+        scoped = producer != "p3-qualification-fixture"
+        slot = self.lineage_slot(producer, run, profile)
+        legacy = self.lineage_slot(producer, run)
+        found = []
+        for candidate in dict.fromkeys((slot, legacy)):
+            try:
+                with self.directory("lineage/" + candidate) as fd:
+                    body = self.unseal(record(fd, action + ".json"))
+            except FileNotFoundError:
+                continue
+            keys = {"operation_id", "run", "action", "receipt_digest"} | ({"producer_id"} if scoped else set())
+            if (set(body) != keys or (scoped and body["producer_id"] != producer)
+                    or body["run"] != run or body["action"] != action):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            oid = check_id(body["operation_id"])
+            receipt = self.read_effective_receipt(oid)
+            _, plan = self.load_approval(oid)
+            if (receipt is None or p.digest(receipt) != body["receipt_digest"]
+                    or plan["producer_run_id"] != run or plan["action"] != action
+                    or plan["producer_id"] != producer
+                    or receipt["outcome"] != "completed" or receipt["recovery_required"]):
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            actual = (plan.get("details", {}).get("profile") or {}).get("profile_id")
+            if scoped and actual != profile:
+                if candidate == legacy:
+                    continue
+                raise p.PolicyError("P3_LINEAGE_CONFLICT")
+            found.append((oid, receipt))
+        if len(found) > 1 and found[0] != found[1]:
             raise p.PolicyError("P3_LINEAGE_CONFLICT")
-        oid = check_id(body["operation_id"])
-        receipt = self.read_effective_receipt(oid)
-        _, plan = self.load_approval(oid)
-        if (receipt is None or p.digest(receipt) != body["receipt_digest"]
-                or plan["producer_run_id"] != run or plan["action"] != action
-                or receipt["outcome"] != "completed" or receipt["recovery_required"]):
-            raise p.PolicyError("P3_LINEAGE_CONFLICT")
-        return oid, receipt
+        return found[0] if found else None
 
     @contextmanager
     def operation(self, operation_id, *, create=False):
@@ -538,7 +565,7 @@ class Store:
             raise p.PolicyError("P3_JOURNAL_STATE_CONFLICT")
         return states
 
-    def history(self, *, limit=20, cursor=None, outcome=None, run=None):
+    def history(self, *, limit=20, cursor=None, outcome=None, run=None, producer=None):
         if not 1 <= limit <= MAX_HISTORY:
             raise p.PolicyError("P3_HISTORY_LIMIT")
         if cursor is not None:
@@ -566,8 +593,11 @@ class Store:
                 break
             last = oid
             try:
-                if run is not None and self.load_approval(oid)[1]["producer_run_id"] != run:
-                    continue
+                if run is not None or producer is not None:
+                    selected = self.load_approval(oid)[1]
+                    if ((run is not None and selected["producer_run_id"] != run)
+                            or (producer is not None and selected["producer_id"] != producer)):
+                        continue
                 receipt = self.read_effective_receipt(oid)
                 item = receipt if receipt is not None else {
                     "operation_id": oid, "outcome": "recovery_required",

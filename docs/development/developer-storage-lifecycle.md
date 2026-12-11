@@ -859,3 +859,899 @@ and its invocation-owned workspace. Existing docs, qualification, release,
 trace, diagnostic and lifecycle evidence remain protected or report-only. No
 actual NAS activation, historical artifact processing, production runtime
 mutation, release publication, tag, merge or branch deletion occurred.
+
+## P4 — producer recognition and protection (partial, unvalidated)
+
+The existing manager now exposes a read-only `producers` command and
+`producers --producer-path RELATIVE` for lexical namespace recognition.
+The command reads the canonical registry and reports all thirteen classifications,
+explicitly separates registry capability from real execution authority, and
+reports the existing synthetic bounds. Selection is digested; no selected
+path is opened, no historical payload is read, and existence remains unknown.
+Longest canonical namespace wins; case variants are denied authority. In a
+real checkout the synthetic fixture namespaces are protected lifecycle evidence.
+P2 advisory semantics and P3 synthetic execution are unchanged.
+
+```mermaid
+flowchart LR
+  A[Producer catalog or lexical selection] --> B[Canonical P2 registry]
+  B --> C[Recognition and protection reasons]
+  C --> D[Read-only result]
+  E[P3 synthetic qualification] --> F[Existing execution authority]
+```
+
+The initial recognition increment did not grant real producer authority. The
+continuation below adds narrowly scoped completion-summary authority, protected
+producer observations, and isolated qualification profiles. Retained reports,
+controller/runtime components, source packages, assurance payloads and caches
+still require complete reference and producer coordination contracts.
+Do not enable mutation based on this view. Existing producer cleanup is unchanged.
+The focused P4 regression task is authored but not executed. Independent Codex
+qualification must include existing P1A/P2/P3 compatibility and canonical docs
+regeneration; the remaining engineering gaps must be completed before full P4
+qualification or merge.
+
+### Opt-in managed mocked browser producer
+
+`task lite:dev:storage:p4:browser:managed` creates a unique private
+`.pocketlab-dev/browser-runs/<run-id>` with an immutable owner record,
+run-local browser temporary files and reports, and a terminal receipt bound
+to the owner digest. The fixed mocked lane does not reuse an external server
+or record raw HAR; existing direct browser and HAR workflows are unchanged.
+The manager can observe these records via `inventory --namespace browser`.
+Missing, conflicting or interrupted evidence remains protected; completion
+alone is not process quiescence or complete reference evidence. No report,
+trace or temporary file is automatically removed, archived, or retired by P4.
+Existing browser consumers are not migrated to this opt-in lane. The new schema,
+producer observation and synthetic regressions require independent qualification.
+
+
+### P4 continuation — implemented source, independent qualification pending
+
+The two fixed completion-summary producers can emit a newly generated, bounded
+`summary.json` only after a matching successful terminal record. A private
+owner record binds the new run, workspace, root identity, digest and profile.
+The producer and lifecycle manager share a namespace lock. Source terminal
+receipts and all raw reports remain protected; existing runs cannot be adopted
+without the new producer contract and owner record.
+
+The summary authority supports archive, controlled restore and recovery only.
+It does not support quarantine or retirement. Local archive destination and
+existing exact-plan approval, fresh capacity admission, immutable journal and
+receipt requirements apply. No automatic operation or real producer activation
+is part of this implementation session. The legacy digest-attestation activation
+record is no longer admitted for new operations. A separately pinned Ed25519
+public key verifies a versioned envelope covering exact workspace, producer,
+profile, fixed capability set, integration, policy, registry and contracts.
+The signature covers Q0–Q12 evidence digests; expiry is bounded to seven days.
+Renewal requires fresh signed evidence and the current generation identity;
+revocation and prior generations are retained. A changed binding invalidates
+new admission. Signer independence and the private evidence domain are explicit
+trust assumptions: a signature alone does not establish that scenarios were
+actually run. No real qualification evidence or activation is created here.
+
+The following are reference commands, not authorization or qualification results:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producers
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace browser-summaries
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs-summaries
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace validation-receipts
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace tool-receipts
+task lite:dev:storage:p4:regression
+```
+
+New controller root ownership and coordinated preflight dispositions, bounded
+validation receipts, source-package SBOM association and tool installation
+receipts improve observation. They do not prove all consumer dependencies or
+authorize execution against those producers.
+
+| Profile | Members | Maximum file | Maximum expanded | Scope |
+| --- | ---: | ---: | ---: | --- |
+| Existing P3 | 512 | 256 MiB | 512 MiB | Existing isolated synthetic authority |
+| P4 small completion summary | 1 | 4 KiB | 4 KiB | Two explicitly activated summary producers only |
+| P4 generated tree | 768 | 256 MiB | 2 GiB | Synthetic fixture and exact sanitized managed Playwright derivative (max 702 members, 4 KiB per file; qualification pending) |
+| P4 compressed file | 1 | 4 GiB | 4 GiB | Code-generated private fixture only |
+
+Profile selection is bound to trusted producer ownership, plan and archive
+manifest digests; widened limits are scoped to that operation. The tree
+checkpoint represents larger identity sets using a bounded list. The
+compressed profile preserves original compressed bytes rather than
+recompressing them. Arithmetic preflight is not throughput or capacity proof.
+Regression fixtures use small bytes, including a 600-file generated tree; no
+multi-GiB payload is required by those fixtures.
+
+### Continuation: source engineering, not qualification
+
+> **P4 PARTIAL — DO NOT MERGE OR ACTIVATE.** These source contracts have not
+> been compiled, executed or independently qualified in the continuation.
+> Existing qualified P1A/P2/P3 historical evidence must not be reinterpreted.
+
+```mermaid
+flowchart TD
+ A[Producer terminal provenance] --> B[Private deterministic summary]
+ B --> C[Closed summary reference record and sealed holds]
+ D[Independent signer and pinned public key] --> E[Signed qualification envelope]
+ E --> F[Versioned activation generation]
+ C --> G[Exact producer and run plan v3]
+ F --> G
+ G --> H[Exact plan approval]
+ H --> I[Domain lock then producer namespace lock]
+ I --> J[Fresh admission]
+ J --> K[Local byte-preserving archive or controlled restore]
+ K --> L[Protected receipt and linked recovery]
+ L --> M[Original approval-time activation for fenced recovery only]
+```
+
+The copy-only reference scope is intentionally closed, not a global filesystem
+index. The owner digest, explicit registered sources and fixed root membership
+must agree. New summaries publish a reference-closure record; prior summaries
+without it are protected rather than adopted. Permanent sealed pin, audit and
+investigation holds block admission under the P2 policy. Existing manager and
+producer namespace locks serialize writes. No unrelated reader is claimed to
+participate, no source deletion is supported, and no uncoordinated same-UID
+access is protected by a cryptographic anti-rollback mechanism.
+
+Plan and archive v3 bind the exact activation generation and producer-scoped
+restore destination. v1/v2 schemas remain readable without silently widening
+historical limits. Only authenticated, already-fenced copy-only operations can
+use their historical activation during recovery; expiry or revocation does not
+grant a new mutation. A changed integration or conflicting evidence requires
+owner review. Reconciliation can return immutable records even if the current
+producer authority is unavailable. Old v2 real-summary operation recovery is
+not upgraded automatically.
+
+The following read-only commands are authored for later use, not executed:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-status --producer-id browser-tests
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-reference --producer-id browser-tests --producer-run-id "$RUN_ID"
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace coordinated-runs
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace developer-packages
+```
+
+The explicit `producer-hold` command accepts an exact run, a hold kind
+(pin, audit, investigation), and intent `hold:PRODUCER:RUN:KIND`. No automatic
+hold release exists. No activation is required to inspect the fixed reference
+record or add a protection hold. Trust provisioning and activation are separate
+owner-authorized operations; do not run them until independent qualification.
+
+### Protected producer integrations
+
+The coordinated runtime runner now publishes immutable per-run owner and
+terminal records under `.pocketlab-dev/validation/coordinated-runtime/runs`.
+Root-local identity, candidate commit/tree, keep-root intent, report digest and
+cleanup disposition are separate. The existing runner only removes its own
+root after service shutdown and exact root ownership admission; missing
+provenance retains the root. Historical terminal removal is not evidence of
+current existence. No database, raw runtime report or retained component is
+admitted by the manager.
+
+The explicit `lite:dev:storage:p4:source:managed` task creates a fresh private
+developer-package run using the existing tracked-source packager and SBOM
+association functions. It requires a clean source and binds commit/tree,
+selection, archive/provenance and SBOM association digests. Missing, failed
+or skipped SBOM evidence remains protected. The task never publishes a
+release. The original compressed artifact remains protected; it is not yet
+an admitted larger-profile source, and no archive is decompressed or
+recompressed by this continuation.
+
+### Qualification and remaining requirements
+
+The source-authored Q0–Q12 catalog is
+`contracts/dev-storage/p4-qualification-scenarios.json`. It is not qualification
+evidence. The catalog records the executable *subset* and exact missing
+coverage. The existing CI source invokes the focused P4 regression task,
+which now includes the qualification catalog tests. No test or CI job has
+been executed or inspected in this implementation-only session.
+
+```bash
+# Only in the independent Dev-PC qualification session, after closing source gaps:
+export POCKETLAB_P4_EXPECTED_HEAD="<reviewed-exact-feature-head>"
+export POCKETLAB_P4_EXPECTED_BRANCH=feat/dev-storage-p4-producer-integration
+export POCKETLAB_P4_EXPECTED_TREE='<independently-reviewed-Git-tree>'
+export POCKETLAB_P4_EXPECTED_WORKSPACE='<independently-reviewed-workspace-digest>'
+export POCKETLAB_P4_EXPECTED_CONTRACTS='<independently-reviewed-contracts-digest>'
+task lite:dev:storage:p4:qualification:preflight
+task lite:dev:storage:p4:qualification:static
+task lite:dev:storage:p4:regression
+task lite:dev:storage:regression
+task lite:dev:storage:policy:regression
+task lite:dev:storage:p3:regression
+task lite:docs:generate
+task lite:docs:check
+```
+
+Do not sign passed qualification rows from this source catalog. Independent
+Codex must collect actual exact-head evidence for every required scenario and
+review all gaps before issuing a signed envelope. Generated documentation,
+knowledge/Codebase Map, task references and enterprise source fingerprints
+remain pending regeneration. The generator sources include the new contract
+inputs and fixed sibling-import resolution for developer storage modules.
+
+| Increment | Source disposition | Outstanding implementation |
+| --- | --- | --- |
+| P4.0 | Partial | Registry expanded; full source-grounded consumer/writer/reference ledger |
+| P4.1 | Partial | Per-capability/class generations and dual-signed trust rotation authored; independent receipt chain and external anti-rollback remain open |
+| P4.2 | Partial | Copy-only summaries and sanitized test-report trees authored; raw retained report and reader/child closure remain open |
+| P4.3 | Partial | Protected controller root metadata and cleanup identity guard; independently eligible component authority remains open |
+| P4.4 | Partial | Per-run runtime provenance; complete component/child/recovery coordination |
+| P4.5 | Partial | Fresh managed source package and SBOM binding; sensitive class, consumer/promotion closure and real compressed archive/restore |
+| P4.6 | Partial | Protected bounded validation receipts; complete sanitized assurance producer contract |
+| P4.7 | Partial; no retirement authority | Cooperative installer cache lock and bounded fresh GitHub generation evidence; complete readers, PyPI regeneration and exact retirement remain open |
+| P4.8 | Partial | Broader protected-domain cross-producer closure |
+| P4.9 | Partial | Exact sanitized real report-tree profile authored; real compressed profile and qualification remain open |
+| P4.10 | Partial | Full reader/writer and consumer closure beyond fixed summary; end-to-end recovery and concurrency tests |
+| P4.11 | Partial | Expanded CLI, contracts, tasks and canonical docs; remaining producer integration and generated projections |
+| P4-Q | Authored subset only | Correct Q0–Q12 grouping and additional regressions; complete adversarial and real-producer scenarios and independent execution |
+
+Rollback is source-only through normal revert commits on the feature branch
+after operator review. Do not delete the storage evidence domain, activation
+history, hold records, runtime roots, historical packages or protected receipts.
+No historical or production mutation, NAS activation, release or merge is authorized.
+
+
+### R1–R4 continuation source additions
+
+No real activation, tool download, archive, restore, runtime operation, test,
+documentation generation or CI investigation was performed in this source
+continuation. The disposition remains **partial source implementation**.
+
+- R1: archive and restore capability histories are separately bound to producer
+  and artifact class; recovery retains the exact historical grant. Dual-signed
+  qualifier rotation preserves the genesis and ordered key history. Local
+  append-only evidence is not an external anti-rollback ledger. Real-producer
+  planning and apply use domain then producer namespace locks; namespace identity
+  is rechecked. Installer cache access uses a separate bounded cooperative lock.
+- R2: the managed Playwright reporter emits allowlisted project, outcome, retry
+  and opaque test identifiers. A new private report derivative contains only
+  deterministic JSON members, never raw traces, screenshots, logs, titles or
+  credentials. Actual controller and runtime roots, source package bytes,
+  raw security evidence and legacy cache payloads are still protected. A fresh
+  managed GitHub tool-cache generation verifies upstream digest and offline
+  readback at completion; this is not proof of current regeneration, PyPI
+  dependency closure, all readers or permission to retire.
+- R3: exact artifact-class plan/restore selection binds the real report-tree
+  profile. Local archive provider admission rejects workspace aliases using
+  mount-device and mount-root coordinates. No real quarantine, retirement or
+  NAS authority is introduced.
+- R4: canonical scenario IDs Q0–Q12 retain their requirement mapping, scope,
+  command, expected evidence, safety, cleanup and recovery. These are authored
+  cases, not execution receipts. Q11 actual Dev-PC qualification remains
+  missing; other groups retain explicit gaps.
+
+Read-only inspection after separate synchronization:
+
+```bash
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py producer-status --producer-id browser-tests --artifact-class sanitized-test-report-tree --capability archive
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace browser-report-trees
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace docs-report-trees
+.venv/bin/python scripts/dev/lite/dev_storage_manager.py inventory --namespace cache-generations
+```
+
+A separately approved future bounded cache-generation run uses
+`lite:dev:storage:p4:cache:regenerate` with exact tool ID and intent
+`regenerate:managed-tool-cache:TOOL_ID`. It is not a retirement task, is
+GitHub-release-only, and must not run on Termux. Do not use it as proof of
+qualification until actual evidence is reviewed.
+
+
+## P4 independent evidence and trust-anchor continuation — partial source, unvalidated
+
+**PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED.** This section supersedes earlier current-state descriptions; the previous sections are historical implementation context. No qualification, real producer operation, signing, activation, CI investigation or documentation regeneration was performed. The canonical [source reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json) preserves P4.0–P4.11, P4-R1–R4, P4-Q and Q0–Q12 and identifies remaining source gaps. It is not authority.
+
+### Independent evidence and external trust
+
+The independently reviewed source HEAD, tree, branch, workspace identity and contract fingerprint are explicit preflight inputs. `dev_storage_case_runner.py` collects a bounded source-owned static/synthetic case into an unsigned draft, with a digest of bounded output rather than raw output; explicit independent signer review is needed for a signed case receipt. `dev_storage_case_evidence.py` checks exact scope, source, run, case, signer, result, evidence digest, chronology and receipt predecessor chain before manifest admission. The fixture digest currently binds the case definition's fixture descriptor; full real fixture identity and memory/capacity observations remain open. The canonical case catalog has no complete real scope; new activation must fail closed. A signed legacy list of arbitrary digests is not sufficient for new operations.
+
+The independently administered Unix socket anchor uses signed fresh challenges and a durable SQLite prepare/commit checkpoint. Its service must be installed from independently reviewed source under a different service UID, with separately controlled private signing key, durable database and protected socket parent outside the mutable developer workspace. The client uses `POCKETLAB_P4_ANCHOR_SOCKET` and `POCKETLAB_P4_ANCHOR_PUBLIC_KEY`; no local-only fallback. This is an operational prerequisite, not an instruction to provision or contact a real anchor now. Existing unanchored history is not silently adopted; migration and recovery after source changes remain incomplete. An unresolved prepare blocks admission; `producer-anchor-status` and `producer-anchor-reconcile` expose exact checkpoint review, not arbitrary history repair. Preserve all evidence and require independent administrator review if local and external histories diverge. No simultaneous-compromise guarantee is claimed.
+
+```mermaid
+flowchart TD
+    C[Reviewed case catalog and exact source] --> R[Bounded independent case collection]
+    R --> S[Independent review and signed receipts]
+    S --> V[Exact scoped manifest verifier]
+    V --> A[Activation transition]
+    A --> P[External anchor prepare]
+    P --> L[Local immutable record]
+    L --> F[External anchor commit]
+    F --> G[Fresh admission check]
+    G --> O[Existing exact-plan operation boundary]
+    V -->|Incomplete scope| B[Blocked]
+    P -->|Unavailable or conflicting anchor| B
+```
+
+### Managed package source verification
+
+`dev_storage_package_integrity.py:verify_archive` checks the actual tar stream against the pinned Git tree/blob identities and executable modes, computes the selection digest from actual archived bytes and is called before SBOM association and again afterwards. The existing compressed package remains protected. This is not sensitivity, promotion, reference, capacity or compressed archive/restore qualification. No production-release or `dist.zip` publication semantics change.
+
+### Qualification source handover
+
+The new subordinate case catalog is `contracts/dev-storage/p4-qualification-cases.json`. `lite:dev:storage:p4:qualification:case` invokes the isolated collector; `collect`, `sign-case` and `assemble` are separate source interfaces, and no actual receipts or signatures have been generated. Q4/Q6/Q11/Q12 have no new executable subordinate cases; remaining groups are partial. Do not sign a passing manifest or activate real authority with incomplete coverage. Existing P1A/P2/P3 historical operations and protected domains must remain intact. The enterprise generator includes the developer source and P4 tests as fingerprint inputs, and Codebase Map resolves the known P4 test-to-script import boundary. **GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4 continuation: producer components and real observation source (unvalidated)
+
+**Current disposition: PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED.** This section supersedes earlier progress statements. Source-only continuation from `61c8c2dd9bfa4013239039812c7acd7d69158fff`; independent qualification and generated output reconciliation remain pending. See `contracts/dev-storage/p4-source-reconciliation.json` for the canonical requirement ledger.
+
+- Managed browser launches record child session start identity, terminal observation and bounded session scan. Successful parent exit alone is not sufficient for derivative publication. Raw retained report observations are stat-only; escaped child sessions and unknown readers remain protected.
+- The validation, qualification-controller and coordinated-runtime producers publish fresh deterministic sanitized summaries, respectively `sanitized-validation-summary`, `controller-cleanup-summary` and `runtime-cleanup-summary`. They use the common small profile, copy-only archive/restore and fenced recovery source. Original evidence and runtime roots stay protected. No new scope is active or qualified.
+- A separate managed PyPI wheel-only generation records transitive resolved wheel digests, official per-wheel upstream SHA-256, exact hash lock and isolated offline install/distribution readback. Ordinary installers cannot adopt managed generation paths; exact wheelhouse membership and cross-process cache coordination are authored. Unknown external readers and cache retirement remain protected.
+- Class/profile-scoped restore lineage and activation schema compatibility are strengthened. The case catalog has 17 subordinate cases across all Q0–Q12 groups. All 14 operation scopes remain partial. The explicit `lite:dev:storage:p4:qualification:real-case` task only collects unsigned actual managed docs/browser/validation observation drafts in a reviewed isolated private Dev-PC checkout. It is not operation qualification and must not be used to activate authority. Browser dependencies must be provisioned independently; no live runtime, phone, NAS or release activity is permitted.
+
+Remaining source gaps include actual component and raw report ownership/consumer closure, real compressed package sensitivity/promotion/reference and operation admission, exact cache quarantine/retirement, broader reader/writer lease integration, historical authority migration and recovery, complete real producer and operation qualification/resource evidence. No tests, compilation, CI, real producer runs, signing, activation, generated docs or release operations were executed in this continuation.
+
+## P4 mandatory engineering continuation — partial source, qualification blocked
+
+**PHASE P4 — PARTIAL SOURCE IMPLEMENTATION PUBLISHED — MANDATORY SOURCE BLOCKERS REMAIN.** This section supersedes prior current-state counts and capability statements. The [canonical reconciliation ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json) remains the source-gap record. All validation source is **AUTHORED — NOT EXECUTED**. No real operation, signing, anchor provisioning, activation, documentation generation or CI inspection occurred.
+
+- Actual producer fixture readback: docs, managed browser, validation and managed compressed package. Case receipt v2 binds descriptor-verified allocation, owner, payload and source identity; signing re-reads the fixture. Historical v1 is not fresh real-fixture evidence. Full resource and operation-effect evidence remain missing.
+- External trust: offline independently signed migration review may establish an initial migrated checkpoint only on an empty external ledger. The network client cannot request migration. The separate administrator must independently review history and retain the original evidence. Historical recovery re-reads original signed Git objects for policy, registry and case catalog and still requires the original authenticated operation and external history; incompatible profiles fail closed. Full migration/recovery coverage remains incomplete.
+- Managed browser and documentation wrappers use a gated Linux child subreaper to establish descendant drain proof. Missing proof and reused external documentation servers do not authorize new derivative publication. Raw report contents and diagnostic evidence remain protected. Complete eligible retained-component reader and recovery authority remains missing.
+- Real compressed developer packages: `developer-source-package` with profile `p4-managed-compressed-package/v1` (one file, maximum 4 GiB), registered `PackageAuthority` and shared exact-plan archive/restore/recovery path. Original package bytes, Git tree/blob/mode, terminal provenance and SBOM association are rechecked. A separately signed exact-package classification review is required, in addition to independent scope qualification, external trust and plan approval. No package retirement or release promotion authority. Historical, unmanaged and production release packages remain protected. Complete promotion/consumer closure, producer resource admission, and actual lifecycle qualification are still required.
+- Tool-cache regeneration: exact managed namespace/generation locks, descriptor-bound GitHub payload membership and hash readback, ordinary installer exclusion. Existing wheel-only PyPI regeneration remains unqualified. No real cache quarantine or retirement authority exists; do not attempt cleanup using regeneration receipts.
+- Controller/runtime: existing fixed cleanup-summary derivatives are not actual component lifecycle authority. Additional eligible components, service/lease closure and descriptor-bound cleanup/recovery remain mandatory. Security assurance: the existing validation summary does not complete assurance derivative coverage.
+
+The case catalog now contains **18 subordinate cases** spanning Q0–Q12, with **16 partial real operation scopes** and four actual producer observation lanes. No scope is source-complete or independently qualified by these changes. Q4-004 is actual managed package producer observation, not archive/restore/recovery qualification. Finish the mandatory source blockers before independent qualification; do not sign or activate incomplete scopes. The existing regression, preflight, static, case and real-case Taskfile interfaces remain; independent signing and assembly are separate explicit tasks. 
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.** Generated outputs were not changed or marked current. Preserve prior PR history in `docs/development/p4-pr-667-history-at-3a87d96.md`.
+
+## P4 mandatory engineering continuation — cache authority, resource evidence and actual observations
+
+**PARTIAL SOURCE IMPLEMENTATION PUBLISHED — QUALIFICATION-ONLY HANDOVER BLOCKED.** This section supersedes earlier current-state counts and the earlier statement that no cache retirement source exists. All new cases and source are authored, not executed. No activation, provisioning, operation, CI inspection or generated-document refresh took place.
+
+- The independent case collector binds a freshly delegated Linux cgroup-v2 child, CPU usage, peak memory and processes, OOM/process-limit events, population drain, and sampled filesystem free-byte/inode reserve. V3 real fixture receipts bind these observations. Independent qualification requires a reviewed private isolated checkout, cgroup delegation, `POCKETLAB_P4_CGROUP_PARENT` and `POCKETLAB_P4_CGROUP_IDENTITY` (digest of exact delegated parent path and descriptor identity). This is not a security sandbox for arbitrary untrusted code. Exact temporary and archive/restore allocation peaks are explicitly not measured by shared filesystem capacity samples; full resource and operation-effect evidence remains a source blocker.
+- Fresh managed GitHub-release and PyPI wheelhouse generations publish exact source/tree/tool/platform/owner/payload membership and digest readback. The reusable payload is distinct from installed tools, proof environments, locks, terminal records and ordinary caches. The narrow `managed-cache-generation-payload` class uses `p4-managed-cache-payload/v1` (513 members including directory; 256 MiB per file; 2 GiB total). Existing shared P3 exact-plan machinery provides authored archive, quarantine, retirement, restore and historical recovery paths. No new scope is qualified or active.
+- Comparison is read-only: `python scripts/dev/lite/dev_storage_cache_generation.py --compare-old OLD_RUN --compare-replacement NEW_RUN`. Exact later replacement membership and compatibility are required. A separate explicit `producer-cache-replacement` manager command, with `--producer-id developer-tool-cache --artifact-class managed-cache-generation-payload --producer-run-id OLD_RUN --replacement-run-id NEW_RUN --intent bind-cache-replacement:COMPARISON_DIGEST`, binds the exact comparison and writes a permanent reverse hold first. This is not activation or approval. Retirement requires a verified archive, matching quarantine lineage, a seven-day grace period and independent scoped admission. No implicit deletion or whole-generation retirement. Complete external/active readers and recovery qualification remain mandatory.
+- Newly managed controller and coordinated-runtime cleanup paths additionally observe same-UID process references using a bounded two-sample guard. Missing permission, observation limits or unresolved references preserve the root. The guard does not claim global reader/lease closure, kill arbitrary processes or establish independent component authority.
+- Q4-005/006 cover actual isolated GitHub/PyPI cache producer observation; Q4-007 covers actual controller prepare/retained cleanup (candidate and exact first-parent baseline); Q4-008 covers actual isolated coordinated runtime retained cleanup. Controller/runtime may provision or operate disposable run-local inputs only in a separately approved future Dev-PC qualification session. No live production, Server Phone, NAS, release promotion, cutover or arbitrary root removal is permitted.
+
+There are **22 authored subordinate cases**, **20 partial real operation scopes**, and **eight actual producer observation lanes**. No scope is source-complete. Missing actual controller/runtime component lifecycle authority, broader assurance/report derivatives, cross-producer leases and promotion/reader closure, complete resources, actual lifecycle-effect/recovery/adversarial cases, and complete historical trust transitions remain engineering blockers. All activation remains fail-closed. The [canonical ledger](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json) records the exact remaining requirements. See preserved prior PR description in `docs/development/p4-pr-667-history-at-9f0680b7.md`.
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1 through P4-C3 implementation session 1 — partial source, unvalidated
+
+**PARTIAL SOURCE IMPLEMENTATION — MANDATORY C1–C3 SOURCE BLOCKERS REMAIN.** This section supersedes the immediately preceding current-state counts. Starting feature HEAD: `41e17a2076a33a4094263a71564ec90129fddf28`; source continuation through `5008ace2146594106dfd3b089381c80a04528938`; previous PR description preserved at [p4-pr-667-history-at-41e17a20.md](p4-pr-667-history-at-41e17a20.md). Source-only: no tests, compilation, static/schema/contract checks, qualification, real operations, trust provisioning, signing, migration, rotation, activation, CI inspection, generation or release were executed.
+
+### C1 — Cooperative shared authority (partial)
+
+The P3 manager remains the sole lifecycle executor. P2 remains advisory. The new `descriptor_lease` in `dev_storage_fs.py` reopens the directory inode (not a duplicate open-file description), uses bounded nonblocking shared/exclusive kernel flock and releases by descriptor close. `ordered_artifact_leases` sorts sibling descriptors by device/inode and rejects duplicate physical identity. Existing `dev_storage_receipts.lock` and ordinary `cache_scope` use the same primitive; no second lease store, stale-PID stealing or general deletion engine. Current acquisition hierarchy is domain/receipt lock, producer namespace, sibling artifact generations sorted by device/inode. This is **not** a completed universal destination/recovery lock hierarchy. Descriptor mount identity, private ownership and existing disjointness checks remain required.
+
+`dev_storage_references.shared_view` projects existing profile reference records, immutable owner, workspace, root, run, hold and replacement digests. It does not persist a competing registry. Summary/report/package/component copy-only derivative views retain their upstream protection; `SummaryAuthority.facts` adds the digest to existing P2 evidence and P3 exact-plan decision re-admission. `reference_status` holds shared reader or exclusive hold-writer locks. `dev_storage_real_case.readback` coordinates namespace and generation readers. Cache comparison and binding use ordered sibling locks; permanent reverse holds are preserved and inbound lineage checked. Cache facts deliberately keep reference_complete false until real external closure is established. No source mutation or new authority is granted by a view.
+
+Actual participant integration remains incomplete: documentation/browser supported readers and retained reports (C5); audit/investigation and publication consumers (C5); controller/runtime service and retained-root consumers (C4); package promotion and release consumers and wheelhouse/installed tool readers (C6). Complete shared lifecycle/destination/recovery hierarchy, cross-producer reference/hold lineage, alias/mount and recovery-under-active-reference qualification remain C1/C7. A cooperative lock, empty hold list, stale PID or same-UID process scan is not proof of global closure. Preserve all unknown domains.
+
+### C2 — Independent observations and resource accounting (partial)
+
+The existing delegated Linux cgroup-v2 child accounting remains intact. `Scope.sample` now rejects OOM, process-limit and memory/process peak breaches in addition to CPU and sampled free-space/inode reserves. `verify_resources` rejects numeric peaks for the v1 shared-filesystem collector and rejects explicitly exact-required budgets. Logical bytes and observed allocated blocks are not peak allocation. There is no supported exact temporary, staging, archive/restore or aggregate allocation high-water collector in this session. Do not treat periodic sampling, sparse/compressed logical size, current quota occupancy or cgroup memory peaks as exact filesystem high-water. An independently reviewed mechanism with exact attributable high-water and admission/enforcement must be engineered before closure; no privileged fallback or guessed zero.
+
+`dev_storage_synthetic_case.py` has a bounded role, distinct from execution authority: Q8-002 parent prepares a fresh private P3 synthetic fixture and exact archive plan, independently records owner/source/membership and disjoint destination, and later reads the archive and restored payload through existing descriptor primitives and archive verifier. The child invokes only the existing P3 manager with explicit synthetic approvals. Source/owner identity and content are compared before/after; unexpected entries in observed source, archive, restore and quarantine boundaries reject. V4 receipt explicitly binds synthetic observation to exact case/run/candidate/workspace, reviewed producer scope/profile/capabilities and signer; signing re-reads the retained fixture in the same private output directory. This does not qualify an actual producer or establish universal prohibited-effect coverage. Parent setup/readback is outside the child cgroup resource observation; full case accounting remains incomplete. Actual producer fixture receipts remain v3; historical formats are retained without granting a new v4 case description-only fallback.
+
+Q11-002 exercises collector/resource verifier regression source, including unsupported exact measurement and original Git schema digest. Full independent operation effects for actual producer classes, mutation/recovery effects, exact attribution, full case resource enforcement and real/synthetic fixture closure remain C2/C8 source blockers.
+
+Future Dev-PC prerequisites: exact candidate and reviewed private disjoint checkout/output; independently delegated cgroup parent with `POCKETLAB_P4_CGROUP_PARENT` and `POCKETLAB_P4_CGROUP_IDENTITY`; real capacity reserves and owned fixtures; independently administered signing key outside candidate; separate exact-storage accounting infrastructure when implemented. Keep incomplete scopes and evidence for review. No phone/NAS/production, automatic deletion, trust provisioning or activation. Q8-002 uses the existing `lite:dev:storage:p4:qualification:case` and `...:sign-case` interfaces; same retained output is mandatory for synthetic signing. Existing preflight/static/real-case/assemble tasks remain. New later-only targeted tasks: `lite:dev:storage:p4:c1:regression`, `lite:dev:storage:p4:c2:regression`, `lite:dev:storage:p4:c3:regression`. They are authored, not executed.
+
+### C3 — Historical review and external anti-rollback (partial)
+
+`historical_manifest` reads canonical trust and activation chains using existing bounded store primitives. For source-bound historical evidence it verifies original Git head/tree, policy, registry, schema-set digest and the signed evidence/case bundle at the original event time. Historical signer applicability and revocation scope are preserved. The bounded v2 review input adds the manifest and digest; `verify_migration_history` reconciles ordered trust/event chains, signer time, scope heads, generations and revocation with the exact state. The externally administered `Ledger.establish_reviewed_checkpoint` requires v2 history for a new migration, the independent review signature and explicit intent; v1 already-established checkpoints remain readable. Existing external SQLite atomic migration review/checkpoint transaction is reused. Same exact committed review/transition may be acknowledged idempotently; no ancestor rollback. No local-only fallback. Digest-only legacy histories lacking original source binding and histories beyond current review bounds (64 activation events, 48 KiB manifest) remain blocked for new migration rather than guessed.
+
+`rotate_trust` validates dual signatures and explicit event digest; it resumes only the exact externally pending rotation and exact local predecessor/state, or acknowledges an identical already committed latest rotation. `Client.reconcile`/ledger commit likewise recognize only exact current checkpoints. Existing historical admission remains distinct from new activation. Full independently reviewed original historical profile/integration reconstruction, ordered per-event migration advancement and durable local progress/terminal reconciliation receipts, broader legacy source association and fault injection across every boundary remain C3 source work. The external trust service and signer are separately administered; local history digest is not independent review. No real provisioning, trust migration, key rotation or signing has occurred.
+
+Operational prerequisites: reviewed external service source, separate service UID and private durable state, independently controlled signer, pinned service public key, verified historical Git objects and records, independent signed history review and explicit operator migration approval, independent rotation approval. Preserve mismatches and pending transitions for operator review. Never roll back external monotonic state to match source rollback.
+
+### Reconciliation and source rollback
+
+24 authored subordinate cases, 20 partial real operation scopes, eight actual producer observation lanes, zero newly activated capabilities. All seventeen P4 requirements and twelve original blocker identities remain in the canonical ledger, with C1–C3 contributions and outstanding dependencies; none is globally closed. P4-C4–C8 remain source engineering. Session 2 may consume the interfaces but must not assume C1–C3 complete; complete their unresolved architectural gaps before qualification-only handover. Reviewed forward revert commits in reverse dependency order are the source rollback mechanism. Restore neither external anchor sequence nor historical authorization; changed contracts/integration digest require review. No CI assessment/remediation or documentation generation performed.
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1 through P4-C3 continuation — source-only implementation
+
+**PARTIAL SOURCE IMPLEMENTATION — NOT VALIDATED, NOT QUALIFIED.** This section supersedes earlier current-state counts and descriptions of missing foundations; the prior session remains historical evidence. Starting HEAD: `e75a8290dfb966bc5ed411bcbc465d08e2b10a77`. Source continuation through `950ef08ad1b399df9399288097259c5a9203a91b`. Prior PR description: [p4-pr-667-history-at-e75a8290.md](p4-pr-667-history-at-e75a8290.md).
+
+### C1 — Shared lifecycle and reader coordination
+
+The existing P3 manager now acquires domain, producer namespace, exact artifact(s), then external archive provider and internal quarantine/restore destination leases. Planning and observation use shared descriptor leases; apply and recovery require exclusive mutation coordination. Cache replacement pairs use deterministic physical inode order. The actual Q4 producer readback opens all selected namespaces before acquiring all artifact leases, rejects duplicate physical identity and rechecks namespace/path identity before returning evidence. Existing exact-plan re-admission, hold records, permanent reverse references, sensitivity protections and P2 advisory boundary remain authoritative. No external session or unmanaged reader is assumed absent. Actual component, promotion, audit/investigation and external consumer hooks remain C4–C6; full durable cross-producer dependency/active-reference and alias/mount recovery coverage remains C1/C7.
+
+### C2 — Independent measured copy case and exact virtual allocation
+
+Q8-002 and Q8-003 use separate source-owned before/operation/after commands under one reviewed cgroup-v2 scope and one elapsed/output budget. The parent retains the baseline and verifies the readback independently. Actual Q4 publication lanes also use the before/after collector. This is not arbitrary-process or host-wide accounting.
+
+Q8-003 adds a narrowly scoped independent allocation filesystem. `dev_storage_allocation_fs.py` owns 4096-byte data blocks and inode charges in a private SQLite database; each visible mutation and its peaks are committed together. Sparse files charge only allocated data blocks plus an inode, rename transfers staging charges to published archive/restore roles, and an unlinked open inode remains charged until release. Hard virtual incremental limits: temporary 64 MiB, combined staging 64 MiB, archive/restore 128 MiB, aggregate 256 MiB. Virtual capacity is 4 GiB and 8192 inodes; reserve 2 GiB and 4096 inodes. The independent service requires 4 GiB available backing capacity at startup and samples a 2 GiB/4096-inode backing reserve during mutations. Backing-file/physical-host allocation, service CPU/memory and uninstrumented normal filesystem allocations are not exact virtual peaks.
+
+`dev_storage_allocation.py` exposes a bounded independent signed Unix-socket control protocol; one case/run/source/scope is fixed, begin and finish responses are challenge-bound and carry the exact mount identity. An exact case requires a fresh separate-UID Linux FUSE mount, pinned independent Ed25519 allocation public key (not the qualifier key), and a private retained receipt directory disjoint from mount and checkout. The administrator must independently review the source and prepare a private empty backing directory, empty mountpoint, private key file (32 bytes), accessible protected socket parent, and scope JSON containing the exact review fields `qualification_run_id, case_id, source_head, source_tree, workspace, executor_id, producer_id, artifact_class, capabilities, profile_id` (case Q8-003). No automatic setup, package installation or mounting is authorized by a source-only implementation session. The source-owned later-only service command is:
+
+```text
+python scripts/dev/lite/dev_storage_allocation.py --state STATE_DIR --mount MOUNTPOINT --socket SOCKET_PATH --key PRIVATE_KEY_FILE --scope SCOPE_JSON --uid QUALIFICATION_UID --gid QUALIFICATION_GID
+```
+
+Run only under the separately administered non-root service UID, on an independently approved isolated Linux Dev-PC with reviewed FUSE3/pyfuse3/trio, explicit allow_other configuration, and cryptography dependency. Neither the service nor the qualifier may be root. The qualification review adds `allocation: {mount, socket, public_key}`. The case runner binds the signed baseline to the synthetic P3 filesystem exception; ordinary filesystem/provider and actual producer admission remain unchanged. Signed terminal allocation evidence is verified by `p4-allocation-proof.schema.json` and the v2 resource verifier; the signer re-reads the frozen terminal proof and fixture. Existing v1 resource receipts retain their explicit unavailable-exact disposition. No real producer, physical disk, NAS or production mutation measurement is claimed. Incomplete or uncertain mount/state is preserved; do not reuse it. Separate administrator-controlled teardown only after evidence review; no automated cleanup. Full actual-producer effects/resource attribution, independent service resource accounting and end-to-end mount qualification remain.
+
+### C3 — Ordered migration and independent rotation consent
+
+The external ledger derives a v3 checkpoint for initial trust and every reviewed historical rotation and activation/revocation event, deterministically sorted with per-scope predecessor checks. The entire ordered prefix and review commit in one SQLite transaction or none do. State reads reconstruct the prefix from the protected review and reject changed/incomplete prefixes. Exact retry acknowledges the same committed checkpoint only. The local reconciliation path re-observes historical state/source/tree and exact external checkpoint and persists a sealed terminal reconciliation receipt before admission of new transitions; historical recovery remains distinct. Original source-bound history additionally reconstructs integration/profile values from bounded original Git blobs using a restricted known expression grammar; no historical Python is executed. Unsupported historical expression forms and digest-only legacy records without reviewed source association remain blocked from new migration.
+
+New trust rotation preparation/commit requires a separately administered signed review of the exact dual-signed event, old public key, workspace, current checkpoint and reviewed timestamp. The external service stores consent by immutable event digest. The later-only administrator command is `dev_storage_anchor_service.py authorize-rotation --state-dir STATE_DIR --workspace WORKSPACE --key-file KEY_FILE --rotation-review REVIEW_JSON --intent authorize-reviewed-rotation:REVIEW_DIGEST`. The review uses `p4-anchor-rotation-review.schema.json`, the existing external key, and the exact event/predecessor; it must be independently reviewed. A mismatched or stale approval cannot authorize another transition. Existing exact pending/committed retry remains; no automatic key generation, migration, rotation or activation. Broader legacy associations, all historical expression formats, exhaustive migration/rotation interruptions and independent execution remain pending.
+
+### Current reconciliation
+
+25 authored subordinate cases, eight actual producer observation lanes, 20 partial real operation scopes, zero newly activated capabilities. The canonical ledger preserves all seventeen requirements, twelve blockers and Q0–Q12. Q8-003 is a synthetic, exact virtual allocation case, not actual-producer coverage. C1–C3 have materially advanced but are not declared fully source-complete. C4–C8 remain engineering. No tests, compilation, static/schema checks, qualification, lifecycle operations, CI inspection/remediation, service provisioning, signing, migration, rotation, activation, generated-output reconciliation or release were executed. Existing targeted regression tasks include the newly authored allocator tests; they remain unexecuted. Source rollback requires reviewed forward reverts, never external trust state rollback.
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1–C3 continuation record — superseded by the current takeover record below
+
+**P4-C1–C3 PARTIAL SOURCE IMPLEMENTATION — MANDATORY SOURCE BLOCKERS REMAIN.** This is the current source disposition; the previous PR description is retained in [p4-pr-667-history-at-ddcd8e76.md](p4-pr-667-history-at-ddcd8e76.md). Starting feature HEAD `ddcd8e7633d11da703207b0479ff39766ec86bd9`; source changes through `6dafa04dbd18e99be507a0864d3eb19a9bfa590e` plus this reconciliation commit. No source-complete declaration and no qualification-only handover.
+
+### C1 — Actual cooperative consumer and writer integration
+
+The existing P3 manager and registered authority remain the only lifecycle execution path. `consumer_read_leases` rejects overlapping nested namespaces as well as repeated physical identities. `PackageAuthority.publish_classification` acquires the exact artifact writer lock and independently re-observes its source owner and run-root identity before publication; the classification receipt grants no execution authority. Ordinary tool installation re-admits fixed install destinations and cache roots under the existing cache writer lease; ordinary `local_binary`, `locate_binary`, `version_matches` and `smoke_test` reject a managed generation reached through a resolved path or file-mount coordinate. Managed producer-only generation proof remains separate. No arbitrary filesystem scan or automatic tool adoption is introduced.
+
+These checks protect participating code paths, not arbitrary external consumers, concurrent uncooperative same-UID writers, installed-environment internals or unknown bind/hard-link relationships. The current copy-only derivatives, permanent replacement reverse holds, source/destination coordination and fail-closed cache reference view remain. Durable cross-producer dependency identities, the remaining supported reader/writer hooks, full alias/mount and active-reference recovery cases are still mandatory C1/C4–C7 source work.
+
+### C2 — Actual producer publication preservation and resource enforcement
+
+Q4-001–Q4-008 now collect a v5 actual publication observation under the existing independent before/operation/after collector. `preserved_artifacts` uses shared ordered descriptor leases to inventory at most 32 pre-existing registered artifact roots, exact selected payload content/identity and bounded top-level metadata, including observed holds. The separately observed post-publication fingerprints must equal the baseline. The collector binds the observation into the receipt, the verifier checks the exact scope and baseline digest, and the independent signer re-observes the new producer payload and the prior registered payloads. For cache generations, protected proof directories are identity-bound only; their arbitrary internal files are not claimed to be exhaustively measured. Any changed or unsupported pre-existing artifact blocks collection/signing. This does not prove all effects outside the selected namespaces or authorize archive, restore, quarantine, retire or recover.
+
+The existing delegated cgroup scope now rechecks memory.max, memory.swap.max and pids.max before/after attachment and throughout sampling; a memory.max event fails closed even when no OOM kill occurs. The v1 resource receipt remains sampled host capacity and attributable aggregate child-process counters, not exact physical storage high-water. Q8-002 and Q8-003 remain synthetic; the latter is exact **virtual fixed-block** allocation only. Actual-producer lifecycle effects, actual-producer attributable allocation admission/peaks, independent service resource accounting and physical backing attribution remain mandatory C2 engineering. The collector still explicitly rejects exact allocation for non-synthetic lanes. Do not reinterpret Q4 publication or Q8 synthetic evidence as real operation qualification.
+
+### C3 — Reviewed historical association and durable migration progress
+
+`p4-historical-source-association.schema.json` and `p4-historical-source-associations.schema.json` define immutable independent Ed25519-signed original-source associations: exact historical event/evidence digests, scope and binding, qualifier identity, event time, source commit/tree, original contract/manifest and supporting evidence digests. The manager `producer-anchor-history-associate` accepts only an exact signed set from a disjoint external file under the existing domain lock, before migration intent. The verifier reads bounded original Git objects and original local-only schema, reconstructs known historical integration/profile expressions without evaluating historical Python, checks the original digest-only envelope and signs nothing. Unknown formats or missing provenance are fail-closed unless independently supported and accepted by the exact signed association; supporting evidence digests identify independently reviewed external evidence and are not fabricated by the manager. Association digests enter the ordered external migration history; no new activation is granted.
+
+`producer-anchor-migration-intent` verifies the independent exact ordered review and records sealed durable pending intent before offline external import. The v2 local terminal reconciliation receipt binds the exact intent digest, original historical association set, external anchor key, source head/tree and accepted checkpoint. A changed or missing bound intent prevents accepting that v2 receipt. Existing pre-intent v1 terminal receipts retain compatibility only without the new local association/intent records. Existing external atomic prefix replay, independently approved rotation prepare/commit and exact-current retry are retained. Further historical format compatibility, full end-to-end legacy provenance and interruption/rollback cases, and migration reconciliation continuity beyond the initial migration checkpoint remain source work. Independent review, signing, provisioning, migration/rotation and operational qualification are separate prerequisites and have not occurred.
+
+Later-only command shapes (do not execute in this source-only session):
+
+```text
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-history-associate --historical-associations /independent/reviewed-associations.json --intent associate-history:ASSOCIATION_SET_DIGEST
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-migration-candidate
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-migration-intent --migration-review /independent/reviewed-migration.json --intent record-migration-intent:REVIEW_DIGEST
+# Independent administrator reviews and imports the exact ordered history using the existing external anchor service.
+python scripts/dev/lite/dev_storage_manager.py producer-anchor-reconcile --intent reconcile-anchor:CHECKPOINT_DIGEST
+```
+
+These are documented command shapes, not an instruction to execute qualification or migration now. Exact externally reviewed inputs, isolated Dev-PC, trusted service/key separation and future independent checks are required. Never roll back external trust state to match a source revert.
+
+### Reconciliation and qualification boundary
+
+25 authored subordinate cases, eight actual producer publication lanes, 20 partial real operation scopes, zero newly activated capabilities. Q3-002, Q4-001–008, Q6-001 and Q11-002 are extended without executing or signing any cases. The canonical source ledger retains all seventeen P4 requirement identities, twelve blockers and thirteen scenario groups. All real scopes remain partial. C1–C3 still require source engineering; C4–C8 remain separately outstanding. No compilation, tests, lint, static/schema checks, CI inspection/remediation, runtime/device/NAS operations, signing, migration, rotation, activation, generated documentation or release was executed.
+
+**CI ASSESSMENT AND REMEDIATION DEFERRED — NOT ASSESSED IN THIS SESSION.**
+
+**GENERATED OUTPUT RECONCILIATION PENDING INDEPENDENT QUALIFICATION.**
+
+
+## P4-C1–C3 takeover reconciliation — 2026-12-07
+
+This section is the current authored source record for the Dev-PC takeover of PR #667. It supplements, and does not overwrite, the preserved historical PR descriptions. Current repository source, executable tests and generated outputs remain authoritative over this narrative.
+
+### Current disposition
+
+**P4-C1–C3 PARTIAL IMPLEMENTATION — MANDATORY SOURCE BLOCKERS REMAIN.** Focused Dev-PC validation passes for the implemented additions, but the mandatory C1–C3 completion gates are not all closed. No independent operational qualification, production activation, merge, release, Server Phone operation, NAS operation or privileged infrastructure provisioning was performed.
+
+- **C1:** A durable descriptor-bound dependency registry now records publication, component, package, cache, replacement-lineage and active consumer relationships. Supported publication/readback paths bind exact producer and generation identities, and consumer sessions hold durable references across the real read window. Unknown external readers, full consumer-graph closure, alias and mount identity transitions, and changed-reference/interrupted-publication recovery remain protected or incomplete source work.
+- **C2:** The independent lifecycle-effect observer validates exact P3 plan, receipt, source, destination and preservation effects for supported isolated fixtures. The eight actual producer lanes still provide publication observations rather than complete actual-producer lifecycle-effect and physical/backing-store allocation qualification. Resource and allocation evidence must not be promoted beyond those bounds.
+- **C3:** The versioned reconciliation receipt and durable migration-lineage pointer preserve exact migration continuity across a later ordinary checkpoint transition. Broader historical-format reconstruction, exhaustive interruption/replay coverage and operationally independent migration or rotation remain incomplete or separately authorized work.
+
+### Focused Dev-PC validation executed
+
+The following repository-owned checks passed against the takeover working tree before final documentation regeneration:
+
+| Command | Result |
+| --- | --- |
+| `task lite:dev:storage:p4:qualification:static` | `5 passed` |
+| `task lite:dev:storage:p4:c1:regression` | `52 passed` |
+| `task lite:dev:storage:p4:c2:regression` | `29 passed` |
+| `task lite:dev:storage:p4:c3:regression` | `28 passed` |
+| `task lite:dev:storage:p4:regression` | `138 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
+| focused lifecycle-effect regression | `4 passed` |
+| focused migration/trust/qualification regression | `13 passed` |
+
+These are source and development checks, not independent qualification evidence. The final `task lite:docs:generate` and `task lite:docs:check` completed successfully. The repository-owned full gate `task lite:check` also passed against source commit `f64c4eb3104acf68a21536787602d8d096f27ad3`, with all 20 recorded gates passing. Its protected toolchain used the existing local Temurin JDK at `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` (`17.0.20.1`), together with Node `24.16.0`, Python `3.14.4`, Chrome `149.0.7827.102`, Playwright `1.60.0` and Task `3.50.0`. The full gate included `74 passed` documentation browser tests, `2 passed` accessibility tests and `62 passed` backend documentation tests. Warnings remain for protected validation receipts, stale Browserslist data, Redocly's existing 100 warnings, Vite/Storybook chunk sizes and the Material for MkDocs advisory; none changed the gate result.
+
+### Authored source additions and boundaries
+
+The takeover adds versioned contracts for durable cross-producer dependencies, independently observed lifecycle effects, migration reconciliation and migration lineage. It wires the dependency authority into supported publication and readback paths, adds consumer-session reference leases, binds replacement lineage, and adds focused adversarial coverage. It also corrects the duplicate terminal-publication error boundary, rejects empty preservation inventories as proof of a complete baseline, and enforces schema validation for migration reconciliation receipts.
+
+The additions do not create a second lifecycle manager, grant production activation, treat a producer success message as independent effect evidence, treat Q8-003 virtual fixed-block accounting as physical storage proof, or infer that unknown readers are absent. Unsupported or unverified conditions remain protected and fail closed.
+
+A final-head CI regression exposed an authority-boundary defect in the P3/P4 integration: the Q8-003 allocation-mount guard was being evaluated for ordinary P3 provider paths, and a producer authority could be selected without the required artifact-class boundary. The correction keeps the allocation guard behind the explicit allocation binding, preserves P3 provider-owned rejection for ordinary non-local paths, and permits the legacy no-class summary lookup only inside an initialized repository evidence domain. The P3 and P4 regression suites above pass after this correction. This fixes integration behavior; it does not establish actual-producer physical allocation proof or close the remaining C1–C3 gates.
+
+### Qualification and operational boundary
+
+The canonical source ledger continues to preserve all seventeen P4 requirement identities, all twelve blocker categories, Q0–Q12 and the existing producer/case identities. C4–C8 remain separately outstanding. Independent review, signing, allocation-service/FUSE provisioning, production trust transitions, lifecycle activation, device/NAS operations and release publication remain outside this source-engineering validation.
+
+
+## Increment 1 C1-A — actual consumer and durable dependency closure — 2026-12-07
+
+This addendum records the bounded Increment 1 implementation at source commit
+[`31d73d4f7b6b1f497622b67575fd69cf39a1f453`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/31d73d4f7b6b1f497622b67575fd69cf39a1f453).
+It supplements the preserved P4-C1–C3 takeover records and does not declare
+global C1, C2 or C3 completion.
+
+### Source closure
+
+The source-derived consumer census in
+[`p4-consumer-census.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/31d73d4f7b6b1f497622b67575fd69cf39a1f453/contracts/dev-storage/p4-consumer-census.json)
+keeps Q4-001 through Q4-008 tied to the executable lane definitions in
+`dev_storage_real_case.py`. The supported bounded consumer path is:
+
+```text
+real_case.readback / preserved_artifacts
+    → consumer_read_leases
+    → durable dependency_authority.consumer_scope
+    → exact producer/run/artifact/generation/profile/workspace identity
+    → existing P2 admission and P3 exact-plan re-admission
+```
+
+The dependency authority now provides immutable, semantically checked direct
+and reverse relations, unique acquisition instances, exact durable releases,
+bounded multi-artifact transactions, recoverable partial transaction state,
+single-snapshot status projections, bounded registry capacity and tamper
+detection. Publication alone leaves `reference_complete` false. Only an
+explicit bounded-cooperative coverage relation can establish that projection;
+active, retained, interrupted or unresolved references remain mutation-blocking,
+and `execution_authorization` remains false. Unknown or unmanaged readers are
+not inferred absent.
+
+P3 consumes these facts through `Manager._dependency_reasons` for ordinary
+producer paths and recovery preparation. This is an admission/reconciliation
+constraint only; it does not create a second lifecycle executor or grant
+execution authority.
+
+### Focused Dev-PC evidence
+
+The following checks passed against the source tree above. Pytest processes
+used distinct basetemp directories because the repository fixture owns a shared
+default scratch location.
+
+| Check | Result |
+|---|---|
+| `task lite:dev:storage:p4:c1:regression` | `62 passed` |
+| `task lite:dev:storage:p4:qualification:static` | compile passed; `5 passed` |
+| dependency-authority suite | `15 passed` |
+| producer and real-readback paths | `40 passed` |
+| P3 execution and recovery paths | `31 passed` |
+| changed-module compilation | passed |
+| four authored contract JSON documents | parsed successfully |
+| Temurin JDK | `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1`, `17.0.20.1` |
+
+The broad `task lite:check`, `task lite:docs:generate` and
+`task lite:docs:check` gates were intentionally not run in Increment 1; they
+are reserved for the final documentation/gate increment. No generated
+projection was manually edited or regenerated here.
+
+### Remaining boundary
+
+C1-B filesystem alias and mount identity hardening, crash/stale-session
+recovery and changed-reference interruption matrices remain separate source
+work. Actual producer resource/lifecycle-effect accounting, historical
+compatibility beyond the supported bounded path, C4–C8 engineering,
+independent qualification, activation, merge, release, Server Phone and NAS
+operations remain pending or prohibited.
+
+## Increment 2 C1-B — filesystem identity and reference recovery — 2026-12-07
+
+This addendum records the shared C1-B implementation on top of the verified
+C1-A bounded consumer integration. It preserves the existing P2 policy and P3
+exact-plan lifecycle authorities; it does not add a lifecycle executor or grant
+execution authorization.
+
+The implementation is published in
+[`1084b2098b74f3d27dbbf0513a111c236eaa852e`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/1084b2098b74f3d27dbbf0513a111c236eaa852e),
+tree `00451817668a8117bef088e1ab38e849c434920b`.
+
+### Source closure
+
+The supported bounded path now binds coverage to the executable consumer census
+and its checked-in contract. `record_reference_coverage()` rejects arbitrary
+participant lists, records the census digest in the coverage lineage, and
+`target_status()` invalidates coverage when the source-derived scope changes.
+Publication alone remains incomplete, unknown external readers remain
+protected, active or retained references remain mutation-blocking, and
+`execution_authorization` remains false.
+
+Consumer acquisition and release now have immutable durable phase records under
+the dependency registry: prepared, active, release-prepared and released.
+Each phase binds the exact relation participants, acquisition session, process
+start identity, process group/session, boot identity and bounded scope. A
+prepared or uncertain transaction remains unresolved after process restart.
+Process-only sessions cannot be cleared merely because a PID disappeared;
+process-group reconciliation requires exact same-boot terminal evidence and is
+idempotent for the original transaction. No age-based cleanup is used.
+
+Filesystem coordination now rechecks parent and artifact descriptor identity,
+sorts lease acquisition by mount/device/inode, rejects physical aliases,
+rechecks all leased descriptors before consumption, and verifies each owner
+root identity against the descriptor actually held. The existing domain →
+namespace → artifact/dependency → destination → exact-plan re-admission → P3
+ordering remains authoritative.
+
+The P3 plan observation identity and recovery observation digest now include
+the current exact dependency snapshot. A changed coverage, active-reference,
+unresolved-transaction or unavailable-authority projection therefore invalidates
+the old plan during re-admission/recovery instead of being silently rebound to
+historical approval.
+
+### Focused Dev-PC evidence
+
+| Check | Result |
+|---|---|
+| `task lite:dev:storage:p4:c1:regression` | `69 passed` |
+| `tests/dev/test_dev_storage_p4_c1b.py` | `7 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
+| actual producer readback/effect suites | `13 passed` |
+| changed-module Python compilation | passed |
+| local Temurin JDK | `/home/dj/.local/share/pocketlab/jdks/temurin-17.0.20.1+1` — `17.0.20.1` |
+
+The C1-B regression includes a separate subprocess interruption that leaves a
+durable prepared transaction, verifies protective unresolved status after the
+child exits, rejects uncertain process-only reconciliation, and exercises
+hard-link and symlink alias rejection. The P3 regression was run serially
+because its legacy fixture owns a shared scratch namespace; a parallel
+diagnostic invocation was not treated as validation evidence.
+
+The Increment 2 contract explicitly defers `task lite:docs:generate`,
+`task lite:docs:check`, and `task lite:check`; none is claimed as executed in
+this addendum. Generated documentation remains a projection for the later
+finalization increment.
+
+### Remaining boundary
+
+This closes the shared bounded C1-B filesystem/reference recovery source scope,
+not all P4. C2-A actual-producer resource and lifecycle-effect accounting,
+C3 historical/anti-rollback completion, C4–C8 producer-specific work,
+independent qualification, activation, merge, release, Server Phone/NAS
+operations and privileged infrastructure remain pending or prohibited.
+
+## Increment 3 C2-A — actual lifecycle effects — 2026-12-07
+
+This addendum records the C2-A source implementation on top of the verified
+C1-B filesystem and reference-recovery boundary. It preserves the existing
+P2 policy and P3 lifecycle manager as the only lifecycle execution authority.
+It does not activate production operations or convert development evidence into
+independent operational qualification.
+
+### Implemented source boundary
+
+The implementation binds a test-only, qualification-scoped execution context
+to one exact case, producer, artifact class, profile, operation, source
+commit/tree, full contract digest and private case workspace. The context is
+signed with a disposable development key, has an expiry and single-use
+consumption, rejects production roots and cannot grant activation. Ordinary
+producer admission remains unchanged outside that context.
+
+Actual lifecycle cases now enter through
+`scripts/dev/lite/dev_storage_real_lifecycle_case.py`. The adapter runs the
+existing registered producer entry point, performs descriptor-bound readback,
+records source-derived bounded reference coverage, then uses the existing P3
+`Manager.plan()`, approval, exact-plan re-admission and `apply()` path. It does
+not implement a second filesystem executor.
+
+The lifecycle observer now records independent before and after state, exact
+source/destination identity, member and content observations, archive
+verification, operation-specific effect state, original/recovery lineage and a
+complete protected-artifact preservation envelope. A supplied empty or legacy
+preservation list is not accepted as proof. Publication evidence, lifecycle
+effect evidence, resource evidence, signatures, qualification and activation
+remain separate evidence types.
+
+The catalog preserves the original 25 cases and adds executable bindings for
+actual lifecycle and recovery coverage (`Q8-004` through `Q8-027` and `Q9-002`
+through `Q9-011`). All eight existing producer lanes and all twenty registered
+operation scopes remain represented; unsupported cache, raw-evidence,
+production and retained-artifact transitions remain protected.
+
+### Verified actual development execution
+
+At source `2737fa27fc0a52662c8a42bf145fd0514e28a9e6`, tree
+`46861356a84a221f01ae0a88c95a51d0264fc37d`, a fresh independent clone ran the
+actual `security-assurance` producer for a sanitized validation summary. The
+case published run `b765082fde30a99cc7f6cd41d688411c`, then executed an
+authorized P3 archive with plan `2ff1e124b7b985f81b60649b2643f66e213400a77a8a6c03b2afa2c64ed16d26`
+and approval
+`19692e98e80a2f4a369d1202243f8679502f6a1b12a53cf47d3d01c901e577a1`.
+The terminal result was `completed` / `archive_published`; the independently
+bound observation digest was
+`3cdebe1a9324f2dc2ec48de6a62b3cb58763fcda13406b7c595845ccbe06d891`, and the
+publication digest was
+`d56bfd3db9065d6ee10ba0338bf25257f3334a9b96a7d8fd949b63ce5e6f354c`.
+
+This is bounded Dev-PC fixture evidence, not independent operational
+qualification. The remaining actual producer lanes, restore/quarantine/
+retirement variants and controlled interrupted recovery cases remain source
+implemented but unexecuted in this increment. C2-B still owns actual allocation,
+peak, backing-store, service-resource and whole-case accounting. C3 and C4–C8
+remain separate work. Local `task lite:docs:generate`, `task
+lite:docs:check` and `task lite:check` remain intentionally deferred; no
+generated projection was manually changed.
+
+## Increment 4 C2-B — bounded actual accounting — 2026-12-08
+
+This addendum records the forward-only C2-B source integration starting from
+feature HEAD `f9d1bf8cd5a9e4a651ce941d36aa49d82527ad69`. It preserves the
+historical C2-A partial disposition above and does not claim shared C2 closure,
+independent operational qualification or production activation.
+
+### Accounting boundary
+
+Actual lifecycle cases now have a versioned
+`pocketlab-lite.p4-case-resources/v3` resource record. The record binds the
+qualification case and run, source commit/tree, registered producer/profile,
+operation, artifact generation, private workspace, cgroup resource scope,
+initial and terminal filesystem observations, lifecycle-effect digest and the
+final resource identity. `dev_storage_case_runner.py` finalizes this evidence
+only after the existing P3 effect has been independently observed; an open or
+incomplete accounting snapshot cannot be signed as a successful case.
+
+`dev_storage_actual_accounting.py` uses the existing descriptor-bound
+`dev_storage_fs.measure()` boundary on private local `ext4` roots. It reports
+logical and filesystem-allocated block observations separately, tracks initial
+and terminal root inventories, samples temporary/staging/archive transitions,
+and records a `sampled_transition_high_water` peak. It does not relabel a
+virtual allocator counter or a host free-space delta as physical allocation.
+The evidence explicitly records that device-level physical backing,
+metadata/journal allocation, open-but-unlinked retention, shared service
+overhead, reflink/shared-extent attribution and continuous reserve enforcement
+are unsupported without a dedicated reviewed boundary.
+
+The exact filesystem boundary covers the case-owned producer state,
+temporary/staging state, configured archive/restore root and the case-owned
+evidence-output root. The independent signer re-reads that same terminal root
+inventory. Cgroup output and capacity safeguards remain distinct observations;
+collector preparation, signer CPU/memory and continuous peak enforcement are
+still outside the delegated child boundary. This limitation is deliberate and
+fail-closed rather than an implied complete whole-case allocation proof.
+
+The reviewed qualification context may carry a separately trusted accounting
+authority identity, including its public-key identity and exact boundary. The
+authority is verified before it is embedded in the context and is compared
+again during signer readback; it cannot be self-declared by the producer or
+executor. Lifecycle observations also bind the exact artifact generation, not
+only the producer run. The resource record explicitly reports
+`delegated_child_processes_only` until a complete reviewed case boundary is
+available, and lifecycle qualification rejects that coverage status rather
+than treating child-only cgroup evidence as whole-case enforcement.
+
+The existing Q8-003 synthetic exact virtual fixed-block allocation contract is
+unchanged. Virtual allocation, bounded local filesystem blocks, device-level
+physical backing allocation and independent allocation-service resources are
+separate evidence types and cannot substitute for one another.
+
+### Resource and authority integration
+
+Lifecycle resource scopes now carry the accounting scope through actual
+producer publication, P3 lifecycle execution, independent terminal
+observation and preservation verification. One monotonic case deadline is
+propagated through those phases. Existing cgroup CPU, memory, swap, process,
+output and capacity checks remain authoritative; changed or unavailable limits
+remain protective. Qualification-only context, P2/P3 admission, C1 reference
+protection, signer readback and activation boundaries are unchanged.
+
+The source contracts reject a physical or shared-service claim without its
+independent authority, reject an unfinalized actual accounting record, require
+the exact action/artifact/state/effect binding, and preserve historical v1/v2
+resource and Q8-003 evidence semantics. The new
+`p4-independent-accounting-proof/v1` verifier rejects self-declared,
+mis-bound, incomplete and replayed physical/service proofs. The C2-B case task
+and the established C1, P3, P4 and static tasks exercise these boundaries.
+
+### Development validation and remaining prerequisites
+
+The final focused serial validation for this increment recorded:
+
+| Check | Result |
+|---|---|
+| `task lite:dev:storage:p4:c2:regression` | `40 passed` |
+| `task lite:dev:storage:p4:c1:regression` | `69 passed` |
+| `task lite:dev:storage:p3:regression` | `175 passed` |
+| `task lite:dev:storage:p4:regression` | `170 passed` |
+| `task lite:dev:storage:p4:qualification:static` | compile passed; `5 passed` |
+| Contract JSON and schema validation | `231` files parsed; `60` schema metaschemas valid |
+| Actual accounting fixture tests | `10 passed`; finalized readback, exact effect/generation binding, deadline, trusted-authority proof, child-only boundary rejection and Q8-003 separation |
+
+No fresh actual-producer accounting case was executed on this Dev-PC because
+the required delegated writable case cgroup (`POCKETLAB_P4_CGROUP_PARENT` and
+its exact identity) is not available to the unprivileged user. The repository
+correctly fails closed with `P4_CASE_RESOURCE_DELEGATION_REQUIRED`; no cgroup,
+mount, quota or privileged accounting service was provisioned. Even if a
+child-only cgroup were supplied, its `delegated_child_processes_only` evidence
+would be rejected for lifecycle qualification until collector, evidence and
+signer phases are covered by an explicitly reviewed complete-case boundary. No
+authorized independent physical backing-store or service-accounting boundary
+is available, so those properties remain unvalidated rather than inferred.
+
+The C2-A carry-forward remains explicit: all eight lanes and twenty registered
+scopes stay cataloged, but broader actual-lane execution, interrupted recovery,
+independent operational signing and mutation qualification are not converted
+to PASS by accounting tests. C3 and C4–C8 remain separate work. Local
+`task lite:docs:generate`, `task lite:docs:check` and `task lite:check` remain
+deferred; generated projections were not manually edited.
+
+## Increment 4 C2-B source-closure continuation — 2026-12-08
+
+This continuation preserves the earlier C2-B partial record and documents the
+completion order used to establish shared C2 source closure for the supported
+bounded path. It does not grant operational qualification or activation.
+
+Prepared archive-reference readback is now a read-only observer phase: it does
+not sample the mutable reference transaction registry while durable read leases
+are held. Failed actual-accounting snapshots cannot be emitted with a v3
+schema version and v1 fields. The qualification-only authority admits the
+exact reviewed summary restore action, and the bounded C2 task now includes
+the existing C2-A effect and qualification suites.
+
+A fresh isolated security-assurance producer case exercised the real producer,
+the existing P3 archive/restore path, independent before/after effect
+observation, protected-artifact readback and the complete delegated case
+resource boundary. Q8-012 archive and Q8-013 restore both passed with finalized
+v3 resource evidence; Q8-013 passed test-key signer readback. The resulting
+local accounting is descriptor-bound ext4 filesystem-block observation with
+sampled transition high-water semantics. It is not a physical backing-store,
+metadata/journal or shared-service proof.
+
+Accordingly, shared C2 source engineering is closed for the implemented
+bounded local path: the actual-producer adapter, P2/P3 lifecycle authority,
+independent effect observer, actual accounting scope, whole-case resource
+boundary, external physical/service proof verifier and fail-closed evidence
+integration are present and regression-covered. Physical/service attribution,
+continuous enforcement-grade peaks, broader actual-lane and interrupted
+recovery execution, independent operational signing and C3/C4-C8 remain
+separate validation or engineering work. Q8-003 remains synthetic virtual
+allocation evidence. Local `task lite:docs:generate`, `task lite:docs:check` and
+`task lite:check` remain deferred; no generated projection was hand-edited.
+
+The final fresh cases were bound to source `7d784048265212febf411e548428561eb9d145e1`,
+tree `52fe44f74309309f0adfb1a36d4cad355d5625b7` and qualification run
+`cf006afd92da402c828b9201649da35f`. Q8-012 archive completed with operation
+`7dc0f64426a8f31e69851eec140463984a5fb89a116f17bcedbb117ceda4c358`,
+`303104` bytes sampled aggregate incremental peak and complete-case resource
+coverage. Q8-013 restore consumed that exact producer generation and completed
+with operation `b87975df15a25bc9006efe3e3461432fbd474aab4964b376382a646a3e2d7c53`,
+`270336` bytes sampled aggregate incremental peak and complete-case coverage.
+Both operation-specific preservation observations were verified and both
+development test-key signer readbacks passed; neither test key nor local ext4
+block sampling is independent operational physical/service authority.
+
+## C2 remaining source continuation — dedicated accounting protocol (unvalidated)
+
+The owner-approved profile revision and current final-head qualification are
+recorded in [P4 C2 Standard baseline — scope rationalization and closure record](p4-c2-standard-closure-2026-12-08.md).
+That additive record preserves this historical high-assurance continuation,
+defines the native WSL2 Standard profile, retains Enhanced as optional and
+fail-closed, and does not begin C3. It is the current source/qualification
+disposition for the revised C2 acceptance contract.
+
+Starting HEAD `7cb6cd3f9cbc5661308ba64db4a89f546d3b6e0a`, tree `63883edba08f93e030bb8df12d7f03860267dd95`. Added an independently signed begin/recover/finish transaction interface, reviewed mount/storage and exact case binding, exclusive category peak semantics, capacity and reserve rejection, residual allocation/process rejection, and terminal replay/conflict handling. Local sampled ext4 blocks and synthetic Q8-003 remain separate. Legacy terminal-only proofs cannot satisfy mandatory allocation-time enforcement. The existing case runner rejects mandatory physical/service cases before collection because no independent transport is provisioned. The interface is not a quota implementation or evidence of operational enforcement.
+
+The transaction verifier is a source building block, not completed C2 closure: protected trust and external transport, durable service journal, complete terminal receipt/approval/preservation readback, dual physical/service proof composition, broader actual producer interruption/recovery cases and operational qualification remain prerequisites. No production capabilities activated. No tests, CI, builds, generators or qualification executed. Focused source test task: `task lite:dev:storage:p4:c2:authority:regression` (deferred).
+
+## C3-A historical and migration source continuation — 2026-12-10
+
+The [C3-A source continuation](p4-c3-a-source-completion.md) records partial source engineering and mandatory remaining gaps. Standard C2 remains historically closed at its original source. The existing external anchor, activation and P3 recovery paths are retained; signed origin readback now binds later checkpoints to the original migration. Historical v2 evidence is read against original Git objects and an actual bounded case bundle. Unproven source-unbound evidence blocks migration; no historical record grants new authority. Coordinated client/service upgrade, independent trust prerequisites and local qualification remain pending. See [C3-B Codex handover](p4-c3-b-codex-handover.md). No validation was executed.
+
+## P4 Stage 2A — bounded producer integration (2026-12-11)
+
+[Stage 2A source checkpoint and mandatory Codex takeover](p4-stage-2a-c4-c6-codex-handover-2026-12-11.md) supersedes stale current-status summaries, not historical records. C1-B and original C2 Standard evidence remain at their original bounded identities. C3 Standard closed at executable source `27a73f828a4a489850071009ecde5275b69b879a` under automated development review, not operational trust. C4 fixed protected component inventory, C5 derivative publication and validation source rechecks, C6A package classification/reference and release namespace guards, C6B exact replacement dependency checks are partial source integration only. Existing P2/P3, C1–C3 authority, resources and effect observations remain unchanged. All actual C4 and C6B cases, including archive/restore, are Enhanced-required under the current catalog; do not relabel. C5/C6A Standard source completion and qualification pending. See canonical reconciliation increment 18 for 36 deliverables, 20 scopes and detailed backlog. No validation executed; generated output reconciliation pending Codex finalization. execution_authorization=false; operational_trust=false.
+
+## P4 Stage 2B — C4–C6 implementation and targeted validation (2026-12-11)
+
+[The Stage 2B implementation and validation report](p4-stage-2b-c4-c6-implementation-validation-2026-12-11.md) records the bounded Codex takeover. The executable source candidate is `20cdb05174479e193c79854daff23fcf5458d3d3`, tree `934121fc5f3fbbf141501d908045b8b242b4717f`. C4 controller/runtime source engineering and targeted synthetic validation are complete within the authorized scope, while actual Enhanced qualification remains deferred. C5 documentation/browser/assurance and C6A package source engineering and targeted validation are complete, with formal Standard qualification pending. C6B source engineering and synthetic validation are complete, while actual GitHub/PyPI cache operations remain Enhanced-deferred and fail-closed.
+
+The focused lanes passed: C4 `17`, C5 `33`, C6 `35`, release-package `23`, package/cache/dependency set `76`, C1 `74`, C2 authority `17`, C3 `60`, compatibility/authority set `54`, and qualification-selection tests `8`. The current catalog remains 59 cases / 20 scopes / 39 Standard / 20 Enhanced. The exact combined Standard selection contains 39 cases and is prepared but not executed. No actual Enhanced case, broad repository gate, production/device operation, or operational signing was performed.
+
+[The Stage 2C Standard qualification handover](p4-stage-2c-standard-qualification-handover-2026-12-11.md) defines the exact source-bound preflight, case selection, evidence, review, cleanup and Enhanced exclusions. The requested qualification-evidence archive was not run: formal C4–C6 qualification is not complete, so the archive precondition fails closed. No NAS archive copy was created and no local evidence was deleted. `execution_authorization=false`; `operational_trust=false`.
+
+## P4 Stage 2C — Standard qualification attempt (2026-12-11)
+
+[The Stage 2C qualification report](p4-stage-2c-standard-qualification-2026-12-11.md) records the first current-source execution of the 39-case Standard profile. Candidate source `1f15b23ea628b994a9b380f68f9c6d46b7f106ac` / tree `9acdf1c0862e8cc6c8b864a42fe5be00dfe85967` and current contract/catalog identities were verified before execution. The run `80c1221ce11b431bb4d843b8a3697e91` individually verified 20 current-source receipts, including the four Standard producer publication cases Q4-001 through Q4-004, and executed zero Enhanced cases.
+
+The run stopped fail-closed at mandatory Standard historical-compatibility case Q8-003. Its exact virtual fixed-block contract requires a separately reviewed fresh separate-UID FUSE allocation service, signed allocation socket, independent public key, and reviewed delegation boundary. Those prerequisites are not available or authorized on this Dev-PC. The source rejects the missing allocation review with `P4_ALLOCATION_INDEPENDENT_REVIEW_REQUIRED`; a local allocator unit fixture cannot substitute for the required independent mount/service evidence. The remaining 18 Standard lifecycle/recovery cases were not started, so no aggregate Standard result or read-only replay exists.
+
+The partial evidence and failed-run checkout remain local and preserved for diagnosis. The journal read-only check found four released reservations and no active reservations; no current qualification process remained. No NAS was accessed, no archive or `.partial` archive was created, and no local evidence was deleted. Formal Standard qualification is `BLOCKED — Q8-003 PREREQUISITE UNAVAILABLE`; Enhanced remains `DEFERRED — UNQUALIFIED — FAIL-CLOSED`, with both authority flags false.
