@@ -14614,5 +14614,804 @@
     },
     "ci": "Broad task lite:check and task lite:docs:check were not executed by policy; targeted local validation only.",
     "remaining": "Run the prepared applicable Standard Stage 2C workflow against the exact source identity, retain all receipts/journal/review/effect/resource evidence, and obtain separate authorization/prerequisites for any Enhanced actual qualification. Do not archive until the new archival precondition is verified."
+  },
+  "increment_20_stage2c_standard_qualification_attempt": {
+    "date": "2026-12-11",
+    "disposition": "P4 STAGE 2C — STANDARD QUALIFICATION ATTEMPT BLOCKED AT MANDATORY Q8-003 EXACT-ALLOCATION PREREQUISITE",
+    "source": {
+      "candidate_head": "1f15b23ea628b994a9b380f68f9c6d46b7f106ac",
+      "candidate_tree": "9acdf1c0862e8cc6c8b864a42fe5be00dfe85967",
+      "branch": "feat/dev-storage-p4-producer-integration",
+      "main": "8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57",
+      "contract_digest": "16e3f9e5f43206cf73bde8837f7746c8360b41fd2ef95a14b657e2e0743ef9a3",
+      "catalog_digest": "4bc1bc9991e8dba7c12e51ad6add682793426dc5383bcdcd16200c862315dce9",
+      "integration_digest": "4b28d8c7c046016269dff315eb2e29bd1ceaaa85c1a1eaa935ac0d37a0ed3938"
+    },
+    "qualification": {
+      "run_id": "80c1221ce11b431bb4d843b8a3697e91",
+      "evidence_root": "/home/dj/p4s/stage2c-standard-20261211T212000Z",
+      "owned_checkout": "/home/dj/p4s/pocketlab-p4-qualification-80c1221ce11b431bb4d843b8a3697e91",
+      "owned_scratch": "/home/dj/p4/p4-80c1221c",
+      "standard_required": 39,
+      "standard_receipts_verified": 20,
+      "standard_missing": 19,
+      "enhanced_excluded": 20,
+      "enhanced_executed": 0,
+      "completed_case_ids": [
+        "Q0-001",
+        "Q1-001",
+        "Q2-001",
+        "Q3-001",
+        "Q3-002",
+        "Q5-001",
+        "Q6-001",
+        "Q7-001",
+        "Q7-002",
+        "Q8-001",
+        "Q8-002",
+        "Q9-001",
+        "Q10-001",
+        "Q11-001",
+        "Q11-002",
+        "Q12-001",
+        "Q4-001",
+        "Q4-002",
+        "Q4-003",
+        "Q4-004"
+      ],
+      "blocked_case_id": "Q8-003",
+      "remaining_case_ids": [
+        "Q8-003",
+        "Q8-004",
+        "Q8-005",
+        "Q8-006",
+        "Q8-007",
+        "Q8-008",
+        "Q8-009",
+        "Q8-010",
+        "Q8-011",
+        "Q8-012",
+        "Q8-013",
+        "Q8-018",
+        "Q8-019",
+        "Q9-002",
+        "Q9-003",
+        "Q9-004",
+        "Q9-005",
+        "Q9-010",
+        "Q9-011"
+      ]
+    },
+    "blocker": {
+      "case_id": "Q8-003",
+      "classification": "HISTORICAL_COMPATIBILITY",
+      "profile": "standard",
+      "reason": "Fresh separate-UID FUSE allocation service, independently reviewed allocation public key, signed socket, mount identity and reviewed delegation boundary are required by the authoritative contract and are unavailable/not separately authorized on this Dev-PC.",
+      "source_error": "P4_ALLOCATION_INDEPENDENT_REVIEW_REQUIRED",
+      "observed_environment": [
+        "pyfuse3 unavailable",
+        "trio unavailable",
+        "no qualification FUSE mount in findmnt",
+        "no approved allocation review descriptor"
+      ]
+    },
+    "receipts": {
+      "individual_readback": "PASS",
+      "count": 20,
+      "enhanced_substitution": false,
+      "historical_substitution": false,
+      "automated_aggregate_review": "NOT CREATED",
+      "aggregate_result": "NOT RUN — incomplete mandatory case set",
+      "read_only_replay": "NOT RUN — no qualified result"
+    },
+    "journal": {
+      "integrity": "ok",
+      "reservation_count": 4,
+      "active_count": 0,
+      "states": {
+        "released": 4
+      },
+      "current_run_reservations_reconciled": true
+    },
+    "cleanup": {
+      "current_qualification_processes": 0,
+      "current_run_active_reservations": 0,
+      "failed_evidence_preserved": true,
+      "owned_failed_checkout_preserved": true,
+      "local_evidence_deleted": false,
+      "unrelated_processes_terminated": false
+    },
+    "validation": [
+      {
+        "command": "task lite:dev:storage:p4:c4-c6:qualify",
+        "result": "PASS",
+        "detail": "39 selected; 20 Enhanced excluded; formal_qualification NOT_EXECUTED"
+      },
+      {
+        "command": "task lite:dev:storage:p4:qualification:static",
+        "result": "PASS",
+        "detail": "compile passed; 8 tests passed"
+      },
+      {
+        "command": "task lite:dev:storage:p4:c4:regression",
+        "result": "PASS",
+        "detail": "17 passed"
+      },
+      {
+        "command": "task lite:dev:storage:p4:c5:regression",
+        "result": "PASS",
+        "detail": "33 passed"
+      },
+      {
+        "command": "task lite:dev:storage:p4:c6:regression",
+        "result": "PASS",
+        "detail": "35 passed"
+      },
+      {
+        "command": "tests/dev/test_dev_storage_p4_allocation_fs.py",
+        "result": "PASS",
+        "detail": "6 passed"
+      },
+      {
+        "command": "tests/dev/test_dev_storage_p4_standard_qualification.py tests/dev/test_dev_storage_p4_c2_standard.py",
+        "result": "PASS",
+        "detail": "15 passed"
+      },
+      {
+        "command": "tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2b.py",
+        "result": "PASS",
+        "detail": "15 passed"
+      },
+      {
+        "command": "current-source individual receipt verifier",
+        "result": "PASS",
+        "detail": "20 signed receipts"
+      },
+      {
+        "command": "formal aggregate verifier",
+        "result": "NOT_RUN",
+        "detail": "Q8-003 missing"
+      },
+      {
+        "command": "read-only aggregate replay",
+        "result": "NOT_RUN",
+        "detail": "no standard-result.json"
+      },
+      {
+        "command": "task lite:check",
+        "result": "DEFERRED",
+        "detail": "Stage 2C policy"
+      },
+      {
+        "command": "task lite:docs:check",
+        "result": "DEFERRED",
+        "detail": "Stage 2C policy"
+      }
+    ],
+    "deliverable_reconciliation": {
+      "association_count": 36,
+      "associations": [
+        {
+          "deliverable_id": "C4-A01",
+          "backlog_id": "S2B-C4-01",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A02",
+          "backlog_id": "S2B-C4-02",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A03",
+          "backlog_id": "S2B-C4-03",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A04",
+          "backlog_id": "S2B-C4-04",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A05",
+          "backlog_id": "S2B-C4-05",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A06",
+          "backlog_id": "S2B-C4-06",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A07",
+          "backlog_id": "S2B-C4-07",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C4-A08",
+          "backlog_id": "S2B-C4-08",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A01",
+          "backlog_id": "S2B-C5-01",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A02",
+          "backlog_id": "S2B-C5-02",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A03",
+          "backlog_id": "S2B-C5-03",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A04",
+          "backlog_id": "S2B-C5-04",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A05",
+          "backlog_id": "S2B-C5-05",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A06",
+          "backlog_id": "S2B-C5-06",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A07",
+          "backlog_id": "S2B-C5-07",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A08",
+          "backlog_id": "S2B-C5-08",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A09",
+          "backlog_id": "S2B-C5-09",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A10",
+          "backlog_id": "S2B-C5-10",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A11",
+          "backlog_id": "S2B-C5-11",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C5-A12",
+          "backlog_id": "S2B-C5-12",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A01",
+          "backlog_id": "S2B-C6A-01",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A02",
+          "backlog_id": "S2B-C6A-02",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A03",
+          "backlog_id": "S2B-C6A-03",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A04",
+          "backlog_id": "S2B-C6A-04",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A05",
+          "backlog_id": "S2B-C6A-05",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A06",
+          "backlog_id": "S2B-C6A-06",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A07",
+          "backlog_id": "S2B-C6A-07",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6A-A08",
+          "backlog_id": "S2B-C6A-08",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_VALIDATED_FORMAL_STANDARD_BLOCKED_Q8-003",
+          "current_source_evidence": "20 current-source receipts include applicable publication/shared coverage; complete aggregate unavailable",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A01",
+          "backlog_id": "S2B-C6B-01",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A02",
+          "backlog_id": "S2B-C6B-02",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A03",
+          "backlog_id": "S2B-C6B-03",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A04",
+          "backlog_id": "S2B-C6B-04",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A05",
+          "backlog_id": "S2B-C6B-05",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A06",
+          "backlog_id": "S2B-C6B-06",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A07",
+          "backlog_id": "S2B-C6B-07",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        },
+        {
+          "deliverable_id": "C6B-A08",
+          "backlog_id": "S2B-C6B-08",
+          "prior_increment": "increment_19_stage2b_codex",
+          "stage2c_status": "SOURCE_COMPLETE_TARGETED_SYNTHETIC_VALIDATED_ENHANCED_DEFERRED",
+          "current_source_evidence": "synthetic-only; no Enhanced actual execution",
+          "remaining": "Q8-003 exact allocation prerequisite and 18 later Standard cases remain unresolved; C6B actual cases remain Enhanced-deferred"
+        }
+      ],
+      "unmatched": []
+    },
+    "backlog_reconciliation": {
+      "association_count": 36,
+      "preserved": "C4-A01–A08/C5-A01–A12/C6A-A01–A08/C6B-A01–A08 retain exact S2B-C4-01–08/S2B-C5-01–12/S2B-C6A-01–08/S2B-C6B-01–08 associations.",
+      "unmatched": []
+    },
+    "qualification_gates": [
+      {
+        "id": "C4-G01",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G02",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G03",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G04",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G05",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G06",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G07",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G08",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G09",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C4-G10",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G01",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G02",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G03",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G04",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G05",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G06",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G07",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G08",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G09",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C5-G10",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G01",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G02",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G03",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G04",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G05",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G06",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G07",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G08",
+        "stage2c_status": "NOT_EXECUTED_AFTER_Q8-003_STANDARD_BLOCK",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6A-G09",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G01",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G02",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G03",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G04",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G05",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G06",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G07",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G08",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G09",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "C6B-G10",
+        "stage2c_status": "ENHANCED_DEFERRED_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G01",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G02",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G03",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G04",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G05",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G06",
+        "stage2c_status": "SELECTION_VERIFIED_39; 19_STANDARD_RECEIPTS_MISSING",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G07",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G08",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G09",
+        "stage2c_status": "PARTIAL_CURRENT_RUN; FORMAL_REVIEW_OR_CLEANUP_EVIDENCE_INCOMPLETE",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G10",
+        "stage2c_status": "PARTIAL_CURRENT_RUN; FORMAL_REVIEW_OR_CLEANUP_EVIDENCE_INCOMPLETE",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G11",
+        "stage2c_status": "PASSED_ENHANCED_EXCLUSION_ZERO_EXECUTED",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      },
+      {
+        "id": "S2-G12",
+        "stage2c_status": "PARTIAL_CURRENT_SOURCE_EVIDENCE; FORMAL_STANDARD_BLOCKED_Q8-003",
+        "evidence": "See Stage 2C report and increment 20; no formal gate pass asserted"
+      }
+    ],
+    "requirements": {
+      "canonical_requirements_preserved": [
+        "P4.0",
+        "P4.1",
+        "P4.2",
+        "P4.3",
+        "P4.4",
+        "P4.5",
+        "P4.6",
+        "P4.7",
+        "P4.8",
+        "P4.9",
+        "P4.10",
+        "P4.11",
+        "P4-R1",
+        "P4-R2",
+        "P4-R3",
+        "P4-R4",
+        "P4-Q"
+      ],
+      "original_blockers_preserved": true,
+      "global_p4_closure": false,
+      "c7_c8_started": false
+    },
+    "catalog": {
+      "total_cases": 59,
+      "registered_operation_scopes": 20,
+      "standard_cases": 39,
+      "enhanced_cases": 20,
+      "enhanced_exclusion_inventory": [
+        "Q4-005",
+        "Q4-006",
+        "Q4-007",
+        "Q4-008",
+        "Q8-014",
+        "Q8-015",
+        "Q8-016",
+        "Q8-017",
+        "Q8-020",
+        "Q8-021",
+        "Q8-022",
+        "Q8-023",
+        "Q8-024",
+        "Q8-025",
+        "Q8-026",
+        "Q8-027",
+        "Q9-006",
+        "Q9-007",
+        "Q9-008",
+        "Q9-009"
+      ]
+    },
+    "authority": {
+      "execution_authorization": false,
+      "operational_trust": false,
+      "qualification_granted": false
+    },
+    "archive": {
+      "status": "NOT_RUN_PREREQUISITE_NOT_MET",
+      "nas_access": "NOT RUN",
+      "archive_created": false,
+      "partial_archive_created": false,
+      "local_originals_preserved": true,
+      "local_evidence_deleted": false,
+      "reason": "Formal current-source Standard qualification, aggregate verification and read-only replay did not complete."
+    },
+    "report": "docs/development/p4-stage-2c-standard-qualification-2026-12-11.md",
+    "lifecycle_document": "docs/development/developer-storage-lifecycle.md",
+    "remaining": "Obtain separately authorized Q8-003 allocation infrastructure, then execute a fresh exact-source 39-case run. Do not reuse partial receipts as formal closure. Enhanced remains deferred and fail-closed."
   }
 }
