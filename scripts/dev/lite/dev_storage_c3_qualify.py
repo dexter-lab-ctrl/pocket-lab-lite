@@ -337,9 +337,11 @@ def _reset_local(local_root):
     import dev_storage_receipts as receipts
     from dev_storage_fs import absolute_dir
     local_root = Path(local_root)
-    domain = local_root / ".pocketlab-dev"
-    if domain.exists():
-        shutil.rmtree(domain)
+    parent = local_root / ".pocketlab-dev"
+    if parent.exists():
+        shutil.rmtree(parent)
+    _mkdir(parent, 0o700, owner=local_root.stat().st_uid)
+    domain = parent / "storage-p3"
     _mkdir(domain, 0o700, owner=local_root.stat().st_uid)
     with absolute_dir(domain) as fd:
         receipts.initialize_domain(fd, qualification=True)
@@ -863,9 +865,11 @@ def _client_init_domain(args):
     import dev_storage_authority as storage_authority
     import dev_storage_receipts as receipts
     root = Path(args.local_root)
-    domain = root / ".pocketlab-dev"
-    if domain.exists():
+    parent = root / ".pocketlab-dev"
+    if parent.exists():
         raise RuntimeError("P4_C3_LOCAL_DOMAIN_EXISTS")
+    parent.mkdir(mode=0o700)
+    domain = parent / "storage-p3"
     domain.mkdir(mode=0o700)
     from dev_storage_fs import absolute_dir
     with absolute_dir(domain) as fd:
