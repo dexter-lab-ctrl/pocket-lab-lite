@@ -169,3 +169,10 @@ def test_execution_record_keeps_bounded_policy_reason_codes(tmp_path):
 
     observed = p.load_json(record)
     assert observed["stderr_reason_codes"] == ["P4_EXACT_FAILURE"]
+
+
+def test_q8_checkout_preserves_canonical_isolation_prefix():
+    import dev_storage_p4_standard_qualify as runner
+
+    assert runner._q8_checkout_name("a" * 32) == (
+        "pocketlab-p4-qualification-q8-003-" + "a" * 32)

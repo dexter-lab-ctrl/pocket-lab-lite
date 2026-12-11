@@ -434,6 +434,10 @@ def _case_output(run_root, case_id):
     return path
 
 
+def _q8_checkout_name(run_id):
+    return "pocketlab-p4-qualification-q8-003-" + run_id
+
+
 def _lifecycle_key(case):
     lifecycle = case.get("lifecycle") or {}
     return lifecycle.get("lane"), case.get("artifact_class")
@@ -732,7 +736,10 @@ def execute_q8_003(source_root, evidence_root):
     executor_id, public_key = _make_key(key_path)
     _write_json(evidence_root / "executor-public.json", {
         "executor_id": executor_id, "public_key": public_key})
-    checkout = evidence_root.parent / ("pocketlab-p4-q8-003-" + run_id)
+    # The canonical case runner requires every isolated checkout to use its
+    # reviewed qualification prefix.  Keep the Q8-specific suffix while
+    # preserving that source-owned isolation gate.
+    checkout = evidence_root.parent / _q8_checkout_name(run_id)
     _prepare_checkout(source_root, checkout)
     with absolute_dir(checkout) as fd:
         workspace = workspace_identity(checkout, fd)
