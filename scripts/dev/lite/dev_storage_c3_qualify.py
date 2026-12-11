@@ -334,11 +334,15 @@ def _reset_service(ids, source_root, service_root):
 
 
 def _reset_local(local_root):
+    import dev_storage_receipts as receipts
+    from dev_storage_fs import absolute_dir
     local_root = Path(local_root)
     domain = local_root / ".pocketlab-dev"
     if domain.exists():
         shutil.rmtree(domain)
     _mkdir(domain, 0o700, owner=local_root.stat().st_uid)
+    with absolute_dir(domain) as fd:
+        receipts.initialize_domain(fd, qualification=True)
 
 
 def _copy_review_for_client(review, client_root, client_uid):
@@ -863,7 +867,9 @@ def _client_init_domain(args):
     if domain.exists():
         raise RuntimeError("P4_C3_LOCAL_DOMAIN_EXISTS")
     domain.mkdir(mode=0o700)
-    receipts.initialize_domain(domain, qualification=True)
+    from dev_storage_fs import absolute_dir
+    with absolute_dir(domain) as fd:
+        receipts.initialize_domain(fd, qualification=True)
     with _client_store(root) as store:
         workspace = storage_authority.workspace_identity(root, store.root)
     return _write_worker_output(args.output, {"workspace": workspace, "uid": os.geteuid()})
