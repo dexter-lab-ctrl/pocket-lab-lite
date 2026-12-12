@@ -548,8 +548,10 @@ def _lifecycle_key(case):
 
 
 def _find_active_operation(root):
-    code = ("from pathlib import Path; from dev_storage_receipts import open_store; "
-            "s=open_store(Path('.')); print(s.active()['operation_id'])")
+    code = ("from pathlib import Path\n"
+            "from dev_storage_receipts import open_store\n"
+            "with open_store(Path.cwd()) as store:\n"
+            "    print(store.active()['operation_id'])\n")
     result = subprocess.run([sys.executable, "-c", code], cwd=root,
                             env={**os.environ, "PYTHONPATH": str(root / "scripts/dev/lite")},
                             capture_output=True, text=True, timeout=20, check=False)

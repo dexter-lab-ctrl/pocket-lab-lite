@@ -209,6 +209,28 @@ def test_recovery_seed_does_not_inherit_reference_or_same_case_receipt_chain(tmp
     assert command[-1] == "collect-case:" + "b" * 32 + ":Q8-004"
 
 
+def test_active_recovery_probe_enters_store_context(tmp_path):
+    import os
+    from dev_storage_fs import absolute_dir, relative_dir
+    from dev_storage_receipts import initialize_domain, open_store
+    import dev_storage_p4_standard_qualify as runner
+
+    root = tmp_path / "pocketlab-p4-qualification-probe"
+    root.mkdir(mode=0o700)
+    scripts_link = root / "scripts" / "dev" / "lite"
+    scripts_link.parent.mkdir(mode=0o700, parents=True)
+    scripts_link.symlink_to(ROOT / "scripts" / "dev" / "lite", target_is_directory=True)
+    with absolute_dir(root) as repo:
+        with relative_dir(repo, ".pocketlab-dev", create=True, private=True) as state:
+            os.mkdir("storage-p3", 0o700, dir_fd=state)
+            with relative_dir(state, "storage-p3", private=True) as domain:
+                initialize_domain(domain, qualification=True)
+    with open_store(root) as store:
+        store._write_active("a" * 64, "b" * 32, "c" * 64)
+
+    assert runner._find_active_operation(root) == "a" * 64
+
+
 def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
     from jsonschema import Draft202012Validator
     import dev_storage_case_runner as runner
