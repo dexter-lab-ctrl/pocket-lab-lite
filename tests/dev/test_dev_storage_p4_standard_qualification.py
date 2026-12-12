@@ -224,6 +224,23 @@ def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
     assert "kernel_enforced" not in resources
 
 
+def test_internal_case_diagnostics_are_not_signed_into_receipt_payload():
+    import dev_storage_case_runner as runner
+
+    value = {"exit_code": 0, "elapsed_ms": 1, "output_bytes": 0,
+             "output_digest": "a" * 64, "output_complete": True,
+             "reason_codes": ["P4_EXACT_FAILURE"],
+             "diagnostic_records": [{"outcome": "blocked"}],
+             }
+    observed = runner.receipt_evidence_payload(value)
+    assert observed == {"exit_code": 0, "elapsed_ms": 1, "output_bytes": 0,
+                        "output_digest": "a" * 64, "output_complete": True}
+    schema = p.load_json(ROOT / "contracts/dev-storage/p4-qualification-case-receipt.schema.json")
+    evidence_schema = schema["properties"]["body"]["properties"]["evidence_payload"]
+    from jsonschema import Draft202012Validator
+    Draft202012Validator(evidence_schema).validate(observed)
+
+
 def test_q8_exact_virtual_capacity_uses_signed_allocator_reserve_only():
     config = p.load_json(ROOT / "contracts/dev-storage/policy.json")
     ordinary = capacity.requirements(config, "archive", 1024, True)

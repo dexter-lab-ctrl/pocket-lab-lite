@@ -965,6 +965,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
         if synthetic_observation is not None and "resources" not in observed:
             synthetic_observation = None
             result = "incomplete"
+        receipt_observed = receipt_evidence_payload(observed)
         body = {"schema_version": cases.CASE_V6 if lifecycle_observation is not None else cases.CASE_V4 if synthetic_observation is not None else cases.CASE_V5 if fixture is not None else cases.CASE_V1,
                 "binding": binding, "source_head": review["source_head"],
                 "source_tree": review["source_tree"], "qualification_run_id": review["qualification_run_id"],
@@ -972,7 +973,7 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                 "definition_digest": p.digest(case), "fixture_digest": p.digest(lifecycle_observation if lifecycle_observation is not None else synthetic_observation if synthetic_observation is not None else fixture if fixture is not None else case["fixture"]),
                 "executor_id": review["executor_id"], "started_at": began, "completed_at": ended,
                 "result": result, "expected_outcome": case["expected_outcome"],
-                "evidence_payload": observed, "evidence_payload_digest": p.digest(observed),
+                "evidence_payload": receipt_observed, "evidence_payload_digest": p.digest(receipt_observed),
                 "previous_receipt": p.digest(previous) if previous is not None else None}
         assurance_value = assurance.for_case(case, catalog)
         body["assurance_profile"] = assurance_value["profile"]
@@ -1028,6 +1029,14 @@ def exact_resource_payload(value, proof, peaks):
         **{name + "_peak_bytes": peak for name, peak in peaks.items()},
     )
     return result
+
+
+def receipt_evidence_payload(value):
+    """Remove bounded runner diagnostics before immutable receipt publication."""
+    if not isinstance(value, dict):
+        raise p.PolicyError("P4_CASE_EVIDENCE_PAYLOAD_INVALID")
+    return {key: item for key, item in value.items()
+            if key not in {"reason_codes", "diagnostic_records"}}
 
 
 def independent_key(root, path, executor_id):
