@@ -148,7 +148,8 @@ def provider_stable(fd, root, expected):
             raise p.PolicyError("P3_DESTINATION_CHANGED")
 
 
-def require_capacity(fd, peak, policy):
+def require_capacity(fd, peak, policy, *, reserve_bytes=None,
+                     inode_min_free_percent=None):
     if type(peak) is not int or peak < 0:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")
     try:
@@ -156,13 +157,18 @@ def require_capacity(fd, peak, policy):
     except OSError as exc:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN") from exc
     budget = policy["budgets"]
+    reserve = budget["routine_reserve_bytes"] if reserve_bytes is None else reserve_bytes
+    inode_floor = (budget["inode_min_free_percent"]
+                   if inode_min_free_percent is None else inode_min_free_percent)
+    if type(reserve) is not int or reserve < 0 or type(inode_floor) is not int or not 0 <= inode_floor <= 100:
+        raise p.PolicyError("P3_CAPACITY_UNKNOWN")
     if values.f_frsize <= 0 or values.f_bavail < 0 or values.f_files <= 0 or values.f_favail < 0:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")
     if (hasattr(os, "ST_RDONLY") and values.f_flag & os.ST_RDONLY):
         raise p.PolicyError("P3_DESTINATION_READ_ONLY")
-    if (values.f_bavail * values.f_frsize < max(budget["routine_reserve_bytes"], peak)
+    if (values.f_bavail * values.f_frsize < max(reserve, peak)
             or values.f_favail < 8
-            or values.f_favail * 100 < values.f_files * budget["inode_min_free_percent"]):
+            or values.f_favail * 100 < values.f_files * inode_floor):
         raise p.PolicyError("P3_CAPACITY_INSUFFICIENT")
 
 

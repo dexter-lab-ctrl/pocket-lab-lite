@@ -183,6 +183,13 @@ class Manager:
             archive.assert_disjoint_local(fd, self.archive_root, store.root, self.root)
         return fd, dest_id
 
+    def _exact_virtual_allocation(self):
+        """Return whether the already-reviewed Q8-003 mount is in scope."""
+        if self.authority.producer_id != PRODUCER:
+            return False
+        from dev_storage_allocation import allocation_binding_active
+        return allocation_binding_active()
+
     def _destination(self, stack, store, name, *, mutate):
         # Lock order: domain, namespace, artifact(s), external archive provider,
         # quarantine, restores. No internal directory may alias another scope.
@@ -311,13 +318,19 @@ class Manager:
                                     version=PLAN_VERSION.replace("/v1", "/v3") if self.authority.producer_id != PRODUCER else PLAN_VERSION, profile=profiles.active())
             if exists(dest_fd, target):
                 reasons.append("P3_DESTINATION_CONFLICT")
-        req = capacity.requirements(config, action, peak if action in {"archive", "restore"} else 0,
-                                    self.authority.producer_id == PRODUCER)
+        exact_virtual = self._exact_virtual_allocation()
+        req = capacity.requirements(
+            config, action, peak if action in {"archive", "restore"} else 0,
+            self.authority.producer_id == PRODUCER,
+            exact_virtual_allocation=exact_virtual)
         resource = capacity.observe(source["parent"], dest_fd, at, req, provider=self.provider if action == "archive" else "local")
         if mutate:
             capacity.admit(resource, at=at)
             if action in {"archive", "restore"}:
-                archive.require_capacity(dest_fd, peak, config)
+                archive.require_capacity(
+                    dest_fd, peak, config,
+                    reserve_bytes=req["destination_required_bytes"],
+                    inode_min_free_percent=req["inode_min_free_percent"])
         details = {"members": members, "member_digest": p.digest(members),
                    "source_root": p.digest(identity(source["fd"])) if source["fd"] is not None else None,
                    "format": tree.format_for(members) if action == "archive" else None,

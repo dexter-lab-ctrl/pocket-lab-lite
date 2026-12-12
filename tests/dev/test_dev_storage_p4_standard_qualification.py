@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import dev_storage_case_evidence as evidence
+import dev_storage_capacity as capacity
 import dev_storage_policy as p
 from dev_storage_assurance import ENHANCED, STANDARD, validate_catalog
 
@@ -210,3 +211,17 @@ def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
     assert "coverage_status" not in resources
     assert "service_enforcement_status" not in resources
     assert "kernel_enforced" not in resources
+
+
+def test_q8_exact_virtual_capacity_uses_signed_allocator_reserve_only():
+    config = p.load_json(ROOT / "contracts/dev-storage/policy.json")
+    ordinary = capacity.requirements(config, "archive", 1024, True)
+    exact = capacity.requirements(config, "archive", 1024, True,
+                                  exact_virtual_allocation=True)
+    assert ordinary["source_required_bytes"] == config["budgets"]["routine_reserve_bytes"]
+    assert exact["source_required_bytes"] == 2 * 1024**3
+    assert exact["destination_required_bytes"] == 2 * 1024**3
+    assert exact["physical_host_applicable"] is False
+    with pytest.raises(p.PolicyError, match="P4_ALLOCATION_EXACT_SCOPE_INVALID"):
+        capacity.requirements(config, "archive", 1024, False,
+                              exact_virtual_allocation=True)

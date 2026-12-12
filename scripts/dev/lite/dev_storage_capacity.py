@@ -241,10 +241,28 @@ def observe_windows_physical(path=None, *, distro=None, runner=subprocess.run,
             "mode": value["mode"]}
 
 
-def requirements(config, action, peak, synthetic):
+def requirements(config, action, peak, synthetic, *, exact_virtual_allocation=False):
     b = config["budgets"]
     if type(peak) is not int or peak < 0:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")
+    if exact_virtual_allocation:
+        # Q8-003 has an independently administered fixed-block virtual
+        # filesystem.  Its signed allocator proof, rather than the ordinary
+        # host-filesystem reserve, is the authority for this exact boundary.
+        # The caller may set this only after the reviewed mount identity has
+        # been admitted.  Keep this branch explicit and schema-compatible so
+        # ordinary synthetic and all production paths retain P3 policy
+        # reserves.
+        if not synthetic or action not in {"archive", "restore"}:
+            raise p.PolicyError("P4_ALLOCATION_EXACT_SCOPE_INVALID")
+        reserve = 2 * 1024**3
+        return {"platform": platform_kind(), "physical_host_applicable": False,
+                "synthetic_scope": True, "operation": action,
+                "peak_bytes": peak, "destination_required_bytes": max(reserve, peak),
+                "source_required_bytes": reserve, "guest_floor_bytes": 0,
+                "host_floor_bytes": None,
+                "inode_min_free_percent": b["inode_min_free_percent"],
+                "freshness_seconds": config["evidence_max_age_seconds"]}
     # Classify by the existing routine reserve, not a competing global budget.
     large = peak > b["routine_reserve_bytes"]
     required = max(b["large_reserve_bytes"] if large else b["routine_reserve_bytes"], peak)
