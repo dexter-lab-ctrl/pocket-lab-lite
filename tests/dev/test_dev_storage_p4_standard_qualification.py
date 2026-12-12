@@ -253,3 +253,33 @@ def test_q8_exact_virtual_capacity_uses_signed_allocator_reserve_only():
     with pytest.raises(p.PolicyError, match="P4_ALLOCATION_EXACT_SCOPE_INVALID"):
         capacity.requirements(config, "archive", 1024, False,
                               exact_virtual_allocation=True)
+
+
+def test_standard_preflight_requires_and_binds_explicit_syft(monkeypatch, tmp_path):
+    import os
+    import stat
+    import dev_storage_p4_standard_qualify as runner
+
+    syft = tmp_path / "syft"
+    syft.write_text(
+        "#!/bin/sh\nprintf '%s\\n' '{\"application\":\"syft\",\"version\":\"1.50.0\"}'\n"
+    )
+    syft.chmod(stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
+    monkeypatch.delenv("POCKETLAB_P2_REAL_SYFT", raising=False)
+    monkeypatch.setenv("POCKETLAB_P4_SYFT", str(syft))
+
+    identity = runner._verified_syft()
+    assert identity["path"] == str(syft)
+    assert identity["version"] == "1.50.0"
+    assert len(identity["sha256"]) == 64
+    environment = runner._node_environment(tmp_path)
+    assert environment["PATH"].split(os.pathsep)[0] == str(syft.parent)
+
+
+def test_standard_preflight_rejects_ambient_syft_without_explicit_path(monkeypatch):
+    import dev_storage_p4_standard_qualify as runner
+
+    monkeypatch.delenv("POCKETLAB_P4_SYFT", raising=False)
+    monkeypatch.delenv("POCKETLAB_P2_REAL_SYFT", raising=False)
+    assert runner._configured_syft_path() is None
+    assert runner._verified_syft() is None

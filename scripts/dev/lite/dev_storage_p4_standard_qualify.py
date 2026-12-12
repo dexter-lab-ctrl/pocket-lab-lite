@@ -144,11 +144,63 @@ def _make_key(path):
     return hashlib.sha256(public).hexdigest(), public.hex()
 
 
+def _configured_syft_path():
+    """Return the explicitly approved run-scoped Syft binary, if configured.
+
+    The package producer deliberately resolves Syft through PATH.  Qualification
+    must therefore make the exact approved binary available to the isolated case
+    environment instead of relying on an ambient developer installation.  Keep
+    the existing P2 variable as a compatibility input while giving P4 an
+    explicit variable of its own.
+    """
+    configured = (os.environ.get("POCKETLAB_P4_SYFT")
+                  or os.environ.get("POCKETLAB_P2_REAL_SYFT"))
+    if not configured:
+        return None
+    path = Path(configured)
+    if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+            or not os.access(path, os.X_OK)):
+        return None
+    return path
+
+
+def _verified_syft():
+    """Verify the explicitly configured Syft identity for Standard Q4-004."""
+    path = _configured_syft_path()
+    if path is None:
+        return None
+    result = subprocess.run(
+        [str(path), "version", "-o", "json"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, timeout=15, check=False)
+    if result.returncode:
+        return None
+    try:
+        metadata = json.loads(result.stdout)
+    except (TypeError, ValueError):
+        return None
+    if (not isinstance(metadata, dict) or metadata.get("application") != "syft"
+            or metadata.get("version") != "1.50.0"):
+        return None
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return None
+    return {"path": str(path), "version": metadata["version"],
+            "sha256": digest.hexdigest()}
+
+
 def _node_environment(run_root):
     env = os.environ.copy()
     node_bin = Path.home() / ".nvm/versions/node/v24.16.0/bin"
     if node_bin.is_dir():
         env["PATH"] = str(node_bin) + os.pathsep + env.get("PATH", "")
+    syft = _configured_syft_path()
+    if syft is not None:
+        env["PATH"] = str(syft.parent) + os.pathsep + env.get("PATH", "")
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(Path(run_root) / "playwright-browsers")
     env["npm_config_cache"] = str(Path(run_root) / "npm-cache")
     env["HOME"] = str(Path(run_root) / "home")
@@ -309,6 +361,8 @@ def _readiness_preflight(source_root):
     checks["npm"] = npm.is_file() and npm_probe.returncode == 0
     checks["package_lock"] = (source_root / "package-lock.json").is_file()
     checks["playwright_dependency"] = (source_root / "node_modules/.bin/playwright").is_file()
+    syft = _verified_syft()
+    checks["syft_1_50_0"] = syft is not None
 
     stat = os.statvfs(source_root)
     free_bytes = stat.f_bavail * stat.f_frsize
@@ -342,6 +396,7 @@ def _readiness_preflight(source_root):
                          "cgroup_delegated_controllers": sorted(subtree),
                          "node_version": node_probe.stdout.strip(),
                          "npm_version": npm_probe.stdout.strip(),
+                         "syft": syft,
                          "fuse_policy_user_allow_other": any(
                              line.strip() == "user_allow_other"
                              for line in Path("/etc/fuse.conf").read_text(
@@ -538,6 +593,8 @@ def execute(source_root, evidence_root):
     _private(scratch_root, create=True)
     for relative in ("cases", "reviews", "journal", "archives", "contexts", "scratch"):
         (evidence_root / relative).mkdir(mode=0o700)
+    readiness = _readiness_preflight(source_root)
+    _write_json(evidence_root / "standard-readiness.json", readiness)
     key_path = evidence_root / "executor.key"
     executor_id, public_key = _make_key(key_path)
     _write_json(evidence_root / "executor-public.json", {
