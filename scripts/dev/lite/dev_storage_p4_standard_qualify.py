@@ -437,8 +437,9 @@ def _review(root, run_root, run_id, executor_id, workspace, binding,
     return review
 
 
-def _review_path(run_root, binding):
-    return Path(run_root) / "reviews" / (p.digest(binding) + ".json")
+def _review_path(run_root, binding, *, case_id=None):
+    suffix = ".json" if case_id is None else "." + case_id + ".json"
+    return Path(run_root) / "reviews" / (p.digest(binding) + suffix)
 
 
 def _case_output(run_root, case_id):
@@ -569,7 +570,13 @@ def execute(source_root, evidence_root):
                 review = _review(checkout, evidence_root, run_id, executor_id,
                                  workspace, binding, head, tree, contracts_digest,
                                  allocation=allocation_admin["allocation"])
-            review_path = _review_path(evidence_root, binding)
+            # Q8-003 shares the broad `all` binding with earlier Standard
+            # cases, but its reviewed allocation descriptor is case-specific.
+            # Keep that authority separate instead of reusing an earlier
+            # review file that correctly has no allocation capability.
+            review_path = _review_path(
+                evidence_root, binding,
+                case_id=case_id if case_id == "Q8-003" else None)
             if not review_path.exists():
                 _write_json(review_path, review)
             case_dir = _case_output(evidence_root, case_id)

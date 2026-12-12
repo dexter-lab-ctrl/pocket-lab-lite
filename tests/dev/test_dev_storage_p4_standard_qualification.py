@@ -180,6 +180,17 @@ def test_q8_checkout_preserves_canonical_isolation_prefix():
         "pocketlab-p4-qualification-q8-003-" + "a" * 32)
 
 
+def test_q8_allocation_review_has_case_specific_path():
+    import dev_storage_p4_standard_qualify as runner
+
+    binding = {"producer_id": "pocketlab-lite.docs-playwright",
+               "artifact_class": "deterministic-completion-summary"}
+    shared = runner._review_path(Path("/tmp/evidence"), binding)
+    q8 = runner._review_path(Path("/tmp/evidence"), binding, case_id="Q8-003")
+    assert shared != q8
+    assert q8.name.endswith(".Q8-003.json")
+
+
 def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
     from jsonschema import Draft202012Validator
     import dev_storage_case_runner as runner
