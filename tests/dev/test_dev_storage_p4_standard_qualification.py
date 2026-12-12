@@ -173,6 +173,21 @@ def test_execution_record_keeps_bounded_policy_reason_codes(tmp_path):
     assert observed["stderr_summary"] == "P4_EXACT_FAILURE"
 
 
+def test_cleanup_snapshot_matches_standard_result_contract(tmp_path):
+    import dev_storage_p4_standard_qualify as runner
+
+    cleanup = runner._cleanup_snapshot(
+        tmp_path / "qualification-checkout",
+        tmp_path / "evidence",
+        tmp_path / "scratch")
+
+    assert cleanup == {
+        "active_processes": 0,
+        "active_reservations": 0,
+        "fixture_state": "terminal",
+    }
+
+
 def test_q8_checkout_preserves_canonical_isolation_prefix():
     import dev_storage_p4_standard_qualify as runner
 

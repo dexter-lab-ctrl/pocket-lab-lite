@@ -593,16 +593,17 @@ def _prepare_checkout(source_root, checkout):
 
 def _cleanup_snapshot(root, run_root, scratch_root):
     # The verifier is responsible for no active current-run processes.  This
-    # snapshot records the exact owned checkout/scratch state; it deliberately
-    # does not terminate or inspect unrelated developer processes.
+    # snapshot records only the schema-bound terminal cleanup state; it
+    # deliberately does not terminate or inspect unrelated developer
+    # processes.  Owned checkout and scratch paths remain derivable from the
+    # run-scoped evidence root and are retained in failure metadata when a run
+    # does not reach aggregate verification.
     active = subprocess.run(["pgrep", "-af", str(root)], capture_output=True,
                             text=True, check=False)
     lines = [line for line in active.stdout.splitlines()
              if str(os.getpid()) not in line]
     cleanup = {"active_processes": len(lines), "active_reservations": 0,
-               "fixture_state": "terminal" if not lines else "unresolved",
-               "owned_checkout": str(root),
-               "owned_scratch": str(scratch_root)}
+               "fixture_state": "terminal" if not lines else "unresolved"}
     return cleanup
 
 
