@@ -45,7 +45,11 @@ SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
             "POCKETLAB_P4_QUALIFICATION_FAULT",
             "P4_CAPTURE_DIAGNOSTICS")
 REASON_CODE_RE = re.compile(r"P4_[A-Z0-9_]{3,160}")
-DIAGNOSTIC_RECORD_PREFIX = "P4_SYNTHETIC_RECEIPT "
+DIAGNOSTIC_RECORD_PREFIXES = (
+    "P4_SYNTHETIC_RECEIPT ",
+    "P4_TREE_DIAGNOSTIC ",
+    "P4_OPEN_MEMBER_DIAGNOSTIC ",
+)
 # Case receipts include the evidence payload and an independent signature.
 # Keep one bounded limit for draft, signed, predecessor and bundle readback
 # paths; a 16 KiB draft limit can leave no room for the signed envelope for
@@ -304,9 +308,11 @@ def capture(argv, *, cwd, env, seconds, output_limit, resource_scope=None,
                 text = chunk[:allowed].decode("utf-8", errors="replace")
                 reason_codes.update(REASON_CODE_RE.findall(text))
                 for line in text.splitlines():
-                    if line.startswith(DIAGNOSTIC_RECORD_PREFIX):
+                    prefix = next((value for value in DIAGNOSTIC_RECORD_PREFIXES
+                                   if line.startswith(value)), None)
+                    if prefix is not None:
                         try:
-                            value = p.decode(line[len(DIAGNOSTIC_RECORD_PREFIX):].encode())
+                            value = p.decode(line[len(prefix):].encode())
                         except (ValueError, TypeError):
                             continue
                         if isinstance(value, dict):
