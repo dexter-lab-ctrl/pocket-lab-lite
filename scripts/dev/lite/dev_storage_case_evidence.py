@@ -230,6 +230,7 @@ def _actual_accounting_expected(row, case, expected, measured, *, catalog=None, 
         "scope_identity": accounting.get("scope_identity"),
         "boundary_identity": accounting.get("boundary_identity"),
     }
+    return report
 
 
 def _verify_independent_accounting(value, budget, expected, lifecycle_observation,

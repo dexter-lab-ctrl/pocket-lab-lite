@@ -125,6 +125,33 @@ def test_actual_accounting_receipt_contract_accepts_only_finalized_shape(tmp_pat
             {**value, "status": "open"})
 
 
+def test_actual_accounting_expected_returns_bound_context(tmp_path):
+    _, value, expected, effect, _, _, _ = _scope(tmp_path)
+    case = {
+        "case_id": "Q8-004",
+        "profile": "p4-small-completion-summary/v1",
+        "command": ["python", "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+                    "security-assurance", "archive"],
+        "resource_budget": {"seconds": 10},
+    }
+    row = {
+        "case_id": "Q8-004",
+        "qualification_run_id": "a" * 32,
+        "executor_id": "e" * 64,
+        "source_head": "b" * 40,
+        "source_tree": "c" * 40,
+        "lifecycle_observation": effect,
+    }
+    measured = {"scope_identity": "1" * 64, "accounting": value}
+    result = cases._actual_accounting_expected(
+        row, case, {**expected, "workspace": "1" * 64}, measured)
+    assert result["case_id"] == "Q8-004"
+    assert result["qualification_run_id"] == "a" * 32
+    assert result["resource_scope_identity"] == measured["scope_identity"]
+    assert result["scope_identity"] == value["scope_identity"]
+    assert result["boundary_identity"] == value["boundary_identity"]
+
+
 def test_actual_accounting_rejects_physical_claim_and_effect_substitution(tmp_path):
     _, value, expected, effect, _, _, _ = _scope(tmp_path)
     with pytest.raises(p.PolicyError, match="P4_ACTUAL_ACCOUNTING_PHYSICAL_CLAIM_UNSUPPORTED"):
