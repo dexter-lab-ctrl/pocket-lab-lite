@@ -20,6 +20,11 @@ def test_capture_does_not_persist_raw_output(tmp_path):
     assert "private-fixture-sentinel" not in str(payload)
 
 
+def test_case_runner_allowlists_qualification_scratch_for_taskfile_children():
+    """Aggregate cases must keep Taskfile scratch outside measured state."""
+    assert "POCKETLAB_DEV_TMPDIR" in runner.SAFE_ENV
+
+
 def test_capture_output_budget_fails_closed(tmp_path):
     result, payload = runner.capture([sys.executable, "-c", "print('x' * 10000)"],
                                     cwd=tmp_path, env={}, seconds=5, output_limit=64)

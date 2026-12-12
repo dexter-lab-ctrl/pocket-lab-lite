@@ -640,7 +640,16 @@ def execute(source_root, evidence_root):
             env = _node_environment(evidence_root)
             case_scratch = scratch_root / case_id
             case_scratch.mkdir(mode=0o700, exist_ok=False)
-            env.update({"POCKETLAB_P4_QUALIFICATION_TMPDIR": str(case_scratch)})
+            # Keep every case's tool and pytest scratch outside the measured
+            # checkout state root.  Static cases run through Taskfile and
+            # otherwise inherit its default .pocketlab-dev/tmp namespace;
+            # pytest leaves bounded ``current`` symlinks there, which are
+            # correctly rejected by the descriptor-bound lifecycle observer
+            # when Q8-004 accounts the producer-state root.  This is only
+            # scratch routing; registered producer artifacts remain in the
+            # reviewed checkout and all no-follow protections stay active.
+            env.update({"POCKETLAB_P4_QUALIFICATION_TMPDIR": str(case_scratch),
+                        "POCKETLAB_DEV_TMPDIR": str(case_scratch)})
             lifecycle = case.get("lifecycle") or {}
             if lifecycle:
                 lane = lifecycle["lane"]
