@@ -126,6 +126,24 @@ def test_symlink_and_hardlink_aliases_fail_closed(tmp_path):
                 pass
 
 
+def test_open_member_diagnostic_is_bounded_for_unsafe_types(tmp_path, monkeypatch, capsys):
+    scope = tmp_path / "scope"
+    scope.mkdir(mode=0o700)
+    target = tmp_path / "target"
+    target.write_bytes(b"target")
+    target.chmod(0o600)
+    (scope / "alias").symlink_to(target)
+    monkeypatch.setenv("P4_CAPTURE_DIAGNOSTICS", "1")
+    with absolute_dir(tmp_path) as root:
+        with relative_dir(root, "scope", private=True) as scope_fd:
+            with pytest.raises(p.PolicyError, match="P3_UNSAFE_MEMBER"):
+                with open_member(scope_fd, "alias", private=True):
+                    pass
+    diagnostic = capsys.readouterr().err
+    assert diagnostic.startswith("P4_OPEN_MEMBER_DIAGNOSTIC ")
+    assert "alias" not in diagnostic
+
+
 def test_consumer_lease_rejects_owner_root_substitution(tmp_path):
     run = "a" * 32
     value = {**owner(), "run_id": run, "root_identity": "0" * 64}

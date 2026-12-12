@@ -6,9 +6,11 @@ import ctypes
 import errno
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import stat
+import sys
 import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
@@ -24,6 +26,22 @@ MAX_METADATA = 256 * 1024
 MAX_PAYLOAD = 64 * 1024 * 1024
 DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
 FILE_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+
+
+def _unsafe_member_diagnostic(name, info):
+    """Emit bounded type diagnostics without disclosing the member name."""
+    if os.environ.get("P4_CAPTURE_DIAGNOSTICS") != "1":
+        return
+    print("P4_OPEN_MEMBER_DIAGNOSTIC " + json.dumps({
+        "member_digest": digest(name),
+        "mode": stat.S_IMODE(info.st_mode),
+        "uid": info.st_uid,
+        "gid": info.st_gid,
+        "size": info.st_size,
+        "nlink": info.st_nlink,
+        "device": info.st_dev,
+        "inode": info.st_ino,
+    }, sort_keys=True), file=sys.stderr)
 
 
 def require_platform():
@@ -141,6 +159,7 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
         if not stat.S_ISDIR(before.st_mode):
             raise PolicyError("P3_NOT_DIRECTORY")
     elif not stat.S_ISREG(before.st_mode):
+        _unsafe_member_diagnostic(name, before)
         raise PolicyError("P3_UNSAFE_MEMBER")
     flags = DIR_FLAGS if directory else (os.O_PATH | os.O_NOFOLLOW if metadata_only else FILE_FLAGS)
     fd = os.open(name, flags, dir_fd=parent)
