@@ -129,6 +129,41 @@ def _case_map(catalog):
     return standard, enhanced
 
 
+def _recovery_seed_environment(environment, context_path):
+    """Build the isolated environment for a transient interrupted seed.
+
+    A recovery seed creates a new interrupted P3 operation for the same
+    producer binding. It must not inherit a lifecycle reference from the
+    recovery case itself, and an absent reference must be represented by an
+    absent variable rather than an empty string: the case runner treats any
+    present value as an asserted, descriptor-bound operation identity.
+    """
+    seed_env = dict(environment)
+    seed_env.update({
+        "POCKETLAB_P4_QUALIFICATION_CONTEXT": str(context_path),
+        "POCKETLAB_P4_QUALIFICATION_FAULT": "interrupt-after-executing",
+    })
+    seed_env.pop("POCKETLAB_P4_LIFECYCLE_REFERENCE", None)
+    return seed_env
+
+
+def _recovery_seed_command(checkout, review_path, case_id, output, run_id):
+    """Return the transient seed command without a qualification receipt chain.
+
+    The seed is not a second qualification receipt for the same case. Passing
+    the already-signed case receipt as ``--previous-receipt`` would violate the
+    case-runner predecessor contract because the predecessor must have a
+    different case ID, preventing the durable interruption from being created.
+    """
+    return [
+        sys.executable,
+        str(Path(checkout) / "scripts/dev/lite/dev_storage_case_runner.py"),
+        "collect", "--real-producer", "--review", str(review_path),
+        "--case-id", case_id, "--output", str(output),
+        "--intent", "collect-case:" + run_id + ":" + case_id,
+    ]
+
+
 def _make_key(path):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -680,17 +715,10 @@ def execute(source_root, evidence_root):
                     seed_dir = evidence_root / "seeds" / case_id
                     seed_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
                     seed_context = evidence_root / "contexts" / (case_id + ".seed.json")
-                    seed_env = dict(env)
-                    seed_env.update({"POCKETLAB_P4_QUALIFICATION_CONTEXT": str(seed_context),
-                                     "POCKETLAB_P4_QUALIFICATION_FAULT": "interrupt-after-executing",
-                                     "POCKETLAB_P4_LIFECYCLE_REFERENCE": ""})
-                    seed_previous = previous.get(p.digest(seed_binding))
-                    seed_command = [sys.executable, str(checkout / "scripts/dev/lite/dev_storage_case_runner.py"),
-                                    "collect", "--real-producer", "--review", str(seed_review_path),
-                                    "--case-id", seed_case["case_id"], "--output", str(seed_dir),
-                                    "--intent", "collect-case:" + run_id + ":" + seed_case["case_id"]]
-                    if seed_previous:
-                        seed_command.extend(["--previous-receipt", str(seed_previous)])
+                    seed_env = _recovery_seed_environment(env, seed_context)
+                    seed_command = _recovery_seed_command(
+                        checkout, seed_review_path, seed_case["case_id"],
+                        seed_dir, run_id)
                     execution_records.append(_run_command(
                         seed_command, cwd=checkout, env=seed_env, timeout=seed_case["resource_budget"]["seconds"] + 120,
                         record_path=seed_dir / "execution.json", expected=(2,)))

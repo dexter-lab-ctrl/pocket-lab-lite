@@ -191,6 +191,24 @@ def test_q8_allocation_review_has_case_specific_path():
     assert q8.name.endswith(".Q8-003.json")
 
 
+def test_recovery_seed_does_not_inherit_reference_or_same_case_receipt_chain(tmp_path):
+    import dev_storage_p4_standard_qualify as runner
+
+    base = {"POCKETLAB_P4_LIFECYCLE_REFERENCE": "a" * 64,
+            "PATH": "/usr/bin"}
+    context = tmp_path / "Q9-002.seed.json"
+    env = runner._recovery_seed_environment(base, context)
+    assert "POCKETLAB_P4_LIFECYCLE_REFERENCE" not in env
+    assert env["POCKETLAB_P4_QUALIFICATION_FAULT"] == "interrupt-after-executing"
+    assert env["POCKETLAB_P4_QUALIFICATION_CONTEXT"] == str(context)
+
+    command = runner._recovery_seed_command(
+        tmp_path / "checkout", tmp_path / "review.json", "Q8-004",
+        tmp_path / "seed", "b" * 32)
+    assert "--previous-receipt" not in command
+    assert command[-1] == "collect-case:" + "b" * 32 + ":Q8-004"
+
+
 def test_q8_exact_resources_remove_sampled_only_fields_before_v2_validation():
     from jsonschema import Draft202012Validator
     import dev_storage_case_runner as runner
