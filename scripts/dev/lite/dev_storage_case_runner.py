@@ -42,7 +42,8 @@ OPTIONAL_REVIEW_FIELDS = {"allocation", "accounting_authority"}
 OPTIONAL_REVIEW_FIELDS |= {"accounting_client_config", "standard_reservation_journal"}
 SAFE_ENV = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WSL_DISTRO_NAME",
             "POCKETLAB_P4_QUALIFICATION_TMPDIR",
-            "POCKETLAB_P4_QUALIFICATION_FAULT")
+            "POCKETLAB_P4_QUALIFICATION_FAULT",
+            "P4_CAPTURE_DIAGNOSTICS")
 REASON_CODE_RE = re.compile(r"P4_[A-Z0-9_]{3,160}")
 DIAGNOSTIC_RECORD_PREFIX = "P4_SYNTHETIC_RECEIPT "
 # Case receipts include the evidence payload and an independent signature.

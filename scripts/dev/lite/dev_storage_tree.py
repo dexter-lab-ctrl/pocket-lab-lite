@@ -5,8 +5,10 @@ No symlinks, shared file allocation, special objects or mount transitions.
 """
 from contextlib import contextmanager, ExitStack
 import hashlib
+import json
 import os
 import stat
+import sys
 import time
 import tarfile
 
@@ -35,6 +37,26 @@ def _profile_hash(fd, limit):
 def tick(deadline):
     if time.monotonic() > deadline:
         raise p.PolicyError("P3_TREE_WORK_LIMIT")
+
+
+def _unsafe_member_diagnostic(current, name):
+    if os.environ.get("P4_CAPTURE_DIAGNOSTICS") != "1":
+        return
+    try:
+        info = os.fstat(current)
+        value = {
+            "member_digest": p.digest(name),
+            "mode": stat.S_IMODE(info.st_mode),
+            "uid": info.st_uid,
+            "gid": info.st_gid,
+            "size": info.st_size,
+            "nlink": info.st_nlink,
+            "device": info.st_dev,
+            "inode": info.st_ino,
+        }
+    except OSError:
+        value = {"member_digest": p.digest(name), "stat": "unavailable"}
+    print("P4_TREE_DIAGNOSTIC " + json.dumps(value, sort_keys=True), file=sys.stderr)
 
 
 def member_name(name):
@@ -97,6 +119,7 @@ def observe(fd, logical_name):
         before = os.fstat(current)
         directory = stat.S_ISDIR(before.st_mode)
         if not directory and not stat.S_ISREG(before.st_mode):
+            _unsafe_member_diagnostic(current, name)
             raise p.PolicyError("P3_UNSAFE_MEMBER")
         if before.st_uid != os.geteuid() or stat.S_IMODE(before.st_mode) & 0o077:
             raise p.PolicyError("P3_PRIVATE_OWNERSHIP_REQUIRED")
