@@ -47,13 +47,13 @@ ASSURANCE_COMPARE_CONSUMER_ID = "p4-assurance-compare-reader"
 
 
 def ensure_private_state_root(root):
-    """Make the managed qualification state parent private before a producer runs.
+    """Make the managed qualification state roots private before a producer runs.
 
     Some producer helpers create ``.pocketlab-dev`` with the process umask
     before their exact leaf namespaces are secured.  P3 reuses the same
-    parent for its durable lifecycle domain, so normalize this owned,
-    descriptor-opened parent before publication.  This never follows a
-    symlink or changes a path outside the reviewed qualification checkout.
+    parent and its ``tmp`` child for durable lifecycle accounting, so normalize
+    both owned, descriptor-opened roots before publication.  This never follows
+    a symlink or changes a path outside the reviewed qualification checkout.
     """
     root = Path(root)
     with absolute_dir(root) as repo:
@@ -65,6 +65,14 @@ def ensure_private_state_root(root):
                 os.fchmod(state, 0o700)
                 os.fsync(repo)
             require_private(state)
+            with relative_dir(state, "tmp", create=True) as scratch:
+                info = os.fstat(scratch)
+                if info.st_uid != os.geteuid():
+                    raise p.PolicyError("P4_REAL_CASE_STATE_OWNER_INVALID")
+                if info.st_mode & 0o077:
+                    os.fchmod(scratch, 0o700)
+                    os.fsync(state)
+                require_private(scratch)
 
 
 def snapshot(root, base):
