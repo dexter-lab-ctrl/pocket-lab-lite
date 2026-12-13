@@ -52620,7 +52620,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "2b6f4d75736abeb2d6dc3a1122a8c4c58bba8d1c6b944846948c5b56f119be90",
+        "documentation": "9a99fb7f69e72cf8301f32b4d5ae8babb09b1bcd4106b9b49864177447be8386",
         "openapi": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
         "operational_health": "2ce002d0f1595dc311b9fcb68292072190447bce145ecf685553661942718484"
       },
@@ -131420,5 +131420,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "afec3258844b9819eac8fe4cdee104a641ea474bfc1fd9bbdde21c568cd14e28"
+  "source_fingerprint": "c834b9bb58d7325bb4b30d15c1db8cd6b875d5aa945f6c7699c1c78097b4b272"
 }

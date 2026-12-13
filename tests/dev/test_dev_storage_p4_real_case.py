@@ -117,7 +117,7 @@ def test_reconciliation_preserves_historical_block_and_current_projection():
     )
     assert ledger["disposition"] == (
         "P4 C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT PROFILE CLOSED; ENHANCED "
-        "DEFERRED — FAIL-CLOSED; CI PUBLICATION READBACK PENDING"
+        "DEFERRED — FAIL-CLOSED; REQUIRED CI PASSED"
     )
     assert all(scope["source_coverage"] == "partial" for scope in catalog["scopes"])
     assert {case["scenario_id"] for case in catalog["cases"]} == set(cases.GROUPS)
