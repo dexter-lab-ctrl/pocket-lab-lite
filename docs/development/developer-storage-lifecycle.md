@@ -1766,3 +1766,42 @@ Fresh aggregate run `ec914ff3c03f42d293621134921537f5` completed with `STANDARD_
 The qualified Standard scope covers C5 documentation/browser/assurance and C6A managed compressed packages. C4 controller/runtime and C6B managed-cache actual operations remain Enhanced-deferred; only their applicable Standard compatibility/shared evidence is included in this closure. The full additive reconciliation is recorded in [P4 Stage 2C increment 21](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json), including all 36 deliverables, their 36 S2B associations and all 51 gate dispositions. The prior blocked run `80c1221ce11b431bb4d843b8a3697e91`, its evidence, checkout and scratch remain preserved.
 
 The current qualified evidence is retained locally under `/home/dj/p4s/stage2c-standard-20261212T235258Z-r9`. NAS access and external archival were not performed. Stale inactive rebuildable qualification checkout/scratch artifacts were removed only after exact ownership, process and mount checks; no historical evidence or unrelated processes were deleted. P4-C7/P4-C8, Enhanced assurance and operational qualification remain outside this closure.
+
+## P4 Stage 3 — C7–C8 Standard development closure (2026-12-13)
+
+The additive [Stage 3 C7–C8 closure report](p4-stage-3-c7-c8-standard-closure-2026-12-13.md)
+records the final current-source development qualification. The exact
+executable source is `75113ace2a273516a4502db3baac544eb652ee49` with tree
+`2010c0ec5bb7d63242f90f5de256c3eaccc5671f`. The fresh run
+`9dedc5d828604403896e894c933a0908` completed all 39 mandatory Standard cases,
+with zero failures and zero missing cases. Twenty Enhanced cases remained
+excluded and zero Enhanced operations executed. The aggregate and its
+read-only replay both verified source, contract/catalog identity, receipt
+integrity, independent effects, resource observations, recovery lineage,
+protected domains, journal, reservations, review completeness and cleanup.
+
+Stage 3A found the existing P3 exact-plan manager, C1 dependency/reference
+authority, P3 recovery authority and receipt/effect boundaries sufficient for
+the applicable Standard path. C7 therefore required current-source execution,
+concurrency, fenced recovery and idempotency validation rather than a
+competing lifecycle implementation. Q9-002, Q9-003, Q9-004, Q9-005, Q9-010
+and Q9-011 exercised the applicable Standard recovery lanes. Unknown external
+readers, managed-cache operations, controller/runtime actual operations and
+uncertain lineage remain fail-closed.
+
+Fresh Q8-003 proof used the existing separate service/FUSE allocation boundary
+and records committed virtual fixed-block allocation: 4096-byte blocks,
+4294967296-byte virtual capacity, 520192-byte aggregate peak, 28672-byte
+archive/restore peak, 20480-byte staging peak and 192 allocation mutations.
+The terminal disposition was `terminal-frozen`; host physical backing
+allocation was not measured. Execution authorization, operational trust and
+qualification grant remain false.
+
+Historical custody was reconciled separately in the
+[Stage 3 archive-custody report](p4-stage-3-historical-archive-custody-2026-12-13.md).
+Increment 21's earlier local-retention statement remains unchanged as a
+historical record; the later verified NAS archive state is additive. The
+canonical current-state reconciliation is the additive Increment 22 in
+`p4-source-reconciliation.json`; historical C1–C6 qualification identities,
+failed-run evidence, deliverables, backlog associations and gate identities
+remain preserved.

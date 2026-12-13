@@ -44736,7 +44736,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 578,
+      "page_count": 580,
       "top_level": [
         "start-here",
         "use",
@@ -131420,5 +131420,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "7845dadf466e1a3eec50879ad357644ceb947aeff73398282a38fcbe76688580"
+  "source_fingerprint": "41d71564a6f7aec5d3314f6b528a82e5f7213b4e83db620e7f60edb867238470"
 }

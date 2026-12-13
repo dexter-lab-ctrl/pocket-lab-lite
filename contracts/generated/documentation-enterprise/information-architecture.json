@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 578,
+  "page_count": 580,
   "page_types": [
     "overview",
     "guide",
@@ -6072,6 +6072,52 @@
       "source_or_generator": "development/p4-stage-2c-standard-qualification-handover-2026-12-11.md",
       "title": "P4 Stage 2C — Standard qualification handover",
       "url": "/development/p4-stage-2c-standard-qualification-handover-2026-12-11/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-stage-3-c7-c8-standard-closure-2026-12-13.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-stage-3-c7-c8-standard-closure-2026-12-13",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-stage-3-c7-c8-standard-closure-2026-12-13.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-stage-3-c7-c8-standard-closure-2026-12-13.md",
+      "title": "P4 Stage 3 — C7–C8 Standard development closure",
+      "url": "/development/p4-stage-3-c7-c8-standard-closure-2026-12-13/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-stage-3-historical-archive-custody-2026-12-13.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-stage-3-historical-archive-custody-2026-12-13",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-stage-3-historical-archive-custody-2026-12-13.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-stage-3-historical-archive-custody-2026-12-13.md",
+      "title": "P4 Stage 3 — Historical archive custody reconciliation",
+      "url": "/development/p4-stage-3-historical-archive-custody-2026-12-13/"
     },
     {
       "additional_audiences": [],
@@ -19672,7 +19718,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "e7b46ae44389f7bfd6576e55fd5bc7304d01f84154e5c2424ba725d5ce48acaa",
+  "source_fingerprint": "2684b737b1e498f7b17e6b7a4f11dd990c0a2773331894d29e46fcb4e3411eab",
   "top_level": [
     "start-here",
     "use",
