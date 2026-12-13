@@ -16566,6 +16566,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_allocation_admin.py",
+      "name": "tests/dev/test_dev_storage_p4_allocation_admin.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_allocation_admin.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p4_allocation_fs.py",
       "name": "tests/dev/test_dev_storage_p4_allocation_fs.py",
       "source_refs": [
@@ -16592,6 +16603,160 @@
       "name": "tests/dev/test_dev_storage_p4_browser.py",
       "source_refs": [
         "tests/dev/test_dev_storage_p4_browser.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c1b.py",
+      "name": "tests/dev/test_dev_storage_p4_c1b.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c1b.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_authority.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_authority.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_authority.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_c3_handoff.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_c3_handoff.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_c3_handoff.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_enforcement.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_enforcement.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_standard.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_standard.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_standard.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_transport.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_transport.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_transport.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2_trust.py",
+      "name": "tests/dev/test_dev_storage_p4_c2_trust.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2_trust.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2a.py",
+      "name": "tests/dev/test_dev_storage_p4_c2a.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2a.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c2b.py",
+      "name": "tests/dev/test_dev_storage_p4_c2b.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c2b.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c3_authority.py",
+      "name": "tests/dev/test_dev_storage_p4_c3_authority.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c3_authority.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c3_current_source.py",
+      "name": "tests/dev/test_dev_storage_p4_c3_current_source.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c3_current_source.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c3_custodian.py",
+      "name": "tests/dev/test_dev_storage_p4_c3_custodian.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c3_custodian.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c3_historical.py",
+      "name": "tests/dev/test_dev_storage_p4_c3_historical.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c3_historical.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_c3_qualify.py",
+      "name": "tests/dev/test_dev_storage_p4_c3_qualify.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_c3_qualify.py"
       ],
       "type": "test"
     },
@@ -16746,6 +16911,17 @@
       "name": "tests/dev/test_dev_storage_p4_retained_reports.py",
       "source_refs": [
         "tests/dev/test_dev_storage_p4_retained_reports.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p4_standard_qualification.py",
+      "name": "tests/dev/test_dev_storage_p4_standard_qualification.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p4_standard_qualification.py"
       ],
       "type": "test"
     },
@@ -28414,6 +28590,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_p4_c2_standard.py"
+      ],
+      "id": "rel:23ada0a642f0119d",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p4_c2_standard.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-asyncapi.json"
       ],
       "id": "rel:23b7a9faecda42a3",
@@ -34840,6 +35030,20 @@
       "id": "rel:3bfddae45c12f49f",
       "source": "journey:documentation-generation",
       "target": "test:tests/docs/test_release_inventory_experience.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p4_c2b.py"
+      ],
+      "id": "rel:3c1c06c860b5c9ab",
+      "source": "domain:validation",
+      "target": "test:tests/dev/test_dev_storage_p4_c2b.py",
       "type": "verified_by"
     },
     {
@@ -58136,6 +58340,20 @@
       "source": "domain:control_plane",
       "target": "table:assurance_tool_results",
       "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p4_c1b.py"
+      ],
+      "id": "rel:9a8f3a275f218d09",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p4_c1b.py",
+      "type": "verified_by"
     },
     {
       "derivation": {

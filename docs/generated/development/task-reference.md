@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d5abe1df17220b7af7c95e4048c8daec5089f7bf9a1dd4069bae8fc1179bab85
+source_fingerprint: 7471a6cf8d580a64e5206dbf4c74c0eb78a05b434fc22bb7c38cf3feb33450a7
 schema_revision: 1
 validation_status: generated
 ---
@@ -67,9 +67,31 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p3:validate`
 - `lite:dev:storage:p4:browser:managed`
 - `lite:dev:storage:p4:c1:regression`
+- `lite:dev:storage:p4:c2:authority:regression`
+- `lite:dev:storage:p4:c2:c3:handoff`
+- `lite:dev:storage:p4:c2:enforcement:discover`
 - `lite:dev:storage:p4:c2:regression`
+- `lite:dev:storage:p4:c2:source`
+- `lite:dev:storage:p4:c2:standard`
+- `lite:dev:storage:p4:c3:authority`
+- `lite:dev:storage:p4:c3:current-source`
+- `lite:dev:storage:p4:c3:custodian`
+- `lite:dev:storage:p4:c3:historical`
+- `lite:dev:storage:p4:c3:qualify`
 - `lite:dev:storage:p4:c3:regression`
+- `lite:dev:storage:p4:c3:reviewer`
+- `lite:dev:storage:p4:c4-c6:qualify`
+- `lite:dev:storage:p4:c4-c6:standard:qualify`
+- `lite:dev:storage:p4:c4-c6:standard:replay`
+- `lite:dev:storage:p4:c4:qualify`
+- `lite:dev:storage:p4:c4:regression`
+- `lite:dev:storage:p4:c5:qualify`
+- `lite:dev:storage:p4:c5:regression`
+- `lite:dev:storage:p4:c6:qualify`
+- `lite:dev:storage:p4:c6:regression`
 - `lite:dev:storage:p4:cache:regenerate`
+- `lite:dev:storage:p4:q8-003:standard:qualify`
+- `lite:dev:storage:p4:q8-003:standard:replay`
 - `lite:dev:storage:p4:qualification:assemble`
 - `lite:dev:storage:p4:qualification:case`
 - `lite:dev:storage:p4:qualification:preflight`
@@ -78,6 +100,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p4:qualification:static`
 - `lite:dev:storage:p4:regression`
 - `lite:dev:storage:p4:source:managed`
+- `lite:dev:storage:p4:standard:preflight`
 - `lite:dev:storage:plan`
 - `lite:dev:storage:policy:evaluate`
 - `lite:dev:storage:policy:explain`
@@ -432,8 +455,16 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p3:regression` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p3:validate` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:c1:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c2:authority:regression` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:c2:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c2:source` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c2:standard` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c3:authority` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c3:current-source` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c3:historical` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c3:qualify` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:c3:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p4:c3:reviewer` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:qualification:static` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:regression` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:policy:regression` → `lite:dev:scratch:prepare`

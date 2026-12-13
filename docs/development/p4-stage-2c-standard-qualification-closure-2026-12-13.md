@@ -39,7 +39,7 @@ The executable candidate used for both standalone and aggregate qualification wa
 - catalog digest: `4bc1bc9991e8dba7c12e51ad6add682793426dc5383bcdcd16200c862315dce9`
 - integration digest: `a74e017a6c13e5e4ae20557d50ba50ad7571972cf24c6b1dbf67f82f4ee9b275`
 
-The candidate was tracked-clean during qualification. The additive ledger record is [increment 21](../../contracts/dev-storage/p4-source-reconciliation.json).
+The candidate was tracked-clean during qualification. The additive ledger record is [increment 21](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json).
 
 ## Why the previous run stopped
 
@@ -195,7 +195,7 @@ Failed evidence roots, historical C1–C3 evidence, the prior blocked checkout/s
 
 ## Qualification gate and deliverable reconciliation
 
-The complete 36-deliverable and 51-gate reconciliation is in [increment 21](../../contracts/dev-storage/p4-source-reconciliation.json).
+The complete 36-deliverable and 51-gate reconciliation is in [increment 21](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p4-producer-integration/contracts/dev-storage/p4-source-reconciliation.json).
 
 - C4 gates: applicable Standard compatibility/shared gates passed; actual controller/runtime lifecycle and recovery gates remain Enhanced-deferred.
 - C5 gates: all ten Standard gates passed for the current source.

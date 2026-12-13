@@ -4763,6 +4763,7 @@
         "test:tests/backend/test_lite_security_assurance.py",
         "test:tests/backend/test_lite_security_assurance_controls.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
+        "test:tests/dev/test_dev_storage_p4_c2b.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py",
@@ -5293,6 +5294,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "617dc9eed66411ed67b31adbd01e20f180090bc62f0a998feed59fd269248066"
+    "source_fingerprint": "b79f9d8666157a6135f7b69532f32d86c6286fbd4da79d0108e960f2c3d22d71"
   }
 }

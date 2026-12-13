@@ -879,7 +879,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_c1b.py"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
@@ -896,6 +896,7 @@
       "implementation_status": "implemented",
       "inputs": [
         "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_c1b.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
         "tests/dev/test_dev_storage_p4_dependencies.py",
         "tests/dev/test_dev_storage_p4_protected.py"
@@ -926,13 +927,13 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c2:regression",
+      "example_invocation": "task lite:dev:storage:p4:c2:authority:regression",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -942,16 +943,15 @@
       "generated_artifacts": [],
       "implementation_status": "implemented",
       "inputs": [
-        "tests/dev/test_dev_storage_p4_allocation_fs.py",
-        "tests/dev/test_dev_storage_p4_case_runner.py",
-        "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
-        "tests/dev/test_dev_storage_p4_real_case.py",
-        "tests/dev/test_dev_storage_p4_synthetic_case.py"
+        "tests/dev/test_dev_storage_p4_c2_authority.py",
+        "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+        "tests/dev/test_dev_storage_p4_c2_transport.py",
+        "tests/dev/test_dev_storage_p4_c2_trust.py"
       ],
-      "name": "lite:dev:storage:p4:c2:regression",
+      "name": "lite:dev:storage:p4:c2:authority:regression",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Independent resource and synthetic lifecycle observation regression source (isolated fixtures only)",
+      "purpose": "Dedicated C2 accounting, transport, journal, enforcement and trust regression (disposable fixtures only)",
       "related_tasks": [
         "lite:dev:scratch:prepare"
       ],
@@ -974,7 +974,539 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py"
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_c3_handoff.py",
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py export --evidence-root \"$POCKETLAB_P4_C2_C3_EVIDENCE_ROOT\" --index \"$POCKETLAB_P4_C2_C3_INDEX\" --review-root \"$POCKETLAB_P4_C2_C3_REVIEW_ROOT\" --journal-snapshot \"$POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT\" --quiescence-record \"$POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD\" --output \"$POCKETLAB_P4_C2_C3_HANDOFF_ROOT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_C2_C3_EVIDENCE_ROOT",
+        "POCKETLAB_P4_C2_C3_HANDOFF_ROOT",
+        "POCKETLAB_P4_C2_C3_INDEX",
+        "POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT",
+        "POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD",
+        "POCKETLAB_P4_C2_C3_REVIEW_ROOT"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c2:c3:handoff",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "tests/dev/test_dev_storage_p4_c2_c3_handoff.py"
+      ],
+      "name": "lite:dev:storage:p4:c2:c3:handoff",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Verify and package a new current-source 22-case Standard C2 handoff",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_accounting_enforcement.py discover \"$POCKETLAB_P4_ENFORCEMENT_WORKSPACE\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_ENFORCEMENT_WORKSPACE"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c2:enforcement:discover",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_accounting_enforcement.py"
+      ],
+      "name": "lite:dev:storage:p4:c2:enforcement:discover",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only Dev-PC enforcement capability discovery for an explicitly private workspace",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c2:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p4_allocation_fs.py",
+        "tests/dev/test_dev_storage_p4_c2a.py",
+        "tests/dev/test_dev_storage_p4_c2b.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+        "tests/dev/test_dev_storage_p4_qualification.py",
+        "tests/dev/test_dev_storage_p4_real_case.py",
+        "tests/dev/test_dev_storage_p4_synthetic_case.py"
+      ],
+      "name": "lite:dev:storage:p4:c2:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Independent C2 lifecycle, resource and accounting regression source (isolated fixtures only)",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_accounting_protocol.py scripts/dev/lite/dev_storage_accounting_client.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_accounting_service.py scripts/dev/lite/dev_storage_accounting_transport.py scripts/dev/lite/dev_storage_accounting_trust.py scripts/dev/lite/dev_storage_activation.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_lifecycle_effects.py scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c2:source",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_accounting_client.py",
+        "scripts/dev/lite/dev_storage_accounting_enforcement.py",
+        "scripts/dev/lite/dev_storage_accounting_journal.py",
+        "scripts/dev/lite/dev_storage_accounting_protocol.py",
+        "scripts/dev/lite/dev_storage_accounting_service.py",
+        "scripts/dev/lite/dev_storage_accounting_transport.py",
+        "scripts/dev/lite/dev_storage_accounting_trust.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_lifecycle_effects.py",
+        "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+        "tests/dev/test_dev_storage_p4_c2_authority.py",
+        "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+        "tests/dev/test_dev_storage_p4_c2_transport.py",
+        "tests/dev/test_dev_storage_p4_c2_trust.py",
+        "tests/dev/test_dev_storage_p4_c2a.py",
+        "tests/dev/test_dev_storage_p4_c2b.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+      ],
+      "name": "lite:dev:storage:p4:c2:source",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Bounded C2 source compile and accounting/lifecycle regression suite",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_assurance.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_case_resources.py scripts/dev/lite/dev_storage_actual_accounting.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_activation.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_standard.py tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c2:standard",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_accounting_enforcement.py",
+        "scripts/dev/lite/dev_storage_accounting_journal.py",
+        "scripts/dev/lite/dev_storage_activation.py",
+        "scripts/dev/lite/dev_storage_actual_accounting.py",
+        "scripts/dev/lite/dev_storage_assurance.py",
+        "scripts/dev/lite/dev_storage_case_evidence.py",
+        "scripts/dev/lite/dev_storage_case_resources.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "tests/dev/test_dev_storage_p4_c2_authority.py",
+        "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+        "tests/dev/test_dev_storage_p4_c2_standard.py",
+        "tests/dev/test_dev_storage_p4_c2_transport.py",
+        "tests/dev/test_dev_storage_p4_c2_trust.py",
+        "tests/dev/test_dev_storage_p4_c2a.py",
+        "tests/dev/test_dev_storage_p4_c2b.py",
+        "tests/dev/test_dev_storage_p4_case_runner.py",
+        "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+        "tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "name": "lite:dev:storage:p4:c2:standard",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Focused Standard WSL2 admission, reservation, supervision and profile regressions",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py scripts/dev/lite/dev_storage_c3_admin.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_authority.py",
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py qualify-current-source --handoff-root \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT\" --manifest-digest \"$POCKETLAB_P4_C3_MANIFEST_DIGEST\" --manifest-file-sha256 \"$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256\" --archive \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE\" --archive-sha256 \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256\" --handoff-source-head \"$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD\" --handoff-source-tree \"$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE\" --handoff-qualification-run-id \"$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID\" --handoff-workspace-identity \"$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY\" --handoff-executor-id \"$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID\" --evidence-root \"$POCKETLAB_P4_C3_EVIDENCE_ROOT\" --source-head \"$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD\" --source-tree \"$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE\" --qualification-run-id \"$POCKETLAB_P4_C3_EXECUTION_RUN_ID\" --workspace-identity \"$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY\" --executor-id \"$POCKETLAB_P4_C3_EXECUTOR_ID\" --service-public-key \"$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY\" --administrator-public-key \"$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY\" --reviewer-public-key \"$POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY\" --output \"$POCKETLAB_P4_C3_AUTHORITY_REPORT\""
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [
+        "POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY",
+        "POCKETLAB_P4_C3_AUTHORITY_REPORT",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT",
+        "POCKETLAB_P4_C3_EVIDENCE_ROOT",
+        "POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD",
+        "POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE",
+        "POCKETLAB_P4_C3_EXECUTION_RUN_ID",
+        "POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY",
+        "POCKETLAB_P4_C3_EXECUTOR_ID",
+        "POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID",
+        "POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID",
+        "POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD",
+        "POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE",
+        "POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY",
+        "POCKETLAB_P4_C3_MANIFEST_DIGEST",
+        "POCKETLAB_P4_C3_MANIFEST_FILE_SHA256",
+        "POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY",
+        "POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c3:authority",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "scripts/dev/lite/dev_storage_c3_admin.py",
+        "scripts/dev/lite/dev_storage_c3_authority.py",
+        "scripts/dev/lite/dev_storage_c3_reviewer.py",
+        "tests/dev/test_dev_storage_p4_c3_authority.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:authority",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Single read-only C3 authority over current-source handoff and fresh external evidence",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_current_source.py",
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source --handoff-root \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT\" --manifest-digest \"$POCKETLAB_P4_C3_MANIFEST_DIGEST\" --manifest-file-sha256 \"$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256\" --archive \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE\" --archive-sha256 \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256\" --source-head \"$POCKETLAB_P4_C3_SOURCE_HEAD\" --source-tree \"$POCKETLAB_P4_C3_SOURCE_TREE\" --qualification-run-id \"$POCKETLAB_P4_C3_QUALIFICATION_RUN_ID\" --workspace-identity \"$POCKETLAB_P4_C3_WORKSPACE_IDENTITY\" --executor-id \"$POCKETLAB_P4_C3_EXECUTOR_ID\""
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT",
+        "POCKETLAB_P4_C3_EXECUTOR_ID",
+        "POCKETLAB_P4_C3_MANIFEST_DIGEST",
+        "POCKETLAB_P4_C3_MANIFEST_FILE_SHA256",
+        "POCKETLAB_P4_C3_QUALIFICATION_RUN_ID",
+        "POCKETLAB_P4_C3_SOURCE_HEAD",
+        "POCKETLAB_P4_C3_SOURCE_TREE",
+        "POCKETLAB_P4_C3_WORKSPACE_IDENTITY"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c3:current-source",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "tests/dev/test_dev_storage_p4_c3_current_source.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:current-source",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Admit the owner-approved current-source C2 handoff into the C3 entry path",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_custodian.py",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_custodian.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c3:custodian",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c3_custodian.py",
+        "tests/dev/test_dev_storage_p4_c3_custodian.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:custodian",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Bounded external custody intake and quiesced-journal regressions",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_historical.py"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c3:historical",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p4_c3_historical.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:historical",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Genuine historical Git objects and bounded evidence path checks (requires full reviewed Git history)",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_qualify.py scripts/dev/lite/dev_storage_c3_admin.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py",
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_c3_qualify.py qualify"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c3:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c3_admin.py",
+        "scripts/dev/lite/dev_storage_c3_authority.py",
+        "scripts/dev/lite/dev_storage_c3_qualify.py",
+        "scripts/dev/lite/dev_storage_c3_reviewer.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Unattended bounded C3 Standard development qualification on native WSL2",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_c3_current_source.py tests/dev/test_dev_storage_p4_c3_authority.py tests/dev/test_dev_storage_p4_c3_qualify.py"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
@@ -991,13 +1523,16 @@
       "implementation_status": "implemented",
       "inputs": [
         "tests/dev/test_dev_storage_p4_authority.py",
+        "tests/dev/test_dev_storage_p4_c3_authority.py",
+        "tests/dev/test_dev_storage_p4_c3_current_source.py",
+        "tests/dev/test_dev_storage_p4_c3_qualify.py",
         "tests/dev/test_dev_storage_p4_migration_continuity.py",
         "tests/dev/test_dev_storage_p4_trust_anchor.py"
       ],
       "name": "lite:dev:storage:p4:c3:regression",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Historical migration and external trust transition regression source (isolated fixtures only)",
+      "purpose": "C3 migration, external trust transition and current-source admission regressions (isolated fixtures only)",
       "related_tasks": [
         "lite:dev:scratch:prepare"
       ],
@@ -1009,6 +1544,443 @@
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_reviewer.py",
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py review-current-source --handoff-root \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT\" --manifest-digest \"$POCKETLAB_P4_C3_MANIFEST_DIGEST\" --manifest-file-sha256 \"$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256\" --archive \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE\" --archive-sha256 \"$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256\" --handoff-source-head \"$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD\" --handoff-source-tree \"$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE\" --handoff-qualification-run-id \"$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID\" --handoff-workspace-identity \"$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY\" --handoff-executor-id \"$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID\" --evidence-root \"$POCKETLAB_P4_C3_EVIDENCE_ROOT\" --source-head \"$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD\" --source-tree \"$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE\" --qualification-run-id \"$POCKETLAB_P4_C3_EXECUTION_RUN_ID\" --workspace-identity \"$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY\" --executor-id \"$POCKETLAB_P4_C3_EXECUTOR_ID\" --service-public-key \"$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY\" --administrator-public-key \"$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY\" --reviewer-key-file \"$POCKETLAB_P4_C3_REVIEWER_KEY_FILE\" --reviewer-uid \"$POCKETLAB_P4_C3_REVIEWER_UID\" --authority-uid \"$POCKETLAB_P4_C3_AUTHORITY_UID\" --output \"$POCKETLAB_P4_C3_EVIDENCE_ROOT/independent-review.signed.json\""
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [
+        "POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY",
+        "POCKETLAB_P4_C3_AUTHORITY_UID",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256",
+        "POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT",
+        "POCKETLAB_P4_C3_EVIDENCE_ROOT",
+        "POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD",
+        "POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE",
+        "POCKETLAB_P4_C3_EXECUTION_RUN_ID",
+        "POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY",
+        "POCKETLAB_P4_C3_EXECUTOR_ID",
+        "POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID",
+        "POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID",
+        "POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD",
+        "POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE",
+        "POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY",
+        "POCKETLAB_P4_C3_MANIFEST_DIGEST",
+        "POCKETLAB_P4_C3_MANIFEST_FILE_SHA256",
+        "POCKETLAB_P4_C3_REVIEWER_KEY_FILE",
+        "POCKETLAB_P4_C3_REVIEWER_UID",
+        "POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c3:reviewer",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+        "scripts/dev/lite/dev_storage_c3_reviewer.py"
+      ],
+      "name": "lite:dev:storage:p4:c3:reviewer",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Separately administered programmable C3 reviewer; signs only the exact pre-review reconciliation",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4-c6"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c4-c6:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_qualification.py"
+      ],
+      "name": "lite:dev:storage:p4:c4-c6:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Prepare the complete applicable C4-C6 Standard case selection; no formal aggregate is executed",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py run --source-root \"$PWD\" --evidence-root \"$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c4-c6:standard:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_standard_qualify.py"
+      ],
+      "name": "lite:dev:storage:p4:c4-c6:standard:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Execute the exact current-source 39-case P4 Standard aggregate; Enhanced cases are excluded",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py replay --source-root \"$PWD\" --evidence-root \"$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:c4-c6:standard:replay",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_standard_qualify.py"
+      ],
+      "name": "lite:dev:storage:p4:c4-c6:standard:replay",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only replay of a completed current-source P4 Standard aggregate",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c4:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_qualification.py"
+      ],
+      "name": "lite:dev:storage:p4:c4:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Prepare the exact C4 Standard-compatible Stage 2C selection; Enhanced cases remain excluded",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c4:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p4_components.py",
+        "tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "name": "lite:dev:storage:p4:c4:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "P4 C4 component provenance regressions (not actual qualification)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c5"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c5:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_qualification.py"
+      ],
+      "name": "lite:dev:storage:p4:c5:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Prepare the exact C5 Standard Stage 2C selection; no formal qualification is executed",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c5:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p4_browser.py",
+        "tests/dev/test_dev_storage_p4_retained_reports.py",
+        "tests/dev/test_docs_scratch_lifecycle.py"
+      ],
+      "name": "lite:dev:storage:p4:c5:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "P4 C5 managed derivative regressions (not actual qualification)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c6"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c6:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_qualification.py"
+      ],
+      "name": "lite:dev:storage:p4:c6:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Prepare the exact C6A Standard Stage 2C selection; C6B Enhanced cases remain excluded",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_pypi_generation.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:c6:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p4_cache_coordination.py",
+        "tests/dev/test_dev_storage_p4_package_integrity.py",
+        "tests/dev/test_dev_storage_p4_pypi_generation.py"
+      ],
+      "name": "lite:dev:storage:p4:c6:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "P4 C6 package/cache producer regressions (not actual qualification)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
@@ -1052,6 +2024,90 @@
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003 --source-root \"$PWD\" --evidence-root \"$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:q8-003:standard:qualify",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_standard_qualify.py"
+      ],
+      "name": "lite:dev:storage:p4:q8-003:standard:qualify",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Execute one fresh canonical Q8-003 Standard allocation case",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003-replay --source-root \"$PWD\" --evidence-root \"$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT\""
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"
+      ],
+      "example_invocation": "task lite:dev:storage:p4:q8-003:standard:replay",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_standard_qualify.py"
+      ],
+      "name": "lite:dev:storage:p4:q8-003:standard:replay",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only replay of a completed standalone Q8-003 Standard case",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
@@ -1343,7 +2399,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
@@ -1362,6 +2418,8 @@
         "tests/dev/test_dev_storage_p4_allocation_fs.py",
         "tests/dev/test_dev_storage_p4_authority.py",
         "tests/dev/test_dev_storage_p4_browser.py",
+        "tests/dev/test_dev_storage_p4_c2a.py",
+        "tests/dev/test_dev_storage_p4_c2b.py",
         "tests/dev/test_dev_storage_p4_cache_coordination.py",
         "tests/dev/test_dev_storage_p4_case_runner.py",
         "tests/dev/test_dev_storage_p4_components.py",
@@ -1425,6 +2483,46 @@
       "outputs": [],
       "promotes_evidence": false,
       "purpose": "Explicit managed developer source package; protected local artifact, never a release",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py preflight --source-root \"$PWD\""
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p4:standard:preflight",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p4_standard_qualify.py"
+      ],
+      "name": "lite:dev:storage:p4:standard:preflight",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only all-case Standard readiness and Q8-003 infrastructure preflight",
       "related_tasks": [],
       "repository_mutation": false,
       "requires_termux": false,

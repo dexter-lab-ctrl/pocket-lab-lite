@@ -249,6 +249,9 @@
       "expected_binary": "scancode",
       "id": "scancode",
       "install": {
+        "dependency_constraints": [
+          "pluggy==1.6.0"
+        ],
         "method": "pypi-venv",
         "package": "scancode-toolkit",
         "supported_arches": [

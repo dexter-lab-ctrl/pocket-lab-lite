@@ -100,6 +100,7 @@ No current environment values are read or emitted. Secret-like names are classif
 | `NATS_STATUS_URL` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/check-lite-production-gate-server-phone.sh |
 | `NATS_URL` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-fleet-agent.sh, scripts/dev/lite/security_assurance_runtime_probe.py, scripts/docs/lite/generate_docs.py |
 | `NATS_USER` | configuration | source-defined or empty | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-fleet-agent.sh |
+| `PLAYWRIGHT_BROWSERS_PATH` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `PLAYWRIGHT_BROWSER_REPORT` | configuration | source-defined or empty | no | component-dependent | scripts/dev/check-wsl-ubuntu-dev.sh |
 | `PLAYWRIGHT_REPORT` | configuration | source-defined or empty | no | component-dependent | scripts/test/parity/promote_runtime_verification.py |
 | `PLAYWRIGHT_SCRATCH` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/frontend-resource-preflight.sh |
@@ -236,7 +237,7 @@ No current environment values are read or emitted. Secret-like names are classif
 | `POCKETLAB_DEV_PYTHON` | configuration | $ROOT/.venv/bin/python | yes | component-dependent | Taskfile.yml, scripts/dev/check-lite-runtime-resilience.sh, scripts/dev/lite/check-contracts.sh, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/docs_mkdocs_server.py, scripts/dev/lite/run-gate.sh, scripts/dev/lite/run-playwright-mocked.sh, scripts/dev/lite/serve-docs.sh, scripts/dev/lite/setup-architecture-icons.sh, scripts/dev/lite/task_runtime.py, scripts/dev/release-dry-run.sh, scripts/test/parity/run_oasdiff.sh, scripts/test/parity/run_schemathesis.sh, scripts/test/parity/run_schemathesis_discovery.sh |
 | `POCKETLAB_DEV_SCRATCH_NAMESPACE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev-scratch.sh |
 | `POCKETLAB_DEV_SCRATCH_ROOT` | configuration | source-defined or empty | yes | component-dependent | scripts/docs/sqlite/generate_schemaspy.py |
-| `POCKETLAB_DEV_TMPDIR` | configuration | ${TMPDIR:-${TMP:-${TEMP:-$REPO_ROOT/.pocketlab-dev/tmp | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev-scratch.sh, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/docs_scratch_lifecycle.py, scripts/dev/lite/documentation_security_tools.py, scripts/dev/lite/run-docs-tests.py, scripts/dev/lite/task_runtime.py, scripts/docs/enterprise/supply_chain_automation.py, scripts/docs/sqlite/generate_schemaspy.py |
+| `POCKETLAB_DEV_TMPDIR` | configuration | ${TMPDIR:-${TMP:-${TEMP:-$REPO_ROOT/.pocketlab-dev/tmp | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev-scratch.sh, scripts/dev/lite/dev_storage_browser.py, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/docs_scratch_lifecycle.py, scripts/dev/lite/documentation_security_tools.py, scripts/dev/lite/run-docs-tests.py, scripts/dev/lite/task_runtime.py, scripts/docs/enterprise/supply_chain_automation.py, scripts/docs/sqlite/generate_schemaspy.py |
 | `POCKETLAB_DISABLE_FLEET_AGENT` | configuration | 0 | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh |
 | `POCKETLAB_DISABLE_RELEASE_UPDATER` | configuration | source-defined or empty | yes | component-dependent | pocket-lab-final-structure/runtime/workers/pocketlab_worker.py, scripts/dev/lite/qualification_controller.py, scripts/dev/lite/run-coordinated-runtime-qualification.py, scripts/dev/lite/run-isolated-runtime-qualification.py, scripts/dev/lite/run-system-health-android-qualification.py |
 | `POCKETLAB_DISABLE_WORKER` | configuration | 0 | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh |
@@ -704,28 +705,71 @@ No current environment values are read or emitted. Secret-like names are classif
 | `POCKETLAB_OPA_TIMEOUT_SECONDS` | configuration | source-defined or empty | yes | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_opa.py |
 | `POCKETLAB_OPA_URL` | configuration | source-defined or empty | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh, pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_policy_execution.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_opa.py, pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py, pocket-lab-final-structure/runtime/supervisors/pocketlab_runtime_contract.py, scripts/dev/lite/coordinated_runtime_promotion.py, scripts/dev/lite/qualification_controller.py, scripts/dev/lite/run-coordinated-runtime-qualification.py, scripts/dev/lite/run-isolated-runtime-qualification.py, scripts/dev/lite/run-system-health-android-qualification.py |
 | `POCKETLAB_OPERATION_DEADLINE_SECONDS` | configuration | source-defined or empty | yes | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/workload_admission.py |
-| `POCKETLAB_P2_REAL_SYFT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P2_REAL_SYFT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_ALLOCATION_BINDING` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_allocation.py, scripts/dev/lite/dev_storage_case_runner.py |
-| `POCKETLAB_P4_ANCHOR_PUBLIC_KEY` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_trust_anchor.py |
-| `POCKETLAB_P4_ANCHOR_SOCKET` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_trust_anchor.py |
+| `POCKETLAB_P4_ANCHOR_PUBLIC_KEY` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_c3_qualify.py, scripts/dev/lite/dev_storage_trust_anchor.py |
+| `POCKETLAB_P4_ANCHOR_SOCKET` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_c3_qualify.py, scripts/dev/lite/dev_storage_trust_anchor.py |
+| `POCKETLAB_P4_C2_C3_EVIDENCE_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C2_C3_HANDOFF_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C2_C3_INDEX` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C2_C3_REVIEW_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_AUTHORITY_REPORT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_AUTHORITY_UID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EVIDENCE_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EXECUTION_RUN_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_EXECUTOR_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_MANIFEST_DIGEST` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_MANIFEST_FILE_SHA256` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_QUALIFICATION_RUN_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_REVIEWER_KEY_FILE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_REVIEWER_UID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_SOURCE_HEAD` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_SOURCE_TREE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_C3_WORKSPACE_IDENTITY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_CACHE_INTENT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_CASE_DRAFT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
-| `POCKETLAB_P4_CASE_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_CASE_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_execution.py |
 | `POCKETLAB_P4_CASE_INTENT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_CASE_OUTPUT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_CGROUP_IDENTITY` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py |
 | `POCKETLAB_P4_CGROUP_PARENT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py |
+| `POCKETLAB_P4_ENFORCEMENT_WORKSPACE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_EXPECTED_BRANCH` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_EXPECTED_CONTRACTS` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_EXPECTED_HEAD` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_EXPECTED_TREE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_EXPECTED_WORKSPACE` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_INDEPENDENT_KEY` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_LIFECYCLE_REFERENCE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_OBSERVER_BASELINE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/dev_storage_synthetic_case.py |
 | `POCKETLAB_P4_PREVIOUS_RECEIPT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
-| `POCKETLAB_P4_REAL_CASE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_real_case.py |
+| `POCKETLAB_P4_Q8_003_EVIDENCE_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_QUALIFICATION_ARCHIVE_ROOT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
+| `POCKETLAB_P4_QUALIFICATION_CONTEXT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
+| `POCKETLAB_P4_QUALIFICATION_FAULT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
+| `POCKETLAB_P4_QUALIFICATION_TMPDIR` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_browser.py, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py, scripts/dev/lite/dev_storage_real_case.py |
+| `POCKETLAB_P4_REAL_CASE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/run-docs-tests.py |
+| `POCKETLAB_P4_REAL_CASE_REFERENCE_RUN` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_REVIEW` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_SIGNED_DIR` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
+| `POCKETLAB_P4_SYFT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_SYNTHETIC_REVIEW` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_synthetic_case.py |
 | `POCKETLAB_P4_SYNTHETIC_SCOPE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_synthetic_case.py |
 | `POCKETLAB_P4_TOOL_ID` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
@@ -1124,6 +1168,7 @@ No current environment values are read or emitted. Secret-like names are classif
 | `SOURCE_DIR` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/prepare-opa-policy.sh |
 | `SOURCE_GENERATED_AT` | configuration | source-defined or empty | no | component-dependent | scripts/docs/graphviz/generate_lite_architecture.py, scripts/docs/graphviz/generate_lite_diagrams.py, scripts/docs/knowledge/generate_knowledge.py, scripts/docs/lite/generate_contracts.py, scripts/docs/lite/generate_docs.py, scripts/docs/lite/generate_platform_catalogs.py, scripts/docs/runtime/generate_termux_runtime_docs.py, scripts/docs/sqlite/generate_schemaspy.py |
 | `SOURCE_GLOBS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/generate_policy_evidence.py |
+| `SOURCE_HEAD` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_c3_custodian.py, scripts/dev/lite/dev_storage_c3_retained.py |
 | `SOURCE_NAMES` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_system_health.py |
 | `SOURCE_PATHS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/generate_observability_evidence.py |
 | `SOURCE_PATTERNS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/threat_model_drift_lib.py |
@@ -1133,5 +1178,6 @@ No current environment values are read or emitted. Secret-like names are classif
 | `SOURCE_ROOT` | configuration | source-defined or empty | no | component-dependent | scripts/dev/setup-wsl-ubuntu-dev.sh |
 | `SOURCE_SCAN_EXCLUDES` | configuration | source-defined or empty | no | component-dependent | scripts/docs/enterprise/supply_chain_automation.py |
 | `SOURCE_SYNC_SUMMARY` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_source_sync.py |
+| `SOURCE_TREE` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_c3_custodian.py, scripts/dev/lite/dev_storage_c3_retained.py |
 | `SOURCE_TREE_HASH` | configuration | source-defined or empty | no | component-dependent | scripts/docs/enterprise/enterprise_completion.py, scripts/docs/enterprise/generate_enterprise_documentation.py |
 | `SOURCE_TYPE_LABELS` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_app_storage.py |

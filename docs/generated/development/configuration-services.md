@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d5abe1df17220b7af7c95e4048c8daec5089f7bf9a1dd4069bae8fc1179bab85
+source_fingerprint: 7471a6cf8d580a64e5206dbf4c74c0eb78a05b434fc22bb7c38cf3feb33450a7
 schema_revision: 1
 validation_status: generated
 ---
@@ -54,6 +54,7 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `LITE_E2E_LIVE`
 - `LITE_E2E_MODE`
 - `LITE_FRONTEND_URL`
+- `LITE_INTERRUPTION_NOT_OBSERVED`
 - `LITE_JDBC_JAR`
 - `LITE_JDBC_SHA256`
 - `LITE_JDBC_URL`
@@ -107,7 +108,9 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `NATS_STATUS_URL`
 - `NATS_SUBJECT_NOT_IN_ASYNCAPI`
 - `NATS_URL`
+- `PLAYWRIGHT_BROWSERS_PATH`
 - `PLAYWRIGHT_BROWSER_REPORT`
+- `PLAYWRIGHT_INSTALL_FAILED`
 - `PLAYWRIGHT_MCP_CDP_ENDPOINT`
 - `PLAYWRIGHT_MCP_EXTENSION`
 - `PLAYWRIGHT_MCP_VERSION`
@@ -116,6 +119,7 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `PLAYWRIGHT_SECURITY_CONFIG`
 - `PLAYWRIGHT_SECURITY_SPEC`
 - `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`
+- `PLAYWRIGHT_UNAVAILABLE`
 - `POCKETLAB_ACTIVE_CODE_SCAN_EXCLUDES`
 - `POCKETLAB_AGENT_ENV_FILE`
 - `POCKETLAB_AGENT_FILE`
@@ -269,10 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LOCAL_RELEASE_MANIFEST`
 - `POCKETLAB_LOCAL_RELEASE_TAG`
 - `POCKETLAB_LONG_GATE_ADAPTIVE_API_P95_MS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_API_P99_MS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_CPU_P99_MS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_DURATION_SECONDS`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_EVENT_LOOP_P95_MS`
 
 ## Process roles
 
