@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "producer_id",
+    "artifact_class",
+    "run_id",
+    "upstream_run_id",
+    "completed_at",
+    "source_digest",
+    "source_commit",
+    "outcome",
+    "workspace",
+    "root_identity",
+    "profile",
+    "payload_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-component-summary/v1"
+    },
+    "producer_id": {
+      "enum": [
+        "security-assurance",
+        "qualification-controller",
+        "coordinated-runtime"
+      ]
+    },
+    "artifact_class": {
+      "enum": [
+        "sanitized-validation-summary",
+        "controller-cleanup-summary",
+        "runtime-cleanup-summary"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "upstream_run_id": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{24}|[a-f0-9]{32})$"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "outcome": {
+      "enum": [
+        "validation-command-completed",
+        "controller-cleanup-observed",
+        "runtime-cleanup-observed"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "root_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profile": {
+      "const": "p4-small-completion-summary/v1"
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "producer_id": {
+            "const": "security-assurance"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "artifact_class": {
+            "const": "sanitized-validation-summary"
+          },
+          "upstream_run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "outcome": {
+            "const": "validation-command-completed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "producer_id": {
+            "const": "qualification-controller"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "artifact_class": {
+            "const": "controller-cleanup-summary"
+          },
+          "upstream_run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "outcome": {
+            "const": "controller-cleanup-observed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "producer_id": {
+            "const": "coordinated-runtime"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "artifact_class": {
+            "const": "runtime-cleanup-summary"
+          },
+          "upstream_run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "outcome": {
+            "const": "runtime-cleanup-observed"
+          }
+        }
+      }
+    }
+  ]
+}

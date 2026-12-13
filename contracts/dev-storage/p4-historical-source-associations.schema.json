@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "associations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-historical-source-associations/v1"
+    },
+    "associations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "body",
+          "signature"
+        ],
+        "properties": {
+          "body": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema_version",
+              "event_digest",
+              "evidence_digest",
+              "scope",
+              "binding",
+              "qualifier_key_id",
+              "event_at",
+              "manifest_digest",
+              "scenario_evidence_digests",
+              "source_head",
+              "source_tree",
+              "supporting_evidence_digests",
+              "review_key_id",
+              "reviewed_at",
+              "disposition",
+              "execution_authorization"
+            ],
+            "properties": {
+              "schema_version": {
+                "const": "pocketlab-lite.p4-historical-source-association/v1"
+              },
+              "event_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "evidence_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "scope": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:/-]{1,160}$"
+              },
+              "binding": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "workspace",
+                  "producer_id",
+                  "artifact_class",
+                  "capabilities",
+                  "profile_id",
+                  "profile_digest",
+                  "integration_digest",
+                  "policy_digest",
+                  "registry_digest",
+                  "contract_digest"
+                ],
+                "properties": {
+                  "repository": {
+                    "const": "dexter-lab-ctrl/pocket-lab-lite"
+                  },
+                  "workspace": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "producer_id": {
+                    "enum": [
+                      "pocketlab-lite.docs-playwright",
+                      "browser-tests",
+                      "security-assurance",
+                      "qualification-controller",
+                      "coordinated-runtime",
+                      "source-packaging",
+                      "developer-tool-cache"
+                    ]
+                  },
+                  "artifact_class": {
+                    "enum": [
+                      "deterministic-completion-summary",
+                      "sanitized-test-report-tree",
+                      "sanitized-validation-summary",
+                      "controller-cleanup-summary",
+                      "runtime-cleanup-summary",
+                      "developer-source-package",
+                      "managed-cache-generation-payload"
+                    ]
+                  },
+                  "capabilities": {
+                    "enum": [
+                      [
+                        "archive",
+                        "recover",
+                        "restore"
+                      ],
+                      [
+                        "archive",
+                        "recover"
+                      ],
+                      [
+                        "recover",
+                        "restore"
+                      ]
+                    ]
+                  },
+                  "profile_id": {
+                    "enum": [
+                      "p4-small-completion-summary/v1",
+                      "p4-generated-tree/v1",
+                      "p4-managed-compressed-package/v1",
+                      "p4-managed-cache-payload/v1"
+                    ]
+                  },
+                  "profile_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "integration_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "policy_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "registry_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "contract_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "qualifier_key_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "event_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "manifest_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "scenario_evidence_digests": {
+                "type": "array",
+                "minItems": 13,
+                "maxItems": 13,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "source_head": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              },
+              "source_tree": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              },
+              "supporting_evidence_digests": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "review_key_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "reviewed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "disposition": {
+                "const": "historical-source-associated"
+              },
+              "execution_authorization": {
+                "const": false
+              }
+            }
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{128}$"
+          }
+        }
+      }
+    }
+  }
+}

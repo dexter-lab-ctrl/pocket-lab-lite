@@ -241,10 +241,28 @@ def observe_windows_physical(path=None, *, distro=None, runner=subprocess.run,
             "mode": value["mode"]}
 
 
-def requirements(config, action, peak, synthetic):
+def requirements(config, action, peak, synthetic, *, exact_virtual_allocation=False):
     b = config["budgets"]
     if type(peak) is not int or peak < 0:
         raise p.PolicyError("P3_CAPACITY_UNKNOWN")
+    if exact_virtual_allocation:
+        # Q8-003 has an independently administered fixed-block virtual
+        # filesystem.  Its signed allocator proof, rather than the ordinary
+        # host-filesystem reserve, is the authority for this exact boundary.
+        # The caller may set this only after the reviewed mount identity has
+        # been admitted.  Keep this branch explicit and schema-compatible so
+        # ordinary synthetic and all production paths retain P3 policy
+        # reserves.
+        if not synthetic or action not in {"archive", "restore"}:
+            raise p.PolicyError("P4_ALLOCATION_EXACT_SCOPE_INVALID")
+        reserve = 2 * 1024**3
+        return {"platform": platform_kind(), "physical_host_applicable": False,
+                "synthetic_scope": True, "operation": action,
+                "peak_bytes": peak, "destination_required_bytes": max(reserve, peak),
+                "source_required_bytes": reserve, "guest_floor_bytes": 0,
+                "host_floor_bytes": None,
+                "inode_min_free_percent": b["inode_min_free_percent"],
+                "freshness_seconds": config["evidence_max_age_seconds"]}
     # Classify by the existing routine reserve, not a competing global budget.
     large = peak > b["routine_reserve_bytes"]
     required = max(b["large_reserve_bytes"] if large else b["routine_reserve_bytes"], peak)
@@ -317,11 +335,23 @@ def observe(source, destination, at, req, *, provider, source_path=None, destina
         if destination is not None:
             targets.append(("destination", destination, destination_path or _path_for_fd(destination)))
         seen = set()
+        host_cache = {}
         for role, fd, path in targets:
             if fd is None:
                 continue
             try:
-                host = host_observer(path, at=at)
+                # Source and destination commonly share one WSL volume.  A
+                # single capacity observation is authoritative for that
+                # volume at this transition; re-running PowerShell for the
+                # second descriptor both slows P3 revalidation and creates a
+                # needless interval in which the two readings can disagree.
+                mode, windows_path, distribution = _physical_mapping(path)
+                volume_key = (os.fstat(fd).st_dev, identity(fd)["mount"],
+                              mode, windows_path[:3] if windows_path else distribution)
+                host = host_cache.get(volume_key)
+                if host is None:
+                    host = host_observer(path, at=at)
+                    host_cache[volume_key] = host
                 # Keep source/destination roles even when they share a
                 # physical volume; the aggregate is a minimum, never a sum.
                 key = (role, host["volume_identity"])

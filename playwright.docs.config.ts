@@ -57,7 +57,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   outputDir: resolve(pocketLabDocsReportRoot, 'test-results'),
-  reporter: [
+  reporter: process.env.POCKETLAB_DOCS_RUN_MANIFEST && /^[a-f0-9]{32}$/.test(docsRunId) ? [
+    ['list'],
+    ['html', { outputFolder: resolve(pocketLabDocsReportRoot, 'html'), open: 'never' }],
+    ['junit', { outputFile: resolve(pocketLabDocsReportRoot, 'junit.xml') }],
+    ['./scripts/dev/lite/p4-playwright-report.ts', { outputFile: resolve(pocketLabDocsReportRoot, 'p4-projection.json'),
+      producer: 'pocketlab-lite.docs-playwright', runId: docsRunId, projects: ['docs-desktop', 'docs-mobile'] }],
+  ] : [
     ['list'],
     ['html', { outputFolder: resolve(pocketLabDocsReportRoot, 'html'), open: 'never' }],
     ['junit', { outputFile: resolve(pocketLabDocsReportRoot, 'junit.xml') }],

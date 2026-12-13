@@ -547,7 +547,7 @@ tasks:
     desc: Validate the MkDocs portal with producer-owned per-run scratch on desktop and mobile
     deps: [lite:dev:scratch:prepare, lite:playwright:preflight]
     cmds:
-      - npm run test:docs
+      - '{{.PYTHON}} scripts/dev/lite/run-docs-tests.py --config playwright.docs.config.ts'
 
   lite:docs:serve:
     desc: Serve combined Development and Production docs locally

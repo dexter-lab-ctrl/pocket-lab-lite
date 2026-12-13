@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace",
+    "state_digest",
+    "history_digest",
+    "review_digest",
+    "source_head",
+    "source_tree",
+    "reviewed_at",
+    "anchor_key_id",
+    "association_set_digest",
+    "disposition",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-migration-intent/v1"
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "state_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "history_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "review_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_head": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "source_tree": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "anchor_key_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "association_set_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "disposition": {
+      "const": "pending-external-import"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

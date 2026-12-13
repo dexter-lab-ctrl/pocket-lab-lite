@@ -5,12 +5,15 @@ No symlinks, shared file allocation, special objects or mount transitions.
 """
 from contextlib import contextmanager, ExitStack
 import hashlib
+import json
 import os
 import stat
+import sys
 import time
 import tarfile
 
 import dev_storage_policy as p
+import dev_storage_profiles as profiles
 from dev_storage_fs import (open_member, identity, same_mount, stat_key, parent_dir,
                             component, hash_fd, DIR_FLAGS)
 
@@ -25,13 +28,39 @@ WORK_SECONDS = 120
 COMPRESSED = (".zip", ".tar.gz", ".tgz", ".gz", ".xz", ".zst", ".bz2", ".7z")
 
 
+def _profile_hash(fd, limit):
+    if profiles.active() is None:
+        return hash_fd(fd, limit)
+    return hash_fd(fd, limit, seconds=profiles.limit("hash_seconds", 30))
+
+
 def tick(deadline):
     if time.monotonic() > deadline:
         raise p.PolicyError("P3_TREE_WORK_LIMIT")
 
 
+def _unsafe_member_diagnostic(current, name):
+    if os.environ.get("P4_CAPTURE_DIAGNOSTICS") != "1":
+        return
+    try:
+        info = os.fstat(current)
+        value = {
+            "member_digest": p.digest(name),
+            "mode": stat.S_IMODE(info.st_mode),
+            "uid": info.st_uid,
+            "gid": info.st_gid,
+            "size": info.st_size,
+            "nlink": info.st_nlink,
+            "device": info.st_dev,
+            "inode": info.st_ino,
+        }
+    except OSError:
+        value = {"member_digest": p.digest(name), "stat": "unavailable"}
+    print("P4_TREE_DIAGNOSTIC " + json.dumps(value, sort_keys=True), file=sys.stderr)
+
+
 def member_name(name):
-    if not p.safe_path(name) or len(name) > MAX_PATH or ".git" in name.casefold().split("/"):
+    if not p.safe_path(name) or len(name) > profiles.limit("max_path", MAX_PATH) or ".git" in name.casefold().split("/"):
         raise p.PolicyError("P3_MEMBER_PATH_INVALID")
     try:
         tarfile.TarInfo(name).tobuf(format=tarfile.USTAR_FORMAT, encoding="ascii", errors="strict")
@@ -41,14 +70,14 @@ def member_name(name):
 
 
 def validate_members(members):
-    if not isinstance(members, list) or not 1 <= len(members) <= MAX_MEMBERS:
+    if not isinstance(members, list) or not 1 <= len(members) <= profiles.limit("max_members", MAX_MEMBERS):
         raise p.PolicyError("P3_MEMBER_LIMIT")
     seen, folded, total = {}, set(), 0
     for row in members:
         if not isinstance(row, dict) or set(row) != {"name", "type", "size", "sha256"}:
             raise p.PolicyError("P3_MEMBER_INVALID")
         name = member_name(row["name"])
-        if name.casefold() in folded or name.count("/") > MAX_DEPTH:
+        if name.casefold() in folded or name.count("/") > profiles.limit("max_depth", MAX_DEPTH):
             raise p.PolicyError("P3_MEMBER_COLLISION_OR_DEPTH")
         folded.add(name.casefold())
         parent = name.rpartition("/")[0]
@@ -56,7 +85,7 @@ def validate_members(members):
             raise p.PolicyError("P3_MEMBER_PARENT_INVALID")
         if not seen and parent:
             raise p.PolicyError("P3_MEMBER_ROOT_INVALID")
-        if type(row["size"]) is not int or not 0 <= row["size"] <= MAX_FILE:
+        if type(row["size"]) is not int or not 0 <= row["size"] <= profiles.limit("max_file_bytes", MAX_FILE):
             raise p.PolicyError("P3_MEMBER_SIZE_LIMIT")
         if row["type"] == "directory":
             if row["size"] != 0 or row["sha256"] is not None:
@@ -70,26 +99,27 @@ def validate_members(members):
         seen[name] = row["type"]
     if list(seen) != sorted(seen, key=lambda n: n.split("/")):
         raise p.PolicyError("P3_MEMBER_ORDER_INVALID")
-    if total > MAX_TOTAL or len(p.canonical(members)) > MAX_INVENTORY:
+    if total > profiles.limit("max_total_bytes", MAX_TOTAL) or len(p.canonical(members)) > profiles.limit("max_inventory_bytes", MAX_INVENTORY):
         raise p.PolicyError("P3_TREE_SIZE_LIMIT")
     return total
 
 
 def observe(fd, logical_name):
     """Content and identity inventory. Does not open unknown special files."""
-    deadline = time.monotonic() + WORK_SECONDS
+    deadline = time.monotonic() + profiles.limit("work_seconds", WORK_SECONDS)
     members, identities = [], {}
     allocation, total = 0, 0
     def visit(current, name, depth):
         nonlocal allocation, total
         tick(deadline)
-        if len(members) >= MAX_MEMBERS or depth > MAX_DEPTH:
+        if len(members) >= profiles.limit("max_members", MAX_MEMBERS) or depth > profiles.limit("max_depth", MAX_DEPTH):
             raise p.PolicyError("P3_TREE_MEMBER_LIMIT")
         member_name(name)
         same_mount(current, fd)
         before = os.fstat(current)
         directory = stat.S_ISDIR(before.st_mode)
         if not directory and not stat.S_ISREG(before.st_mode):
+            _unsafe_member_diagnostic(current, name)
             raise p.PolicyError("P3_UNSAFE_MEMBER")
         if before.st_uid != os.geteuid() or stat.S_IMODE(before.st_mode) & 0o077:
             raise p.PolicyError("P3_PRIVATE_OWNERSHIP_REQUIRED")
@@ -97,9 +127,9 @@ def observe(fd, logical_name):
             raise p.PolicyError("P3_HARDLINK_AMBIGUITY")
         size = 0 if directory else before.st_size
         total += size
-        if size > MAX_FILE or total > MAX_TOTAL:
+        if size > profiles.limit("max_file_bytes", MAX_FILE) or total > profiles.limit("max_total_bytes", MAX_TOTAL):
             raise p.PolicyError("P3_TREE_SIZE_LIMIT")
-        checksum = None if directory else hash_fd(current, MAX_FILE)
+        checksum = None if directory else _profile_hash(current, profiles.limit("max_file_bytes", MAX_FILE))
         members.append({"name": name, "type": "directory" if directory else "file",
                         "size": size, "sha256": checksum})
         identities[name] = {"identity": identity(current), "stat": stat_key(before)}
@@ -109,7 +139,7 @@ def observe(fd, logical_name):
             with os.scandir(current) as entries:
                 for entry in entries:
                     tick(deadline)
-                    if len(names) + len(members) >= MAX_MEMBERS:
+                    if len(names) + len(members) >= profiles.limit("max_members", MAX_MEMBERS):
                         raise p.PolicyError("P3_TREE_MEMBER_LIMIT")
                     names.append(component(entry.name))
             for child in sorted(names):
@@ -212,7 +242,7 @@ def staging(parent, name, members):
 
 
 def copy_tree(source, dest, members):
-    deadline = time.monotonic() + WORK_SECONDS
+    deadline = time.monotonic() + profiles.limit("work_seconds", WORK_SECONDS)
     validate_members(members)
     for row in members:
         tick(deadline)
@@ -234,7 +264,7 @@ def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None, bef
     root_name = members[0]["name"]
     if observe(root_fd, root_name) != snapshot:
         raise p.PolicyError("P3_SOURCE_CHANGED")
-    deadline = time.monotonic() + WORK_SECONDS
+    deadline = time.monotonic() + profiles.limit("work_seconds", WORK_SECONDS)
     for row in reversed(members):
         tick(deadline)
         before_member()
@@ -272,7 +302,7 @@ def retire(parent, name, root_fd, snapshot, *, record_effect=lambda _: None, bef
                     with os.scandir(fd) as entries:
                         if next(entries, None) is not None:
                             raise p.PolicyError("P3_RETIRE_UNEXPECTED_MEMBER")
-                elif stat_key(os.fstat(fd)) != expected["stat"] or hash_fd(fd, MAX_FILE) != row["sha256"]:
+                elif stat_key(os.fstat(fd)) != expected["stat"] or _profile_hash(fd, profiles.limit("max_file_bytes", MAX_FILE)) != row["sha256"]:
                     raise p.PolicyError("P3_RETIRE_MEMBER_CHANGED")
                 current = os.stat(leaf, dir_fd=directory, follow_symlinks=False)
                 if (current.st_dev, current.st_ino) != (os.fstat(fd).st_dev, os.fstat(fd).st_ino):

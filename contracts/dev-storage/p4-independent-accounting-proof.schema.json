@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body", "signature"],
+  "properties": {
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "proof_id", "authority_id", "authority_type",
+        "authority_public_key", "case_binding", "boundary", "interval",
+        "measurement", "completeness", "unsupported_conditions", "nonce", "sequence"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-independent-accounting-proof/v1"},
+        "proof_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "authority_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "authority_type": {"enum": ["physical_backing", "service_resource"]},
+        "authority_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "case_binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_id", "qualification_run_id", "executor_id", "source_head", "source_tree",
+            "producer_id", "artifact_class", "profile_id", "operation",
+            "producer_run_id", "artifact_generation", "workspace",
+            "resource_scope_identity", "boundary_identity", "lifecycle_operation_id",
+            "lifecycle_receipt_digest", "effect_observation_digest"
+          ],
+          "properties": {
+            "case_id": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"},
+            "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+            "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+            "producer_id": {"type": "string", "minLength": 1, "maxLength": 160},
+            "artifact_class": {"type": "string", "minLength": 1, "maxLength": 160},
+            "profile_id": {"type": "string", "minLength": 1, "maxLength": 160},
+            "operation": {"enum": ["archive", "restore", "quarantine", "retire", "recover"]},
+            "producer_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "artifact_generation": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "resource_scope_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "lifecycle_operation_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "lifecycle_receipt_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "effect_observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "boundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["boundary_identity", "boundary_kind", "filesystem_identity", "mount_identity", "filesystem_type", "semantics_digest"],
+          "properties": {
+            "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "boundary_kind": {"enum": ["dedicated_physical_backing", "dedicated_service_scope"]},
+            "filesystem_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "mount_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "filesystem_type": {"type": "string", "minLength": 1, "maxLength": 64},
+            "semantics_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["started_at", "finished_at", "initial_state_digest", "terminal_state_digest", "peak_state_digest"],
+          "properties": {
+            "started_at": {"type": "string", "format": "date-time"},
+            "finished_at": {"type": "string", "format": "date-time"},
+            "initial_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "terminal_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "peak_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "measurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "initial_allocated_bytes", "final_allocated_bytes", "peak_allocated_bytes",
+            "metadata_allocated_bytes", "journal_allocated_bytes", "minimum_free_bytes",
+            "minimum_free_inodes", "service_cpu_usec", "service_memory_peak_bytes",
+            "service_process_peak", "service_storage_allocated_bytes"
+          ],
+          "properties": {
+            "initial_allocated_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "final_allocated_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "peak_allocated_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "metadata_allocated_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "journal_allocated_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "minimum_free_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "minimum_free_inodes": {"type": ["integer", "null"], "minimum": 0},
+            "service_cpu_usec": {"type": ["integer", "null"], "minimum": 0},
+            "service_memory_peak_bytes": {"type": ["integer", "null"], "minimum": 0},
+            "service_process_peak": {"type": ["integer", "null"], "minimum": 0},
+            "service_storage_allocated_bytes": {"type": ["integer", "null"], "minimum": 0}
+          }
+        },
+        "completeness": {"const": true},
+        "unsupported_conditions": {"type": "array", "maxItems": 0},
+        "nonce": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "sequence": {"const": 1}
+      }
+    },
+    "signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  }
+}

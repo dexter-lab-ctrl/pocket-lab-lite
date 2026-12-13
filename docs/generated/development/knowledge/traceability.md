@@ -417,7 +417,7 @@ generator_version: 3
 | Telemetry | domain | — | unvalidated |
 | Testing | domain | — | unvalidated |
 | Unknown | domain | — | unvalidated |
-| Validation | domain | test:tests/backend/test_lite_development_documentation_platform.py, test:tests/backend/test_lite_lifecycle_candidate_review.py, test:tests/backend/test_lite_recovery.py, test:tests/backend/test_lite_security_assurance.py, test:tests/backend/test_lite_security_assurance_controls.py, test:tests/backend/test_lite_termux_runtime_documentation.py, test:tests/docs/test_documentation_presentation_polish.py, test:tests/docs/test_enterprise_completion.py, test:tests/docs/test_living_knowledgebase.py, test:tests/e2e/lite-device-facts.spec.ts, test:tests/parity/test_intelligent_runtime_parity.py | test-linked |
+| Validation | domain | test:tests/backend/test_lite_development_documentation_platform.py, test:tests/backend/test_lite_lifecycle_candidate_review.py, test:tests/backend/test_lite_recovery.py, test:tests/backend/test_lite_security_assurance.py, test:tests/backend/test_lite_security_assurance_controls.py, test:tests/backend/test_lite_termux_runtime_documentation.py, test:tests/dev/test_dev_storage_p4_c2b.py, test:tests/docs/test_documentation_presentation_polish.py, test:tests/docs/test_enterprise_completion.py, test:tests/docs/test_living_knowledgebase.py, test:tests/e2e/lite-device-facts.spec.ts, test:tests/parity/test_intelligent_runtime_parity.py | test-linked |
 | Vocabulary | domain | — | unvalidated |
 | Websocket | domain | — | unvalidated |
 | Worker | domain | — | unvalidated |

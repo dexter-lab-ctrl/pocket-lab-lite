@@ -174,7 +174,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 512
+          "maximum": 768
         },
         "removed_count": {
           "type": [
@@ -182,11 +182,11 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 512
+          "maximum": 768
         },
         "remaining_member_ids": {
           "type": "array",
-          "maxItems": 512,
+          "maxItems": 768,
           "uniqueItems": true,
           "items": {
             "type": "string",

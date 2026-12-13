@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
@@ -100,7 +101,30 @@ def load_json(path, limit=MAX_INPUT):
 def validate_schema(name, value):
     schema = load_json(CONTRACT / (name + ".schema.json"))
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
-    if not validator.is_valid(value):
+    errors = list(validator.iter_errors(value))
+    if errors:
+        if os.environ.get("P4_SCHEMA_DIAGNOSTICS") == "1":
+            leaves = []
+
+            def append_leaves(error):
+                if error.context:
+                    for child in error.context:
+                        append_leaves(child)
+                else:
+                    leaves.append(error)
+
+            for error in errors:
+                append_leaves(error)
+            for error in leaves[:16]:
+                location = ".".join(str(item) for item in error.absolute_path)
+                print("P4_SCHEMA_DIAGNOSTIC " + json.dumps({
+                    "name": name,
+                    "path": location,
+                    "validator": error.validator,
+                    "schema_path": ".".join(str(item) for item in error.absolute_schema_path),
+                    "message": error.message[:240],
+                    "context": [child.message[:160] for child in error.context[:8]],
+                }, sort_keys=True), file=sys.stderr)
         raise PolicyError("SCHEMA_INVALID_" + name.upper().replace("-", "_"))
 
 
@@ -127,7 +151,7 @@ def fresh(value, now, seconds):
 def safe_path(value):
     return (isinstance(value, str) and len(value) <= 512 and
             not value.startswith("/") and "\\" not in value and ":" not in value and
-            all(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", p) and p not in {".", ".."}
+            all(re.fullmatch(r"[A-Za-z0-9_.@-]{1,128}", p) and p not in {".", ".."}
                 for p in value.split("/")) and PurePosixPath(value).as_posix() == value)
 
 
@@ -271,7 +295,15 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
         reasons.add("SENSITIVITY_UNRESOLVED" if row["sensitivity"] == "unknown" else "SENSITIVE_ARTIFACT")
     # Registry sensitivity cannot be lowered by caller-supplied facts except
     # a producer-supported, explicitly routine scratch classification.
-    if (producer["sensitivity"] in {"restricted", "unknown"}
+    # A fixed isolated derivative is the only routine exception for these
+    # restricted producers. Raw source evidence remains restricted, and this
+    # advisory classification never substitutes for exact operation authority.
+    from dev_storage_profiles import COMPONENTS
+    component = COMPONENTS.get(pid)
+    isolated = (component is not None and row["manifest_schema"] == "pocketlab-lite.p4-component-summary/v1"
+                and row["artifact_type"] == "regenerable_scratch"
+                and re.fullmatch(re.escape(component[1]) + r"/[a-f0-9]{32}/summary\.json", row["logical_path"]) is not None)
+    if (producer["sensitivity"] in {"restricted", "unknown"} and not isolated
             or (producer["sensitivity"] == "potentially_sensitive"
                 and row["artifact_type"] not in {"successful_managed_scratch", "abandoned_scratch",
                                                   "regenerable_scratch", "reusable_cache"})):

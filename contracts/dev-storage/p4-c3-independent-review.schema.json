@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "body", "signature"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-c3-independent-review/v1"},
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "review_id", "reviewer_public_key", "reviewer_key_id",
+        "source_head", "source_tree", "handoff_manifest_digest",
+        "trust_transport_digest", "ten_boundary_matrix_digest",
+        "reconciliation_digest", "migration_review_digest", "intent_digest",
+        "rotation_review_digest", "qualification_run_id", "workspace_identity",
+        "executor_id", "reviewer_uid", "authority_uid", "service_uid", "client_uid",
+        "decision", "reviewer_independent", "unresolved_issues", "cleanup_verified",
+        "reviewed_at"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-c3-independent-review/v1"},
+        "review_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reviewer_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reviewer_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "trust_transport_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "ten_boundary_matrix_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reconciliation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "migration_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "intent_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "rotation_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reviewer_uid": {"type": "integer", "minimum": 1},
+        "authority_uid": {"type": "integer", "minimum": 1},
+        "service_uid": {"type": "integer", "minimum": 1},
+        "client_uid": {"type": "integer", "minimum": 1},
+        "decision": {"const": "approved"},
+        "reviewer_independent": {"const": true},
+        "unresolved_issues": {"const": []},
+        "cleanup_verified": {"const": true},
+        "reviewed_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  }
+}

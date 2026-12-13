@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "promotion_supported",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "workspace",
+        "root_identity",
+        "source_commit",
+        "source_tree",
+        "created_at",
+        "artifact_class"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-developer-package/v1"
+        },
+        "producer_id": {
+          "const": "source-packaging"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "promotion_supported": {
+          "const": false
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "owner"
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "source_tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "artifact_class": {
+          "const": "developer-source-package"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "promotion_supported",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "owner_digest",
+        "completed_at",
+        "outcome",
+        "archive_digest",
+        "provenance_digest",
+        "selection_digest",
+        "sbom_association",
+        "association_digest"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-developer-package/v1"
+        },
+        "producer_id": {
+          "const": "source-packaging"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "promotion_supported": {
+          "const": false
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "terminal"
+        },
+        "owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "enum": [
+            "completed",
+            "protected_incomplete",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "archive_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provenance_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sbom_association": {
+          "enum": [
+            null,
+            "validated",
+            "failed",
+            "skipped"
+          ]
+        },
+        "association_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

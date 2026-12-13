@@ -255,6 +255,7 @@ def create_run(
     scratch_root: Path | None = None,
     evidence_root: Path | None = None,
     source_identity: Mapping[str, str] | None = None,
+    require_child_containment: bool = False,
 ) -> dict[str, Any]:
     """Allocate a unique run directory and its persistent ownership manifest."""
 
@@ -315,6 +316,7 @@ def create_run(
     owner = _process_identity(os.getpid())
     manifest: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
+        "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
         "producer": PRODUCER,
         "run_id": run_id,
         "created_at": utc_now(),
@@ -344,6 +346,9 @@ def create_run(
             "receipt_path": f"receipts/{run_id}.json",
         },
     }
+    if require_child_containment:
+        from dev_storage_child_session import VERSION as containment_version
+        manifest["p4_child_session_contract"] = containment_version
     try:
         with _manifest_lock(manifest_path):
             if manifest_path.exists() or manifest_path.is_symlink():
@@ -750,6 +755,25 @@ def finalize_run(
             raise LifecycleSafetyError("owned scratch contains a tracked source path")
         active = _active_owned_processes(manifest)
         leases = manifest.get("active_leases") or []
+        containment_missing = False
+        if "p4_child_session_contract" in manifest and outcome == "success" and exit_code == 0:
+            # New wrapper runs must independently prove all owned descendants
+            # drained. Session/process-group absence alone is insufficient.
+            try:
+                import dev_storage_child_session as children
+                import dev_storage_policy as storage_policy
+                from dev_storage_fs import absolute_dir, require_private
+                from dev_storage_receipts import record
+                if manifest["p4_child_session_contract"] != children.VERSION:
+                    raise LifecycleSafetyError("unknown child containment contract")
+                with absolute_dir(Path(manifest["persistent_evidence_path"])) as evidence_fd:
+                    require_private(evidence_fd)
+                    terminal = record(evidence_fd, children.END, "p4-child-session")
+                    terminal_digest = storage_policy.digest(terminal)
+                    children.verified_terminal(evidence_fd, manifest["run_id"], terminal_digest)
+                manifest["p4_child_terminal_digest"] = terminal_digest
+            except (OSError, ValueError, KeyError, TypeError, ImportError, LifecycleSafetyError):
+                containment_missing = True
         if leases:
             cleanup_status = "protected-active-lease"
             lifecycle_state = "protected"
@@ -769,6 +793,12 @@ def finalize_run(
                 if unresolved_process
                 else "owned subprocess remains active"
             )
+            removed = False
+            preserve = True
+        elif containment_missing:
+            cleanup_status = "protected-unresolved-process-identity"
+            lifecycle_state = "protected"
+            reason = "complete child containment was not established"
             removed = False
             preserve = True
         elif outcome != "success" or exit_code != 0:

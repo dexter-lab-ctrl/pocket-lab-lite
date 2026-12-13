@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "body", "service_signature", "administrator_signature"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-c3-ten-boundary-matrix/v1"},
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "matrix_id", "source_head", "source_tree",
+        "handoff_manifest_digest", "migration_review_digest", "intent_digest",
+        "rotation_review_digest", "trust_transport_digest", "qualification_run_id",
+        "workspace_identity", "executor_id", "durable_intent_reopen_verified",
+        "boundaries", "development_only", "execution_authorization",
+        "operational_activation", "created_at"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-c3-ten-boundary-matrix/v1"},
+        "matrix_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "migration_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "intent_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "rotation_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "trust_transport_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "durable_intent_reopen_verified": {"const": true},
+        "boundaries": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 10,
+          "items": {"$ref": "#/$defs/boundary"}
+        },
+        "development_only": {"const": true},
+        "execution_authorization": {"const": false},
+        "operational_activation": {"const": false},
+        "created_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "service_signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"},
+    "administrator_signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  },
+  "$defs": {
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundary_id", "result", "interruption_location",
+        "local_durable_state_digest", "external_durable_state_digest",
+        "restart_result", "reconciliation_result", "retry_result",
+        "terminal_evidence_digest", "cleanup_result", "unresolved_state",
+        "source_head", "source_tree", "handoff_manifest_digest",
+        "migration_review_digest", "intent_digest", "trust_transport_digest",
+        "rotation_review_digest", "qualification_run_id", "workspace_identity",
+        "executor_id"
+      ],
+      "properties": {
+        "boundary_id": {
+          "enum": [
+            "before-intent-persistence", "after-intent-before-import",
+            "during-sqlite-transaction", "after-external-commit-before-acknowledgment",
+            "before-terminal-local-reconciliation", "during-lineage-persistence",
+            "after-later-external-transition-before-local-readback",
+            "during-reviewed-rotation", "exact-retry-after-restart",
+            "unavailable-or-conflicting-external-readback"
+          ]
+        },
+        "result": {"const": "passed"},
+        "interruption_location": {"type": "string", "minLength": 1, "maxLength": 256},
+        "local_durable_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "external_durable_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "restart_result": {"type": "string", "minLength": 1, "maxLength": 256},
+        "reconciliation_result": {"type": "string", "minLength": 1, "maxLength": 256},
+        "retry_result": {"type": "string", "minLength": 1, "maxLength": 256},
+        "terminal_evidence_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "cleanup_result": {"const": "complete"},
+        "unresolved_state": {"const": false},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "migration_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "intent_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "trust_transport_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "rotation_review_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

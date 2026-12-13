@@ -539,7 +539,7 @@ trusted-time observation had not yet been attempted.
 | Live isolated cutover candidate | `4f5ec5e9a4384caea9ab8a18a3b90988200d4e60` |
 | Physical Android UI/performance candidate | `7e1eb438682e65d3dddb1208e40502f2c62f69f6` |
 | Final qualification-controller candidate | `2ee5faeaf143fcc5cbeac619526d180afbfafc1d` |
-| Sanitized evidence | [`trusted-lifecycle-t3-t5/2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/) |
+| Sanitized evidence | [`trusted-lifecycle-t3-t5/2ee5faeaf`](evidence/trusted-lifecycle-t3-t5/2ee5faeaf/README.md) |
 | Production state | Release, production activation, merge and auto-merge disabled/not authorized |
 
 The live candidate runtime performed a distinct baseline-to-target transition.

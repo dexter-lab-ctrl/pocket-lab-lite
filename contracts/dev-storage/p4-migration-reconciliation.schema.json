@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace",
+    "state_digest",
+    "checkpoint_digest",
+    "sequence",
+    "previous",
+    "last_record",
+    "review_digest",
+    "history_digest",
+    "source_head",
+    "source_tree",
+    "disposition",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "pocketlab-lite.p4-migration-reconciliation/v1",
+        "pocketlab-lite.p4-migration-reconciliation/v2"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "state_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "checkpoint_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "last_record": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "review_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "history_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_head": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "source_tree": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "disposition": {
+      "const": "reconciled"
+    },
+    "intent_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "pocketlab-lite.p4-migration-reconciliation/v2"
+          }
+        },
+        "required": ["schema_version"]
+      },
+      "then": {
+        "required": ["intent_digest"]
+      },
+      "else": {
+        "not": {
+          "required": ["intent_digest"]
+        }
+      }
+    }
+  ]
+}

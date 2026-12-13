@@ -1461,6 +1461,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if _git(repo, "status", "--porcelain"):
         raise QualificationControllerError("candidate_checkout_dirty", "The candidate checkout is not clean.")
     root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / _run_id())).expanduser().resolve()
+    newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
@@ -1470,6 +1471,13 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
     # accepted process identity.
     run_id = _run_id()
+    storage_owner = None
+    if newly_allocated and root.parent == ROOT / ".pocketlab-dev/qualification-runs":
+        from scripts.dev.lite.dev_storage_protected import publish_root_owner
+        try:
+            storage_owner = publish_root_owner(root, "qualification-controller", run_id, candidate)
+        except (OSError, ValueError):
+            pass  # legacy observation only; never grants storage authority
     evidence = (evidence_dir or root / "evidence").expanduser().resolve()
     try:
         evidence.relative_to(root)
@@ -1556,6 +1564,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "production_execution": False,
         "sanitized": True,
     }
+    if storage_owner is not None:
+        run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
     _atomic_json(path, run)
     run["manifest"] = str(path)
@@ -3231,6 +3241,14 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     runtime_cleanup_ok = runner._cleanup(env)
     assurance_key_cleanup_ok = _remove_qualification_assurance_key(validated)
     cleanup_ok = candidate_services_stopped and trust_cleanup_ok and runtime_cleanup_ok and assurance_key_cleanup_ok
+    quiescence = None
+    if cleanup_ok and validated.get("p4_storage_owner_digest"):
+        sibling = str(Path(__file__).resolve().parent)
+        if sibling not in sys.path:
+            sys.path.insert(0, sibling)
+        from dev_storage_run_quiescence import guarded
+        quiescence = guarded(Path(validated["run_root"]), str(validated["run_id"]))
+        cleanup_ok = quiescence is not None
     prior_status = str(validated.get("status") or "UNVALIDATED")
     # Cleanup is an operational disposition, never qualification evidence.
     # Preserve an unresolved or failed result even when owned services stop
@@ -3238,13 +3256,77 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     # recovery or human-authority requirement.
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
-    _report(updated, "cleanup.json", {"status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": False, "sanitized": True})
+    component_authority = None
+    if cleanup_ok and updated.get("p4_storage_owner_digest"):
+        try:
+            from dev_storage_component_authority import (
+                CONTROLLER_RETAINED_ROLES, protected_component_inventory,
+                reconcile_terminal_inventory)
+            component_authority = (CONTROLLER_RETAINED_ROLES,
+                                   protected_component_inventory,
+                                   reconcile_terminal_inventory)
+            updated["cleanup"]["p4_protected_components"] = protected_component_inventory(
+                Path(updated["run_root"]), "qualification-controller", updated["run_id"],
+                updated["candidate_sha"], _git(ROOT, "rev-parse", updated["candidate_sha"] + "^{tree}"),
+                updated["p4_storage_owner_digest"],
+                paths={role: updated["paths"][role] for role in CONTROLLER_RETAINED_ROLES},
+                keep_root=False, quiescent=True, baseline_commit=updated["baseline_sha"])
+        except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+            updated["cleanup"]["p4_protected_components"] = {"status": "unresolved",
+                "reference_complete": False, "execution_authorization": False}
+        # Preserve the exact protected observation in the producer's manifest,
+        # so the existing cleanup-source digest binds it.
+        _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
     if remove_root and cleanup_ok:
-        root = Path(str(updated["run_root"])).resolve()
-        if root == ROOT or root == Path("/") or root.is_symlink():
+        root = Path(str(updated["run_root"]))
+        if not root.is_absolute() or root.resolve() != root or root == ROOT or root == Path("/") or root.is_symlink():
             raise QualificationControllerError("run_root_cleanup_invalid", "The requested cleanup root is not a safe run-owned directory.")
+        marker_digest = updated.get("p4_storage_owner_digest")
+        if marker_digest is not None:
+            from scripts.dev.lite.dev_storage_protected import require_root_owner
+            try:
+                require_root_owner(root, "qualification-controller", updated["run_id"], updated["candidate_sha"], marker_digest)
+                if guarded(root, str(updated["run_id"])) is None:
+                    raise ValueError("owned process references unresolved")
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
         shutil.rmtree(root)
+        if root.exists():
+            raise QualificationControllerError("run_root_cleanup_incomplete", "The owned run root remained after bounded cleanup.")
         updated["cleanup"]["root_removed"] = True
+    if cleanup_ok and updated.get("p4_storage_owner_digest"):
+        try:
+            if component_authority is None:
+                raise ValueError("P4_COMPONENT_AUTHORITY_UNAVAILABLE")
+            retained_roles, observe_components, reconcile_components = component_authority
+            inventory = updated["cleanup"].get("p4_protected_components")
+            if not isinstance(inventory, dict):
+                raise ValueError("P4_COMPONENT_INVENTORY_UNAVAILABLE")
+            if updated["cleanup"].get("root_removed") is True:
+                updated["cleanup"]["p4_terminal_components"] = reconcile_components(
+                    inventory, root_removed=True, root_absence_observed=not root.exists())
+            else:
+                terminal_inventory = observe_components(
+                    Path(updated["run_root"]), "qualification-controller", updated["run_id"],
+                    updated["candidate_sha"], _git(ROOT, "rev-parse", updated["candidate_sha"] + "^{tree}"),
+                    updated["p4_storage_owner_digest"],
+                    paths={role: updated["paths"][role] for role in retained_roles},
+                    keep_root=False, quiescent=True, baseline_commit=updated["baseline_sha"])
+                updated["cleanup"]["p4_terminal_components"] = reconcile_components(
+                    inventory, root_removed=False, terminal_inventory=terminal_inventory)
+        except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
+            updated["cleanup"]["p4_terminal_components"] = {
+                "status": "unresolved", "reference_complete": False,
+                "execution_authorization": False}
+        try:
+            sibling = str(Path(__file__).resolve().parent)
+            if sibling not in sys.path:
+                sys.path.insert(0, sibling)
+            from dev_storage_component_authority import publish_controller
+            publish_controller(ROOT, updated)
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
+    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
     return updated
 
 

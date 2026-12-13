@@ -14529,6 +14529,40 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_dev_storage_p4_authority.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_browser.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_c1b.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_c2_standard.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p4_c2b.py": [
+        {
+          "source": "domain:validation",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_dev_storage_policy.py": [
         {
           "source": "reason:approval_required",
@@ -32921,6 +32955,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p4_c2b.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_documentation_presentation_polish.py",
           "type": "verified_by"
         },
@@ -35485,6 +35523,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p4_authority.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -36796,6 +36838,22 @@
         },
         {
           "target": "test:tests/dev/test_dev_storage_p3_recovery.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_authority.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_browser.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_c1b.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p4_c2_standard.py",
           "type": "verified_by"
         },
         {
@@ -40451,6 +40509,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "8d4e07968f022fadc869bbc2cfac742a7f138f1d4ca3704ba50d4657e95234a4"
+    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
   }
 }

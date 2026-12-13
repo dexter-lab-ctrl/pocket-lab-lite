@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "relation_id",
+    "relation_type",
+    "state",
+    "source",
+    "target",
+    "lineage",
+    "created_at",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p4-reference-dependency/v1"
+    },
+    "relation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "relation_type": {
+      "enum": [
+        "publication_dependency",
+        "active_reference",
+        "retained_reference",
+        "component_ownership",
+        "installed_tool_dependency",
+        "executable_dependency",
+        "environment_dependency",
+        "promotion_dependency",
+        "audit_dependency",
+        "recovery_dependency",
+        "replacement_lineage",
+        "interrupted_publication",
+        "reference_coverage"
+      ]
+    },
+    "state": {
+      "enum": [
+        "active",
+        "retained",
+        "released",
+        "interrupted"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/endpoint"
+    },
+    "target": {
+      "$ref": "#/$defs/endpoint"
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lineage_digest",
+        "plan_id",
+        "receipt_id"
+      ],
+      "properties": {
+        "lineage_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "plan_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receipt_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "acquisition_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "coverage_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+        },
+        "coverage_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "participant_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "census_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "external_reader_closure": {
+          "enum": [
+            "bounded-cooperative",
+            "unknown",
+            "unsupported"
+          ]
+        },
+        "session_identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pid", "start_ticks", "group", "session", "boot", "scope"],
+          "properties": {
+            "pid": {"type": "integer", "minimum": 1},
+            "start_ticks": {"type": "integer", "minimum": 0},
+            "group": {"type": "integer", "minimum": 1},
+            "session": {"type": "integer", "minimum": 1},
+            "boot": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "scope": {"enum": ["process-only", "process-group"]}
+          }
+        },
+        "transaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transaction_id",
+            "operation",
+            "participant_count",
+            "participant_index"
+          ],
+          "properties": {
+            "transaction_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "operation": {
+              "enum": ["acquire", "release"]
+            },
+            "participant_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "participant_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            }
+          }
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_kind",
+        "producer_id",
+        "run_id",
+        "artifact_class",
+        "profile_id",
+        "workspace",
+        "root_identity",
+        "artifact_identity"
+      ],
+      "properties": {
+        "identity_kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+        },
+        "producer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+        },
+        "artifact_class": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_identity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

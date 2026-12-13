@@ -1,0 +1,507 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "signature"
+  ],
+  "properties": {
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "phase",
+        "sequence",
+        "previous",
+        "transaction_id",
+        "authority_id",
+        "authority_type",
+        "key_id",
+        "issued_at",
+        "expires_at",
+        "binding",
+        "boundary",
+        "limits",
+        "enforcement",
+        "measurement",
+        "reservation"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-accounting-transaction/v1"
+        },
+        "phase": {
+          "enum": [
+            "begin",
+            "recover",
+            "finish"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 17
+        },
+        "previous": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transaction_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "authority_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "authority_type": {
+          "enum": [
+            "physical_backing",
+            "service_resource"
+          ]
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_id",
+            "qualification_run_id",
+            "executor_id",
+            "source_head",
+            "source_tree",
+            "producer_id",
+            "artifact_class",
+            "profile_id",
+            "operation",
+            "workspace",
+            "contract_digest",
+            "resource_scope_identity",
+            "producer_run_id",
+            "artifact_generation"
+          ],
+          "properties": {
+            "case_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "qualification_run_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "executor_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "source_head": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "source_tree": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "producer_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "artifact_class": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "profile_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "operation": {
+              "enum": [
+                "archive",
+                "restore",
+                "quarantine",
+                "retire",
+                "recover"
+              ]
+            },
+            "workspace": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "contract_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "resource_scope_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "qualification_context_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "producer_run_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "artifact_generation": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        },
+        "boundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "boundary_identity",
+            "storage_identity",
+            "mount_identity",
+            "source_identity",
+            "destination_identity",
+            "workspace",
+            "filesystem_type",
+            "authority_mode",
+            "semantics"
+          ],
+          "properties": {
+            "boundary_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "storage_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "mount_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "source_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "destination_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "workspace": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "filesystem_type": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "authority_mode": {
+              "const": "dedicated"
+            },
+            "semantics": {
+              "enum": ["exclusive_physical_categories/v1", "exclusive_service_scope/v1"]
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "aggregate_storage_bytes",
+            "temporary_storage_bytes",
+            "staging_storage_bytes",
+            "archive_restore_storage_bytes",
+            "free_bytes_reserve",
+            "free_inode_reserve",
+            "cpu_usec",
+            "memory_bytes",
+            "processes"
+          ],
+          "properties": {
+            "aggregate_storage_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "temporary_storage_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "staging_storage_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "archive_restore_storage_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "free_bytes_reserve": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "free_inode_reserve": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cpu_usec": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "memory_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "processes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "enforcement": {
+          "const": "allocation_time"
+        },
+        "measurement": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "initial_bytes",
+                "final_bytes",
+                "absolute_peak_bytes",
+                "incremental_peak_bytes",
+                "capacity_bytes",
+                "minimum_free_bytes",
+                "minimum_free_inodes",
+                "residual_bytes",
+                "residual_processes",
+                "service_cpu_usec",
+                "service_memory_peak_bytes",
+                "service_process_peak",
+                "category_peaks",
+                "violations",
+                "unsupported_conditions",
+                "terminal_state_digest",
+                "lifecycle_receipt_digest",
+                "plan_id",
+                "approval_id",
+                "effect_digest",
+                "preservation_digest"
+              ],
+              "properties": {
+                "initial_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "final_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "absolute_peak_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "incremental_peak_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "capacity_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minimum_free_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minimum_free_inodes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "residual_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "residual_processes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "service_cpu_usec": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "service_memory_peak_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "service_process_peak": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "category_peaks": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "artifact",
+                    "temporary",
+                    "staging",
+                    "archive_restore",
+                    "quarantine_retirement",
+                    "recovery",
+                    "evidence",
+                    "service",
+                    "metadata",
+                    "journal",
+                    "open_unlinked"
+                  ],
+                  "properties": {
+                    "artifact": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "temporary": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "staging": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "archive_restore": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "quarantine_retirement": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "recovery": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "evidence": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "service": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "metadata": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "journal": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "open_unlinked": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "violations": {
+                  "type": "array",
+                  "maxItems": 0
+                },
+                "unsupported_conditions": {
+                  "type": "array",
+                  "maxItems": 0
+                },
+                "terminal_state_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "lifecycle_receipt_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "plan_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "approval_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "effect_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "preservation_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          ]
+        },
+        "reservation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "initial_bytes",
+            "capacity_bytes",
+            "reserved_incremental_bytes",
+            "minimum_free_bytes",
+            "minimum_free_inodes"
+          ],
+          "properties": {
+            "initial_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "capacity_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reserved_incremental_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimum_free_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimum_free_inodes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "generation_reservation_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      }
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{128}$"
+    }
+  }
+}

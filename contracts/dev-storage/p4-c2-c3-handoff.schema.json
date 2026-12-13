@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "package_classification", "historical_substitution",
+    "original_custody", "created_at", "repository", "source",
+    "qualification_run_id", "workspace_identity", "executor_id",
+    "case_ids", "case_count", "receipt_to_reservation",
+    "terminal_reservation_count", "review_count", "public_key_index",
+    "evidence_root_identity", "review_root_identity", "journal_snapshot",
+    "journal_quiescence", "contract_metadata", "case_classification",
+    "files", "manifest_digest"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-c2-c3-handoff/v1"},
+    "package_classification": {"const": "NEW_CURRENT_SOURCE_C2_QUALIFICATION"},
+    "historical_substitution": {"const": false},
+    "original_custody": {"const": false},
+    "created_at": {"type": "string", "format": "date-time"},
+    "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repository", "branch", "source_head", "source_tree"],
+      "properties": {
+        "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+        "branch": {"type": "string", "minLength": 1, "maxLength": 160},
+        "source_head": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"}
+      }
+    },
+    "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "case_ids": {"type": "array", "const": [
+      "Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q8-004", "Q8-005",
+      "Q8-006", "Q8-007", "Q8-008", "Q8-009", "Q8-010", "Q8-011",
+      "Q8-012", "Q8-013", "Q8-018", "Q8-019", "Q9-002", "Q9-003",
+      "Q9-004", "Q9-005", "Q9-010", "Q9-011"
+    ]},
+    "case_count": {"const": 22},
+    "receipt_to_reservation": {
+      "type": "array", "minItems": 22, "maxItems": 22,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["case_id", "reservation_id", "receipt_digest", "state", "terminal_digest"],
+        "properties": {
+          "case_id": {"type": "string", "pattern": "^Q(?:[0-9]|1[0-2])-[0-9]{3}$"},
+          "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+          "receipt_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "state": {"const": "released"},
+          "terminal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    },
+    "terminal_reservation_count": {"const": 22},
+    "review_count": {"const": 22},
+    "public_key_index": {"const": "public-key-index.json"},
+    "evidence_root_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "review_root_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "journal_snapshot": {"const": "journal/standard-reservations.sqlite3"},
+    "journal_quiescence": {"const": "journal-quiescence.json"},
+    "contract_metadata": {"const": "metadata/catalog-policy-contract-digests.json"},
+    "case_classification": {"const": "metadata/case-classification.json"},
+    "files": {
+      "type": "array", "minItems": 50, "maxItems": 256,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "sha256", "size"],
+        "properties": {
+          "path": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "size": {"type": "integer", "minimum": 0, "maximum": 67108864}
+        }
+      }
+    },
+    "manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

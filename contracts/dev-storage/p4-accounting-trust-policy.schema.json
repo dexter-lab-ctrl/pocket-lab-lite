@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_id", "policy_version", "root_key_id", "authorities", "revocations", "rotations"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-accounting-trust-policy/v1"},
+    "policy_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+    "policy_version": {"type": "integer", "minimum": 1},
+    "root_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "authorities": {
+      "type": "object", "additionalProperties": false,
+      "required": ["physical_backing", "service_resource", "qualification"],
+      "properties": {
+        "physical_backing": {"$ref": "#/$defs/authority"},
+        "service_resource": {"$ref": "#/$defs/authority"},
+        "qualification": {"$ref": "#/$defs/authority"}
+      }
+    },
+    "revocations": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["key_id", "at"],
+        "properties": {
+          "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "at": {"type": "string", "format": "date-time"}
+        }
+      }
+    },
+    "rotations": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["sequence", "old_key_id", "new_key_id", "at"],
+        "properties": {
+          "sequence": {"type": "integer", "minimum": 1},
+          "old_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "new_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "at": {"type": "string", "format": "date-time"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["authority_id", "authority_type", "key_id", "public_key", "boundary_identity", "valid_from", "valid_until", "development_only"],
+      "properties": {
+        "authority_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"},
+        "authority_type": {"enum": ["physical_backing", "service_resource", "qualification"]},
+        "key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "boundary_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "valid_from": {"type": "string", "format": "date-time"},
+        "valid_until": {"type": "string", "format": "date-time"},
+        "development_only": {"type": "boolean"}
+      }
+    }
+  }
+}

@@ -4628,6 +4628,216 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_dev_storage_p4_allocation_admin.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_allocation_admin.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_allocation_fs.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_allocation_fs.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_authority.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_authority.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_browser.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_browser.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c1b.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c1b.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_authority.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_authority.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_c3_handoff.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_c3_handoff.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_enforcement.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_enforcement.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_standard.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_standard.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_transport.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_transport.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2_trust.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2_trust.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2a.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2a.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c2b.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c2b.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c3_authority.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c3_authority.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c3_current_source.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c3_current_source.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c3_custodian.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c3_custodian.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c3_historical.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c3_historical.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_c3_qualify.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_c3_qualify.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_cache_coordination.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_cache_coordination.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_case_runner.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_case_runner.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_components.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_components.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_dependencies.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_dependencies.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_lifecycle_effects.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_migration_continuity.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_migration_continuity.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_package_integrity.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_package_integrity.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_producers.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_producers.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_profiles.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_profiles.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_protected.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_protected.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_pypi_generation.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_pypi_generation.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_qualification.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_qualification.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_real_case.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_real_case.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_retained_reports.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_retained_reports.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_standard_qualification.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_standard_qualification.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_synthetic_case.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_synthetic_case.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p4_trust_anchor.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p4_trust_anchor.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_dev_storage_policy.py"
       ],
       "source": "tests/dev/test_dev_storage_policy.py"
@@ -5414,6 +5624,12 @@
     },
     {
       "entities": [
+        "test:tests/e2e/managed-global-setup.ts"
+      ],
+      "source": "tests/e2e/managed-global-setup.ts"
+    },
+    {
+      "entities": [
         "test:tests/nats/test_subject_permissions.py"
       ],
       "source": "tests/nats/test_subject_permissions.py"
@@ -5515,6 +5731,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "8d4e07968f022fadc869bbc2cfac742a7f138f1d4ca3704ba50d4657e95234a4"
+    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
   }
 }

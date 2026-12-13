@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "source_commit",
+        "keep_root",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "source_tree",
+        "workspace",
+        "root_identity",
+        "root_owner_digest",
+        "created_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-coordinated-run/v1"
+        },
+        "producer_id": {
+          "const": "coordinated-runtime"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "keep_root": {
+          "type": "boolean"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "owner"
+        },
+        "source_tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "workspace": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "root_owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer_id",
+        "run_id",
+        "source_commit",
+        "keep_root",
+        "reference_complete",
+        "execution_authorization",
+        "record_type",
+        "owner_digest",
+        "report_digest",
+        "completed_at",
+        "outcome",
+        "cleanup_status",
+        "services_stopped",
+        "root_removed_at_completion"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.p4-coordinated-run/v1"
+        },
+        "producer_id": {
+          "const": "coordinated-runtime"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "keep_root": {
+          "type": "boolean"
+        },
+        "reference_complete": {
+          "const": false
+        },
+        "execution_authorization": {
+          "const": false
+        },
+        "record_type": {
+          "const": "terminal"
+        },
+        "owner_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "report_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "cleanup_status": {
+          "enum": [
+            "PASS",
+            "BLOCKED"
+          ]
+        },
+        "services_stopped": {
+          "type": "boolean"
+        },
+        "root_removed_at_completion": {
+          "type": "boolean"
+        }
+      }
+    }
+  ]
+}

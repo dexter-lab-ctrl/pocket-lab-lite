@@ -15,12 +15,12 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 171 |
-| Documentation loop | 57 |
-| API-validation loop | 12 |
+| Development loop | 202 |
+| Documentation loop | 58 |
+| API-validation loop | 13 |
 | Runtime-evidence loop | 43 |
-| Security-analysis loop | 34 |
-| Release loop | 27 |
+| Security-analysis loop | 35 |
+| Release loop | 29 |
 | Recovery-diagnostics loop | 32 |
 
 ## `default`
@@ -673,6 +673,1242 @@ Tasks remain source-derived; commands are documented but never executed by this 
 **Validation outcome:** gate-defined
 
 **Example:** `task lite:dev:storage:p3:validate`
+
+## `lite:dev:storage:p4:browser:managed`
+
+**Purpose:** Explicit opt-in managed mocked browser run (retains protected reports; no live runtime)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_browser.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:browser:managed`
+
+## `lite:dev:storage:p4:c1:regression`
+
+**Purpose:** Cooperative reference and lease regression source (isolated fixtures only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_c1b.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_authority.py, tests/dev/test_dev_storage_p4_c1b.py, tests/dev/test_dev_storage_p4_cache_coordination.py, tests/dev/test_dev_storage_p4_dependencies.py, tests/dev/test_dev_storage_p4_protected.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c1:regression`
+
+## `lite:dev:storage:p4:c2:authority:regression`
+
+**Purpose:** Dedicated C2 accounting, transport, journal, enforcement and trust regression (disposable fixtures only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_c2_authority.py, tests/dev/test_dev_storage_p4_c2_enforcement.py, tests/dev/test_dev_storage_p4_c2_transport.py, tests/dev/test_dev_storage_p4_c2_trust.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:authority:regression`
+
+## `lite:dev:storage:p4:c2:c3:handoff`
+
+**Purpose:** Verify and package a new current-source 22-case Standard C2 handoff
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_c3_handoff.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py export --evidence-root "$POCKETLAB_P4_C2_C3_EVIDENCE_ROOT" --index "$POCKETLAB_P4_C2_C3_INDEX" --review-root "$POCKETLAB_P4_C2_C3_REVIEW_ROOT" --journal-snapshot "$POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT" --quiescence-record "$POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD" --output "$POCKETLAB_P4_C2_C3_HANDOFF_ROOT"`
+
+**Environment:** POCKETLAB_P4_C2_C3_EVIDENCE_ROOT, POCKETLAB_P4_C2_C3_HANDOFF_ROOT, POCKETLAB_P4_C2_C3_INDEX, POCKETLAB_P4_C2_C3_JOURNAL_SNAPSHOT, POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD, POCKETLAB_P4_C2_C3_REVIEW_ROOT
+
+**Inputs:** scripts/dev/lite/dev_storage_c2_c3_handoff.py, tests/dev/test_dev_storage_p4_c2_c3_handoff.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:c3:handoff`
+
+## `lite:dev:storage:p4:c2:enforcement:discover`
+
+**Purpose:** Read-only Dev-PC enforcement capability discovery for an explicitly private workspace
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_accounting_enforcement.py discover "$POCKETLAB_P4_ENFORCEMENT_WORKSPACE"`
+
+**Environment:** POCKETLAB_P4_ENFORCEMENT_WORKSPACE
+
+**Inputs:** scripts/dev/lite/dev_storage_accounting_enforcement.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:enforcement:discover`
+
+## `lite:dev:storage:p4:c2:regression`
+
+**Purpose:** Independent C2 lifecycle, resource and accounting regression source (isolated fixtures only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_allocation_fs.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_qualification.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_allocation_fs.py, tests/dev/test_dev_storage_p4_c2a.py, tests/dev/test_dev_storage_p4_c2b.py, tests/dev/test_dev_storage_p4_case_runner.py, tests/dev/test_dev_storage_p4_lifecycle_effects.py, tests/dev/test_dev_storage_p4_qualification.py, tests/dev/test_dev_storage_p4_real_case.py, tests/dev/test_dev_storage_p4_synthetic_case.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:regression`
+
+## `lite:dev:storage:p4:c2:source`
+
+**Purpose:** Bounded C2 source compile and accounting/lifecycle regression suite
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_accounting_protocol.py scripts/dev/lite/dev_storage_accounting_client.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_accounting_service.py scripts/dev/lite/dev_storage_accounting_transport.py scripts/dev/lite/dev_storage_accounting_trust.py scripts/dev/lite/dev_storage_activation.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_lifecycle_effects.py scripts/dev/lite/dev_storage_real_lifecycle_case.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_accounting_client.py, scripts/dev/lite/dev_storage_accounting_enforcement.py, scripts/dev/lite/dev_storage_accounting_journal.py, scripts/dev/lite/dev_storage_accounting_protocol.py, scripts/dev/lite/dev_storage_accounting_service.py, scripts/dev/lite/dev_storage_accounting_transport.py, scripts/dev/lite/dev_storage_accounting_trust.py, scripts/dev/lite/dev_storage_activation.py, scripts/dev/lite/dev_storage_case_evidence.py, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_lifecycle_effects.py, scripts/dev/lite/dev_storage_real_lifecycle_case.py, tests/dev/test_dev_storage_p4_c2_authority.py, tests/dev/test_dev_storage_p4_c2_enforcement.py, tests/dev/test_dev_storage_p4_c2_transport.py, tests/dev/test_dev_storage_p4_c2_trust.py, tests/dev/test_dev_storage_p4_c2a.py, tests/dev/test_dev_storage_p4_c2b.py, tests/dev/test_dev_storage_p4_case_runner.py, tests/dev/test_dev_storage_p4_lifecycle_effects.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:source`
+
+## `lite:dev:storage:p4:c2:standard`
+
+**Purpose:** Focused Standard WSL2 admission, reservation, supervision and profile regressions
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_assurance.py scripts/dev/lite/dev_storage_accounting_enforcement.py scripts/dev/lite/dev_storage_accounting_journal.py scripts/dev/lite/dev_storage_case_resources.py scripts/dev/lite/dev_storage_actual_accounting.py scripts/dev/lite/dev_storage_case_evidence.py scripts/dev/lite/dev_storage_case_runner.py scripts/dev/lite/dev_storage_activation.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c2_standard.py tests/dev/test_dev_storage_p4_c2_authority.py tests/dev/test_dev_storage_p4_c2_enforcement.py tests/dev/test_dev_storage_p4_c2_transport.py tests/dev/test_dev_storage_p4_c2_trust.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_qualification.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_accounting_enforcement.py, scripts/dev/lite/dev_storage_accounting_journal.py, scripts/dev/lite/dev_storage_activation.py, scripts/dev/lite/dev_storage_actual_accounting.py, scripts/dev/lite/dev_storage_assurance.py, scripts/dev/lite/dev_storage_case_evidence.py, scripts/dev/lite/dev_storage_case_resources.py, scripts/dev/lite/dev_storage_case_runner.py, tests/dev/test_dev_storage_p4_c2_authority.py, tests/dev/test_dev_storage_p4_c2_enforcement.py, tests/dev/test_dev_storage_p4_c2_standard.py, tests/dev/test_dev_storage_p4_c2_transport.py, tests/dev/test_dev_storage_p4_c2_trust.py, tests/dev/test_dev_storage_p4_c2a.py, tests/dev/test_dev_storage_p4_c2b.py, tests/dev/test_dev_storage_p4_case_runner.py, tests/dev/test_dev_storage_p4_lifecycle_effects.py, tests/dev/test_dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c2:standard`
+
+## `lite:dev:storage:p4:c3:authority`
+
+**Purpose:** Single read-only C3 authority over current-source handoff and fresh external evidence
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py scripts/dev/lite/dev_storage_c3_admin.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_authority.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py qualify-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --handoff-source-head "$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD" --handoff-source-tree "$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE" --handoff-qualification-run-id "$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID" --handoff-workspace-identity "$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY" --handoff-executor-id "$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID" --evidence-root "$POCKETLAB_P4_C3_EVIDENCE_ROOT" --source-head "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_EXECUTION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID" --service-public-key "$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY" --administrator-public-key "$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY" --reviewer-public-key "$POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY" --output "$POCKETLAB_P4_C3_AUTHORITY_REPORT"`
+
+**Environment:** POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY, POCKETLAB_P4_C3_AUTHORITY_REPORT, POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE, POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256, POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT, POCKETLAB_P4_C3_EVIDENCE_ROOT, POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD, POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE, POCKETLAB_P4_C3_EXECUTION_RUN_ID, POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY, POCKETLAB_P4_C3_EXECUTOR_ID, POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID, POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID, POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD, POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE, POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY, POCKETLAB_P4_C3_MANIFEST_DIGEST, POCKETLAB_P4_C3_MANIFEST_FILE_SHA256, POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY, POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY
+
+**Inputs:** scripts/dev/lite/dev_storage_c2_c3_handoff.py, scripts/dev/lite/dev_storage_c3_admin.py, scripts/dev/lite/dev_storage_c3_authority.py, scripts/dev/lite/dev_storage_c3_reviewer.py, tests/dev/test_dev_storage_p4_c3_authority.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:authority`
+
+## `lite:dev:storage:p4:c3:current-source`
+
+**Purpose:** Admit the owner-approved current-source C2 handoff into the C3 entry path
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c2_c3_handoff.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_current_source.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py admit-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --source-head "$POCKETLAB_P4_C3_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_QUALIFICATION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID"`
+
+**Environment:** POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE, POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256, POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT, POCKETLAB_P4_C3_EXECUTOR_ID, POCKETLAB_P4_C3_MANIFEST_DIGEST, POCKETLAB_P4_C3_MANIFEST_FILE_SHA256, POCKETLAB_P4_C3_QUALIFICATION_RUN_ID, POCKETLAB_P4_C3_SOURCE_HEAD, POCKETLAB_P4_C3_SOURCE_TREE, POCKETLAB_P4_C3_WORKSPACE_IDENTITY
+
+**Inputs:** scripts/dev/lite/dev_storage_c2_c3_handoff.py, tests/dev/test_dev_storage_p4_c3_current_source.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:current-source`
+
+## `lite:dev:storage:p4:c3:custodian`
+
+**Purpose:** Bounded external custody intake and quiesced-journal regressions
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_custodian.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_custodian.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_c3_custodian.py, tests/dev/test_dev_storage_p4_c3_custodian.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:custodian`
+
+## `lite:dev:storage:p4:c3:historical`
+
+**Purpose:** Genuine historical Git objects and bounded evidence path checks (requires full reviewed Git history)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_c3_historical.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_c3_historical.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:historical`
+
+## `lite:dev:storage:p4:c3:qualify`
+
+**Purpose:** Unattended bounded C3 Standard development qualification on native WSL2
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_qualify.py scripts/dev/lite/dev_storage_c3_admin.py scripts/dev/lite/dev_storage_c3_authority.py scripts/dev/lite/dev_storage_c3_reviewer.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_c3_qualify.py qualify`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_c3_admin.py, scripts/dev/lite/dev_storage_c3_authority.py, scripts/dev/lite/dev_storage_c3_qualify.py, scripts/dev/lite/dev_storage_c3_reviewer.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:qualify`
+
+## `lite:dev:storage:p4:c3:regression`
+
+**Purpose:** C3 migration, external trust transition and current-source admission regressions (isolated fixtures only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_c3_current_source.py tests/dev/test_dev_storage_p4_c3_authority.py tests/dev/test_dev_storage_p4_c3_qualify.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_authority.py, tests/dev/test_dev_storage_p4_c3_authority.py, tests/dev/test_dev_storage_p4_c3_current_source.py, tests/dev/test_dev_storage_p4_c3_qualify.py, tests/dev/test_dev_storage_p4_migration_continuity.py, tests/dev/test_dev_storage_p4_trust_anchor.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:regression`
+
+## `lite:dev:storage:p4:c3:reviewer`
+
+**Purpose:** Separately administered programmable C3 reviewer; signs only the exact pre-review reconciliation
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_c3_reviewer.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_c2_c3_handoff.py review-current-source --handoff-root "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT" --manifest-digest "$POCKETLAB_P4_C3_MANIFEST_DIGEST" --manifest-file-sha256 "$POCKETLAB_P4_C3_MANIFEST_FILE_SHA256" --archive "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE" --archive-sha256 "$POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256" --handoff-source-head "$POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD" --handoff-source-tree "$POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE" --handoff-qualification-run-id "$POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID" --handoff-workspace-identity "$POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY" --handoff-executor-id "$POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID" --evidence-root "$POCKETLAB_P4_C3_EVIDENCE_ROOT" --source-head "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD" --source-tree "$POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE" --qualification-run-id "$POCKETLAB_P4_C3_EXECUTION_RUN_ID" --workspace-identity "$POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY" --executor-id "$POCKETLAB_P4_C3_EXECUTOR_ID" --service-public-key "$POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY" --administrator-public-key "$POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY" --reviewer-key-file "$POCKETLAB_P4_C3_REVIEWER_KEY_FILE" --reviewer-uid "$POCKETLAB_P4_C3_REVIEWER_UID" --authority-uid "$POCKETLAB_P4_C3_AUTHORITY_UID" --output "$POCKETLAB_P4_C3_EVIDENCE_ROOT/independent-review.signed.json"`
+
+**Environment:** POCKETLAB_P4_C3_ADMINISTRATOR_PUBLIC_KEY, POCKETLAB_P4_C3_AUTHORITY_UID, POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE, POCKETLAB_P4_C3_CURRENT_HANDOFF_ARCHIVE_SHA256, POCKETLAB_P4_C3_CURRENT_HANDOFF_ROOT, POCKETLAB_P4_C3_EVIDENCE_ROOT, POCKETLAB_P4_C3_EXECUTABLE_SOURCE_HEAD, POCKETLAB_P4_C3_EXECUTABLE_SOURCE_TREE, POCKETLAB_P4_C3_EXECUTION_RUN_ID, POCKETLAB_P4_C3_EXECUTION_WORKSPACE_IDENTITY, POCKETLAB_P4_C3_EXECUTOR_ID, POCKETLAB_P4_C3_HANDOFF_EXECUTOR_ID, POCKETLAB_P4_C3_HANDOFF_QUALIFICATION_RUN_ID, POCKETLAB_P4_C3_HANDOFF_SOURCE_HEAD, POCKETLAB_P4_C3_HANDOFF_SOURCE_TREE, POCKETLAB_P4_C3_HANDOFF_WORKSPACE_IDENTITY, POCKETLAB_P4_C3_MANIFEST_DIGEST, POCKETLAB_P4_C3_MANIFEST_FILE_SHA256, POCKETLAB_P4_C3_REVIEWER_KEY_FILE, POCKETLAB_P4_C3_REVIEWER_UID, POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY
+
+**Inputs:** scripts/dev/lite/dev_storage_c2_c3_handoff.py, scripts/dev/lite/dev_storage_c3_reviewer.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c3:reviewer`
+
+## `lite:dev:storage:p4:c4-c6:qualify`
+
+**Purpose:** Prepare the complete applicable C4-C6 Standard case selection; no formal aggregate is executed
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4-c6`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c4-c6:qualify`
+
+## `lite:dev:storage:p4:c4-c6:standard:qualify`
+
+**Purpose:** Execute the exact current-source 39-case P4 Standard aggregate; Enhanced cases are excluded
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py run --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"`
+
+**Environment:** POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_standard_qualify.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c4-c6:standard:qualify`
+
+## `lite:dev:storage:p4:c4-c6:standard:replay`
+
+**Purpose:** Read-only replay of a completed current-source P4 Standard aggregate
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"`
+
+**Environment:** POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_standard_qualify.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c4-c6:standard:replay`
+
+## `lite:dev:storage:p4:c4:qualify`
+
+**Purpose:** Prepare the exact C4 Standard-compatible Stage 2C selection; Enhanced cases remain excluded
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c4`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c4:qualify`
+
+## `lite:dev:storage:p4:c4:regression`
+
+**Purpose:** P4 C4 component provenance regressions (not actual qualification)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_protected.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_components.py, tests/dev/test_dev_storage_p4_protected.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c4:regression`
+
+## `lite:dev:storage:p4:c5:qualify`
+
+**Purpose:** Prepare the exact C5 Standard Stage 2C selection; no formal qualification is executed
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c5`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c5:qualify`
+
+## `lite:dev:storage:p4:c5:regression`
+
+**Purpose:** P4 C5 managed derivative regressions (not actual qualification)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_docs_scratch_lifecycle.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_browser.py, tests/dev/test_dev_storage_p4_retained_reports.py, tests/dev/test_docs_scratch_lifecycle.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c5:regression`
+
+## `lite:dev:storage:p4:c6:qualify`
+
+**Purpose:** Prepare the exact C6A Standard Stage 2C selection; C6B Enhanced cases remain excluded
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_qualification.py --workstream c6`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c6:qualify`
+
+## `lite:dev:storage:p4:c6:regression`
+
+**Purpose:** P4 C6 package/cache producer regressions (not actual qualification)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_pypi_generation.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_cache_coordination.py, tests/dev/test_dev_storage_p4_package_integrity.py, tests/dev/test_dev_storage_p4_pypi_generation.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:c6:regression`
+
+## `lite:dev:storage:p4:cache:regenerate`
+
+**Purpose:** Explicit fresh bounded GitHub/PyPI tool-cache generation (no retirement)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"`
+
+**Environment:** POCKETLAB_P4_CACHE_INTENT, POCKETLAB_P4_TOOL_ID
+
+**Inputs:** scripts/dev/lite/dev_storage_cache_generation.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:cache:regenerate`
+
+## `lite:dev:storage:p4:q8-003:standard:qualify`
+
+**Purpose:** Execute one fresh canonical Q8-003 Standard allocation case
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003 --source-root "$PWD" --evidence-root "$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"`
+
+**Environment:** POCKETLAB_P4_Q8_003_EVIDENCE_ROOT
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_standard_qualify.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:q8-003:standard:qualify`
+
+## `lite:dev:storage:p4:q8-003:standard:replay`
+
+**Purpose:** Read-only replay of a completed standalone Q8-003 Standard case
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py q8-003-replay --source-root "$PWD" --evidence-root "$POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"`
+
+**Environment:** POCKETLAB_P4_Q8_003_EVIDENCE_ROOT
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_standard_qualify.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:q8-003:standard:replay`
+
+## `lite:dev:storage:p4:qualification:assemble`
+
+**Purpose:** Explicit independent signed case bundle assembly; never activates a capability
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py assemble --review "$POCKETLAB_P4_REVIEW" --signed-dir "$POCKETLAB_P4_SIGNED_DIR" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"`
+
+**Environment:** POCKETLAB_P4_CASE_INTENT, POCKETLAB_P4_CASE_OUTPUT, POCKETLAB_P4_INDEPENDENT_KEY, POCKETLAB_P4_REVIEW, POCKETLAB_P4_SIGNED_DIR
+
+**Inputs:** scripts/dev/lite/dev_storage_case_runner.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:assemble`
+
+## `lite:dev:storage:p4:qualification:case`
+
+**Purpose:** Explicit isolated Dev-PC source-owned case collection (unsigned receipt draft only)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}`
+
+**Environment:** POCKETLAB_P4_CASE_ID, POCKETLAB_P4_CASE_INTENT, POCKETLAB_P4_CASE_OUTPUT, POCKETLAB_P4_PREVIOUS_RECEIPT, POCKETLAB_P4_REVIEW
+
+**Inputs:** scripts/dev/lite/dev_storage_case_runner.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:case`
+
+## `lite:dev:storage:p4:qualification:preflight`
+
+**Purpose:** Read-only P4 independently reviewed HEAD, tree, branch, workspace and contract fingerprint preflight
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_qualification_preflight.py --expected-head "$POCKETLAB_P4_EXPECTED_HEAD" --expected-branch "$POCKETLAB_P4_EXPECTED_BRANCH" --expected-tree "$POCKETLAB_P4_EXPECTED_TREE" --expected-workspace "$POCKETLAB_P4_EXPECTED_WORKSPACE" --expected-contracts "$POCKETLAB_P4_EXPECTED_CONTRACTS"`
+
+**Environment:** POCKETLAB_P4_EXPECTED_BRANCH, POCKETLAB_P4_EXPECTED_CONTRACTS, POCKETLAB_P4_EXPECTED_HEAD, POCKETLAB_P4_EXPECTED_TREE, POCKETLAB_P4_EXPECTED_WORKSPACE
+
+**Inputs:** scripts/dev/lite/dev_storage_qualification_preflight.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:preflight`
+
+## `lite:dev:storage:p4:qualification:real-case`
+
+**Purpose:** Independently reviewed isolated actual producer observation; no operation or activation
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py collect --real-producer --review "$POCKETLAB_P4_REVIEW" --case-id "$POCKETLAB_P4_CASE_ID" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT" ${POCKETLAB_P4_PREVIOUS_RECEIPT:+--previous-receipt "$POCKETLAB_P4_PREVIOUS_RECEIPT"}`
+
+**Environment:** POCKETLAB_P4_CASE_ID, POCKETLAB_P4_CASE_INTENT, POCKETLAB_P4_CASE_OUTPUT, POCKETLAB_P4_PREVIOUS_RECEIPT, POCKETLAB_P4_REVIEW
+
+**Inputs:** scripts/dev/lite/dev_storage_case_runner.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:real-case`
+
+## `lite:dev:storage:p4:qualification:sign-case`
+
+**Purpose:** Explicit independent case signing; never activates a capability
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_case_runner.py sign-case --review "$POCKETLAB_P4_REVIEW" --draft "$POCKETLAB_P4_CASE_DRAFT" --key "$POCKETLAB_P4_INDEPENDENT_KEY" --output "$POCKETLAB_P4_CASE_OUTPUT" --intent "$POCKETLAB_P4_CASE_INTENT"`
+
+**Environment:** POCKETLAB_P4_CASE_DRAFT, POCKETLAB_P4_CASE_INTENT, POCKETLAB_P4_CASE_OUTPUT, POCKETLAB_P4_INDEPENDENT_KEY, POCKETLAB_P4_REVIEW
+
+**Inputs:** scripts/dev/lite/dev_storage_case_runner.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:sign-case`
+
+## `lite:dev:storage:p4:qualification:static`
+
+**Purpose:** Independent P4 static and schema-definition qualification; no real producer operations
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_*.py scripts/dev/lite/run-coordinated-runtime-qualification.py scripts/dev/lite/documentation_security_tools.py scripts/dev/lite/qualification_controller.py scripts/dev/lite/run-docs-tests.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_qualification.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_, scripts/dev/lite/documentation_security_tools.py, scripts/dev/lite/qualification_controller.py, scripts/dev/lite/run-coordinated-runtime-qualification.py, scripts/dev/lite/run-docs-tests.py, tests/dev/test_dev_storage_p4_qualification.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:qualification:static`
+
+## `lite:dev:storage:p4:regression`
+
+**Purpose:** Bounded P4 producer, signed authority, protection and profile regressions (isolated fixtures only)
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:scratch:prepare
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_producers.py tests/dev/test_dev_storage_p4_browser.py tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_protected.py tests/dev/test_dev_storage_p4_profiles.py tests/dev/test_dev_storage_p4_qualification.py tests/dev/test_dev_storage_p4_package_integrity.py tests/dev/test_dev_storage_p4_trust_anchor.py tests/dev/test_dev_storage_p4_migration_continuity.py tests/dev/test_dev_storage_p4_case_runner.py tests/dev/test_dev_storage_p4_retained_reports.py tests/dev/test_dev_storage_p4_pypi_generation.py tests/dev/test_dev_storage_p4_components.py tests/dev/test_dev_storage_p4_cache_coordination.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p4_real_case.py tests/dev/test_dev_storage_p4_lifecycle_effects.py tests/dev/test_dev_storage_p4_c2a.py tests/dev/test_dev_storage_p4_c2b.py tests/dev/test_dev_storage_p4_synthetic_case.py tests/dev/test_dev_storage_p4_allocation_fs.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_allocation_fs.py, tests/dev/test_dev_storage_p4_authority.py, tests/dev/test_dev_storage_p4_browser.py, tests/dev/test_dev_storage_p4_c2a.py, tests/dev/test_dev_storage_p4_c2b.py, tests/dev/test_dev_storage_p4_cache_coordination.py, tests/dev/test_dev_storage_p4_case_runner.py, tests/dev/test_dev_storage_p4_components.py, tests/dev/test_dev_storage_p4_dependencies.py, tests/dev/test_dev_storage_p4_lifecycle_effects.py, tests/dev/test_dev_storage_p4_migration_continuity.py, tests/dev/test_dev_storage_p4_package_integrity.py, tests/dev/test_dev_storage_p4_producers.py, tests/dev/test_dev_storage_p4_profiles.py, tests/dev/test_dev_storage_p4_protected.py, tests/dev/test_dev_storage_p4_pypi_generation.py, tests/dev/test_dev_storage_p4_qualification.py, tests/dev/test_dev_storage_p4_real_case.py, tests/dev/test_dev_storage_p4_retained_reports.py, tests/dev/test_dev_storage_p4_synthetic_case.py, tests/dev/test_dev_storage_p4_trust_anchor.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:regression`
+
+## `lite:dev:storage:p4:source:managed`
+
+**Purpose:** Explicit managed developer source package; protected local artifact, never a release
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_package_producer.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:source:managed`
+
+## `lite:dev:storage:p4:standard:preflight`
+
+**Purpose:** Read-only all-case Standard readiness and Q8-003 infrastructure preflight
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p4_standard_qualify.py preflight --source-root "$PWD"`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p4_standard_qualify.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p4:standard:preflight`
 
 ## `lite:dev:storage:plan`
 
@@ -4170,11 +5406,11 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Commands:**
 
-- `npm run test:docs`
+- `{{.PYTHON}} scripts/dev/lite/run-docs-tests.py --config playwright.docs.config.ts`
 
 **Environment:** None source-discovered
 
-**Inputs:** No explicit file inputs discovered
+**Inputs:** scripts/dev/lite/run-docs-tests.py
 
 **Outputs:** No explicit file outputs discovered
 
@@ -4182,7 +5418,7 @@ printf 'Local diagnostic supply-chain evidence promoted from %s; this is not can
 
 **Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
 
-**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+**Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
 
 **Related tasks:** lite:dev:scratch:prepare, lite:playwright:preflight
 

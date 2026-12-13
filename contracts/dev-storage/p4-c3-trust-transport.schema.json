@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "body", "service_signature", "administrator_signature"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-c3-trust-transport/v1"},
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "evidence_id", "source_head", "source_tree",
+        "handoff_manifest_digest", "qualification_run_id", "workspace_identity",
+        "executor_id", "service_public_key", "service_key_id",
+        "administrator_public_key", "administrator_key_id", "service_uid",
+        "client_uid", "administrator_uid", "same_uid",
+        "administrative_independence_attested", "private_state_outside_repository",
+        "development_key_bytes", "operational_key",
+        "private_key_retained_outside_evidence", "socket", "exchange_records",
+        "development_only", "execution_authorization", "operational_activation",
+        "created_at"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.p4-c3-trust-transport/v1"},
+        "evidence_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "source_tree": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "handoff_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "executor_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "service_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "service_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "administrator_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "administrator_key_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "service_uid": {"type": "integer", "minimum": 1},
+        "client_uid": {"type": "integer", "minimum": 1},
+        "administrator_uid": {"type": "integer", "minimum": 1},
+        "same_uid": {"const": false},
+        "administrative_independence_attested": {"const": true},
+        "private_state_outside_repository": {"const": true},
+        "development_key_bytes": {"const": 32},
+        "operational_key": {"const": false},
+        "private_key_retained_outside_evidence": {"const": true},
+        "socket": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["owner_uid", "mode", "owner_verified", "permissions_verified", "private", "path_digest"],
+          "properties": {
+            "owner_uid": {"type": "integer", "minimum": 1},
+            "mode": {"type": "integer", "minimum": 0, "maximum": 511},
+            "owner_verified": {"const": true},
+            "permissions_verified": {"const": true},
+            "private": {"const": true},
+            "path_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "exchange_records": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "read", "prepare", "commit", "reconcile", "unavailable_readback",
+            "conflicting_readback", "cross_uid_authentication", "socket_ownership",
+            "old_response_rejection", "exact_retry_after_response_loss",
+            "authority_restart", "no_secret_logging"
+          ],
+          "properties": {
+            "read": {"$ref": "#/$defs/exchange"},
+            "prepare": {"$ref": "#/$defs/exchange"},
+            "commit": {"$ref": "#/$defs/exchange"},
+            "reconcile": {"$ref": "#/$defs/exchange"},
+            "unavailable_readback": {"$ref": "#/$defs/exchange"},
+            "conflicting_readback": {"$ref": "#/$defs/exchange"},
+            "cross_uid_authentication": {"$ref": "#/$defs/exchange"},
+            "socket_ownership": {"$ref": "#/$defs/exchange"},
+            "old_response_rejection": {"$ref": "#/$defs/exchange"},
+            "exact_retry_after_response_loss": {"$ref": "#/$defs/exchange"},
+            "authority_restart": {"$ref": "#/$defs/exchange"},
+            "no_secret_logging": {"$ref": "#/$defs/exchange"}
+          }
+        },
+        "development_only": {"const": true},
+        "execution_authorization": {"const": false},
+        "operational_activation": {"const": false},
+        "created_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "service_signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"},
+    "administrator_signature": {"type": "string", "pattern": "^[a-f0-9]{128}$"}
+  },
+  "$defs": {
+    "exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed", "result", "digest"],
+      "properties": {
+        "observed": {"const": true},
+        "result": {"const": "passed"},
+        "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}
