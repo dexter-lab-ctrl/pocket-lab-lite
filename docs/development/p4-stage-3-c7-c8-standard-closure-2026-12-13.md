@@ -39,7 +39,7 @@ independent operational assurance remain protected or deferred.
 | Historical C1–C6 executable HEAD/tree | `f7e8bca0c63c10ccf4bfd67d91c73a4e232d9e24` / `cca72be6a01ed6087d99d18aeb0c366bce15f17e` |
 | Final qualified executable HEAD | `75113ace2a273516a4502db3baac544eb652ee49` |
 | Final qualified executable tree | `2010c0ec5bb7d63242f90f5de256c3eaccc5671f` |
-| Final published HEAD/tree | `52ce4aa2b329e2c63b262fc35c76bab761c1138b` / `b98a9cbe409d95aea7396a4b854fdf8246df2d7f` |
+| Final published HEAD/tree | `22d054646b367160b74eadd17396edb36c2301b4` / `174c7df30850e5a02a38fd0cf8949a85911e91bb` |
 | Qualification run | `9dedc5d828604403896e894c933a0908` |
 | Qualification contract digest | `1756608caac9aacd02ac98edcecad2e9edafe368abfc8f4a73ed9b90ec31ce63` |
 | Qualification catalog digest | `4bc1bc9991e8dba7c12e51ad6add682793426dc5383bcdcd16200c862315dce9` |
@@ -203,7 +203,7 @@ require a new exact-source qualification.
 | `task lite:docs:generate` | **PASS**, exit 0; source-derived projections regenerated with Temurin `17.0.20.1+1` |
 | `task lite:docs:check` | **PASS**, exit 0; strict documentation, SchemaSpy, backend documentation, MkDocs and runtime-network checks passed (Redocly emitted warnings only) |
 | `task lite:check` | **PASS**, exit 0; runtime resilience 137, API 171, Vitest 655, backend 416, Storybook 656 stories/20 Chrome renders, mocked E2E 52 passed/10 skipped, accessibility 2, documentation browser 74, redaction and nested docs gate passed |
-| Required GitHub Actions | **PASS**, [run 49162491649](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49162491649); isolated Dev-PC qualification, quick-and-docs and UI performance qualification all succeeded |
+| Required GitHub Actions | **PASS**, [run 49167128182](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49167128182); the targeted UI-performance rerun succeeded along with quick-and-docs and isolated Dev-PC qualification ([UI job](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49167128182/job/151256211355), [quick/docs job](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49167128182/job/151256213002), [isolated job](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49167128182/job/151256213764)) |
 | Final source impact | No executable or qualification-contract change after the fresh aggregate; no requalification was required for these documentation projections |
 
 The only post-aggregate corrective source change was a test assertion that now
