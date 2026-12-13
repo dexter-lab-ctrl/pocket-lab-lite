@@ -457,6 +457,7 @@ def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arc
         raise RuntimeError("not-applicable:unsupported architecture")
     package = spec["package"]
     version = spec["version"]
+    requirements = [f"{package}=={version}"] + [str(item) for item in spec.get("dependency_constraints", [])]
     cache_dir = cache_root / tool["id"] / version / arch
     wheelhouse = cache_dir / "wheelhouse"
     manifest_path = cache_dir / "verified.json"
@@ -501,7 +502,7 @@ def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arc
             pip = bootstrap / "bin" / "pip"
             try:
                 subprocess.run(
-                    [str(pip), "download", "--disable-pip-version-check", "--no-input", "--dest", str(candidate), f"{package}=={version}"],
+                    [str(pip), "download", "--disable-pip-version-check", "--no-input", "--dest", str(candidate), *requirements],
                     check=True,
                     cwd=ROOT,
                     env=tool_subprocess_env(cache_root),
@@ -549,7 +550,7 @@ def install_pypi(tool: dict[str, Any], install_root: Path, cache_root: Path, arc
     pip = venv_dir / "bin" / "pip"
     try:
         subprocess.run(
-            [str(pip), "install", "--disable-pip-version-check", "--no-input", "--no-index", "--find-links", str(wheelhouse), f"{package}=={version}"],
+            [str(pip), "install", "--disable-pip-version-check", "--no-input", "--no-index", "--find-links", str(wheelhouse), *requirements],
             check=True,
             cwd=ROOT,
             env=tool_subprocess_env(cache_root),

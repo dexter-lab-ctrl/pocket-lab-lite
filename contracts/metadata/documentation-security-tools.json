@@ -220,6 +220,9 @@
       "install": {
         "method": "pypi-venv",
         "package": "scancode-toolkit",
+        "dependency_constraints": [
+          "pluggy==1.6.0"
+        ],
         "supported_arches": [
           "amd64",
           "arm64"
