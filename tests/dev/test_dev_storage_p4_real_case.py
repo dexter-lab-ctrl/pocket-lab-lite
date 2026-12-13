@@ -97,17 +97,27 @@ def test_bounded_measurement_covers_a_standard_report_tree(tmp_path):
     assert observed["entries"] == 1101
 
 
-def test_reconciliation_keeps_incomplete_authority_blocked():
+def test_reconciliation_preserves_historical_block_and_current_projection():
     catalog = cases.load_catalog()
     ledger = p.load_json(p.CONTRACT / "p4-source-reconciliation.json")
-    assert ledger["qualification_status"] == (
+    historical = ledger["historical_top_level_state_before_increment_22"]
+    assert historical["qualification_status"] == (
         "C2 STANDARD HISTORICAL BASELINE CLOSED; C3 STANDARD CLOSED AT ORIGINAL "
         "EXECUTABLE SOURCE; STAGE 2A AUTHORED — NOT EXECUTED; ENHANCED "
         "DEFERRED — FAIL-CLOSED"
     )
-    assert ledger["disposition"] == (
+    assert historical["disposition"] == (
         "P4 STAGE 2A — PARTIAL SOURCE IMPLEMENTATION — C4–C6 BOUNDED CHECKPOINT; "
         "CODEX COMPLETION REQUIRED"
+    )
+    assert ledger["qualification_status"] == (
+        "C1–C6 PRESERVED; C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT QUALIFIED AT "
+        "75113ace2a273516a4502db3baac544eb652ee49; ENHANCED DEFERRED — "
+        "UNQUALIFIED — FAIL-CLOSED"
+    )
+    assert ledger["disposition"] == (
+        "P4 C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT PROFILE CLOSED; ENHANCED "
+        "DEFERRED — FAIL-CLOSED; CI PUBLICATION READBACK PENDING"
     )
     assert all(scope["source_coverage"] == "partial" for scope in catalog["scopes"])
     assert {case["scenario_id"] for case in catalog["cases"]} == set(cases.GROUPS)
