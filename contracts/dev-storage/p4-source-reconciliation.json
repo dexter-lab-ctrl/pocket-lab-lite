@@ -1,6 +1,6 @@
 {
   "schema_version": "pocketlab-lite.p4-source-reconciliation/v1",
-  "disposition": "P4 C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT PROFILE CLOSED; ENHANCED DEFERRED — FAIL-CLOSED; CI PUBLICATION READBACK PENDING",
+  "disposition": "P4 C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT PROFILE CLOSED; ENHANCED DEFERRED — FAIL-CLOSED; REQUIRED CI PASSED",
   "qualification_status": "C1–C6 PRESERVED; C7–C8 CURRENT-SOURCE STANDARD DEVELOPMENT QUALIFIED AT 75113ace2a273516a4502db3baac544eb652ee49; ENHANCED DEFERRED — UNQUALIFIED — FAIL-CLOSED",
   "generated_output_status": "CURRENT SOURCE-DERIVED DOCUMENTATION RECONCILED; TASK LITE CHECKS PASSED",
   "baseline": "3a87d96e2b9d2cadf008337b80caeb7196b9ea6f",
@@ -63,7 +63,7 @@
       {"id":"P4-R1","current_disposition":"STANDARD_SOURCE_BOUND_RECEIPT_AND_TRUST_COMPATIBILITY_QUALIFIED","assurance_profile":"Standard development","evidence":["Q3-001","Q3-002","Q10-001","Q11-001","standard-result.json"],"limitation":"No operational signer or independent human review was created."},
       {"id":"P4-R2","current_disposition":"STANDARD_PROTECTED_EFFECT_AND_SCOPE_QUALIFIED","assurance_profile":"Standard development","evidence":["Q5-001","Q8-004","Q8-018","Q9-002","Q9-005","standard-result.json"],"limitation":"Protected and unmanaged scopes remain outside mutation authority."},
       {"id":"P4-R3","current_disposition":"STANDARD_CONCURRENCY_RECOVERY_AND_REPLAY_QUALIFIED","assurance_profile":"Standard development","evidence":["Q6-001","Q9-002","Q9-003","Q9-004","Q9-005","Q9-010","Q9-011","read-only-replay.json"],"limitation":"Actual Enhanced recovery remains deferred."},
-      {"id":"P4-R4","current_disposition":"STANDARD_RESOURCE_JOURNAL_RESERVATION_AND_DOCUMENTATION_QUALIFIED","assurance_profile":"Standard development","evidence":["Q7-001","Q7-002","Q8-003","Q11-001","Q11-002","Q12-001","standard-result.json"],"limitation":"Required GitHub Actions status remains subject to final published-head readback."},
+      {"id":"P4-R4","current_disposition":"STANDARD_RESOURCE_JOURNAL_RESERVATION_AND_DOCUMENTATION_QUALIFIED","assurance_profile":"Standard development","evidence":["Q7-001","Q7-002","Q8-003","Q11-001","Q11-002","Q12-001","standard-result.json","GitHub Actions run 49162491649"],"limitation":"Required final published-head GitHub Actions checks passed; operational authority remains false."},
       {"id":"P4-Q","current_disposition":"STANDARD_CURRENT_SOURCE_QUALIFICATION_CLOSED","assurance_profile":"Standard development only","evidence":["standard-result.json","automated-review.json","read-only-replay.json"],"limitation":"This is not Enhanced or operational qualification."}
     ],
     "original_blockers": [
@@ -99,7 +99,7 @@
     "stage_2_preservation":{"deliverables":36,"backlog_associations":36,"qualification_gates":51,"operation_scopes":20,"producer_registry_preserved":true},
     "archive_custody":{"historical_nas_verified":true,"historical_nas_modified":false,"historical_evidence_deleted":false,"custody_report":"docs/development/p4-stage-3-historical-archive-custody-2026-12-13.md","increment_21_location_statement_preserved":true},
     "documentation":{"closure_report":"docs/development/p4-stage-3-c7-c8-standard-closure-2026-12-13.md","lifecycle_document_updated":true,"generated_projection_status":"RECONCILED_AND_VERIFIED; task lite:docs:generate and task lite:docs:check passed"},
-    "final_gate_status":"LOCAL_FINAL_GATES_PASSED; GITHUB_ACTIONS_PUBLICATION_READBACK_PENDING"
+    "final_gate_status":"LOCAL_FINAL_GATES_PASSED; GITHUB_ACTIONS_FINAL_PUBLISHED_HEAD_PASSED_RUN_49162491649"
   },
   "increment_1_c1_a": {
     "disposition": "SOURCE-COMPLETE FOR BOUNDED Q4 READBACK INTEGRATION",
@@ -16451,13 +16451,25 @@
     "storage": {
       "starting_free_space": "approximately 860G",
       "lowest_observed_free_bytes": 910590636032,
-      "final_free_bytes_before_final_cleanup": 910836887552,
-      "starting_free_inodes": "approximately 63000000",
-      "final_free_inodes_before_final_cleanup": 65327027,
-      "final_evidence_root_allocated_bytes": 756486144,
-      "qualification_checkout_allocated_bytes": 4884480000,
-      "historical_evidence_deleted": false,
-      "nas_modified": false
+     "final_free_bytes_before_final_cleanup": 910836887552,
+     "starting_free_inodes": "approximately 63000000",
+     "final_free_inodes_before_final_cleanup": 65327027,
+     "final_evidence_root_allocated_bytes": 756486144,
+     "qualification_checkout_allocated_bytes": 4884480000,
+      "qualification_checkout_removed": true,
+      "final_free_bytes": 915698282496,
+      "final_free_inodes": 65501273,
+      "allocated_bytes_removed": 4884480000,
+      "actual_free_space_change_bytes": 4884320256,
+      "cleanup_accounting_difference_bytes": 159744,
+      "owned_worktrees_removed": 1,
+      "owned_scratch_roots_removed": 0,
+      "owned_temporary_environments_removed": 0,
+      "remaining_owned_processes": 0,
+      "remaining_owned_mounts": 0,
+      "remaining_active_reservations": 0,
+     "historical_evidence_deleted": false,
+     "nas_modified": false
     },
     "reports": {
       "closure": "docs/development/p4-stage-3-c7-c8-standard-closure-2026-12-13.md",
@@ -16470,7 +16482,7 @@
       "standard_preflight": "READY; 15 checks true",
       "task_lite_check": "PASSED_EXIT_0_FINAL_CANDIDATE",
       "task_lite_docs_check": "PASSED_EXIT_0_FINAL_CANDIDATE",
-      "github_actions": "PENDING_FINAL_PUBLICATION_READBACK"
+      "github_actions": "PASSED_FINAL_PUBLISHED_HEAD_RUN_49162491649; isolated-devpc-qualification, quick-and-docs and ui-performance-qualification all succeeded"
     },
     "preservation": {
       "historical_increments_preserved": true,
@@ -16481,6 +16493,6 @@
       "operation_scope_identities_preserved": true,
       "prior_failed_run_preserved": true
     },
-    "status": "C7_C8_STANDARD_PROFILE_CLOSED_LOCAL_FINAL_GATES_PASSED_CI_READBACK_PENDING"
+    "status": "C7_C8_STANDARD_PROFILE_CLOSED_LOCAL_FINAL_GATES_PASSED_REQUIRED_CI_PASSED"
   }
 }

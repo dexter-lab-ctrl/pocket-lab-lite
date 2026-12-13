@@ -39,6 +39,7 @@ independent operational assurance remain protected or deferred.
 | Historical C1–C6 executable HEAD/tree | `f7e8bca0c63c10ccf4bfd67d91c73a4e232d9e24` / `cca72be6a01ed6087d99d18aeb0c366bce15f17e` |
 | Final qualified executable HEAD | `75113ace2a273516a4502db3baac544eb652ee49` |
 | Final qualified executable tree | `2010c0ec5bb7d63242f90f5de256c3eaccc5671f` |
+| Final published HEAD/tree | `52ce4aa2b329e2c63b262fc35c76bab761c1138b` / `b98a9cbe409d95aea7396a4b854fdf8246df2d7f` |
 | Qualification run | `9dedc5d828604403896e894c933a0908` |
 | Qualification contract digest | `1756608caac9aacd02ac98edcecad2e9edafe368abfc8f4a73ed9b90ec31ce63` |
 | Qualification catalog digest | `4bc1bc9991e8dba7c12e51ad6add682793426dc5383bcdcd16200c862315dce9` |
@@ -87,6 +88,7 @@ The relevant serial regression gates passed before formal qualification:
 |---|---|
 | `task lite:dev:storage:p3:regression` | `176 passed` |
 | `task lite:dev:storage:p4:regression` | `219 passed` |
+| Post-CI ledger-projection regression | `219 passed`; stale historical top-level assertion corrected to check preserved history plus current projection |
 | Codebase-map focused tests | `13 passed` |
 | Final Standard preflight | `READY`; 15 readiness checks true |
 
@@ -201,7 +203,14 @@ require a new exact-source qualification.
 | `task lite:docs:generate` | **PASS**, exit 0; source-derived projections regenerated with Temurin `17.0.20.1+1` |
 | `task lite:docs:check` | **PASS**, exit 0; strict documentation, SchemaSpy, backend documentation, MkDocs and runtime-network checks passed (Redocly emitted warnings only) |
 | `task lite:check` | **PASS**, exit 0; runtime resilience 137, API 171, Vitest 655, backend 416, Storybook 656 stories/20 Chrome renders, mocked E2E 52 passed/10 skipped, accessibility 2, documentation browser 74, redaction and nested docs gate passed |
+| Required GitHub Actions | **PASS**, [run 49162491649](https://github.com/dexter-lab-ctrl/pocket-lab-lite/actions/runs/49162491649); isolated Dev-PC qualification, quick-and-docs and UI performance qualification all succeeded |
 | Final source impact | No executable or qualification-contract change after the fresh aggregate; no requalification was required for these documentation projections |
+
+The only post-aggregate corrective source change was a test assertion that now
+checks the preserved pre-Increment-22 historical ledger values separately from
+the current closed projection. It does not alter lifecycle authority,
+qualification contracts, case definitions or executable behavior; the focused
+test and complete P4 regression passed before publication.
 
 ## Storage and cleanup
 
@@ -214,18 +223,28 @@ filesystem observations; they are not claims about the complete Dev-PC.
 |---|---|
 | Starting free local storage | approximately `860G` as recorded at baseline |
 | Lowest observed free storage | `910590636032` bytes (about `848 GiB`) |
-| Final free local storage before final cleanup | `910835494912` bytes (about `849 GiB`) |
+| Final free local storage after final cleanup | `915698282496` bytes (about `853 GiB`) |
 | Starting available inodes | approximately `63M` |
-| Final available inodes before final cleanup | `65326890` |
+| Final available inodes after final cleanup | `65501273` |
 | Observed final evidence-root allocation | `756486144` bytes |
 | Observed qualification checkout allocation | `4884480000` bytes |
 | Observed checkout + final evidence footprint | `5640966144` bytes |
+| Owned qualification worktrees removed | `1` exact checkout; no evidence dependency remained |
+| Owned scratch roots removed | `0` remained after runner cleanup |
+| Owned temporary environments removed | `0` |
+| Remaining owned processes / mounts / reservations | `0 / 0 / 0` |
+| Allocated bytes removed | `4884480000` observed checkout allocation |
+| Actual free-space change | `4884320256` bytes reclaimed; `159744` bytes difference reflects filesystem metadata/accounting |
 | Historical evidence deleted | `false` |
 | NAS archive modified | `false` |
 
 The runner-owned evidence root is retained because it is the final current-run
 qualification evidence. Disposable ancillary outputs were not confused with
 protected receipts, journals, failed evidence or historical archives.
+The exact disposable qualification checkout was removed only after verifying
+its ownership, private identity, absent process references, absent nested mount,
+retained final evidence and retained qualified Git source. The retained evidence
+root and all historical NAS records remain intact.
 
 ## Residual limitations and authority boundary
 
