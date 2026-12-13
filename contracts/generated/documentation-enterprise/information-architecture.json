@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 580,
+  "page_count": 581,
   "page_types": [
     "overview",
     "guide",
@@ -5957,6 +5957,29 @@
       "source_or_generator": "development/p4-pr-667-history-at-e75a8290.md",
       "title": "Pocket Lab Lite | Developer Storage Lifecycle — Phase P4",
       "url": "/development/p4-pr-667-history-at-e75a8290/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/p4-pr-667-history-at-edefacc2.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/p4-pr-667-history-at-edefacc2",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/p4-pr-667-history-at-edefacc2.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/p4-pr-667-history-at-edefacc2.md",
+      "title": "Pocket Lab Lite — P4 C3 Standard baseline and Stage 2C C4–C6 qualification",
+      "url": "/development/p4-pr-667-history-at-edefacc2/"
     },
     {
       "additional_audiences": [],
@@ -19718,7 +19741,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "2684b737b1e498f7b17e6b7a4f11dd990c0a2773331894d29e46fcb4e3411eab",
+  "source_fingerprint": "c89e078783e8fea561640cc3b08b46c5ff8ca70a1152cfb205d7a3e84b47eee6",
   "top_level": [
     "start-here",
     "use",
