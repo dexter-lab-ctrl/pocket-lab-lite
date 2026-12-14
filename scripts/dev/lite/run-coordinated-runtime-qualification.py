@@ -808,9 +808,9 @@ def main(argv: list[str] | None = None) -> int:
     repo = ROOT
     candidate = _exact_candidate(repo, args.candidate_sha)
     evidence_dir = (args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}").expanduser().resolve()
-    from dev_storage_admission import require_if_selected, notify_many
+    from dev_storage_admission import require_if_selected, notify_many, complete
     scratch = Path(os.environ.get("TMPDIR", "/tmp")).absolute()
-    require_if_selected(repo, "coordinated-runtime", [scratch, evidence_dir])
+    reservation = require_if_selected(repo, "coordinated-runtime", [scratch, evidence_dir, Path.home() / ".npm", Path.home() / ".cache/pip"])
     root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=os.environ.get("TMPDIR", "/tmp"))).resolve()
     run_id = secrets.token_hex(12)
     env: dict[str, str] | None = None
@@ -1021,6 +1021,8 @@ def main(argv: list[str] | None = None) -> int:
                     root_removed=payload["cleanup"]["root_removed"])
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 runtime terminal provenance unavailable; no lifecycle authority", file=sys.stderr)
+    if cleanup_ok and storage_run_digest is not None and payload["cleanup"].get("status") == "PASS":
+        complete(repo, "coordinated-runtime", reservation, payload["cleanup"])
     notify_many(repo, "coordinated", "coordinated-runs", "runtime-summaries")
     print(json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2))
     return 0 if payload["status"] in {"PASS", "BLOCKED"} and payload.get("cleanup", {}).get("status") == "PASS" else 2

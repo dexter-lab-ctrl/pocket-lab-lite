@@ -1,0 +1,272 @@
+"""Workspace-scoped durable Standard application admission, not a quota.
+
+One high-impact producer at a time is deliberately conservative: no competing
+unconsumed reservations need to be estimated from sampled filesystem deltas.
+An interrupted reservation remains active, even after the process has exited.
+Only an exact producer terminal may complete it. P4 qualification journals,
+signing and P3 approvals remain separate.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager, ExitStack
+from pathlib import Path
+import os
+import re
+import uuid
+
+import dev_storage_policy as p
+import dev_storage_capacity as capacity
+from dev_storage_adapters import LocalObservation
+from dev_storage_authority import reject_tracked, workspace_identity
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
+from dev_storage_planning import now_utc
+from dev_storage_qualification_preflight import git
+from dev_storage_receipts import atomic_record, exists, lock, open_store, record
+from dev_storage_accounting_enforcement import standard_admission
+
+DOMAIN = ".pocketlab-dev/storage-p5/admission"
+SLOT = "reservation.json"
+VERSION = "pocketlab-lite.dev-storage-producer-reservation/v1"
+GIB = 1024 ** 3
+
+# Code-owned conservative *planning allowances*, not measured maxima or quotas.
+# Include working/staging/output overhead, not only the final P4 artifact.
+# Review these envelopes during independent qualification. No CLI peak override.
+PEAKS = {
+    "docs": (8 * GIB, 200_000),
+    "browser": (8 * GIB, 200_000),
+    "qualification-controller": (24 * GIB, 600_000),
+    "coordinated-runtime": (16 * GIB, 400_000),
+    "release-dry-run": (16 * GIB, 300_000),
+    "source-package": (10 * GIB, 100_000),
+    "cache-generation": (8 * GIB, 200_000),
+}
+
+
+@contextmanager
+def gate(root, *, create=False, shared=False):
+    root = Path(root).absolute()
+    LocalObservation(root)
+    with absolute_dir(root) as repo:
+        workspace = workspace_identity(root, repo)
+        if create:
+            reject_tracked(root / DOMAIN)
+        with ExitStack() as stack:
+            try:
+                fd = stack.enter_context(relative_dir(repo, DOMAIN, create=create))
+            except FileNotFoundError:
+                if create:
+                    raise
+                yield None, workspace
+                return
+            require_private(fd)
+            stack.enter_context(lock(fd, shared=shared))
+            with os.scandir(fd) as entries:
+                for item in entries:
+                    if item.name != SLOT or not item.is_file(follow_symlinks=False):
+                        raise p.PolicyError("P5_RESERVATION_PUBLICATION_UNCERTAIN")
+            yield fd, workspace
+
+
+def current(fd, workspace):
+    if fd is None or not exists(fd, SLOT):
+        return None
+    value = record(fd, SLOT, "p5-producer-reservation", limit=32768)
+    if value["workspace"] != workspace:
+        raise p.PolicyError("P5_RESERVATION_WORKSPACE_CHANGED")
+    if (value["state"] == "active") != (value["terminal_digest"] is None):
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    return value
+
+
+def publish(fd, value):
+    p.validate_schema("p5-producer-reservation", value)
+    if exists(fd, SLOT):
+        record(fd, SLOT, "p5-producer-reservation", limit=32768)
+    name = ".next-reservation"
+    if exists(fd, name):
+        raise p.PolicyError("P5_RESERVATION_PUBLICATION_UNCERTAIN")
+    atomic_record(fd, name, value, limit=32768)
+    os.replace(name, SLOT, src_dir_fd=fd, dst_dir_fd=fd)
+    os.fsync(fd)
+
+
+def path_scope(paths):
+    paths = sorted({str(Path(path).absolute()) for path in paths})
+    if not paths or len(paths) > 16 or any(".." in Path(path).parts for path in paths):
+        raise p.PolicyError("P5_PRODUCER_PATH_SCOPE_INVALID")
+    return p.digest(paths)
+
+
+def existing_ancestor(path):
+    path = Path(path).absolute()
+    if ".." in path.parts:
+        raise p.PolicyError("P5_PRODUCER_PATH_SCOPE_INVALID")
+    # Never resolve a link into another authority boundary.
+    for part in (path, *path.parents):
+        if part.is_symlink():
+            raise p.PolicyError("P5_PRODUCER_PATH_SYMLINK")
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    if path == Path("/") or not path.is_dir():
+        raise p.PolicyError("P5_PRODUCER_PATH_UNPROVEN")
+    LocalObservation(path)
+    return path
+
+
+def observations(root, paths, at):
+    """Separate actual filesystem and backing-volume observations; never sum."""
+    grouped = {}
+    physical = {}
+    platform = capacity.platform_kind()
+    if platform not in {"linux", "wsl2"}:
+        raise p.PolicyError("P5_PLATFORM_UNSUPPORTED")
+    for candidate in sorted({str(Path(root).absolute()), *[str(Path(x).absolute()) for x in paths]}):
+        path = existing_ancestor(candidate)
+        with absolute_dir(path) as fd:
+            sample = capacity.observation(fd, at, "producer-filesystem")
+            if (sample is None or capacity.read_only(fd) is not False
+                    or not sample.get("inode_total") or sample.get("inode_free") is None):
+                raise p.PolicyError("P5_PRODUCER_CAPACITY_UNPROVEN")
+            # Device identity groups same filesystem; mount aliases are not
+            # counted as additional capacity.
+            key = p.digest({"device": identity(fd)["device"]})
+            row = grouped.get(key)
+            if row is not None:
+                row["free_bytes"] = min(row["free_bytes"], sample["free_bytes"])
+                row["free_inodes"] = min(row["free_inodes"], sample["inode_free"])
+                row["total_inodes"] = max(row["total_inodes"], sample["inode_total"])
+            else:
+                grouped[key] = {"filesystem_identity": key, "free_bytes": sample["free_bytes"],
+                    "free_inodes": sample["inode_free"], "total_inodes": sample["inode_total"]}
+        if platform == "wsl2":
+            # Resolve each distinct mapping via the existing P3 Windows adapter.
+            mode, windows, distro = capacity._physical_mapping(path)
+            mapping = (mode, windows[:3] if windows else distro)
+            if mapping not in physical:
+                host = capacity.observe_windows_physical(str(path), at=at)
+                if (host.get("measurement_status") != "current" or host.get("confidence") != "verified"
+                        or not p.fresh(host.get("observed_at"), p.instant(at), 60)
+                        or type(host.get("free_bytes")) is not int):
+                    raise p.PolicyError("P5_PHYSICAL_CAPACITY_UNPROVEN")
+                physical[mapping] = host
+    return platform, list(grouped.values()), list(physical.values())
+
+
+def assess(root, producer, paths, *, active=None, recheck=False):
+    if producer not in PEAKS:
+        raise p.PolicyError("P5_PRODUCER_PEAK_UNPROVEN")
+    if active and active["state"] == "active" and not recheck:
+        return {"status": "blocked", "reason_codes": ["P5_RESERVATION_UNRESOLVED"],
+                "reservation_created": False, "execution_authorization": False}
+    policy = p.load_json(p.CONTRACT / "policy.json")
+    p.validate_policy(policy, p.load_json(p.CONTRACT / "producer-registry.json"))
+    b = policy["budgets"]
+    peak, inodes = PEAKS[producer]
+    at = now_utc()
+    platform, rows, hosts = observations(root, paths, at)
+    floor = b["large_reserve_bytes"] if peak > b["routine_reserve_bytes"] else b["routine_reserve_bytes"]
+    if platform == "wsl2":
+        floor = max(floor, b["guest_reserve_bytes"])
+    reasons = []
+    if recheck:
+        # We cannot attribute consumed allocation to a process without P4
+        # Enhanced accounting. Recheck the full allowance conservatively.
+        # No stale reservation credit and no double counting other producers:
+        # the single slot forbids them.
+        if sorted(row["filesystem_identity"] for row in rows) != active["filesystems"]:
+            raise p.PolicyError("P5_RESERVATION_FILESYSTEM_CHANGED")
+    for row in rows:
+        inode_floor = (row["total_inodes"] * b["inode_min_free_percent"] + 99) // 100
+        standard_admission([row], required_bytes=peak, required_inodes=inodes,
+                           protected_free_bytes=floor, protected_free_inodes=inode_floor,
+                           outstanding_bytes=0, outstanding_inodes=0)
+    for host in hosts:
+        remaining = host["free_bytes"] - peak
+        if remaining < b["host_emergency_bytes"]:
+            raise p.PolicyError("P5_PHYSICAL_CAPACITY_INSUFFICIENT")
+        if remaining < b["host_preferred_bytes"]:
+            reasons.append("P5_PHYSICAL_PREFERRED_TARGET")
+    if platform == "wsl2" and not hosts:
+        raise p.PolicyError("P5_PHYSICAL_CAPACITY_UNPROVEN")
+    return {"status": "warning" if reasons else "proceed", "reason_codes": sorted(set(reasons)),
+            "filesystems": sorted(row["filesystem_identity"] for row in rows),
+            "peak_bytes": peak, "peak_inodes": inodes, "observed_at": at,
+            "reservation_created": False, "execution_authorization": False,
+            "guarantee": "serialized_managed_application_admission_only"}
+
+
+def fence_p3(root):
+    try:
+        with open_store(root) as store, lock(store.domain, shared=True):
+            store.require_clear()
+    except FileNotFoundError:
+        # No P3 domain yet. P3 apply takes the P5 gate before its own lock.
+        pass
+
+
+def reserve(root, producer, paths, *, scope=None):
+    root = Path(root).absolute()
+    paths = tuple(paths)
+    with gate(root, create=True) as (fd, workspace):
+        old = current(fd, workspace)
+        fence_p3(root)
+        decision = assess(root, producer, paths, active=old)
+        if decision["status"] == "blocked":
+            raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
+        token = uuid.uuid4().hex
+        value = {"schema_version": VERSION, "reservation_id": token, "workspace": workspace,
+                 "producer": producer, "scope": p.digest(scope or token), "paths": path_scope(paths),
+                 "source_head": git(root, "rev-parse", "HEAD"),
+                 "source_tree": git(root, "rev-parse", "HEAD^{tree}"),
+                 "policy_digest": p.digest(p.load_json(p.CONTRACT / "policy.json")),
+                 "created_at": decision["observed_at"], "filesystems": decision["filesystems"],
+                 "peak_bytes": decision["peak_bytes"], "peak_inodes": decision["peak_inodes"],
+                 "state": "active", "terminal_digest": None, "execution_authorization": False}
+        publish(fd, value)
+        return {**decision, "reservation_id": token, "reservation_created": True}
+
+
+def exact(value, producer, token, scope):
+    if (not value or value["state"] != "active" or value["producer"] != producer
+            or value["reservation_id"] != token or value["scope"] != p.digest(scope or token)):
+        raise p.PolicyError("P5_RESERVATION_BINDING_INVALID")
+
+
+def recheck(root, producer, token, paths, *, scope=None):
+    with gate(root, shared=True) as (fd, workspace):
+        value = current(fd, workspace)
+        exact(value, producer, token, scope)
+        if (value["paths"] != path_scope(paths)
+                or value["source_head"] != git(root, "rev-parse", "HEAD")
+                or value["source_tree"] != git(root, "rev-parse", "HEAD^{tree}")
+                or value["policy_digest"] != p.digest(p.load_json(p.CONTRACT / "policy.json"))):
+            raise p.PolicyError("P5_RESERVATION_SOURCE_CHANGED")
+        return assess(root, producer, paths, active=value, recheck=True)
+
+
+def complete(root, producer, token, terminal, *, scope=None):
+    """Internal producer terminal callback; no public generic release command."""
+    if token is None:
+        return
+    if not isinstance(terminal, dict) or not terminal:
+        raise p.PolicyError("P5_RESERVATION_TERMINAL_REQUIRED")
+    with gate(root) as (fd, workspace):
+        value = current(fd, workspace)
+        exact(value, producer, token, scope)
+        value.update(state="completed", terminal_digest=p.digest(terminal))
+        publish(fd, value)
+
+
+@contextmanager
+def lifecycle_guard(root):
+    """Lock order: P5 admission, P3 domain, then existing producer locks."""
+    from dev_storage_qualification_authority import current as qualification
+    if Path(root) != p.ROOT or qualification() is not None:
+        yield
+        return
+    with gate(root, create=True) as (fd, workspace):
+        value = current(fd, workspace)
+        if value and value["state"] == "active":
+            raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
+        yield

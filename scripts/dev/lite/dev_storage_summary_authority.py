@@ -205,7 +205,8 @@ def _integration_digest():
              "dev_storage_real_case.py", "dev_storage_real_lifecycle_case.py", "dev_storage_controller_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
              "release_source_package.py", "release_source_sbom.py", "security_assurance_report.py",
-             "dev_storage_maintenance.py", "dev_storage_admission.py", "dev_storage_schedule.py")
+             "dev_storage_maintenance.py", "dev_storage_admission.py", "dev_storage_schedule.py",
+             "dev_storage_pressure.py", "dev_storage_reservation.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),

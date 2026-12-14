@@ -74,8 +74,12 @@ def qualification_tmpdir(root, owned):
 def managed_run(root):
     """Allocate a new root; never adopt an existing run or overwrite metadata."""
     root = Path(root)
-    from dev_storage_admission import require_if_selected, notify_many
-    require_if_selected(root, "browser", [root / NAMESPACE])
+    from dev_storage_admission import require_if_selected, notify_many, complete
+    configured = os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR") or os.environ.get("POCKETLAB_DEV_TMPDIR")
+    paths = [root / NAMESPACE, Path.home() / ".npm"]
+    if configured:
+        paths.append(Path(configured))
+    reservation = require_if_selected(root, "browser", paths)
     source = _git_identity(root)
     reject_tracked(root / NAMESPACE)
     # The lifecycle authority later reuses the same developer-storage parent.
@@ -151,6 +155,8 @@ def managed_run(root):
                         publish_report_tree(root, "browser-tests", run)
                     except (OSError, ValueError, KeyError, TypeError):
                         print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
+                if quiescent:
+                    complete(root, "browser", reservation, receipt)
                 notify_many(root, "browser", "browser-summaries", "browser-report-trees")
 
 

@@ -79,8 +79,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # it first; a symlinked override must fail closed rather than silently
     # becoming an external scratch root.
     configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
-    from dev_storage_admission import require_if_selected, notify_many
-    require_if_selected(REPO_ROOT, "docs", [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch"])
+    from dev_storage_admission import require_if_selected, notify_many, complete
+    reservation = require_if_selected(REPO_ROOT, "docs", [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch", Path.home() / ".npm"])
     manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
@@ -206,6 +206,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 publish_report_tree(REPO_ROOT, lifecycle.PRODUCER, receipt["run_id"])
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
+        if (receipt.get("cleanup") or {}).get("removed_owned_scratch") is True and not shutdown.get("remaining") and not shutdown.get("unresolved"):
+            complete(REPO_ROOT, "docs", reservation, receipt)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(

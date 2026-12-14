@@ -1,10 +1,4 @@
-"""P5 capacity preflight seam for real developer producer entry points.
-
-The existing P4 Standard reservation journal is qualification-bound, not a
-workspace-wide operational reservation authority. Explicit P5-required
-producer admission fails closed until that authority is reconciled. Existing
-producer/qualification lanes retain their own admission and cleanup semantics.
-"""
+"""P5 capacity preflight and durable serialized admission for real producers."""
 from __future__ import annotations
 
 import argparse
@@ -71,66 +65,36 @@ def physical_decision(policy, raw, at, *, peak_bytes, outstanding_bytes):
 
 
 def preflight(root, producer, paths=()):
-    """Read-only, repo-local observation; never creates a reservation or adopts a path."""
-    if producer not in PRODUCERS:
-        raise p.PolicyError("P5_PRODUCER_SCOPE_UNSUPPORTED")
-    root = Path(root).absolute()
-    policy = p.load_json(p.CONTRACT / "policy.json")
-    registry = p.load_json(p.CONTRACT / "producer-registry.json")
-    p.validate_policy(policy, registry)
-    reason_codes = ["P5_OPERATIONAL_RESERVATION_AUTHORITY_UNAVAILABLE", "P5_PRODUCER_PEAK_UNPROVEN"]
-    # Until a producer-owned exact peak contract exists, a P4 artifact size
-    # limit is not a bound on npm, SBOM, staging or download working storage.
+    """Read-only admission explanation; no reservation is created."""
+    from dev_storage_reservation import gate, current, assess
+    from dev_storage_receipts import reason
     try:
-        LocalObservation(root)
-        with absolute_dir(root) as fd:
-            for path in paths:
-                target = Path(path).absolute()
-                if not target.is_relative_to(root):
-                    raise p.PolicyError("P5_EXTERNAL_DESTINATION_UNPROVEN")
-                relative = target.relative_to(root)
-                if not relative.parts:
-                    continue
-                # Open existing ancestors without symlink or mount traversal.
-                for n in range(1, len(relative.parts) + 1):
-                    try:
-                        with relative_dir(fd, "/".join(relative.parts[:n])):
-                            pass
-                    except FileNotFoundError:
-                        break
-        at = now_utc()
-        raw = capacity.workspace_observation(root, at)
-        physical = physical_decision(policy, raw, at, peak_bytes=None, outstanding_bytes=None)
-        reason_codes.extend(physical["reason_codes"])
-        source = raw.get("source")
-        if not source or source.get("free_bytes") is None:
-            reason_codes.append("P5_SOURCE_CAPACITY_UNPROVEN")
-        elif source["free_bytes"] < policy["budgets"]["routine_reserve_bytes"]:
-            reason_codes.append("P5_SOURCE_CAPACITY_INSUFFICIENT")
-    except (OSError, p.PolicyError, ValueError, TypeError):
-        reason_codes.append("P5_CAPACITY_SCOPE_UNPROVEN")
-    return {"producer": producer, "status": "blocked",
-            "reason_codes": sorted(set(reason_codes)),
-            "reservation_created": False, "execution_authorization": False}
+        with gate(root, shared=True) as (fd, workspace):
+            result = assess(root, producer, paths, active=current(fd, workspace))
+        return {"producer": producer, **result}
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError) as exc:
+        return {"producer": producer, "status": "blocked", "reason_codes": [reason(exc)],
+                "reservation_created": False, "execution_authorization": False}
 
 
-def require_if_selected(root, producer, paths=()):
-    """Restrict an explicitly selected P5 admission lane before material work.
-
-    No environment assertion creates authority. Unselected existing producer
-    paths remain P4/P1A paths, not falsely reported as P5-admitted.
+def require_if_selected(root, producer, paths=(), *, scope=None):
+    """Mandatory for actual repo entrypoints; isolated non-repository unit
+    fixture calls keep existing P4 behavior unless explicitly selected.
     """
+    from dev_storage_reservation import reserve
     selected = os.environ.get("POCKETLAB_P5_PRODUCER_ADMISSION")
-    if selected is None:
-        return {"producer": producer, "status": "unsupported",
-                "reason_codes": ["P5_PRODUCER_ADMISSION_NOT_INTEGRATED"],
-                "execution_authorization": False}
-    if selected != "required":
+    if selected not in (None, "required"):
         raise p.PolicyError("P5_PRODUCER_ADMISSION_MODE_INVALID")
-    result = preflight(root, producer, paths)
-    if result["status"] == "blocked":
-        raise p.PolicyError("P5_PRODUCER_ADMISSION_BLOCKED")
-    return result
+    if Path(root).absolute() != p.ROOT and selected is None:
+        return {"producer": producer, "status": "unsupported",
+                "reason_codes": ["P5_NON_REPOSITORY_FIXTURE"], "reservation_id": None,
+                "execution_authorization": False}
+    return reserve(root, producer, paths, scope=scope)
+
+
+def complete(root, producer, reservation, terminal, *, scope=None):
+    from dev_storage_reservation import complete as finalize
+    finalize(root, producer, reservation.get("reservation_id"), terminal, scope=scope)
 
 
 def notify_many(root, *namespaces):
@@ -149,15 +113,40 @@ def notify_many(root, *namespaces):
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("command", choices=("preflight", "guard", "notify-release"))
+    cli.add_argument("command", choices=("preflight", "guard", "notify-release", "complete-release"))
     cli.add_argument("--producer", choices=sorted(PRODUCERS), default="release-dry-run")
+    cli.add_argument("--reservation")
+    cli.add_argument("--version")
     args = cli.parse_args(argv)
     try:
         if args.command == "notify-release":
             notify_many(p.ROOT, "releases", "developer-packages")
             return 0
+        if args.command == "complete-release":
+            from dev_storage_fs import read_bounded
+            from dev_storage_reservation import complete as finalize
+            if not args.version or not p.safe_path(args.version) or "/" in args.version:
+                raise p.PolicyError("P5_RELEASE_VERSION_INVALID")
+            output = p.ROOT / ".pocketlab-dev/releases" / args.version
+            with absolute_dir(output) as fd:
+                with relative_dir(fd, ".dry-run-claim"):
+                    pass
+                checksum = read_bounded(fd, "checksums.txt", 65536, private=False)
+            with absolute_dir(p.ROOT) as fd:
+                canonical = read_bounded(fd, "checksums.txt", 4096, private=False)
+            import hashlib
+            finalize(p.ROOT, "release-dry-run", args.reservation,
+                     {"output_checksums": hashlib.sha256(checksum).hexdigest(),
+                      "canonical_checksums": hashlib.sha256(canonical).hexdigest()}, scope=args.version)
+            return 0
         if args.command == "guard":
-            result = require_if_selected(p.ROOT, args.producer, [p.ROOT / ".pocketlab-dev/releases"])
+            if args.producer != "release-dry-run" or not args.version:
+                raise p.PolicyError("P5_RELEASE_VERSION_INVALID")
+            result = require_if_selected(p.ROOT, args.producer,
+                [p.ROOT / ".pocketlab-dev/releases", p.ROOT / "dist", Path.home() / ".npm"],
+                scope=args.version)
+            print(result["reservation_id"])
+            return 0
         else:
             result = preflight(p.ROOT, args.producer, [p.ROOT / ".pocketlab-dev/releases"])
         print(p.canonical(result).decode())

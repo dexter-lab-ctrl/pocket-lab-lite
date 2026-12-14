@@ -591,7 +591,8 @@ class Manager:
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
-        with self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
+        from dev_storage_reservation import lifecycle_guard
+        with lifecycle_guard(self.root), self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")

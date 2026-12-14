@@ -77,8 +77,8 @@ def regenerate(root, tool_id, *, intent):
     if not all(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", value)
                and value not in {".", ".."} for value in (tool_id, tool["version"], arch)):
         raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
-    from dev_storage_admission import require_if_selected, notify_many
-    require_if_selected(root, "cache-generation", [root / NAMESPACE])
+    from dev_storage_admission import require_if_selected, notify_many, complete
+    reservation = require_if_selected(root, "cache-generation", [root / NAMESPACE, Path(os.environ.get("TMPDIR", "/tmp"))])
     reject_tracked(root / NAMESPACE)
     from dev_storage_cache_payload import source_binding, publish
     source = source_binding(root)
@@ -133,6 +133,8 @@ def regenerate(root, tool_id, *, intent):
                 if method == "pypi-venv":
                     terminal["method"] = method
                 atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
+                if state == "verified":
+                    complete(root, "cache-generation", reservation, terminal)
                 notify_many(root, "cache-generations")
     return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": state == "verified",
             "retirement_authorization": False, "execution_authorization": False}

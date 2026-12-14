@@ -1469,13 +1469,13 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
     from dev_storage_admission import require_if_selected
-    require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence"])
+    run_id = _run_id()
+    reservation = require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence", Path.home() / ".npm", Path.home() / ".cache/pip"], scope=run_id)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
     # accepted process identity.
-    run_id = _run_id()
     storage_owner = None
     if newly_allocated and root.parent == ROOT / ".pocketlab-dev/qualification-runs":
         from scripts.dev.lite.dev_storage_protected import publish_root_owner
@@ -1569,6 +1569,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "production_execution": False,
         "sanitized": True,
     }
+    if reservation.get("reservation_id"):
+        run["p5_reservation_id"] = reservation["reservation_id"]
     if storage_owner is not None:
         run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
@@ -3336,7 +3338,9 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
         sibling = str(Path(__file__).resolve().parent)
         if sibling not in sys.path:
             sys.path.insert(0, sibling)
-        from dev_storage_admission import notify_many
+        from dev_storage_admission import notify_many, complete
+        if cleanup_ok and updated.get("p5_reservation_id") and updated.get("p4_storage_owner_digest"):
+            complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, updated["cleanup"], scope=updated["run_id"])
         notify_many(ROOT, "qualification", "controller-summaries")
     except ImportError:
         pass

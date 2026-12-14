@@ -38,8 +38,8 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
     if repo != p.ROOT:
         raise p.PolicyError("P4_REPOSITORY_REQUIRED")
-    from dev_storage_admission import require_if_selected, notify_many
-    require_if_selected(repo, "source-package", [repo / NAMESPACE])
+    from dev_storage_admission import require_if_selected, notify_many, complete
+    reservation = require_if_selected(repo, "source-package", [repo / NAMESPACE, Path(os.environ.get("TMPDIR", "/tmp"))])
     reject_tracked(repo / NAMESPACE)
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
@@ -128,6 +128,8 @@ def create(repo, *, intent):
                         source_artifact_class="tracked-source-package-input",
                         source_profile="p4-source-package-input/v1",
                         at=observed["completed_at"])
+                if outcome == "completed":
+                    complete(repo, "source-package", reservation, terminal)
                 return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 

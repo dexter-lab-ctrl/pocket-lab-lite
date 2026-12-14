@@ -720,7 +720,9 @@
       "source_contract": [
         "scripts/dev/lite/dev_storage_maintenance.py",
         "scripts/dev/lite/dev_storage_schedule.py",
-        "scripts/dev/lite/dev_storage_admission.py"
+        "scripts/dev/lite/dev_storage_admission.py",
+        "scripts/dev/lite/dev_storage_pressure.py",
+        "scripts/dev/lite/dev_storage_reservation.py"
       ],
       "schema_versions": [
         "1"
@@ -730,14 +732,17 @@
         "P5 bounded observation cursor"
       ],
       "receipt_types": [
-        "P5 non-authoritative latest review summary"
+        "P5 non-authoritative latest review summary",
+        "P5 serialized producer reservation and terminal digest"
       ],
       "consumer_reference_sources": [],
       "promotion_reference_sources": [],
       "lease_process_sources": [
         "P5 private directory lease"
       ],
-      "checkpoint_recovery_sources": [],
+      "checkpoint_recovery_sources": [
+        "P5 unresolved reservation slot"
+      ],
       "dependencies": [],
       "containment": "canonical relative namespace; no symlink or mount traversal",
       "policy_version": "pocketlab-lite.dev-storage-policy/v1",

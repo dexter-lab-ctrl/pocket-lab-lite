@@ -116,9 +116,9 @@ def domain(root, *, create=False, shared=False):
             # and incomplete publication files untouched; do not adopt them.
             with os.scandir(fd) as entries:
                 for entry in entries:
-                    if entry.name not in {LATEST, OVERRIDE, "dirty"}:
+                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission"}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
-                    if entry.name == "dirty":
+                    if entry.name in {"dirty", "admission"}:
                         if not entry.is_dir(follow_symlinks=False):
                             raise p.PolicyError("P5_NAMESPACE_INVALID")
                     elif not entry.is_file(follow_symlinks=False):
