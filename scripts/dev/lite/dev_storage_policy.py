@@ -205,9 +205,18 @@ def validate_policy(policy, registry):
 
 
 def owner_for(path, namespaces):
-    matches = [(len(ns), owner) for ns, (_, owner) in namespaces.items()
-               if within(path, namespaces[ns][0])]
-    return max(matches)[1] if matches else None
+    # Select the longest case-folded namespace first. A noncanonical spelling
+    # of a nested namespace must not fall through to its canonical parent.
+    # This is lexical recognition only; it does not verify ownership.
+    if not safe_path(path):
+        return None
+    matches = [(len(ns), canonical, owner)
+               for ns, (canonical, owner) in namespaces.items()
+               if within(path.casefold(), ns)]
+    if not matches:
+        return None
+    _, canonical, owner = max(matches)
+    return owner if within(path, canonical) else None
 
 
 def artifact_id(row):

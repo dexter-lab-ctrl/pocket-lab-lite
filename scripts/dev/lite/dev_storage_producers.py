@@ -42,16 +42,8 @@ def classify_path(relative, namespaces):
     """Pure lexical recognition; never resolves a path or claims existence."""
     if not p.safe_path(relative):
         raise p.PolicyError("P4_PATH_INVALID")
-    # Case variants are not authority on WSL/Windows or any other filesystem.
-    matches = [(len(ns), canonical, owner)
-               for ns, (canonical, owner) in namespaces.items()
-               if p.within(relative.casefold(), ns)]
-    if not matches:
-        return "unknown"
-    _, canonical, owner = max(matches)
-    if not p.within(relative, canonical):
-        return "unknown"
-    return owner
+    # Use the same longest-canonical-namespace rule as P2 classification.
+    return p.owner_for(relative, namespaces) or "unknown"
 
 
 def _capability(producer):

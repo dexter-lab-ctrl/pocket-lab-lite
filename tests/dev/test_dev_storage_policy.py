@@ -288,3 +288,32 @@ def test_nas_observation_never_enables_destination(inputs,state):
     assert b["observed_capability"] == state
     assert b["capability"] == "authorization_blocked"
     assert b["fallback_allowed"] is False
+
+
+@pytest.mark.parametrize("path", [
+    ".pocketlab-dev/validation/docs-scratch/unmanaged/run",
+    ".pocketlab-dev/validation/docs-scratch/UNMANAGED/run",
+    ".pocketlab-dev/validation/COORDINATED-runtime/run",
+])
+def test_r01_nested_namespace_cannot_fall_back_to_parent(inputs, path):
+    """Synthetic P2 facts cannot adopt another producer's nested namespace."""
+    import dev_storage_producers as producers
+
+    row = inputs[2]["artifacts"][0]
+    row["logical_path"] = path
+    # The ordinary parent claim is otherwise fully managed-eligible.
+    row["producer_id"] = ("security-assurance" if "/COORDINATED-" in path
+                          else "pocketlab-lite.docs-playwright")
+    if row["producer_id"] == "security-assurance":
+        row.update(artifact_type="regenerable_scratch",
+                   manifest_schema="pocketlab-lite.p4-component-summary/v1",
+                   lifecycle_state="completed")
+    _, namespaces = p.validate_registry(inputs[1])
+    expected = "browser-tests" if "/unmanaged/" in path else "unknown"
+    assert producers.classify_path(path, namespaces) == expected
+    assert p.owner_for(path, namespaces) == (None if expected == "unknown" else expected)
+    result = next(d for d in report(inputs)["decisions"]
+                  if d["logical_path"] == path)
+    assert "PATH_CONTAINMENT_UNCERTAIN" in result["reason_codes"]
+    assert p.accounting_bucket(result) != "managed"
+    assert result["execution_authorization"] is False
