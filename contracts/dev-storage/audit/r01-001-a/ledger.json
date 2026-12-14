@@ -1504,7 +1504,13 @@
       "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
       "bytes": 11227,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 220,
+        "symbol_candidates": 9
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_allocation_fs.py",
@@ -1525,7 +1531,13 @@
       "blob": "6b3b431a9360462f24abd09d5a144b2ff7a168fe",
       "bytes": 26500,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 469,
+        "symbol_candidates": 15
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_archive.py",
@@ -1559,7 +1571,13 @@
         ]
       ],
       "review_notes": "Code-owned dispatch, tracked-path check, explicit repository evidence setup.",
-      "notes": "Private fresh fixture setup, known payloads, fixed dispatch, separate real repository evidence domain."
+      "notes": "Private fresh fixture setup, known payloads, fixed dispatch, separate real repository evidence domain.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 388,
+        "symbol_candidates": 33
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_browser.py",
@@ -1574,7 +1592,13 @@
           203
         ]
       ],
-      "review_notes": "Managed mocked browser; fresh private owner, terminal, success/verified child gate; failed/interrupted preserve originals; reservation release only verified drainage."
+      "review_notes": "Managed mocked browser; fresh private owner, terminal, success/verified child gate; failed/interrupted preserve originals; reservation release only verified drainage.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 203,
+        "symbol_candidates": 3
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
@@ -1641,7 +1665,13 @@
           330
         ]
       ],
-      "notes": "Bound replacement and reverse hold, exact scope, source identity/member proof, accounting distinct from activation."
+      "notes": "Bound replacement and reverse hold, exact scope, source identity/member proof, accounting distinct from activation.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 337,
+        "symbol_candidates": 22
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
@@ -1655,7 +1685,13 @@
           130
         ]
       ],
-      "notes": "Cooperative generation/child scope, identity rechecks, ordinary installer managed-root exclusion; external readers not closed."
+      "notes": "Cooperative generation/child scope, identity rechecks, ordinary installer managed-root exclusion; external readers not closed.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 199,
+        "symbol_candidates": 9
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_cache_generation.py",
@@ -1670,7 +1706,13 @@
           170
         ]
       ],
-      "notes": "Separate GitHub and PyPI branches, offline check, payload and terminal, completion only verified."
+      "notes": "Separate GitHub and PyPI branches, offline check, payload and terminal, completion only verified.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 170,
+        "symbol_candidates": 3
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_cache_payload.py",
@@ -1684,7 +1726,13 @@
           218
         ]
       ],
-      "notes": "Immutable source-bound cache payload publication, terminal owner and exact membership readback."
+      "notes": "Immutable source-bound cache payload publication, terminal owner and exact membership readback.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
+        "extent": "exact_size",
+        "line_count": 256,
+        "symbol_candidates": 13
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_capacity.py",
@@ -4312,6 +4360,7 @@
   "component_package_paths_file": "contracts/dev-storage/audit/r01-001-a/component-package-paths.json",
   "release_cache_protection_file": "contracts/dev-storage/audit/r01-001-a/release-cache-protection.json",
   "discovery_files": [
-    "contracts/dev-storage/audit/r01-001-a/discovery-00.json"
+    "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+    "contracts/dev-storage/audit/r01-001-a/discovery-01.json"
   ]
 }
