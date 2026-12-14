@@ -68,10 +68,20 @@ def reject_tracked(path):
         top = Path(os.fsdecode(result.stdout.rstrip(b"\n")))
         if not path.is_relative_to(top) or path == top or ".git" in path.relative_to(top).parts:
             raise p.PolicyError("P3_TRACKED_OR_GIT_ROOT")
+        if observation.active():
+            # A staged tracked path may change without a HEAD/tree change.
+            # Worktree gitfiles or unsafe index paths fail closed in accounting.
+            with absolute_dir(top) as repo, relative_dir(repo, ".git") as git_dir:
+                with open_member(git_dir, "index", metadata_only=True):
+                    pass
         query = subprocess.run(["git", "--literal-pathspecs", "-C", str(top), "ls-files",
                                 "--cached", "--error-unmatch", "--", str(path.relative_to(top))],
                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                timeout=observation.remaining(5), check=False)
+        if observation.active():
+            with absolute_dir(top) as repo, relative_dir(repo, ".git") as git_dir:
+                with open_member(git_dir, "index", metadata_only=True):
+                    pass
         if query.returncode == 0:
             raise p.PolicyError("P3_TRACKED_SOURCE")
         if query.returncode != 1:

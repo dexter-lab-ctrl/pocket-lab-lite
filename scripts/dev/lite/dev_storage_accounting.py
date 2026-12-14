@@ -1,9 +1,8 @@
-"""Bounded derived P5 accounting samples.
+"""Shared R01 accounting helpers and legacy JSON migration compatibility.
 
-The ledger is published with the existing private latest.json under the P5
-directory lease. It is not an ownership, reservation or lifecycle store.
-Retained samples are explicitly distinct from verified current managed bytes:
-P4 authority/reference and descendant allocation may change within a directory.
+Live P5 accounting is implemented by dev_storage_accounting_sqlite. The
+original JSON reducer remains for legacy-format interpretation and regression
+fixtures only; its samples cannot be imported as current SQLite evidence.
 """
 from __future__ import annotations
 

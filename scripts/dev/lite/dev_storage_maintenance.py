@@ -176,7 +176,10 @@ def read_latest_detail(fd, workspace, policy_digest):
     """SQLite is authoritative for R01. Legacy JSON is migration context only."""
     value, storage_reason, present = accounting_db.read_publication(fd, deadline=time.monotonic() + 1.0)
     if value is not None:
-        return validate_latest(value, workspace, policy_digest), storage_reason
+        try:
+            return validate_latest(value, workspace, policy_digest), storage_reason
+        except (p.PolicyError, KeyError, TypeError, ValueError):
+            return None, "P5_ACCOUNTING_LEDGER_UNAVAILABLE"
     if present or fd is None or not exists(fd, LATEST):
         return None, storage_reason
     try:
@@ -514,7 +517,7 @@ def metadata_member(namespace, relative):
 def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace,
             ledger, review=False):
     cursor = tuple(previous["cursor"]) if previous else (NAMES[0], None)
-    enumeration = dict((previous or {}).get("enumeration", {}))
+    enumeration = {name: dict(state) for name, state in (previous or {}).get("enumeration", {}).items()}
     seen = dict(previous["dirty_seen"]) if previous else {}
     extended_at = previous["extended_at"] if previous else None
     extended = not extended_at or not p.fresh(extended_at, p.instant(at), config["weekly_seconds"])
@@ -799,11 +802,17 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         notes.append("P5_ACCOUNTING_LEGACY_REBUILT")
     summary.update(derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes))[:80])
-    lifecycle_fence = fence(root) if mode != "observe" else None
-    if mode != "observe" and not lifecycle_fence:
-        from dev_storage_reservation import status as reservation_status
-        if reservation_status(root)["state"] == "active":
-            lifecycle_fence = "P5_RESERVATION_UNRESOLVED"
+    lifecycle_fence = None
+    if mode != "observe":
+        try:
+            with observation.budget(collection_deadline):
+                lifecycle_fence = fence(root)
+                if not lifecycle_fence:
+                    from dev_storage_reservation import status as reservation_status
+                    if reservation_status(root)["state"] == "active":
+                        lifecycle_fence = "P5_RESERVATION_UNRESOLVED"
+        except (OSError, p.PolicyError) as exc:
+            lifecycle_fence = reason(exc)
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
     plans = []
@@ -853,7 +862,7 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         capacity_exhausted = True
         # The merge savepoint is rolled back. Never publish a cursor that
         # skipped the uncommitted page, and never claim low pressure.
-        enumeration = dict((previous or {}).get("enumeration", {}))
+        enumeration = {name: dict(state) for name, state in (previous or {}).get("enumeration", {}).items()}
         cursor = list((previous or {}).get("cursor", [NAMES[0], None]))
         seen = dict((previous or {}).get("dirty_seen", {}))
         extended_at = (previous or {}).get("extended_at")
@@ -870,7 +879,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         if capacity_exhausted:
             projection = accounting.unknown({"generation": ledger.generation}, scopes, "P5_ACCOUNTING_CAPACITY")
         else:
-            projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"])
+            with observation.budget(ledger.deadline):
+                projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"])
     except p.PolicyError as exc:
         if str(exc) != "P5_ACCOUNTING_DEADLINE":
             raise
@@ -884,6 +894,9 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     # reduction; a changed generation cannot publish an earlier current sum.
     final_scopes = accounting.current_scopes(repo, enumeration, read_dirty(fd, workspace), now_utc(),
         policy["evidence_max_age_seconds"], deadline=deadline, unavailable=unavailable, renew=True)
+    for name, scope_state in final_scopes.items():
+        if scope_state in {"invalidated", "stale", "deferred"}:
+            seen.pop(name, None)
     if final_scopes != scopes:
         projection = accounting.unknown({"generation": ledger.generation}, final_scopes, "P5_ACCOUNTING_INVALIDATED")
         projection.pop("managed_lower_bound")
@@ -950,16 +963,22 @@ def dispatch(root, args):
                 from dev_storage_reservation import status as reservation_status
                 if latest:
                     at = now_utc()
-                    source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+                    status_deadline = time.monotonic() + 1.0
+                    try:
+                        with observation.budget(status_deadline):
+                            source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+                    except (OSError, p.PolicyError):
+                        source = None
                     unavailable = {note.split(":", 1)[0] for note in latest["summary"]["reason_codes"]
                                    if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
                     scopes = accounting.current_scopes(repo, latest.get("enumeration", {}),
                         read_dirty(fd, workspace), at, policy["evidence_max_age_seconds"],
-                        unavailable=unavailable)
+                        unavailable=unavailable, deadline=status_deadline)
                     ref = latest.get("allocation_ref")
                     invalid = (latest["summary"]["source"] != source
                                or latest["summary"]["config_digest"] != p.digest(config)
                                or ref is None
+                               or source is None
                                or ref["binding"] != accounting.binding(workspace, source, digest, config)
                                or any(value == "invalidated" for value in scopes.values()))
                     # Status is a bounded cached read, not a proof sweep.

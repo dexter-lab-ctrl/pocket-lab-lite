@@ -179,6 +179,10 @@ def _initialize(db):
                      ";\nPRAGMA user_version=" + str(SCHEMA_VERSION) + ";\nCOMMIT;")
 
 
+def _normalized_sql(value):
+    return " ".join(value.rstrip(";").split())
+
+
 def _verify_schema(db):
     if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
             or db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION
@@ -186,6 +190,11 @@ def _verify_schema(db):
             or db.execute("PRAGMA page_count").fetchone()[0] > MAX_PAGES
             or db.execute("PRAGMA journal_mode").fetchone()[0].lower() not in {"delete", "memory"}
             or set(db.execute("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")) != OBJECTS):
+        raise _invalid()
+    expected = {_normalized_sql(sql) for sql in SCHEMA.split(";") if sql.strip()}
+    actual = {_normalized_sql(sql) for (sql,) in db.execute(
+        "SELECT sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'") if sql}
+    if actual != expected:
         raise _invalid()
 
 
@@ -230,8 +239,13 @@ def _state(db):
                     "coverage_digest": p.digest(value["enumeration"])}
                 or value["summary"]["run_id"] != publication):
             raise _invalid()
-        persisted = {ns: p.decode(body) for ns, generation_id, body in db.execute(
-            "SELECT namespace,generation,body FROM namespace_coverage")}
+        persisted = {}
+        for ns, generation_id, body in db.execute(
+                "SELECT namespace,generation,body FROM namespace_coverage"):
+            state = p.decode(body)
+            if state["generation"] != generation_id:
+                raise _invalid()
+            persisted[ns] = state
         if persisted != value["enumeration"]:
             raise _invalid()
         p.validate_schema("p5-maintenance-state", value)
@@ -252,7 +266,9 @@ def read_publication(parent, *, deadline):
             if db is None:
                 return None, "P5_ACCOUNTING_LEDGER_UNAVAILABLE", True
             try:
-                return _state(db), None, True
+                value = _state(db)
+                recovery = value is None and _safe_file(fd, INVALID) is not None
+                return value, "P5_ACCOUNTING_LEDGER_UNAVAILABLE" if recovery else None, True
             finally:
                 db.close()
     except FileNotFoundError:
@@ -402,7 +418,8 @@ class Ledger:
                                 p.digest(raw["producer_run_id"])])
                 paths = proof.get("paths", {})
                 allocations = proof.get("allocations", [])
-                valid = bool(proof.get("complete") and paths)
+                valid = bool(proof.get("complete") and paths
+                             and len(paths) <= observation.MAX_PATHS)
                 if item["allocated"] is not None:
                     if (not exact or not allocations
                             or len({x[0] for x in allocations}) != len(allocations)
@@ -417,6 +434,16 @@ class Ledger:
                     item["unresolved"] = True
                 if item["relevant"] and not valid:
                     item["unresolved"] = True
+                # Do not replace one independently observed metadata record
+                # by another merely because their producer/path keys collide.
+                existing = self.db.execute(
+                    "SELECT metadata_path FROM artifact_observation WHERE namespace=? AND artifact_key=?",
+                    (ns, key)).fetchone()
+                if existing is not None and existing[0] != relative:
+                    item["unresolved"] = True
+                    valid = False
+                if not valid:
+                    allocations = []
                 body = p.canonical(item)
                 if len(body) > MAX_ROW_BYTES:
                     raise LedgerCapacity("P5_ACCOUNTING_CAPACITY")
@@ -489,7 +516,7 @@ class Ledger:
         for ns, key, relative, row, valid in self._rows():
             if (scopes.get(ns) in {"enumerated", "partial"} and
                     row["scope"] != enumeration[ns]["generation"]):
-                pending.append((p.digest([ns, key]), ns, key, row))
+                pending.append((p.digest([ns, key]), ns, key, relative, row))
         if not pending:
             return
         after = self.db.execute("SELECT reconcile_after FROM ledger_generation WHERE id=1").fetchone()[0]
@@ -497,11 +524,15 @@ class Ledger:
         ordered = [item for item in pending if after is None or item[0] > after]
         ordered += [item for item in pending if after is not None and item[0] <= after]
         obs = adapters.LocalObservation(root)
-        for cursor, ns, key, row in ordered[:limit]:
+        for cursor, ns, key, relative, row in ordered[:limit]:
             self._tick()
             self.db.execute("UPDATE ledger_generation SET reconcile_after=? WHERE id=1", (cursor,))
             logical = row["path"]
-            if row["producer"] == "unknown" or p.owner_for(logical, owners) != row["producer"]:
+            if row["producer"] == "unknown":
+                # Synthetic unknown has no producer path; only absence of
+                # the exact selected metadata can retire that placeholder.
+                logical = relative
+            elif p.owner_for(logical, owners) != row["producer"]:
                 continue
             existence, containment = obs.existence(logical)
             if existence == "absent" and containment == "verified":
@@ -542,7 +573,7 @@ class Ledger:
                           and p.instant(row["observed_at"]) <= now
                           and (row.get("renewable", False) or p.fresh(row["observed_at"], now, age)))
             conflict = (ns, key) in bad_keys
-            current = compatible and proof_complete and not conflict
+            current = compatible and proof_complete
             if current:
                 group_ids = [x[0] for x in self.db.execute(
                     "SELECT group_id FROM artifact_proof WHERE namespace=? AND artifact_key=?",
@@ -552,7 +583,7 @@ class Ledger:
                     self._tick()
                     if group not in groups:
                         members = list(self.db.execute("SELECT path,stamp FROM proof_member WHERE group_id=?", (group,)))
-                        if not members or len(members) > MAX_MEMBERS or p.digest(sorted(members)) != group:
+                        if not members or len(members) > observation.MAX_PATHS or p.digest(sorted(members)) != group:
                             raise _invalid()
                         good = True
                         for path, stamp in members:
@@ -577,14 +608,16 @@ class Ledger:
             if compatible and not conflict and row["allocated"] is not None:
                 sampled[row["bucket"]] += row["allocated"]
                 measured[row["bucket"]] += 1
-            if (not current or row["unresolved"]):
+            if conflict:
+                current = False
+                self.db.execute("UPDATE artifact_observation SET refresh=1 WHERE namespace=? AND artifact_key=? AND refresh=0",
+                                (ns, key))
+            if not current or row["unresolved"]:
                 unresolved += 1
             if current and not row["unresolved"]:
+                # Preserve the exact observation time. Current stat proof
+                # revalidation does not rewrite every row every invocation.
                 valid_records += 1
-                if row.get("renewable") and row["observed_at"] != at:
-                    row["observed_at"] = at
-                    self.db.execute("UPDATE artifact_observation SET body=? WHERE namespace=? AND artifact_key=?",
-                                    (p.canonical(row), ns, key))
                 if row["allocated"] is not None and row["exact"]:
                     count, allocated = self.db.execute(
                         "SELECT count(*),coalesce(sum(allocated),0) FROM allocation_identity "
