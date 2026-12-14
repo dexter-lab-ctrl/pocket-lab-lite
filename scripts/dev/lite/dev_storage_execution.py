@@ -377,10 +377,23 @@ class Manager:
             store.require_clear()
             owner = self.authority.accounting_owner(stack, store, run)
             profile = profiles.owner_profile(self.authority.producer_id, owner)
+            if (owner["producer_id"] != self.authority.producer_id
+                    or owner["run_id"] != run or profile != self.authority.profile
+                    or profile != profiles.profile_for_class(
+                        self.authority.producer_id, self.authority.artifact_class)
+                    or owner.get("artifact_class", self.authority.artifact_class) != self.authority.artifact_class):
+                raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
             stack.enter_context(profiles.scope(profile))
             source = self._source(stack, store, owner, allow_absent=False)
             tick()
+            snapshot = source["snapshot"]
+            profiles.select(self.authority.producer_id, snapshot["members"], profile)
             raw, references = self.authority.facts(owner, source, at)
+            if (raw["producer_id"] != owner["producer_id"] or raw["producer_run_id"] != run
+                    or raw["logical_path"] != source["path"] or raw["ownership"] != "verified"
+                    or raw["measurement"]["allocation_identity"] != p.digest(identity(source["fd"]))
+                    or raw["measurement"]["allocated_bytes"] != source["allocated"]):
+                raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
             # A missing/unavailable dependency graph can never turn partial
             # reference evidence into managed working storage.
             dependency = self._dependency_snapshot(owner, accounting=True)
@@ -397,9 +410,12 @@ class Manager:
                      "capacity": {"physical_host": None, "guest": None, "nas": None},
                      "operation": {"kind": "routine", "estimated_peak_bytes": None}}
             result = p.evaluate(policy, registry, facts, at)["decisions"][0]
-            snapshot = source["snapshot"]
             allocations = []
             root_member = snapshot["members"][0]["name"]
+            if (root_member != self.authority.original_name(owner)
+                    or set(snapshot["identities"]) != {member["name"] for member in snapshot["members"]}
+                    or snapshot["identities"][root_member]["identity"] != identity(source["fd"])):
+                raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
             for member, item in snapshot["identities"].items():
                 tick()
                 st = item["stat"]

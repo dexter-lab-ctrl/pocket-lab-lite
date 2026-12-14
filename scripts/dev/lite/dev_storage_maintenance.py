@@ -482,23 +482,32 @@ def exact_plan(root, row, artifact_class, archive_root):
     return plan, [], exact_decision
 
 
-def accounting_class(row, namespace):
-    if row["record_type"] != "exact" or row["existence"] != "present":
+def accounting_class(row, namespace, relative):
+    """Select only the exact producer-owned candidate, never a suffix alias."""
+    if (row["record_type"] != "exact" or row["existence"] != "present"
+            or namespace not in inv.NAMESPACES
+            or not re.fullmatch(r"[a-f0-9]{32}", row["producer_run_id"])):
+        return None
+    root = inv.NAMESPACES[namespace][0] + "/" + row["producer_run_id"]
+    if relative != root + "/owner.json":
         return None
     spec = PLAN_CLASSES.get(namespace)
-    if spec and row["producer_id"] == spec[0] and row["logical_path"].endswith(spec[2]):
-        return spec[1]
     if namespace in {"controller-summaries", "runtime-summaries"}:
         producer = {"controller-summaries": "qualification-controller",
                     "runtime-summaries": "coordinated-runtime"}[namespace]
-        if row["producer_id"] == producer and row["logical_path"].endswith("/summary.json"):
-            return profiles.COMPONENTS[producer][0]
+        spec = (producer, profiles.COMPONENTS[producer][0], "/summary.json")
+    if (spec and row["producer_id"] == spec[0]
+            and row["logical_path"] == root + spec[2]
+            and row["artifact_type"] == "regenerable_scratch"
+            and row["lifecycle_state"] == "completed" and row["producer_outcome"] == "success"):
+        return spec[1]
     if (namespace == "developer-packages" and row["producer_id"] == "source-packaging"
+            and row["artifact_type"] == "historical_archive"
             and row["producer_outcome"] == "success"
-            and row["logical_path"].endswith("/developer-source.tar.gz")):
+            and row["logical_path"] == root + "/developer-source.tar.gz"):
         return profiles.PACKAGE_CLASS
     if (namespace == "cache-generations" and row["producer_id"] == "developer-tool-cache"
-            and row["artifact_type"] == "reusable_cache"):
+            and row["artifact_type"] == "reusable_cache" and row["logical_path"] == root):
         return profiles.CACHE_CLASS
     return None
 
@@ -567,7 +576,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 for path, stamp in review_trace.paths.items())
             raw_trace.paths.update(review_trace.paths)
         for raw in new_rows:
-            selected = accounting_class(raw, name)
+            selected = accounting_class(raw, name, relative)
             # Do not hash an unreviewed historical archive merely to discover
             # that its mandatory classification review is absent.
             if selected == profiles.PACKAGE_CLASS and not package_review:

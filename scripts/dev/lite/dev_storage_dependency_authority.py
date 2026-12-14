@@ -136,7 +136,10 @@ def _check_endpoint(endpoint, *, target=None):
     if not isinstance(endpoint, dict):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ENDPOINT_INVALID")
     if endpoint["identity_kind"] == "artifact-root":
-        if endpoint["root_identity"] is None:
+        if (endpoint["root_identity"] is None
+                or endpoint["artifact_class"] not in profiles.classes_for(endpoint["producer_id"])
+                or endpoint["profile_id"] != profiles.profile_for_class(
+                    endpoint["producer_id"], endpoint["artifact_class"])):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ENDPOINT_INVALID")
         expected = p.digest([endpoint["producer_id"], endpoint["run_id"],
                              endpoint["artifact_class"], endpoint["profile_id"],
@@ -178,7 +181,9 @@ def endpoint_for_owner(owner):
                 profile, owner.get("workspace"), owner.get("root_identity"))
     if (not all(isinstance(value, str) and value for value in required)
             or not _hex(owner["workspace"]) or not _hex(owner["root_identity"])
-            or not _run(owner["run_id"])):
+            or not _run(owner["run_id"])
+            or artifact_class not in profiles.classes_for(owner["producer_id"])
+            or profile != profiles.profile_for_class(owner["producer_id"], artifact_class)):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_OWNER_INVALID")
     return _endpoint(
         identity_kind="artifact-root", producer_id=owner["producer_id"],

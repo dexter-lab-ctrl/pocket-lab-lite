@@ -159,3 +159,37 @@ def test_package_review_metadata_only_requests_existing_authority():
            "protection": "protected", "retention": {"review_due": False}}
     assert m.candidate(row, "developer-packages") == ("protected", None)
     assert m.candidate(row, "developer-packages", package_review=True)[0] == "exact_review_required"
+
+
+@pytest.mark.parametrize("namespace,producer,kind,leaf,artifact_class", [
+    ("docs-summaries", "pocketlab-lite.docs-playwright", "regenerable_scratch", "/summary.json", "deterministic-completion-summary"),
+    ("browser-summaries", "browser-tests", "regenerable_scratch", "/summary.json", "deterministic-completion-summary"),
+    ("docs-report-trees", "pocketlab-lite.docs-playwright", "regenerable_scratch", "/report", "sanitized-test-report-tree"),
+    ("browser-report-trees", "browser-tests", "regenerable_scratch", "/report", "sanitized-test-report-tree"),
+    ("controller-summaries", "qualification-controller", "regenerable_scratch", "/summary.json", "controller-cleanup-summary"),
+    ("runtime-summaries", "coordinated-runtime", "regenerable_scratch", "/summary.json", "runtime-cleanup-summary"),
+    ("validation-summaries", "security-assurance", "regenerable_scratch", "/summary.json", "sanitized-validation-summary"),
+    ("developer-packages", "source-packaging", "historical_archive", "/developer-source.tar.gz", "developer-source-package"),
+    ("cache-generations", "developer-tool-cache", "reusable_cache", "", "managed-cache-generation-payload"),
+])
+def test_r01_accounting_dispatch_requires_exact_metadata_and_payload(namespace, producer, kind, leaf, artifact_class):
+    """Selection only: no adapter metadata can grant exact authority."""
+    import dev_storage_inventory as inv
+
+    run = "a" * 32
+    root = inv.NAMESPACES[namespace][0] + "/" + run
+    relative = root + "/owner.json"
+    row = {"record_type": "exact", "existence": "present", "producer_id": producer,
+           "producer_run_id": run, "logical_path": root + leaf,
+           "artifact_type": kind, "lifecycle_state": "completed", "producer_outcome": "success"}
+    assert m.accounting_class(row, namespace, relative) == artifact_class
+    assert m.accounting_class(row, namespace, root + "/terminal.json") is None
+    for changed in (
+        {"producer_run_id": "b" * 32},
+        {"producer_id": "unknown"},
+        {"logical_path": "unknown/" + run + leaf},
+        {"logical_path": root + "/another" + leaf},
+        {"artifact_type": "lifecycle_metadata"},
+        {"existence": "absent"},
+    ):
+        assert m.accounting_class({**row, **changed}, namespace, relative) is None
