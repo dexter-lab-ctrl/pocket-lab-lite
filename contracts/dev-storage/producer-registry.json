@@ -9,6 +9,10 @@
       "source_contract": [
         "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/run-docs-tests.py",
+        "scripts/dev/lite/dev_storage_child_session.py",
+        "scripts/dev/lite/dev-scratch.sh",
+        "playwright.docs.config.ts",
+        "scripts/dev/lite/dev_storage_admission.py",
         "scripts/dev/lite/docs_mkdocs_server.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
         "scripts/dev/lite/dev_storage_activation.py",
@@ -181,7 +185,7 @@
         "coordinated run terminal"
       ],
       "lifecycle_authority": "producer-owned evidence only",
-      "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
+      "state_normalization": "cleanup.root_removed and retained-root semantics; managed owner root identity is persisted and rechecked",
       "consumer_reference_sources": [
         "explicit owner and consumer records",
         "fixed component summary manager namespace lock and holds"
@@ -576,9 +580,7 @@
       "producer_id": "historical-archive",
       "display_name": "Historical and externally migrated archives",
       "owner": "Pocket Lab Lite repository maintainers",
-      "source_contract": [
-        "scripts/dev/release-dry-run.sh"
-      ],
+      "source_contract": [],
       "namespaces": [
         "historical/archive"
       ],
