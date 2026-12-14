@@ -1276,8 +1276,16 @@
       "path": "scripts/dev/lite/dev_storage_accounting_authority.py",
       "blob": "c2fe57f41ea1325fab0554b64053f9059756fee6",
       "bytes": 6613,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 136,
+      "reviewed_ranges": [
+        [
+          1,
+          136
+        ]
+      ],
+      "review_notes": "Independent signed proof verification and exact lifecycle binding; not measurement or grant."
     },
     {
       "path": "scripts/dev/lite/dev_storage_accounting_client.py",
@@ -1318,8 +1326,16 @@
       "path": "scripts/dev/lite/dev_storage_accounting_sqlite.py",
       "blob": "fc6ae132623ec13b30d8191bb32ddf3139ce5e05",
       "bytes": 47616,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 936,
+      "reviewed_ranges": [
+        [
+          745,
+          906
+        ]
+      ],
+      "review_notes": "Per-invocation proof, package freshness fence, overlap, deadline; sampled vs verified totals."
     },
     {
       "path": "scripts/dev/lite/dev_storage_accounting_transport.py",
@@ -1332,8 +1348,16 @@
       "path": "scripts/dev/lite/dev_storage_accounting_trust.py",
       "blob": "2039872a0b0aa3f6c9dcd9421642f24fd3e1272c",
       "bytes": 4241,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 101,
+      "reviewed_ranges": [
+        [
+          1,
+          101
+        ]
+      ],
+      "review_notes": "Protected policy validity, separation, rotation, revocation and timestamp selection."
     },
     {
       "path": "scripts/dev/lite/dev_storage_accounting.py",
@@ -1346,8 +1370,16 @@
       "path": "scripts/dev/lite/dev_storage_activation.py",
       "blob": "84444588df057b6441650d445d7aad8d1229363f",
       "bytes": 64705,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 1131,
+      "reviewed_ranges": [
+        [
+          652,
+          745
+        ]
+      ],
+      "review_notes": "Migration receipt continuity, read-only repair rejection, current anchor and status."
     },
     {
       "path": "scripts/dev/lite/dev_storage_actual_accounting.py",
@@ -1360,8 +1392,16 @@
       "path": "scripts/dev/lite/dev_storage_adapters.py",
       "blob": "552a591b7102f44284fbf1bebe80f2ea98b74d63",
       "bytes": 40685,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 703,
+      "reviewed_ranges": [
+        [
+          655,
+          703
+        ]
+      ],
+      "review_notes": "Metadata regex dispatch, unsupported/missing/invalid fallback."
     },
     {
       "path": "scripts/dev/lite/dev_storage_admission.py",
@@ -1409,8 +1449,20 @@
       "path": "scripts/dev/lite/dev_storage_authority.py",
       "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
       "bytes": 20260,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 388,
+      "reviewed_ranges": [
+        [
+          1,
+          105
+        ],
+        [
+          332,
+          388
+        ]
+      ],
+      "review_notes": "Code-owned dispatch, tracked-path check, explicit repository evidence setup."
     },
     {
       "path": "scripts/dev/lite/dev_storage_browser.py",
@@ -1556,15 +1608,39 @@
       "path": "scripts/dev/lite/dev_storage_dependency_authority.py",
       "blob": "bfd2b5e45e971dcd6c19de72fca8504d5a2e6466",
       "bytes": 59448,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 1173,
+      "reviewed_ranges": [
+        [
+          134,
+          190
+        ],
+        [
+          1026,
+          1090
+        ]
+      ],
+      "review_notes": "Exact endpoints and conservative bounded reference projection."
     },
     {
       "path": "scripts/dev/lite/dev_storage_execution.py",
       "blob": "871228a8bedabe9b4fd4419c82f0155f3efe2912",
       "bytes": 60498,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 928,
+      "reviewed_ranges": [
+        [
+          1,
+          108
+        ],
+        [
+          362,
+          435
+        ]
+      ],
+      "review_notes": "Authority constructor, dependency projection, separate eligibility, exact P2 readback and allocation proof."
     },
     {
       "path": "scripts/dev/lite/dev_storage_fs.py",
@@ -1577,8 +1653,16 @@
       "path": "scripts/dev/lite/dev_storage_inventory.py",
       "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
       "bytes": 8150,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 136,
+      "reviewed_ranges": [
+        [
+          1,
+          136
+        ]
+      ],
+      "review_notes": "Selector table, bounded enumeration, adapter observations, docs-only non-disjoint measurement, P2 inventory and non-authorizing explanation."
     },
     {
       "path": "scripts/dev/lite/dev_storage_lifecycle_effects.py",
@@ -1591,8 +1675,24 @@
       "path": "scripts/dev/lite/dev_storage_maintenance.py",
       "blob": "f5f3a9bf4273119bbb86479da3ed1732f13d7d3a",
       "bytes": 67084,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 1184,
+      "reviewed_ranges": [
+        [
+          1,
+          56
+        ],
+        [
+          485,
+          698
+        ],
+        [
+          754,
+          778
+        ]
+      ],
+      "review_notes": "Exact metadata/class dispatch, per-candidate readback, pagination, incomplete exact failure."
     },
     {
       "path": "scripts/dev/lite/dev_storage_manager.py",
@@ -1633,8 +1733,16 @@
       "path": "scripts/dev/lite/dev_storage_package_authority.py",
       "blob": "411a479bd2615544701b10a732a19c671c86162c",
       "bytes": 18028,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 311,
+      "reviewed_ranges": [
+        [
+          185,
+          311
+        ]
+      ],
+      "review_notes": "Current anchor read, review chronology, separate publication, source and facts."
     },
     {
       "path": "scripts/dev/lite/dev_storage_package_integrity.py",
@@ -1668,29 +1776,65 @@
       "path": "scripts/dev/lite/dev_storage_policy.py",
       "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
       "bytes": 29833,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 568,
+      "reviewed_ranges": [
+        [
+          154,
+          224
+        ],
+        [
+          388,
+          423
+        ]
+      ],
+      "review_notes": "Canonical namespace ownership and P2 current disjoint accounting."
     },
     {
       "path": "scripts/dev/lite/dev_storage_pressure.py",
       "blob": "915b8974a03b6dc37afd9a0ba9ff15e5a9256962",
       "bytes": 4236,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 88,
+      "reviewed_ranges": [
+        [
+          1,
+          88
+        ]
+      ],
+      "review_notes": "Owner/private/profile checks; fixed derivative measurement; overlap and alias exclusion; incomplete lower bound."
     },
     {
       "path": "scripts/dev/lite/dev_storage_producers.py",
       "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
       "bytes": 5769,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 128,
+      "reviewed_ranges": [
+        [
+          1,
+          128
+        ]
+      ],
+      "review_notes": "Lexical recognition, catalog, protected and synthetic-to-evidence projection; no ownership or execution grant."
     },
     {
       "path": "scripts/dev/lite/dev_storage_profiles.py",
       "blob": "594203187e34ab9bed2ec17698f7eca14920652c",
       "bytes": 11175,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "line_count": 224,
+      "reviewed_ranges": [
+        [
+          1,
+          224
+        ]
+      ],
+      "review_notes": "Code-owned bounds, class/profile compatibility, synthetic shapes, context-local scope and preflight."
     },
     {
       "path": "scripts/dev/lite/dev_storage_protected.py",
@@ -1759,8 +1903,16 @@
       "path": "scripts/dev/lite/dev_storage_references.py",
       "blob": "57550e7a02e6304c6814e85183ad91feda91bded",
       "bytes": 12472,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 228,
+      "reviewed_ranges": [
+        [
+          122,
+          190
+        ]
+      ],
+      "review_notes": "Exact shared reference view and bounded alias-rejected consumer leases."
     },
     {
       "path": "scripts/dev/lite/dev_storage_report_authority.py",
@@ -2682,103 +2834,307 @@
       "id": "browser",
       "declaration": "\".pocketlab-dev/browser-runs\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 23,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "browser_rows",
+        "start": 680,
+        "end": 681
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "browser-report-trees",
       "declaration": "\".pocketlab-dev/browser-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 17,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "report_rows",
+        "start": 686,
+        "end": 687
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "browser-summaries",
       "declaration": "\".pocketlab-dev/browser-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 19,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "summary_rows",
+        "start": 682,
+        "end": 683
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "cache-generations",
       "declaration": "\".pocketlab-dev/tools/p4-cache-generations\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 21,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "cache_generation_rows",
+        "start": 690,
+        "end": 691
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "controller-summaries",
       "declaration": "\".pocketlab-dev/qualification-components/summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 14,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "component_rows",
+        "start": 684,
+        "end": 685
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "coordinated",
       "declaration": "\".pocketlab-dev/validation\", r\"coordinated-runtime-[a-f0-9]{40,64}\", \"/coordinated-runtime-preflight.json\"",
       "line": 27,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "coordinated_rows",
+        "start": 672,
+        "end": 673
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "coordinated-runs",
       "declaration": "\".pocketlab-dev/validation/coordinated-runtime/runs\", r\"[a-f0-9]{24}\", \"/owner.json\"",
       "line": 26,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "coordinated_run_rows",
+        "start": 674,
+        "end": 675
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "developer-packages",
       "declaration": "adapters.RELEASES + \"/p4-developer-packages\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 28,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "developer_package_rows",
+        "start": 676,
+        "end": 677
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "docs",
       "declaration": "adapters.DOCS + \"/manifests\", r\"[a-f0-9]{32}\\.json\", \"\"",
       "line": 24,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "docs_rows",
+        "start": 668,
+        "end": 669
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "docs-report-trees",
       "declaration": "adapters.DOCS + \"/p4-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 16,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "report_rows",
+        "start": 686,
+        "end": 687
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "docs-summaries",
       "declaration": "adapters.DOCS + \"/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 18,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "summary_rows",
+        "start": 682,
+        "end": 683
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "qualification",
       "declaration": "adapters.QUAL, r\"[A-Za-z0-9_.-]+\", \"/qualification-run.json\"",
       "line": 25,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "qualification_rows",
+        "start": 670,
+        "end": 671
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "releases",
       "declaration": "adapters.RELEASES, r\"[A-Za-z0-9_.-]+\", \"/pocketlab-source-provenance.json\"",
       "line": 29,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "release_rows",
+        "start": 678,
+        "end": 679
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "runtime-summaries",
       "declaration": "\".pocketlab-dev/validation/coordinated-runtime/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 15,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "component_rows",
+        "start": 684,
+        "end": 685
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "tool-receipts",
       "declaration": "\".pocketlab-dev/tools/documentation-security/receipts\", r\"[A-Za-z0-9_.-]+\\.json\", \"\"",
       "line": 22,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "tool_receipt_rows",
+        "start": 692,
+        "end": 693
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "validation-receipts",
       "declaration": "\".pocketlab-dev/validation/p4-receipts\", r\"[a-f0-9]{32}\\.json\", \"\"",
       "line": 20,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "validation_rows",
+        "start": 688,
+        "end": 689
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     },
     {
       "id": "validation-summaries",
       "declaration": "\".pocketlab-dev/validation/p4-validation-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
       "line": 13,
-      "status": "pending"
+      "status": "in_review",
+      "adapter": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "symbol": "component_rows",
+        "start": 684,
+        "end": 685
+      },
+      "dispatch": {
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698,
+        "end": 700
+      },
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending."
     }
   ],
   "profiles_source": {
@@ -2790,55 +3146,154 @@
       "producer": "browser-tests",
       "artifact_class": "deterministic-completion-summary",
       "profile": "p4-small-completion-summary/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "browser-tests",
       "artifact_class": "sanitized-test-report-tree",
       "profile": "p4-generated-tree/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "coordinated-runtime",
       "artifact_class": "runtime-cleanup-summary",
       "profile": "p4-small-completion-summary/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "developer-tool-cache",
       "artifact_class": "managed-cache-generation-payload",
       "profile": "p4-managed-cache-payload/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "pocketlab-lite.docs-playwright",
       "artifact_class": "deterministic-completion-summary",
       "profile": "p4-small-completion-summary/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "pocketlab-lite.docs-playwright",
       "artifact_class": "sanitized-test-report-tree",
       "profile": "p4-generated-tree/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "qualification-controller",
       "artifact_class": "controller-cleanup-summary",
       "profile": "p4-small-completion-summary/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "security-assurance",
       "artifact_class": "sanitized-validation-summary",
       "profile": "p4-small-completion-summary/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     },
     {
       "producer": "source-packaging",
       "artifact_class": "developer-source-package",
       "profile": "p4-managed-compressed-package/v1",
-      "status": "pending"
+      "status": "in_review",
+      "selection_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55,
+        "end": 122
+      },
+      "shape_source": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141,
+        "end": 196
+      },
+      "open": "Producer publication, exact authority implementation and reverse graph pending."
     }
   ],
   "synthetic_profiles": [
@@ -2852,7 +3307,112 @@
     }
   ],
   "entrypoints": [],
-  "edges": [],
+  "edges": [
+    {
+      "id": "activation.current->activation.migration@724",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "dependencies.check->profiles.profile_for_class@141",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "dependencies.endpoint->profiles.classes_for@185",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "dependencies.endpoint->profiles.profile_for_class@186",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "dependencies.status->dependencies.endpoint@1028",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.accounting->execution.dependency@399",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.accounting->policy.evaluate@412",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.accounting->profiles.owner_profile@379",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.accounting->profiles.profile_for_class@382",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.accounting->profiles.select@390",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.dependency->dependencies.status@84",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "execution.init->authority.register@67",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "inventory.inventory->inventory.observe@106",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "inventory.inventory->policy.evaluate@110",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "inventory.observe->adapters.observe_selected@73",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "inventory.observe->inventory.select_metadata@71",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "maintenance.collect->adapters.observe_selected@556",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "maintenance.collect->execution.accounting@611",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "maintenance.collect->execution.init@609",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "maintenance.collect->maintenance.accounting_class@579",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "maintenance.collect->maintenance.metadata_member@554",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "package.accounting->activation.current@219",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "pressure.reduce->pressure.disjoint@85",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "producers.classify_path->policy.owner_for@46",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "profiles.profile_for_class->profiles.classes_for@69",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "references.shared->profiles.profile_for_class@132",
+      "status": "source_reconciled"
+    }
+  ],
   "findings": [],
   "external_boundaries": [],
   "unresolved_internal_edge_count": null,
@@ -2977,5 +3537,11 @@
       "id": "A-G30",
       "status": "pending"
     }
+  ],
+  "source_seams_file": "contracts/dev-storage/audit/r01-001-a/source-seams.json",
+  "open_notes": [
+    "All producer rows and declared relationships remain pending full reconciliation.",
+    "The 297 initial candidates are an overinclusive discovery set, not a final denominator.",
+    "No unresolved-edge total is asserted until discovery is closed."
   ]
 }
