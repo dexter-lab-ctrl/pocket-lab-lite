@@ -1,0 +1,870 @@
+{
+  "coverage": {
+    "real_profiles": 9,
+    "selectors": 17,
+    "synthetic_profiles": 2,
+    "unsupported_producer_dispositions": 14
+  },
+  "real_profiles": [
+    {
+      "artifact_class": "deterministic-completion-summary",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "browser-tests",
+      "profile": "p4-small-completion-summary/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "sanitized-test-report-tree",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "browser-tests",
+      "profile": "p4-generated-tree/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "runtime-cleanup-summary",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "coordinated-runtime",
+      "profile": "p4-small-completion-summary/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "managed-cache-generation-payload",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "developer-tool-cache",
+      "profile": "p4-managed-cache-payload/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "deterministic-completion-summary",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "pocketlab-lite.docs-playwright",
+      "profile": "p4-small-completion-summary/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "sanitized-test-report-tree",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "pocketlab-lite.docs-playwright",
+      "profile": "p4-generated-tree/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "controller-cleanup-summary",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "qualification-controller",
+      "profile": "p4-small-completion-summary/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "sanitized-validation-summary",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "security-assurance",
+      "profile": "p4-small-completion-summary/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "artifact_class": "developer-source-package",
+      "open": "Producer publication, exact authority implementation and reverse graph pending.",
+      "producer": "source-packaging",
+      "profile": "p4-managed-compressed-package/v1",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "selection_source": {
+        "end": 122,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 55
+      },
+      "shape_source": {
+        "end": 196,
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "start": 141
+      },
+      "status": "source_reconciled"
+    }
+  ],
+  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+  "reviewed_tree": "b24aa799d97c4b71537c4ee235e78c111a858dae",
+  "schema_version": "pocketlab-lite.r01-001-a-selector-profile-census/v2",
+  "selectors": [
+    {
+      "adapter": {
+        "end": 681,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 680,
+        "symbol": "browser_rows"
+      },
+      "declaration": "\".pocketlab-dev/browser-runs\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "browser",
+      "line": 23,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 687,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 686,
+        "symbol": "report_rows"
+      },
+      "declaration": "\".pocketlab-dev/browser-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "browser-report-trees",
+      "line": 17,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 683,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 682,
+        "symbol": "summary_rows"
+      },
+      "declaration": "\".pocketlab-dev/browser-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "browser-summaries",
+      "line": 19,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 691,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 690,
+        "symbol": "cache_generation_rows"
+      },
+      "declaration": "\".pocketlab-dev/tools/p4-cache-generations\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "cache-generations",
+      "line": 21,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 685,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 684,
+        "symbol": "component_rows"
+      },
+      "declaration": "\".pocketlab-dev/qualification-components/summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "controller-summaries",
+      "line": 14,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 673,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 672,
+        "symbol": "coordinated_rows"
+      },
+      "declaration": "\".pocketlab-dev/validation\", r\"coordinated-runtime-[a-f0-9]{40,64}\", \"/coordinated-runtime-preflight.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "coordinated",
+      "line": 27,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 675,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 674,
+        "symbol": "coordinated_run_rows"
+      },
+      "declaration": "\".pocketlab-dev/validation/coordinated-runtime/runs\", r\"[a-f0-9]{24}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "coordinated-runs",
+      "line": 26,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 677,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 676,
+        "symbol": "developer_package_rows"
+      },
+      "declaration": "adapters.RELEASES + \"/p4-developer-packages\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "developer-packages",
+      "line": 28,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 669,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 668,
+        "symbol": "docs_rows"
+      },
+      "declaration": "adapters.DOCS + \"/manifests\", r\"[a-f0-9]{32}\\.json\", \"\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "docs",
+      "line": 24,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 687,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 686,
+        "symbol": "report_rows"
+      },
+      "declaration": "adapters.DOCS + \"/p4-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "docs-report-trees",
+      "line": 16,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 683,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 682,
+        "symbol": "summary_rows"
+      },
+      "declaration": "adapters.DOCS + \"/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "docs-summaries",
+      "line": 18,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 671,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 670,
+        "symbol": "qualification_rows"
+      },
+      "declaration": "adapters.QUAL, r\"[A-Za-z0-9_.-]+\", \"/qualification-run.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "qualification",
+      "line": 25,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 679,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 678,
+        "symbol": "release_rows"
+      },
+      "declaration": "adapters.RELEASES, r\"[A-Za-z0-9_.-]+\", \"/pocketlab-source-provenance.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "releases",
+      "line": 29,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 685,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 684,
+        "symbol": "component_rows"
+      },
+      "declaration": "\".pocketlab-dev/validation/coordinated-runtime/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "runtime-summaries",
+      "line": 15,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 693,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 692,
+        "symbol": "tool_receipt_rows"
+      },
+      "declaration": "\".pocketlab-dev/tools/documentation-security/receipts\", r\"[A-Za-z0-9_.-]+\\.json\", \"\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "tool-receipts",
+      "line": 22,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 689,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 688,
+        "symbol": "validation_rows"
+      },
+      "declaration": "\".pocketlab-dev/validation/p4-receipts\", r\"[a-f0-9]{32}\\.json\", \"\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "validation-receipts",
+      "line": 20,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    },
+    {
+      "adapter": {
+        "end": 685,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 684,
+        "symbol": "component_rows"
+      },
+      "declaration": "\".pocketlab-dev/validation/p4-validation-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "dispatch": {
+        "end": 700,
+        "path": "scripts/dev/lite/dev_storage_adapters.py",
+        "start": 698
+      },
+      "id": "validation-summaries",
+      "line": 13,
+      "negative_paths": [
+        "unknown selector",
+        "unsupported adapter",
+        "incomplete metadata",
+        "unknown ownership"
+      ],
+      "open": "Adapter body, publication, reverse consumers, negative paths and SQLite integration pending.",
+      "reverse_consumers": [
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "source_identity": {
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "path": "scripts/dev/lite/dev_storage_inventory.py"
+      },
+      "status": "source_reconciled"
+    }
+  ],
+  "status": "source_reconciled",
+  "synthetic_profiles": [
+    {
+      "id": "p4-generated-tree/v1",
+      "isolation": "fixture-only producer admission; never promoted to real producer authority",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "p4-large-compressed-file/v1",
+      "isolation": "fixture-only producer admission; never promoted to real producer authority",
+      "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+      "status": "source_reconciled"
+    }
+  ],
+  "unsupported_profiles": [
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:pocketlab-lite.docs-playwright",
+      "producer": "pocketlab-lite.docs-playwright",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:qualification-controller",
+      "producer": "qualification-controller",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:coordinated-runtime",
+      "producer": "coordinated-runtime",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:browser-tests",
+      "producer": "browser-tests",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:source-packaging",
+      "producer": "source-packaging",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:production-release",
+      "producer": "production-release",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:release-evidence",
+      "producer": "release-evidence",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:security-assurance",
+      "producer": "security-assurance",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:developer-tool-cache",
+      "producer": "developer-tool-cache",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:historical-archive",
+      "producer": "historical-archive",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:p3-lifecycle-evidence",
+      "producer": "p3-lifecycle-evidence",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:p3-qualification-fixture",
+      "producer": "p3-qualification-fixture",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:developer-storage-maintenance",
+      "producer": "developer-storage-maintenance",
+      "real_authority": false,
+      "status": "source_reconciled"
+    },
+    {
+      "disposition": "unlisted producer/class/profile combinations remain outside exact real profile set and are conservatively unsupported",
+      "id": "unsupported:unknown",
+      "producer": "unknown",
+      "real_authority": false,
+      "status": "source_reconciled"
+    }
+  ]
+}

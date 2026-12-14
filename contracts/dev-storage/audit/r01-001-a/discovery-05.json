@@ -1,387 +1,144 @@
 {
-  "schema_version": "pocketlab-lite.r01-001-a-static-discovery/v1",
-  "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-  "scope": "declared_source_contract",
-  "status": "pending_semantic_review",
+  "continuation": {
+    "branches": "branch-census.json",
+    "external_boundaries": "external-boundaries.json",
+    "graph": "graph-closure.json",
+    "lifecycle": "artifact-lifecycle.json",
+    "regression": "regression-source-census.json",
+    "selectors_profiles": "selector-profile-census.json",
+    "source_universe": "discovery-07.json",
+    "status": "source_reconciled"
+  },
   "files": [
     {
-      "path": "scripts/dev/lite/documentation_security_tools.py",
       "blob": "d9c0865562d48817653011c92bc26b1175e05e37",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 36177,
-      "received_bytes": 36177,
       "extent": "exact_size",
-      "line_count": 786,
-      "producer_ids": [
-        "developer-tool-cache"
-      ],
-      "symbols": [
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:47:fail",
-          "name": "fail",
-          "start": 47,
-          "end": 54,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:55:disk_temp_root",
-          "name": "disk_temp_root",
-          "start": 55,
-          "end": 82,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:83:tool_subprocess_env",
-          "name": "tool_subprocess_env",
-          "start": 83,
-          "end": 92,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:93:ensure_temp_headroom",
-          "name": "ensure_temp_headroom",
-          "start": 93,
-          "end": 110,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:111:atomic_write_bytes",
-          "name": "atomic_write_bytes",
-          "start": 111,
-          "end": 124,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:125:atomic_write_text",
-          "name": "atomic_write_text",
-          "start": 125,
-          "end": 128,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:129:atomic_copy",
-          "name": "atomic_copy",
-          "start": 129,
-          "end": 139,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:140:is_termux",
-          "name": "is_termux",
-          "start": 140,
-          "end": 144,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:145:arch_id",
-          "name": "arch_id",
-          "start": 145,
-          "end": 153,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:154:load_meta",
-          "name": "load_meta",
-          "start": 154,
-          "end": 160,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:161:request_headers",
-          "name": "request_headers",
-          "start": 161,
-          "end": 168,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:169:request",
-          "name": "request",
-          "start": 169,
-          "end": 181,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:182:download_file",
-          "name": "download_file",
-          "start": 182,
-          "end": 218,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:219:sha256",
-          "name": "sha256",
-          "start": 219,
-          "end": 226,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:227:sha_bytes",
-          "name": "sha_bytes",
-          "start": 227,
-          "end": 230,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:231:safe_extract_tar",
-          "name": "safe_extract_tar",
-          "start": 231,
-          "end": 243,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:244:safe_extract_zip",
-          "name": "safe_extract_zip",
-          "start": 244,
-          "end": 253,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:254:run_capture",
-          "name": "run_capture",
-          "start": 254,
-          "end": 267,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:268:local_binary",
-          "name": "local_binary",
-          "start": 268,
-          "end": 275,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:276:locate_binary",
-          "name": "locate_binary",
-          "start": 276,
-          "end": 285,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:286:version_matches",
-          "name": "version_matches",
-          "start": 286,
-          "end": 298,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:299:github_release",
-          "name": "github_release",
-          "start": 299,
-          "end": 383,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:385:install_github",
-          "name": "install_github",
-          "start": 385,
-          "end": 420,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:421:_wheelhouse_manifest",
-          "name": "_wheelhouse_manifest",
-          "start": 421,
-          "end": 424,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:425:_verify_wheelhouse",
-          "name": "_verify_wheelhouse",
-          "start": 425,
-          "end": 445,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:447:install_pypi",
-          "name": "install_pypi",
-          "start": 447,
-          "end": 597,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:598:smoke_test",
-          "name": "smoke_test",
-          "start": 598,
-          "end": 609,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:610:install_docker",
-          "name": "install_docker",
-          "start": 610,
-          "end": 625,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:626:check_tool",
-          "name": "check_tool",
-          "start": 626,
-          "end": 662,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/documentation_security_tools.py:663:main",
-          "name": "main",
-          "start": 663,
-          "end": 784,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        }
-      ],
       "imports": [
         {
           "line": 13,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 15,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 16,
-          "text": "import contextlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import contextlib"
         },
         {
           "line": 17,
-          "text": "import hashlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import hashlib"
         },
         {
           "line": 18,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 19,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 20,
-          "text": "import platform",
-          "status": "pending"
+          "status": "pending",
+          "text": "import platform"
         },
         {
           "line": 21,
-          "text": "import re",
-          "status": "pending"
+          "status": "pending",
+          "text": "import re"
         },
         {
           "line": 22,
-          "text": "import shutil",
-          "status": "pending"
+          "status": "pending",
+          "text": "import shutil"
         },
         {
           "line": 23,
-          "text": "import stat",
-          "status": "pending"
+          "status": "pending",
+          "text": "import stat"
         },
         {
           "line": 24,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 25,
-          "text": "import sys",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sys"
         },
         {
           "line": 26,
-          "text": "import tarfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tarfile"
         },
         {
           "line": 27,
-          "text": "import tempfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tempfile"
         },
         {
           "line": 28,
-          "text": "import time",
-          "status": "pending"
+          "status": "pending",
+          "text": "import time"
         },
         {
           "line": 29,
-          "text": "import urllib.error",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.error"
         },
         {
           "line": 30,
-          "text": "import urllib.request",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.request"
         },
         {
           "line": 31,
-          "text": "import venv",
-          "status": "pending"
+          "status": "pending",
+          "text": "import venv"
         },
         {
           "line": 32,
-          "text": "import zipfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import zipfile"
         },
         {
           "line": 33,
-          "text": "from pathlib import Path",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path"
         },
         {
           "line": 34,
-          "text": "from typing import Any",
-          "status": "pending"
+          "status": "pending",
+          "text": "from typing import Any"
         },
         {
           "line": 37,
-          "text": "from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation",
-          "status": "pending"
+          "status": "pending",
+          "text": "from .dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation"
         },
         {
           "line": 39,
-          "text": "from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_cache_coordination import coordinated_install, reject_managed_installer_root, require_managed_generation"
         },
         {
           "line": 256,
-          "text": "from dev_storage_cache_coordination import managed_process_scope",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_cache_coordination import managed_process_scope"
         },
         {
           "line": 315,
-          "text": "from dev_storage_cache_generation import github_payload",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_cache_generation import github_payload"
         }
       ],
       "lexical_reference_hints": [
@@ -526,1249 +283,705 @@
           ]
         }
       ],
-      "status": "pending",
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 786,
+      "path": "scripts/dev/lite/documentation_security_tools.py",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "received_bytes": 36177,
       "semantic_status": "pending",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
+      "status": "pending",
+      "symbols": [
+        {
+          "end": 54,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:47:fail",
+          "name": "fail",
+          "start": 47,
+          "status": "pending"
+        },
+        {
+          "end": 82,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:55:disk_temp_root",
+          "name": "disk_temp_root",
+          "start": 55,
+          "status": "pending"
+        },
+        {
+          "end": 92,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:83:tool_subprocess_env",
+          "name": "tool_subprocess_env",
+          "start": 83,
+          "status": "pending"
+        },
+        {
+          "end": 110,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:93:ensure_temp_headroom",
+          "name": "ensure_temp_headroom",
+          "start": 93,
+          "status": "pending"
+        },
+        {
+          "end": 124,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:111:atomic_write_bytes",
+          "name": "atomic_write_bytes",
+          "start": 111,
+          "status": "pending"
+        },
+        {
+          "end": 128,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:125:atomic_write_text",
+          "name": "atomic_write_text",
+          "start": 125,
+          "status": "pending"
+        },
+        {
+          "end": 139,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:129:atomic_copy",
+          "name": "atomic_copy",
+          "start": 129,
+          "status": "pending"
+        },
+        {
+          "end": 144,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:140:is_termux",
+          "name": "is_termux",
+          "start": 140,
+          "status": "pending"
+        },
+        {
+          "end": 153,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:145:arch_id",
+          "name": "arch_id",
+          "start": 145,
+          "status": "pending"
+        },
+        {
+          "end": 160,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:154:load_meta",
+          "name": "load_meta",
+          "start": 154,
+          "status": "pending"
+        },
+        {
+          "end": 168,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:161:request_headers",
+          "name": "request_headers",
+          "start": 161,
+          "status": "pending"
+        },
+        {
+          "end": 181,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:169:request",
+          "name": "request",
+          "start": 169,
+          "status": "pending"
+        },
+        {
+          "end": 218,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:182:download_file",
+          "name": "download_file",
+          "start": 182,
+          "status": "pending"
+        },
+        {
+          "end": 226,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:219:sha256",
+          "name": "sha256",
+          "start": 219,
+          "status": "pending"
+        },
+        {
+          "end": 230,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:227:sha_bytes",
+          "name": "sha_bytes",
+          "start": 227,
+          "status": "pending"
+        },
+        {
+          "end": 243,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:231:safe_extract_tar",
+          "name": "safe_extract_tar",
+          "start": 231,
+          "status": "pending"
+        },
+        {
+          "end": 253,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:244:safe_extract_zip",
+          "name": "safe_extract_zip",
+          "start": 244,
+          "status": "pending"
+        },
+        {
+          "end": 267,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:254:run_capture",
+          "name": "run_capture",
+          "start": 254,
+          "status": "pending"
+        },
+        {
+          "end": 275,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:268:local_binary",
+          "name": "local_binary",
+          "start": 268,
+          "status": "pending"
+        },
+        {
+          "end": 285,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:276:locate_binary",
+          "name": "locate_binary",
+          "start": 276,
+          "status": "pending"
+        },
+        {
+          "end": 298,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:286:version_matches",
+          "name": "version_matches",
+          "start": 286,
+          "status": "pending"
+        },
+        {
+          "end": 383,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:299:github_release",
+          "name": "github_release",
+          "start": 299,
+          "status": "pending"
+        },
+        {
+          "end": 420,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:385:install_github",
+          "name": "install_github",
+          "start": 385,
+          "status": "pending"
+        },
+        {
+          "end": 424,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:421:_wheelhouse_manifest",
+          "name": "_wheelhouse_manifest",
+          "start": 421,
+          "status": "pending"
+        },
+        {
+          "end": 445,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:425:_verify_wheelhouse",
+          "name": "_verify_wheelhouse",
+          "start": 425,
+          "status": "pending"
+        },
+        {
+          "end": 597,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:447:install_pypi",
+          "name": "install_pypi",
+          "start": 447,
+          "status": "pending"
+        },
+        {
+          "end": 609,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:598:smoke_test",
+          "name": "smoke_test",
+          "start": 598,
+          "status": "pending"
+        },
+        {
+          "end": 625,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:610:install_docker",
+          "name": "install_docker",
+          "start": 610,
+          "status": "pending"
+        },
+        {
+          "end": 662,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:626:check_tool",
+          "name": "check_tool",
+          "start": 626,
+          "status": "pending"
+        },
+        {
+          "end": 784,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/documentation_security_tools.py:663:main",
+          "name": "main",
+          "start": 663,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 36177
     },
     {
-      "path": "scripts/dev/lite/p4-playwright-report.ts",
       "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 2525,
-      "received_bytes": 2525,
       "extent": "exact_size",
+      "imports": [
+        {
+          "line": 1,
+          "status": "pending",
+          "text": "import { createHash } from 'node:crypto';"
+        },
+        {
+          "line": 2,
+          "status": "pending",
+          "text": "import { closeSync, fsyncSync, openSync, writeFileSync } from 'node:fs';"
+        },
+        {
+          "line": 3,
+          "status": "pending",
+          "text": "import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';"
+        }
+      ],
+      "lexical_reference_hints": [],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
       "line_count": 54,
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
       "producer_ids": [
         "browser-tests",
         "pocketlab-lite.docs-playwright"
       ],
+      "received_bytes": 2525,
+      "semantic_status": "in_review",
+      "status": "pending",
       "symbols": [
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:8:LIMIT",
           "name": "LIMIT",
           "start": 8,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:9:STATUSES",
           "name": "STATUSES",
           "start": 9,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:12:P4PlaywrightReport",
           "name": "P4PlaywrightReport",
           "start": 12,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:18:P4PlaywrightReport.project",
           "name": "P4PlaywrightReport.project",
           "start": 18,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:25:P4PlaywrightReport.id",
           "name": "P4PlaywrightReport.id",
           "start": 25,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:26:P4PlaywrightReport.key",
           "name": "P4PlaywrightReport.key",
           "start": 26,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:38:P4PlaywrightReport.rows",
           "name": "P4PlaywrightReport.rows",
           "start": 38,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:40:P4PlaywrightReport.payload",
           "name": "P4PlaywrightReport.payload",
           "start": 40,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:41:P4PlaywrightReport.payload.producer_id",
           "name": "P4PlaywrightReport.payload.producer_id",
           "start": 41,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         },
         {
+          "end": null,
+          "extent": "declaration_only",
           "id": "scripts/dev/lite/p4-playwright-report.ts:44:P4PlaywrightReport.payload.fd",
           "name": "P4PlaywrightReport.payload.fd",
           "start": 44,
-          "end": null,
-          "extent": "declaration_only",
           "status": "pending"
         }
       ],
+      "tree_bytes": 2525
+    },
+    {
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
       "imports": [
         {
-          "line": 1,
-          "text": "import { createHash } from 'node:crypto';",
-          "status": "pending"
+          "line": 7,
+          "status": "pending",
+          "text": "import argparse"
         },
         {
-          "line": 2,
-          "text": "import { closeSync, fsyncSync, openSync, writeFileSync } from 'node:fs';",
-          "status": "pending"
+          "line": 8,
+          "status": "pending",
+          "text": "import hashlib"
         },
         {
-          "line": 3,
-          "text": "import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';",
-          "status": "pending"
+          "line": 9,
+          "status": "pending",
+          "text": "import json"
+        },
+        {
+          "line": 10,
+          "status": "pending",
+          "text": "import os"
+        },
+        {
+          "line": 11,
+          "status": "pending",
+          "text": "from pathlib import Path"
+        },
+        {
+          "line": 12,
+          "status": "pending",
+          "text": "import subprocess"
+        },
+        {
+          "line": 13,
+          "status": "pending",
+          "text": "import sys"
+        },
+        {
+          "line": 14,
+          "status": "pending",
+          "text": "import tempfile"
+        },
+        {
+          "line": 15,
+          "status": "pending",
+          "text": "from datetime import datetime, timezone"
+        },
+        {
+          "line": 17,
+          "status": "pending",
+          "text": "from prepare_trusted_release_candidate import metadata_version"
+        },
+        {
+          "line": 18,
+          "status": "pending",
+          "text": "from api_fastapi.services.lite_release_trust import Root, _parse, verify"
+        },
+        {
+          "line": 19,
+          "status": "pending",
+          "text": "from api_fastapi.services.lite_release_contract import parse_lite_tag"
+        },
+        {
+          "line": 20,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_release_package as source_package"
         }
       ],
       "lexical_reference_hints": [],
-      "status": "pending",
-      "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
-    },
-    {
-      "path": "scripts/dev/lite/publish_trusted_release.py",
-      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
-      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 6174,
-      "received_bytes": 6174,
-      "extent": "exact_size",
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
       "line_count": 121,
+      "path": "scripts/dev/lite/publish_trusted_release.py",
       "producer_ids": [
         "production-release",
         "release-evidence"
       ],
+      "received_bytes": 6174,
+      "semantic_status": "in_review",
+      "status": "pending",
       "symbols": [
         {
+          "end": 29,
+          "extent": "lexical_indent_candidate",
           "id": "scripts/dev/lite/publish_trusted_release.py:27:gh",
           "name": "gh",
           "start": 27,
-          "end": 29,
-          "extent": "lexical_indent_candidate",
           "status": "pending"
         },
         {
+          "end": 33,
+          "extent": "lexical_indent_candidate",
           "id": "scripts/dev/lite/publish_trusted_release.py:30:sha",
           "name": "sha",
           "start": 30,
-          "end": 33,
-          "extent": "lexical_indent_candidate",
           "status": "pending"
         },
         {
+          "end": 116,
+          "extent": "lexical_indent_candidate",
           "id": "scripts/dev/lite/publish_trusted_release.py:34:main",
           "name": "main",
           "start": 34,
-          "end": 116,
-          "extent": "lexical_indent_candidate",
           "status": "pending"
         },
         {
+          "end": 90,
+          "extent": "lexical_indent_candidate",
           "id": "scripts/dev/lite/publish_trusted_release.py:89:main.state",
           "name": "main.state",
           "start": 89,
-          "end": 90,
-          "extent": "lexical_indent_candidate",
           "status": "pending"
         },
         {
+          "end": 102,
+          "extent": "lexical_indent_candidate",
           "id": "scripts/dev/lite/publish_trusted_release.py:97:main.compare",
           "name": "main.compare",
           "start": 97,
-          "end": 102,
-          "extent": "lexical_indent_candidate",
           "status": "pending"
         }
       ],
-      "imports": [
-        {
-          "line": 7,
-          "text": "import argparse",
-          "status": "pending"
-        },
-        {
-          "line": 8,
-          "text": "import hashlib",
-          "status": "pending"
-        },
-        {
-          "line": 9,
-          "text": "import json",
-          "status": "pending"
-        },
-        {
-          "line": 10,
-          "text": "import os",
-          "status": "pending"
-        },
-        {
-          "line": 11,
-          "text": "from pathlib import Path",
-          "status": "pending"
-        },
-        {
-          "line": 12,
-          "text": "import subprocess",
-          "status": "pending"
-        },
-        {
-          "line": 13,
-          "text": "import sys",
-          "status": "pending"
-        },
-        {
-          "line": 14,
-          "text": "import tempfile",
-          "status": "pending"
-        },
-        {
-          "line": 15,
-          "text": "from datetime import datetime, timezone",
-          "status": "pending"
-        },
-        {
-          "line": 17,
-          "text": "from prepare_trusted_release_candidate import metadata_version",
-          "status": "pending"
-        },
-        {
-          "line": 18,
-          "text": "from api_fastapi.services.lite_release_trust import Root, _parse, verify",
-          "status": "pending"
-        },
-        {
-          "line": 19,
-          "text": "from api_fastapi.services.lite_release_contract import parse_lite_tag",
-          "status": "pending"
-        },
-        {
-          "line": 20,
-          "text": "from api_fastapi.services import lite_release_package as source_package",
-          "status": "pending"
-        }
-      ],
-      "lexical_reference_hints": [],
-      "status": "pending",
-      "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
+      "tree_bytes": 6174
     },
     {
-      "path": "scripts/dev/lite/qualification_controller.py",
       "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 201369,
-      "received_bytes": 201369,
       "extent": "exact_size",
-      "line_count": 3521,
-      "producer_ids": [
-        "qualification-controller"
-      ],
-      "symbols": [
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:91:QualificationControllerError",
-          "name": "QualificationControllerError",
-          "start": 91,
-          "end": 99,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:94:QualificationControllerError.__init__",
-          "name": "QualificationControllerError.__init__",
-          "start": 94,
-          "end": 99,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:100:_runner",
-          "name": "_runner",
-          "start": 100,
-          "end": 109,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:110:_promotion_module",
-          "name": "_promotion_module",
-          "start": 110,
-          "end": 128,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:129:_utc",
-          "name": "_utc",
-          "start": 129,
-          "end": 132,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:133:_expiry",
-          "name": "_expiry",
-          "start": 133,
-          "end": 136,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:137:_apply_qualification_owner_lifetime",
-          "name": "_apply_qualification_owner_lifetime",
-          "start": 137,
-          "end": 160,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:161:_epoch",
-          "name": "_epoch",
-          "start": 161,
-          "end": 167,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:168:_sha256",
-          "name": "_sha256",
-          "start": 168,
-          "end": 179,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:180:_qualification_assurance_key_path",
-          "name": "_qualification_assurance_key_path",
-          "start": 180,
-          "end": 196,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:197:_assurance_material",
-          "name": "_assurance_material",
-          "start": 197,
-          "end": 252,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:253:_qualification_assurance_env",
-          "name": "_qualification_assurance_env",
-          "start": 253,
-          "end": 265,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:266:_remove_qualification_assurance_key",
-          "name": "_remove_qualification_assurance_key",
-          "start": 266,
-          "end": 286,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:287:_contract_digest",
-          "name": "_contract_digest",
-          "start": 287,
-          "end": 291,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:292:_atomic_json",
-          "name": "_atomic_json",
-          "start": 292,
-          "end": 306,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:307:_read_manifest",
-          "name": "_read_manifest",
-          "start": 307,
-          "end": 316,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:317:_manifest_path",
-          "name": "_manifest_path",
-          "start": 317,
-          "end": 321,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:322:_run_id",
-          "name": "_run_id",
-          "start": 322,
-          "end": 325,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:326:_full_sha",
-          "name": "_full_sha",
-          "start": 326,
-          "end": 332,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:333:_root_relative",
-          "name": "_root_relative",
-          "start": 333,
-          "end": 339,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:340:_root_path",
-          "name": "_root_path",
-          "start": 340,
-          "end": 352,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:353:_safe_paths",
-          "name": "_safe_paths",
-          "start": 353,
-          "end": 361,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:362:_run_owned_path",
-          "name": "_run_owned_path",
-          "start": 362,
-          "end": 381,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:382:_run_argument_path",
-          "name": "_run_argument_path",
-          "start": 382,
-          "end": 402,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:403:_copy_sqlite_snapshot",
-          "name": "_copy_sqlite_snapshot",
-          "start": 403,
-          "end": 439,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:440:_copy_run_tree",
-          "name": "_copy_run_tree",
-          "start": 440,
-          "end": 508,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:462:_copy_run_tree.validate",
-          "name": "_copy_run_tree.validate",
-          "start": 462,
-          "end": 478,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:483:_copy_run_tree.copy_tree",
-          "name": "_copy_run_tree.copy_tree",
-          "start": 483,
-          "end": 505,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:509:_copy_backend_runtime_state",
-          "name": "_copy_backend_runtime_state",
-          "start": 509,
-          "end": 549,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:550:_review_projection_digest",
-          "name": "_review_projection_digest",
-          "start": 550,
-          "end": 572,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:573:_prepare_trust_review",
-          "name": "_prepare_trust_review",
-          "start": 573,
-          "end": 601,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:602:_validate_run",
-          "name": "_validate_run",
-          "start": 602,
-          "end": 616,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:617:_git",
-          "name": "_git",
-          "start": 617,
-          "end": 631,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:632:_find_binary",
-          "name": "_find_binary",
-          "start": 632,
-          "end": 641,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:642:_node_for_npm",
-          "name": "_node_for_npm",
-          "start": 642,
-          "end": 649,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:650:_free_port",
-          "name": "_free_port",
-          "start": 650,
-          "end": 655,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:656:_ports",
-          "name": "_ports",
-          "start": 656,
-          "end": 665,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:666:_write_phase",
-          "name": "_write_phase",
-          "start": 666,
-          "end": 678,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:679:_base_env",
-          "name": "_base_env",
-          "start": 679,
-          "end": 750,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:763:_bind_run_nats_credentials",
-          "name": "_bind_run_nats_credentials",
-          "start": 763,
-          "end": 796,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:797:_baseline_start_script",
-          "name": "_baseline_start_script",
-          "start": 797,
-          "end": 872,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:874:_environment",
-          "name": "_environment",
-          "start": 874,
-          "end": 884,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:885:_run",
-          "name": "_run",
-          "start": 885,
-          "end": 892,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:893:_baseline_package",
-          "name": "_baseline_package",
-          "start": 893,
-          "end": 914,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:915:_package_inputs",
-          "name": "_package_inputs",
-          "start": 915,
-          "end": 948,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:949:_reconcile_baseline_pwa_identity",
-          "name": "_reconcile_baseline_pwa_identity",
-          "start": 949,
-          "end": 1080,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:969:_reconcile_baseline_pwa_identity.owned_file",
-          "name": "_reconcile_baseline_pwa_identity.owned_file",
-          "start": 969,
-          "end": 979,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1081:_owned_process",
-          "name": "_owned_process",
-          "start": 1081,
-          "end": 1090,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1091:_start_trust_services",
-          "name": "_start_trust_services",
-          "start": 1091,
-          "end": 1130,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1131:_stop_trust_services",
-          "name": "_stop_trust_services",
-          "start": 1131,
-          "end": 1157,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1158:_replace_run_owned_tree",
-          "name": "_replace_run_owned_tree",
-          "start": 1158,
-          "end": 1197,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1198:_replace_run_owned_file",
-          "name": "_replace_run_owned_file",
-          "start": 1198,
-          "end": 1224,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1225:_renew_qualification_trust",
-          "name": "_renew_qualification_trust",
-          "start": 1225,
-          "end": 1324,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1325:_initialize_release_projection",
-          "name": "_initialize_release_projection",
-          "start": 1325,
-          "end": 1331,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1402:_initialize_baseline_release_projection",
-          "name": "_initialize_baseline_release_projection",
-          "start": 1402,
-          "end": 1413,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1414:_initialize_candidate_review_release_projection",
-          "name": "_initialize_candidate_review_release_projection",
-          "start": 1414,
-          "end": 1431,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1432:_sanitize_tail",
-          "name": "_sanitize_tail",
-          "start": 1432,
-          "end": 1443,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1444:_report",
-          "name": "_report",
-          "start": 1444,
-          "end": 1450,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1451:prepare",
-          "name": "prepare",
-          "start": 1451,
-          "end": 1585,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1586:renew",
-          "name": "renew",
-          "start": 1586,
-          "end": 1635,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1636:_recheck_storage_admission",
-          "name": "_recheck_storage_admission",
-          "start": 1636,
-          "end": 1654,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1655:_start",
-          "name": "_start",
-          "start": 1655,
-          "end": 1740,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1741:_verify_origin",
-          "name": "_verify_origin",
-          "start": 1741,
-          "end": 1761,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1762:await_owner",
-          "name": "await_owner",
-          "start": 1762,
-          "end": 1776,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1777:_owner_evidence",
-          "name": "_owner_evidence",
-          "start": 1777,
-          "end": 1792,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1793:_owner_evidence_from_backend",
-          "name": "_owner_evidence_from_backend",
-          "start": 1793,
-          "end": 1879,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1880:_newer_write_evidence",
-          "name": "_newer_write_evidence",
-          "start": 1880,
-          "end": 1906,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1907:trust_check",
-          "name": "trust_check",
-          "start": 1907,
-          "end": 1979,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:1980:_candidate_review_env",
-          "name": "_candidate_review_env",
-          "start": 1980,
-          "end": 1989,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2076:_spawn_candidate_service",
-          "name": "_spawn_candidate_service",
-          "start": 2076,
-          "end": 2100,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2101:_stop_candidate_review_services",
-          "name": "_stop_candidate_review_services",
-          "start": 2101,
-          "end": 2128,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2129:_candidate_pm2_record",
-          "name": "_candidate_pm2_record",
-          "start": 2129,
-          "end": 2157,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2158:_candidate_opa_revision",
-          "name": "_candidate_opa_revision",
-          "start": 2158,
-          "end": 2168,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2169:_candidate_opa_observation",
-          "name": "_candidate_opa_observation",
-          "start": 2169,
-          "end": 2186,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2187:_candidate_opa_command",
-          "name": "_candidate_opa_command",
-          "start": 2187,
-          "end": 2202,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2203:_start_candidate_opa",
-          "name": "_start_candidate_opa",
-          "start": 2203,
-          "end": 2255,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2256:_candidate_review_caddyfile",
-          "name": "_candidate_review_caddyfile",
-          "start": 2256,
-          "end": 2262,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2294:_candidate_review",
-          "name": "_candidate_review",
-          "start": 2294,
-          "end": 2444,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2445:_candidate_runtime_env",
-          "name": "_candidate_runtime_env",
-          "start": 2445,
-          "end": 2535,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2536:_candidate_review_context",
-          "name": "_candidate_review_context",
-          "start": 2536,
-          "end": 2567,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2568:_refresh_candidate_opa_service",
-          "name": "_refresh_candidate_opa_service",
-          "start": 2568,
-          "end": 2579,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2580:_candidate_policy_runtime_observation",
-          "name": "_candidate_policy_runtime_observation",
-          "start": 2580,
-          "end": 2607,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2608:_candidate_policy_supervisor",
-          "name": "_candidate_policy_supervisor",
-          "start": 2608,
-          "end": 2631,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2632:_candidate_policy_source_sync",
-          "name": "_candidate_policy_source_sync",
-          "start": 2632,
-          "end": 2750,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2751:candidate_policy_reconcile",
-          "name": "candidate_policy_reconcile",
-          "start": 2751,
-          "end": 2797,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2798:candidate_trust_check",
-          "name": "candidate_trust_check",
-          "start": 2798,
-          "end": 2861,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2862:_prepared_release_handoff",
-          "name": "_prepared_release_handoff",
-          "start": 2862,
-          "end": 2901,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2902:_wait_for_candidate_database_quiescence",
-          "name": "_wait_for_candidate_database_quiescence",
-          "start": 2902,
-          "end": 2926,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2927:_prepare_baseline_recovery_snapshot",
-          "name": "_prepare_baseline_recovery_snapshot",
-          "start": 2927,
-          "end": 2969,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2970:_ensure_prepared_handoff",
-          "name": "_ensure_prepared_handoff",
-          "start": 2970,
-          "end": 2983,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:2984:_issue_qualification_authorities",
-          "name": "_issue_qualification_authorities",
-          "start": 2984,
-          "end": 3071,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3016:_issue_qualification_authorities.create_key",
-          "name": "_issue_qualification_authorities.create_key",
-          "start": 3016,
-          "end": 3022,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3072:_promotion",
-          "name": "_promotion",
-          "start": 3072,
-          "end": 3172,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3173:_recover",
-          "name": "_recover",
-          "start": 3173,
-          "end": 3265,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3266:cleanup",
-          "name": "cleanup",
-          "start": 3266,
-          "end": 3374,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3375:_print",
-          "name": "_print",
-          "start": 3375,
-          "end": 3380,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3381:_parser",
-          "name": "_parser",
-          "start": 3381,
-          "end": 3448,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/qualification_controller.py:3449:main",
-          "name": "main",
-          "start": 3449,
-          "end": 3519,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        }
-      ],
       "imports": [
         {
           "line": 15,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 17,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 18,
-          "text": "from contextlib import contextmanager",
-          "status": "pending"
+          "status": "pending",
+          "text": "from contextlib import contextmanager"
         },
         {
           "line": 19,
-          "text": "from datetime import datetime, timedelta, timezone",
-          "status": "pending"
+          "status": "pending",
+          "text": "from datetime import datetime, timedelta, timezone"
         },
         {
           "line": 20,
-          "text": "import hashlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import hashlib"
         },
         {
           "line": 21,
-          "text": "import importlib.util",
-          "status": "pending"
+          "status": "pending",
+          "text": "import importlib.util"
         },
         {
           "line": 22,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 23,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 24,
-          "text": "from pathlib import Path",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path"
         },
         {
           "line": 25,
-          "text": "import secrets",
-          "status": "pending"
+          "status": "pending",
+          "text": "import secrets"
         },
         {
           "line": 26,
-          "text": "import shutil",
-          "status": "pending"
+          "status": "pending",
+          "text": "import shutil"
         },
         {
           "line": 27,
-          "text": "import socket",
-          "status": "pending"
+          "status": "pending",
+          "text": "import socket"
         },
         {
           "line": 28,
-          "text": "import ssl",
-          "status": "pending"
+          "status": "pending",
+          "text": "import ssl"
         },
         {
           "line": 29,
-          "text": "import sqlite3",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sqlite3"
         },
         {
           "line": 30,
-          "text": "import stat",
-          "status": "pending"
+          "status": "pending",
+          "text": "import stat"
         },
         {
           "line": 31,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 32,
-          "text": "import sys",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sys"
         },
         {
           "line": 33,
-          "text": "import tempfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tempfile"
         },
         {
           "line": 34,
-          "text": "import time",
-          "status": "pending"
+          "status": "pending",
+          "text": "import time"
         },
         {
           "line": 35,
-          "text": "import urllib.error",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.error"
         },
         {
           "line": 36,
-          "text": "import urllib.parse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.parse"
         },
         {
           "line": 37,
-          "text": "import urllib.request",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.request"
         },
         {
           "line": 38,
-          "text": "from typing import Any, Iterator, Mapping",
-          "status": "pending"
+          "status": "pending",
+          "text": "from typing import Any, Iterator, Mapping"
         },
         {
           "line": 39,
-          "text": "import zipfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import zipfile"
         },
         {
           "line": 41,
-          "text": "from cryptography.hazmat.primitives import serialization",
-          "status": "pending"
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
         },
         {
           "line": 42,
-          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey",
-          "status": "pending"
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey"
         },
         {
           "line": 1249,
-          "text": "from scripts.dev.lite.qualification_trust_bootstrap import renew as renew_trust",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite.qualification_trust_bootstrap import renew as renew_trust"
         },
         {
           "line": 1471,
-          "text": "from dev_storage_admission import require_if_selected, tool_paths",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_admission import require_if_selected, tool_paths"
         },
         {
           "line": 1482,
-          "text": "from scripts.dev.lite.dev_storage_protected import publish_root_owner",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite.dev_storage_protected import publish_root_owner"
         },
         {
           "line": 1511,
-          "text": "from scripts.dev.lite.qualification_trust_bootstrap import bootstrap as bootstrap_trust",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite.qualification_trust_bootstrap import bootstrap as bootstrap_trust"
         },
         {
           "line": 1646,
-          "text": "from dev_storage_admission import recheck, tool_paths",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_admission import recheck, tool_paths"
         },
         {
           "line": 2658,
-          "text": "from scripts.dev.lite import harness as harness_client",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite import harness as harness_client"
         },
         {
           "line": 2659,
-          "text": "from scripts.dev.lite import security_assurance",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite import security_assurance"
         },
         {
           "line": 2996,
-          "text": "from cryptography.hazmat.primitives import serialization",
-          "status": "pending"
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
         },
         {
           "line": 2997,
-          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey",
-          "status": "pending"
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey"
         },
         {
           "line": 3281,
-          "text": "from dev_storage_run_quiescence import guarded",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_run_quiescence import guarded"
         },
         {
           "line": 3294,
-          "text": "from dev_storage_component_authority import (",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_component_authority import ("
         },
         {
           "line": 3318,
-          "text": "from scripts.dev.lite.dev_storage_protected import require_root_owner",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite.dev_storage_protected import require_root_owner"
         },
         {
           "line": 3357,
-          "text": "from dev_storage_component_authority import publish_controller",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_component_authority import publish_controller"
         },
         {
           "line": 3366,
-          "text": "from dev_storage_admission import notify_many, complete",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_admission import notify_many, complete"
         }
       ],
       "lexical_reference_hints": [
@@ -2111,383 +1324,927 @@
           ]
         }
       ],
-      "status": "pending",
-      "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
-    },
-    {
-      "path": "scripts/dev/lite/release_source_package.py",
-      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 40063,
-      "received_bytes": 40063,
-      "extent": "exact_size",
-      "line_count": 940,
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 3521,
+      "path": "scripts/dev/lite/qualification_controller.py",
       "producer_ids": [
-        "source-packaging"
+        "qualification-controller"
       ],
+      "received_bytes": 201369,
+      "semantic_status": "in_review",
+      "status": "pending",
       "symbols": [
         {
-          "id": "scripts/dev/lite/release_source_package.py:102:SourcePackageError",
-          "name": "SourcePackageError",
-          "start": 102,
-          "end": 105,
+          "end": 99,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:91:QualificationControllerError",
+          "name": "QualificationControllerError",
+          "start": 91,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:106:validate_release_output_directory",
-          "name": "validate_release_output_directory",
-          "start": 106,
-          "end": 197,
+          "end": 99,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:94:QualificationControllerError.__init__",
+          "name": "QualificationControllerError.__init__",
+          "start": 94,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:199:SelectedPath",
-          "name": "SelectedPath",
-          "start": 199,
-          "end": 204,
+          "end": 109,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:100:_runner",
+          "name": "_runner",
+          "start": 100,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:206:Selection",
-          "name": "Selection",
-          "start": 206,
-          "end": 215,
+          "end": 128,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:110:_promotion_module",
+          "name": "_promotion_module",
+          "start": 110,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:216:_utc_now",
-          "name": "_utc_now",
-          "start": 216,
-          "end": 219,
+          "end": 132,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:129:_utc",
+          "name": "_utc",
+          "start": 129,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:220:_run_git",
-          "name": "_run_git",
-          "start": 220,
-          "end": 232,
+          "end": 136,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:133:_expiry",
+          "name": "_expiry",
+          "start": 133,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:233:_git_identity",
-          "name": "_git_identity",
-          "start": 233,
-          "end": 240,
+          "end": 160,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:137:_apply_qualification_owner_lifetime",
+          "name": "_apply_qualification_owner_lifetime",
+          "start": 137,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:241:_git_worktree_state",
-          "name": "_git_worktree_state",
-          "start": 241,
-          "end": 259,
+          "end": 167,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:161:_epoch",
+          "name": "_epoch",
+          "start": 161,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:260:_git_tracked_modes",
-          "name": "_git_tracked_modes",
-          "start": 260,
-          "end": 279,
+          "end": 179,
           "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:280:forbidden_path_reason",
-          "name": "forbidden_path_reason",
-          "start": 280,
-          "end": 296,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:297:_under",
-          "name": "_under",
-          "start": 297,
-          "end": 304,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:305:_validate_worktree_path",
-          "name": "_validate_worktree_path",
-          "start": 305,
-          "end": 340,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:341:select_tracked_paths",
-          "name": "select_tracked_paths",
-          "start": 341,
-          "end": 346,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:365:select_tracked_paths.selected_by_prefix",
-          "name": "select_tracked_paths.selected_by_prefix",
-          "start": 365,
-          "end": 372,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:420:_directory_members",
-          "name": "_directory_members",
-          "start": 420,
-          "end": 423,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:447:_tar_info",
-          "name": "_tar_info",
-          "start": 447,
-          "end": 460,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:461:_write_tar_archive",
-          "name": "_write_tar_archive",
-          "start": 461,
-          "end": 514,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/release_source_package.py:515:_sha256",
+          "id": "scripts/dev/lite/qualification_controller.py:168:_sha256",
           "name": "_sha256",
-          "start": 515,
-          "end": 522,
-          "extent": "lexical_indent_candidate",
+          "start": 168,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:523:_normalize_member",
-          "name": "_normalize_member",
-          "start": 523,
-          "end": 538,
+          "end": 196,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:180:_qualification_assurance_key_path",
+          "name": "_qualification_assurance_key_path",
+          "start": 180,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:539:_validate_member_names",
-          "name": "_validate_member_names",
-          "start": 539,
-          "end": 543,
+          "end": 252,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:197:_assurance_material",
+          "name": "_assurance_material",
+          "start": 197,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:596:validate_tar_archive",
-          "name": "validate_tar_archive",
-          "start": 596,
-          "end": 600,
+          "end": 265,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:253:_qualification_assurance_env",
+          "name": "_qualification_assurance_env",
+          "start": 253,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:628:_coordinated_contract",
-          "name": "_coordinated_contract",
-          "start": 628,
-          "end": 633,
+          "end": 286,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:266:_remove_qualification_assurance_key",
+          "name": "_remove_qualification_assurance_key",
+          "start": 266,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:634:validate_zip_archive",
-          "name": "validate_zip_archive",
-          "start": 634,
-          "end": 639,
+          "end": 291,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:287:_contract_digest",
+          "name": "_contract_digest",
+          "start": 287,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:684:validate_coordinated_declaration",
-          "name": "validate_coordinated_declaration",
-          "start": 684,
-          "end": 697,
+          "end": 306,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:292:_atomic_json",
+          "name": "_atomic_json",
+          "start": 292,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:698:_profile",
-          "name": "_profile",
-          "start": 698,
-          "end": 718,
+          "end": 316,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:307:_read_manifest",
+          "name": "_read_manifest",
+          "start": 307,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:719:_reject_symlink_components",
-          "name": "_reject_symlink_components",
-          "start": 719,
-          "end": 730,
+          "end": 321,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:317:_manifest_path",
+          "name": "_manifest_path",
+          "start": 317,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:732:_destination_lock",
-          "name": "_destination_lock",
-          "start": 732,
-          "end": 759,
+          "end": 325,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:322:_run_id",
+          "name": "_run_id",
+          "start": 322,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:760:create_archive",
-          "name": "create_archive",
-          "start": 760,
-          "end": 768,
+          "end": 332,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:326:_full_sha",
+          "name": "_full_sha",
+          "start": 326,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:862:_create_from_cli",
-          "name": "_create_from_cli",
-          "start": 862,
-          "end": 895,
+          "end": 339,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:333:_root_relative",
+          "name": "_root_relative",
+          "start": 333,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_package.py:896:main",
+          "end": 352,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:340:_root_path",
+          "name": "_root_path",
+          "start": 340,
+          "status": "pending"
+        },
+        {
+          "end": 361,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:353:_safe_paths",
+          "name": "_safe_paths",
+          "start": 353,
+          "status": "pending"
+        },
+        {
+          "end": 381,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:362:_run_owned_path",
+          "name": "_run_owned_path",
+          "start": 362,
+          "status": "pending"
+        },
+        {
+          "end": 402,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:382:_run_argument_path",
+          "name": "_run_argument_path",
+          "start": 382,
+          "status": "pending"
+        },
+        {
+          "end": 439,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:403:_copy_sqlite_snapshot",
+          "name": "_copy_sqlite_snapshot",
+          "start": 403,
+          "status": "pending"
+        },
+        {
+          "end": 508,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:440:_copy_run_tree",
+          "name": "_copy_run_tree",
+          "start": 440,
+          "status": "pending"
+        },
+        {
+          "end": 478,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:462:_copy_run_tree.validate",
+          "name": "_copy_run_tree.validate",
+          "start": 462,
+          "status": "pending"
+        },
+        {
+          "end": 505,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:483:_copy_run_tree.copy_tree",
+          "name": "_copy_run_tree.copy_tree",
+          "start": 483,
+          "status": "pending"
+        },
+        {
+          "end": 549,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:509:_copy_backend_runtime_state",
+          "name": "_copy_backend_runtime_state",
+          "start": 509,
+          "status": "pending"
+        },
+        {
+          "end": 572,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:550:_review_projection_digest",
+          "name": "_review_projection_digest",
+          "start": 550,
+          "status": "pending"
+        },
+        {
+          "end": 601,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:573:_prepare_trust_review",
+          "name": "_prepare_trust_review",
+          "start": 573,
+          "status": "pending"
+        },
+        {
+          "end": 616,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:602:_validate_run",
+          "name": "_validate_run",
+          "start": 602,
+          "status": "pending"
+        },
+        {
+          "end": 631,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:617:_git",
+          "name": "_git",
+          "start": 617,
+          "status": "pending"
+        },
+        {
+          "end": 641,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:632:_find_binary",
+          "name": "_find_binary",
+          "start": 632,
+          "status": "pending"
+        },
+        {
+          "end": 649,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:642:_node_for_npm",
+          "name": "_node_for_npm",
+          "start": 642,
+          "status": "pending"
+        },
+        {
+          "end": 655,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:650:_free_port",
+          "name": "_free_port",
+          "start": 650,
+          "status": "pending"
+        },
+        {
+          "end": 665,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:656:_ports",
+          "name": "_ports",
+          "start": 656,
+          "status": "pending"
+        },
+        {
+          "end": 678,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:666:_write_phase",
+          "name": "_write_phase",
+          "start": 666,
+          "status": "pending"
+        },
+        {
+          "end": 750,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:679:_base_env",
+          "name": "_base_env",
+          "start": 679,
+          "status": "pending"
+        },
+        {
+          "end": 796,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:763:_bind_run_nats_credentials",
+          "name": "_bind_run_nats_credentials",
+          "start": 763,
+          "status": "pending"
+        },
+        {
+          "end": 872,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:797:_baseline_start_script",
+          "name": "_baseline_start_script",
+          "start": 797,
+          "status": "pending"
+        },
+        {
+          "end": 884,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:874:_environment",
+          "name": "_environment",
+          "start": 874,
+          "status": "pending"
+        },
+        {
+          "end": 892,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:885:_run",
+          "name": "_run",
+          "start": 885,
+          "status": "pending"
+        },
+        {
+          "end": 914,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:893:_baseline_package",
+          "name": "_baseline_package",
+          "start": 893,
+          "status": "pending"
+        },
+        {
+          "end": 948,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:915:_package_inputs",
+          "name": "_package_inputs",
+          "start": 915,
+          "status": "pending"
+        },
+        {
+          "end": 1080,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:949:_reconcile_baseline_pwa_identity",
+          "name": "_reconcile_baseline_pwa_identity",
+          "start": 949,
+          "status": "pending"
+        },
+        {
+          "end": 979,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:969:_reconcile_baseline_pwa_identity.owned_file",
+          "name": "_reconcile_baseline_pwa_identity.owned_file",
+          "start": 969,
+          "status": "pending"
+        },
+        {
+          "end": 1090,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1081:_owned_process",
+          "name": "_owned_process",
+          "start": 1081,
+          "status": "pending"
+        },
+        {
+          "end": 1130,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1091:_start_trust_services",
+          "name": "_start_trust_services",
+          "start": 1091,
+          "status": "pending"
+        },
+        {
+          "end": 1157,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1131:_stop_trust_services",
+          "name": "_stop_trust_services",
+          "start": 1131,
+          "status": "pending"
+        },
+        {
+          "end": 1197,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1158:_replace_run_owned_tree",
+          "name": "_replace_run_owned_tree",
+          "start": 1158,
+          "status": "pending"
+        },
+        {
+          "end": 1224,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1198:_replace_run_owned_file",
+          "name": "_replace_run_owned_file",
+          "start": 1198,
+          "status": "pending"
+        },
+        {
+          "end": 1324,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1225:_renew_qualification_trust",
+          "name": "_renew_qualification_trust",
+          "start": 1225,
+          "status": "pending"
+        },
+        {
+          "end": 1331,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1325:_initialize_release_projection",
+          "name": "_initialize_release_projection",
+          "start": 1325,
+          "status": "pending"
+        },
+        {
+          "end": 1413,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1402:_initialize_baseline_release_projection",
+          "name": "_initialize_baseline_release_projection",
+          "start": 1402,
+          "status": "pending"
+        },
+        {
+          "end": 1431,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1414:_initialize_candidate_review_release_projection",
+          "name": "_initialize_candidate_review_release_projection",
+          "start": 1414,
+          "status": "pending"
+        },
+        {
+          "end": 1443,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1432:_sanitize_tail",
+          "name": "_sanitize_tail",
+          "start": 1432,
+          "status": "pending"
+        },
+        {
+          "end": 1450,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1444:_report",
+          "name": "_report",
+          "start": 1444,
+          "status": "pending"
+        },
+        {
+          "end": 1585,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1451:prepare",
+          "name": "prepare",
+          "start": 1451,
+          "status": "pending"
+        },
+        {
+          "end": 1635,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1586:renew",
+          "name": "renew",
+          "start": 1586,
+          "status": "pending"
+        },
+        {
+          "end": 1654,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1636:_recheck_storage_admission",
+          "name": "_recheck_storage_admission",
+          "start": 1636,
+          "status": "pending"
+        },
+        {
+          "end": 1740,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1655:_start",
+          "name": "_start",
+          "start": 1655,
+          "status": "pending"
+        },
+        {
+          "end": 1761,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1741:_verify_origin",
+          "name": "_verify_origin",
+          "start": 1741,
+          "status": "pending"
+        },
+        {
+          "end": 1776,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1762:await_owner",
+          "name": "await_owner",
+          "start": 1762,
+          "status": "pending"
+        },
+        {
+          "end": 1792,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1777:_owner_evidence",
+          "name": "_owner_evidence",
+          "start": 1777,
+          "status": "pending"
+        },
+        {
+          "end": 1879,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1793:_owner_evidence_from_backend",
+          "name": "_owner_evidence_from_backend",
+          "start": 1793,
+          "status": "pending"
+        },
+        {
+          "end": 1906,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1880:_newer_write_evidence",
+          "name": "_newer_write_evidence",
+          "start": 1880,
+          "status": "pending"
+        },
+        {
+          "end": 1979,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1907:trust_check",
+          "name": "trust_check",
+          "start": 1907,
+          "status": "pending"
+        },
+        {
+          "end": 1989,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:1980:_candidate_review_env",
+          "name": "_candidate_review_env",
+          "start": 1980,
+          "status": "pending"
+        },
+        {
+          "end": 2100,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2076:_spawn_candidate_service",
+          "name": "_spawn_candidate_service",
+          "start": 2076,
+          "status": "pending"
+        },
+        {
+          "end": 2128,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2101:_stop_candidate_review_services",
+          "name": "_stop_candidate_review_services",
+          "start": 2101,
+          "status": "pending"
+        },
+        {
+          "end": 2157,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2129:_candidate_pm2_record",
+          "name": "_candidate_pm2_record",
+          "start": 2129,
+          "status": "pending"
+        },
+        {
+          "end": 2168,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2158:_candidate_opa_revision",
+          "name": "_candidate_opa_revision",
+          "start": 2158,
+          "status": "pending"
+        },
+        {
+          "end": 2186,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2169:_candidate_opa_observation",
+          "name": "_candidate_opa_observation",
+          "start": 2169,
+          "status": "pending"
+        },
+        {
+          "end": 2202,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2187:_candidate_opa_command",
+          "name": "_candidate_opa_command",
+          "start": 2187,
+          "status": "pending"
+        },
+        {
+          "end": 2255,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2203:_start_candidate_opa",
+          "name": "_start_candidate_opa",
+          "start": 2203,
+          "status": "pending"
+        },
+        {
+          "end": 2262,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2256:_candidate_review_caddyfile",
+          "name": "_candidate_review_caddyfile",
+          "start": 2256,
+          "status": "pending"
+        },
+        {
+          "end": 2444,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2294:_candidate_review",
+          "name": "_candidate_review",
+          "start": 2294,
+          "status": "pending"
+        },
+        {
+          "end": 2535,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2445:_candidate_runtime_env",
+          "name": "_candidate_runtime_env",
+          "start": 2445,
+          "status": "pending"
+        },
+        {
+          "end": 2567,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2536:_candidate_review_context",
+          "name": "_candidate_review_context",
+          "start": 2536,
+          "status": "pending"
+        },
+        {
+          "end": 2579,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2568:_refresh_candidate_opa_service",
+          "name": "_refresh_candidate_opa_service",
+          "start": 2568,
+          "status": "pending"
+        },
+        {
+          "end": 2607,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2580:_candidate_policy_runtime_observation",
+          "name": "_candidate_policy_runtime_observation",
+          "start": 2580,
+          "status": "pending"
+        },
+        {
+          "end": 2631,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2608:_candidate_policy_supervisor",
+          "name": "_candidate_policy_supervisor",
+          "start": 2608,
+          "status": "pending"
+        },
+        {
+          "end": 2750,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2632:_candidate_policy_source_sync",
+          "name": "_candidate_policy_source_sync",
+          "start": 2632,
+          "status": "pending"
+        },
+        {
+          "end": 2797,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2751:candidate_policy_reconcile",
+          "name": "candidate_policy_reconcile",
+          "start": 2751,
+          "status": "pending"
+        },
+        {
+          "end": 2861,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2798:candidate_trust_check",
+          "name": "candidate_trust_check",
+          "start": 2798,
+          "status": "pending"
+        },
+        {
+          "end": 2901,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2862:_prepared_release_handoff",
+          "name": "_prepared_release_handoff",
+          "start": 2862,
+          "status": "pending"
+        },
+        {
+          "end": 2926,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2902:_wait_for_candidate_database_quiescence",
+          "name": "_wait_for_candidate_database_quiescence",
+          "start": 2902,
+          "status": "pending"
+        },
+        {
+          "end": 2969,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2927:_prepare_baseline_recovery_snapshot",
+          "name": "_prepare_baseline_recovery_snapshot",
+          "start": 2927,
+          "status": "pending"
+        },
+        {
+          "end": 2983,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2970:_ensure_prepared_handoff",
+          "name": "_ensure_prepared_handoff",
+          "start": 2970,
+          "status": "pending"
+        },
+        {
+          "end": 3071,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:2984:_issue_qualification_authorities",
+          "name": "_issue_qualification_authorities",
+          "start": 2984,
+          "status": "pending"
+        },
+        {
+          "end": 3022,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3016:_issue_qualification_authorities.create_key",
+          "name": "_issue_qualification_authorities.create_key",
+          "start": 3016,
+          "status": "pending"
+        },
+        {
+          "end": 3172,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3072:_promotion",
+          "name": "_promotion",
+          "start": 3072,
+          "status": "pending"
+        },
+        {
+          "end": 3265,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3173:_recover",
+          "name": "_recover",
+          "start": 3173,
+          "status": "pending"
+        },
+        {
+          "end": 3374,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3266:cleanup",
+          "name": "cleanup",
+          "start": 3266,
+          "status": "pending"
+        },
+        {
+          "end": 3380,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3375:_print",
+          "name": "_print",
+          "start": 3375,
+          "status": "pending"
+        },
+        {
+          "end": 3448,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3381:_parser",
+          "name": "_parser",
+          "start": 3381,
+          "status": "pending"
+        },
+        {
+          "end": 3519,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/qualification_controller.py:3449:main",
           "name": "main",
-          "start": 896,
-          "end": 938,
-          "extent": "lexical_indent_candidate",
+          "start": 3449,
           "status": "pending"
         }
       ],
+      "tree_bytes": 201369
+    },
+    {
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
       "imports": [
         {
           "line": 10,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 12,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 13,
-          "text": "import contextlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import contextlib"
         },
         {
           "line": 14,
-          "text": "import fcntl",
-          "status": "pending"
+          "status": "pending",
+          "text": "import fcntl"
         },
         {
           "line": 15,
-          "text": "import gzip",
-          "status": "pending"
+          "status": "pending",
+          "text": "import gzip"
         },
         {
           "line": 16,
-          "text": "import hashlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import hashlib"
         },
         {
           "line": 17,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 18,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 19,
-          "text": "from pathlib import Path, PurePosixPath",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path, PurePosixPath"
         },
         {
           "line": 20,
-          "text": "import posixpath",
-          "status": "pending"
+          "status": "pending",
+          "text": "import posixpath"
         },
         {
           "line": 21,
-          "text": "import re",
-          "status": "pending"
+          "status": "pending",
+          "text": "import re"
         },
         {
           "line": 22,
-          "text": "import runpy",
-          "status": "pending"
+          "status": "pending",
+          "text": "import runpy"
         },
         {
           "line": 23,
-          "text": "import stat",
-          "status": "pending"
+          "status": "pending",
+          "text": "import stat"
         },
         {
           "line": 24,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 25,
-          "text": "import sys",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sys"
         },
         {
           "line": 26,
-          "text": "import tarfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tarfile"
         },
         {
           "line": 27,
-          "text": "import tempfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tempfile"
         },
         {
           "line": 28,
-          "text": "from dataclasses import dataclass",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dataclasses import dataclass"
         },
         {
           "line": 29,
-          "text": "from datetime import datetime, timezone",
-          "status": "pending"
+          "status": "pending",
+          "text": "from datetime import datetime, timezone"
         },
         {
           "line": 30,
-          "text": "from typing import Iterable, Sequence",
-          "status": "pending"
+          "status": "pending",
+          "text": "from typing import Iterable, Sequence"
         },
         {
           "line": 31,
-          "text": "import zipfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import zipfile"
         },
         {
           "line": 172,
-          "text": "from dev_storage_archive import mount_details",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_archive import mount_details"
         },
         {
           "line": 183,
-          "text": "from dev_storage_archive import mount_details",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_archive import mount_details"
         },
         {
           "line": 184,
-          "text": "from dev_storage_fs import absolute_dir",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_fs import absolute_dir"
         }
       ],
       "lexical_reference_hints": [
@@ -2696,182 +2453,318 @@
           ]
         }
       ],
-      "status": "pending",
-      "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
-    },
-    {
-      "path": "scripts/dev/lite/release_source_sbom.py",
-      "blob": "896b982a08e5e6652ed0a6071be6a9b28eec85df",
-      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 15429,
-      "received_bytes": 15429,
-      "extent": "exact_size",
-      "line_count": 318,
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 940,
+      "path": "scripts/dev/lite/release_source_package.py",
       "producer_ids": [
         "source-packaging"
       ],
+      "received_bytes": 40063,
+      "semantic_status": "in_review",
+      "status": "pending",
       "symbols": [
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:26:OptionalCatalogError",
-          "name": "OptionalCatalogError",
-          "start": 26,
-          "end": 33,
+          "end": 105,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:102:SourcePackageError",
+          "name": "SourcePackageError",
+          "start": 102,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:29:OptionalCatalogError.__init__",
-          "name": "OptionalCatalogError.__init__",
-          "start": 29,
-          "end": 33,
+          "end": 197,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:106:validate_release_output_directory",
+          "name": "validate_release_output_directory",
+          "start": 106,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:34:bounded_json",
-          "name": "bounded_json",
-          "start": 34,
-          "end": 55,
+          "end": 204,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:199:SelectedPath",
+          "name": "SelectedPath",
+          "start": 199,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:41:bounded_json.unique",
-          "name": "bounded_json.unique",
-          "start": 41,
-          "end": 47,
+          "end": 215,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:206:Selection",
+          "name": "Selection",
+          "start": 206,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:48:bounded_json.invalid_constant",
-          "name": "bounded_json.invalid_constant",
-          "start": 48,
-          "end": 49,
+          "end": 219,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:216:_utc_now",
+          "name": "_utc_now",
+          "start": 216,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:56:source_coverage",
-          "name": "source_coverage",
-          "start": 56,
-          "end": 83,
+          "end": 232,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:220:_run_git",
+          "name": "_run_git",
+          "start": 220,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:60:source_coverage.read",
-          "name": "source_coverage.read",
-          "start": 60,
-          "end": 65,
+          "end": 240,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:233:_git_identity",
+          "name": "_git_identity",
+          "start": 233,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:84:normalize",
-          "name": "normalize",
-          "start": 84,
-          "end": 87,
+          "end": 259,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:241:_git_worktree_state",
+          "name": "_git_worktree_state",
+          "start": 241,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:88:validate_spdx",
-          "name": "validate_spdx",
-          "start": 88,
-          "end": 148,
+          "end": 279,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:260:_git_tracked_modes",
+          "name": "_git_tracked_modes",
+          "start": 260,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:149:atomic_record",
-          "name": "atomic_record",
-          "start": 149,
-          "end": 162,
+          "end": 296,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:280:forbidden_path_reason",
+          "name": "forbidden_path_reason",
+          "start": 280,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:163:generate",
-          "name": "generate",
-          "start": 163,
-          "end": 252,
+          "end": 304,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:297:_under",
+          "name": "_under",
+          "start": 297,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:253:verify_association",
-          "name": "verify_association",
-          "start": 253,
-          "end": 299,
+          "end": 340,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:305:_validate_worktree_path",
+          "name": "_validate_worktree_path",
+          "start": 305,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/release_source_sbom.py:300:main",
+          "end": 346,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:341:select_tracked_paths",
+          "name": "select_tracked_paths",
+          "start": 341,
+          "status": "pending"
+        },
+        {
+          "end": 372,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:365:select_tracked_paths.selected_by_prefix",
+          "name": "select_tracked_paths.selected_by_prefix",
+          "start": 365,
+          "status": "pending"
+        },
+        {
+          "end": 423,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:420:_directory_members",
+          "name": "_directory_members",
+          "start": 420,
+          "status": "pending"
+        },
+        {
+          "end": 460,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:447:_tar_info",
+          "name": "_tar_info",
+          "start": 447,
+          "status": "pending"
+        },
+        {
+          "end": 514,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:461:_write_tar_archive",
+          "name": "_write_tar_archive",
+          "start": 461,
+          "status": "pending"
+        },
+        {
+          "end": 522,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:515:_sha256",
+          "name": "_sha256",
+          "start": 515,
+          "status": "pending"
+        },
+        {
+          "end": 538,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:523:_normalize_member",
+          "name": "_normalize_member",
+          "start": 523,
+          "status": "pending"
+        },
+        {
+          "end": 543,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:539:_validate_member_names",
+          "name": "_validate_member_names",
+          "start": 539,
+          "status": "pending"
+        },
+        {
+          "end": 600,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:596:validate_tar_archive",
+          "name": "validate_tar_archive",
+          "start": 596,
+          "status": "pending"
+        },
+        {
+          "end": 633,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:628:_coordinated_contract",
+          "name": "_coordinated_contract",
+          "start": 628,
+          "status": "pending"
+        },
+        {
+          "end": 639,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:634:validate_zip_archive",
+          "name": "validate_zip_archive",
+          "start": 634,
+          "status": "pending"
+        },
+        {
+          "end": 697,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:684:validate_coordinated_declaration",
+          "name": "validate_coordinated_declaration",
+          "start": 684,
+          "status": "pending"
+        },
+        {
+          "end": 718,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:698:_profile",
+          "name": "_profile",
+          "start": 698,
+          "status": "pending"
+        },
+        {
+          "end": 730,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:719:_reject_symlink_components",
+          "name": "_reject_symlink_components",
+          "start": 719,
+          "status": "pending"
+        },
+        {
+          "end": 759,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:732:_destination_lock",
+          "name": "_destination_lock",
+          "start": 732,
+          "status": "pending"
+        },
+        {
+          "end": 768,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:760:create_archive",
+          "name": "create_archive",
+          "start": 760,
+          "status": "pending"
+        },
+        {
+          "end": 895,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:862:_create_from_cli",
+          "name": "_create_from_cli",
+          "start": 862,
+          "status": "pending"
+        },
+        {
+          "end": 938,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_package.py:896:main",
           "name": "main",
-          "start": 300,
-          "end": 316,
-          "extent": "lexical_indent_candidate",
+          "start": 896,
           "status": "pending"
         }
       ],
+      "tree_bytes": 40063
+    },
+    {
+      "blob": "896b982a08e5e6652ed0a6071be6a9b28eec85df",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
       "imports": [
         {
           "line": 3,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 5,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 6,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 7,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 8,
-          "text": "from pathlib import Path",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path"
         },
         {
           "line": 9,
-          "text": "import re",
-          "status": "pending"
+          "status": "pending",
+          "text": "import re"
         },
         {
           "line": 10,
-          "text": "import shutil",
-          "status": "pending"
+          "status": "pending",
+          "text": "import shutil"
         },
         {
           "line": 11,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 12,
-          "text": "import tarfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tarfile"
         },
         {
           "line": 13,
-          "text": "import tempfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tempfile"
         },
         {
           "line": 15,
-          "text": "from release_source_package import (",
-          "status": "pending"
+          "status": "pending",
+          "text": "from release_source_package import ("
         }
       ],
       "lexical_reference_hints": [
@@ -2984,369 +2877,257 @@
           ]
         }
       ],
-      "status": "pending",
-      "semantic_status": "pending",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
-    },
-    {
-      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
-      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 51493,
-      "received_bytes": 51493,
-      "extent": "exact_size",
-      "line_count": 1038,
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 318,
+      "path": "scripts/dev/lite/release_source_sbom.py",
       "producer_ids": [
-        "coordinated-runtime"
+        "source-packaging"
       ],
+      "received_bytes": 15429,
+      "semantic_status": "pending",
+      "status": "pending",
       "symbols": [
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:68:QualificationError",
-          "name": "QualificationError",
-          "start": 68,
-          "end": 71,
+          "end": 33,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:26:OptionalCatalogError",
+          "name": "OptionalCatalogError",
+          "start": 26,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:72:_sha256",
-          "name": "_sha256",
-          "start": 72,
-          "end": 79,
+          "end": 33,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:29:OptionalCatalogError.__init__",
+          "name": "OptionalCatalogError.__init__",
+          "start": 29,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:80:_json_write",
-          "name": "_json_write",
-          "start": 80,
-          "end": 86,
+          "end": 55,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:34:bounded_json",
+          "name": "bounded_json",
+          "start": 34,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:87:_run",
-          "name": "_run",
-          "start": 87,
-          "end": 107,
+          "end": 47,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:41:bounded_json.unique",
+          "name": "bounded_json.unique",
+          "start": 41,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:108:_git",
-          "name": "_git",
-          "start": 108,
-          "end": 112,
+          "end": 49,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:48:bounded_json.invalid_constant",
+          "name": "bounded_json.invalid_constant",
+          "start": 48,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:113:_exact_candidate",
-          "name": "_exact_candidate",
-          "start": 113,
-          "end": 128,
+          "end": 83,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:56:source_coverage",
+          "name": "source_coverage",
+          "start": 56,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:129:_extract_commit",
-          "name": "_extract_commit",
-          "start": 129,
-          "end": 158,
+          "end": 65,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:60:source_coverage.read",
+          "name": "source_coverage.read",
+          "start": 60,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:159:_find_binary",
-          "name": "_find_binary",
-          "start": 159,
-          "end": 168,
+          "end": 87,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:84:normalize",
+          "name": "normalize",
+          "start": 84,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:169:_free_port",
-          "name": "_free_port",
-          "start": 169,
-          "end": 174,
+          "end": 148,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:88:validate_spdx",
+          "name": "validate_spdx",
+          "start": 88,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:175:_ports",
-          "name": "_ports",
-          "start": 175,
-          "end": 184,
+          "end": 162,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:149:atomic_record",
+          "name": "atomic_record",
+          "start": 149,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:185:_release_assets",
-          "name": "_release_assets",
-          "start": 185,
-          "end": 267,
+          "end": 252,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:163:generate",
+          "name": "generate",
+          "start": 163,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:268:_package_coordinated_source",
-          "name": "_package_coordinated_source",
-          "start": 268,
-          "end": 307,
+          "end": 299,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/release_source_sbom.py:253:verify_association",
+          "name": "verify_association",
+          "start": 253,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:308:_promotion_artifact",
-          "name": "_promotion_artifact",
-          "start": 308,
-          "end": 330,
+          "end": 316,
           "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:331:_install_backend_baseline",
-          "name": "_install_backend_baseline",
-          "start": 331,
-          "end": 407,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:408:_seed_policy_baseline",
-          "name": "_seed_policy_baseline",
-          "start": 408,
-          "end": 503,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:504:_identity_projection",
-          "name": "_identity_projection",
-          "start": 504,
-          "end": 522,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:523:_environment",
-          "name": "_environment",
-          "start": 523,
-          "end": 649,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:650:_copy_binaries",
-          "name": "_copy_binaries",
-          "start": 650,
-          "end": 665,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:666:_node_for_npm",
-          "name": "_node_for_npm",
-          "start": 666,
-          "end": 673,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:674:_copy_runtime_tree",
-          "name": "_copy_runtime_tree",
-          "start": 674,
-          "end": 690,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:691:_jlist",
-          "name": "_jlist",
-          "start": 691,
-          "end": 699,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:700:_observe",
-          "name": "_observe",
-          "start": 700,
-          "end": 728,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:729:_http_json",
-          "name": "_http_json",
-          "start": 729,
-          "end": 738,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:739:_diagnostic",
-          "name": "_diagnostic",
-          "start": 739,
-          "end": 751,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:752:_cleanup",
-          "name": "_cleanup",
-          "start": 752,
-          "end": 766,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:767:_assert_isolated_environment",
-          "name": "_assert_isolated_environment",
-          "start": 767,
-          "end": 796,
-          "extent": "lexical_indent_candidate",
-          "status": "pending"
-        },
-        {
-          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:797:main",
+          "id": "scripts/dev/lite/release_source_sbom.py:300:main",
           "name": "main",
-          "start": 797,
-          "end": 1032,
-          "extent": "lexical_indent_candidate",
+          "start": 300,
           "status": "pending"
         }
       ],
+      "tree_bytes": 15429
+    },
+    {
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
       "imports": [
         {
           "line": 14,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 16,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 17,
-          "text": "from datetime import datetime, timezone",
-          "status": "pending"
+          "status": "pending",
+          "text": "from datetime import datetime, timezone"
         },
         {
           "line": 18,
-          "text": "import hashlib",
-          "status": "pending"
+          "status": "pending",
+          "text": "import hashlib"
         },
         {
           "line": 19,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 20,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 21,
-          "text": "from pathlib import Path",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path"
         },
         {
           "line": 22,
-          "text": "import runpy",
-          "status": "pending"
+          "status": "pending",
+          "text": "import runpy"
         },
         {
           "line": 23,
-          "text": "import secrets",
-          "status": "pending"
+          "status": "pending",
+          "text": "import secrets"
         },
         {
           "line": 24,
-          "text": "import shutil",
-          "status": "pending"
+          "status": "pending",
+          "text": "import shutil"
         },
         {
           "line": 25,
-          "text": "import socket",
-          "status": "pending"
+          "status": "pending",
+          "text": "import socket"
         },
         {
           "line": 26,
-          "text": "import sqlite3",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sqlite3"
         },
         {
           "line": 27,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 28,
-          "text": "import sys",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sys"
         },
         {
           "line": 29,
-          "text": "import tarfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tarfile"
         },
         {
           "line": 30,
-          "text": "import tempfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import tempfile"
         },
         {
           "line": 31,
-          "text": "import time",
-          "status": "pending"
+          "status": "pending",
+          "text": "import time"
         },
         {
           "line": 32,
-          "text": "import urllib.error",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.error"
         },
         {
           "line": 33,
-          "text": "import urllib.request",
-          "status": "pending"
+          "status": "pending",
+          "text": "import urllib.request"
         },
         {
           "line": 34,
-          "text": "import zipfile",
-          "status": "pending"
+          "status": "pending",
+          "text": "import zipfile"
         },
         {
           "line": 811,
-          "text": "from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths"
         },
         {
           "line": 833,
-          "text": "from scripts.dev.lite.dev_storage_protected import publish_root_owner",
-          "status": "pending"
+          "status": "pending",
+          "text": "from scripts.dev.lite.dev_storage_protected import publish_root_owner"
         },
         {
           "line": 835,
-          "text": "from dev_storage_protected import publish_root_owner",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_protected import publish_root_owner"
         },
         {
           "line": 841,
-          "text": "from dev_storage_runtime_provenance import publish_start, publish_terminal, require_owned_root",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_runtime_provenance import publish_start, publish_terminal, require_owned_root"
         },
         {
           "line": 946,
-          "text": "from dev_storage_run_quiescence import guarded",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_run_quiescence import guarded"
         },
         {
           "line": 955,
-          "text": "from dev_storage_component_authority import (",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_component_authority import ("
         }
       ],
       "lexical_reference_hints": [
@@ -3506,153 +3287,329 @@
           ]
         }
       ],
-      "status": "pending",
-      "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
-    },
-    {
-      "path": "scripts/dev/lite/run-docs-tests.py",
-      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
-      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
-      "tree_bytes": 12142,
-      "received_bytes": 12142,
-      "extent": "exact_size",
-      "line_count": 257,
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 1038,
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
       "producer_ids": [
-        "pocketlab-lite.docs-playwright"
+        "coordinated-runtime"
       ],
+      "received_bytes": 51493,
+      "semantic_status": "in_review",
+      "status": "pending",
       "symbols": [
         {
-          "id": "scripts/dev/lite/run-docs-tests.py:23:_playwright_namespace",
-          "name": "_playwright_namespace",
-          "start": 23,
-          "end": 41,
+          "end": 71,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:68:QualificationError",
+          "name": "QualificationError",
+          "start": 68,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-docs-tests.py:42:_forward_signal",
-          "name": "_forward_signal",
-          "start": 42,
-          "end": 65,
+          "end": 79,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:72:_sha256",
+          "name": "_sha256",
+          "start": 72,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-docs-tests.py:66:main",
-          "name": "main",
-          "start": 66,
-          "end": 251,
+          "end": 86,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:80:_json_write",
+          "name": "_json_write",
+          "start": 80,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-docs-tests.py:98:main.handle",
-          "name": "main.handle",
-          "start": 98,
-          "end": 104,
+          "end": 107,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:87:_run",
+          "name": "_run",
+          "start": 87,
           "status": "pending"
         },
         {
-          "id": "scripts/dev/lite/run-docs-tests.py:105:main.on_start",
-          "name": "main.on_start",
-          "start": 105,
           "end": 112,
           "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:108:_git",
+          "name": "_git",
+          "start": 108,
+          "status": "pending"
+        },
+        {
+          "end": 128,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:113:_exact_candidate",
+          "name": "_exact_candidate",
+          "start": 113,
+          "status": "pending"
+        },
+        {
+          "end": 158,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:129:_extract_commit",
+          "name": "_extract_commit",
+          "start": 129,
+          "status": "pending"
+        },
+        {
+          "end": 168,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:159:_find_binary",
+          "name": "_find_binary",
+          "start": 159,
+          "status": "pending"
+        },
+        {
+          "end": 174,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:169:_free_port",
+          "name": "_free_port",
+          "start": 169,
+          "status": "pending"
+        },
+        {
+          "end": 184,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:175:_ports",
+          "name": "_ports",
+          "start": 175,
+          "status": "pending"
+        },
+        {
+          "end": 267,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:185:_release_assets",
+          "name": "_release_assets",
+          "start": 185,
+          "status": "pending"
+        },
+        {
+          "end": 307,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:268:_package_coordinated_source",
+          "name": "_package_coordinated_source",
+          "start": 268,
+          "status": "pending"
+        },
+        {
+          "end": 330,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:308:_promotion_artifact",
+          "name": "_promotion_artifact",
+          "start": 308,
+          "status": "pending"
+        },
+        {
+          "end": 407,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:331:_install_backend_baseline",
+          "name": "_install_backend_baseline",
+          "start": 331,
+          "status": "pending"
+        },
+        {
+          "end": 503,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:408:_seed_policy_baseline",
+          "name": "_seed_policy_baseline",
+          "start": 408,
+          "status": "pending"
+        },
+        {
+          "end": 522,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:504:_identity_projection",
+          "name": "_identity_projection",
+          "start": 504,
+          "status": "pending"
+        },
+        {
+          "end": 649,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:523:_environment",
+          "name": "_environment",
+          "start": 523,
+          "status": "pending"
+        },
+        {
+          "end": 665,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:650:_copy_binaries",
+          "name": "_copy_binaries",
+          "start": 650,
+          "status": "pending"
+        },
+        {
+          "end": 673,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:666:_node_for_npm",
+          "name": "_node_for_npm",
+          "start": 666,
+          "status": "pending"
+        },
+        {
+          "end": 690,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:674:_copy_runtime_tree",
+          "name": "_copy_runtime_tree",
+          "start": 674,
+          "status": "pending"
+        },
+        {
+          "end": 699,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:691:_jlist",
+          "name": "_jlist",
+          "start": 691,
+          "status": "pending"
+        },
+        {
+          "end": 728,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:700:_observe",
+          "name": "_observe",
+          "start": 700,
+          "status": "pending"
+        },
+        {
+          "end": 738,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:729:_http_json",
+          "name": "_http_json",
+          "start": 729,
+          "status": "pending"
+        },
+        {
+          "end": 751,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:739:_diagnostic",
+          "name": "_diagnostic",
+          "start": 739,
+          "status": "pending"
+        },
+        {
+          "end": 766,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:752:_cleanup",
+          "name": "_cleanup",
+          "start": 752,
+          "status": "pending"
+        },
+        {
+          "end": 796,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:767:_assert_isolated_environment",
+          "name": "_assert_isolated_environment",
+          "start": 767,
+          "status": "pending"
+        },
+        {
+          "end": 1032,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-coordinated-runtime-qualification.py:797:main",
+          "name": "main",
+          "start": 797,
           "status": "pending"
         }
       ],
+      "tree_bytes": 51493
+    },
+    {
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
       "imports": [
         {
           "line": 4,
-          "text": "from __future__ import annotations",
-          "status": "pending"
+          "status": "pending",
+          "text": "from __future__ import annotations"
         },
         {
           "line": 6,
-          "text": "import argparse",
-          "status": "pending"
+          "status": "pending",
+          "text": "import argparse"
         },
         {
           "line": 7,
-          "text": "import json",
-          "status": "pending"
+          "status": "pending",
+          "text": "import json"
         },
         {
           "line": 8,
-          "text": "import os",
-          "status": "pending"
+          "status": "pending",
+          "text": "import os"
         },
         {
           "line": 9,
-          "text": "from pathlib import Path",
-          "status": "pending"
+          "status": "pending",
+          "text": "from pathlib import Path"
         },
         {
           "line": 10,
-          "text": "import signal",
-          "status": "pending"
+          "status": "pending",
+          "text": "import signal"
         },
         {
           "line": 11,
-          "text": "import subprocess",
-          "status": "pending"
+          "status": "pending",
+          "text": "import subprocess"
         },
         {
           "line": 12,
-          "text": "import sys",
-          "status": "pending"
+          "status": "pending",
+          "text": "import sys"
         },
         {
           "line": 13,
-          "text": "from typing import Sequence",
-          "status": "pending"
+          "status": "pending",
+          "text": "from typing import Sequence"
         },
         {
           "line": 19,
-          "text": "import docs_scratch_lifecycle as lifecycle  # noqa: E402",
-          "status": "pending"
+          "status": "pending",
+          "text": "import docs_scratch_lifecycle as lifecycle  # noqa: E402"
         },
         {
           "line": 20,
-          "text": "import dev_storage_child_session as children  # noqa: E402",
-          "status": "pending"
+          "status": "pending",
+          "text": "import dev_storage_child_session as children  # noqa: E402"
         },
         {
           "line": 81,
-          "text": "from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths"
         },
         {
           "line": 82,
-          "text": "import uuid",
-          "status": "pending"
+          "status": "pending",
+          "text": "import uuid"
         },
         {
           "line": 196,
-          "text": "import dev_storage_retained_reports as retained",
-          "status": "pending"
+          "status": "pending",
+          "text": "import dev_storage_retained_reports as retained"
         },
         {
           "line": 197,
-          "text": "import dev_storage_policy as storage_policy",
-          "status": "pending"
+          "status": "pending",
+          "text": "import dev_storage_policy as storage_policy"
         },
         {
           "line": 206,
-          "text": "from dev_storage_summary_authority import publish_completion_summary",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_summary_authority import publish_completion_summary"
         },
         {
           "line": 211,
-          "text": "from dev_storage_report_authority import publish_report_tree",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_report_authority import publish_report_tree"
         },
         {
           "line": 218,
-          "text": "from dev_storage_fs import absolute_dir",
-          "status": "pending"
+          "status": "pending",
+          "text": "from dev_storage_fs import absolute_dir"
         }
       ],
       "lexical_reference_hints": [
@@ -3717,9 +3674,68 @@
           ]
         }
       ],
-      "status": "pending",
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 257,
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "received_bytes": 12142,
       "semantic_status": "in_review",
-      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed."
+      "status": "pending",
+      "symbols": [
+        {
+          "end": 41,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-docs-tests.py:23:_playwright_namespace",
+          "name": "_playwright_namespace",
+          "start": 23,
+          "status": "pending"
+        },
+        {
+          "end": 65,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-docs-tests.py:42:_forward_signal",
+          "name": "_forward_signal",
+          "start": 42,
+          "status": "pending"
+        },
+        {
+          "end": 251,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-docs-tests.py:66:main",
+          "name": "main",
+          "start": 66,
+          "status": "pending"
+        },
+        {
+          "end": 104,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-docs-tests.py:98:main.handle",
+          "name": "main.handle",
+          "start": 98,
+          "status": "pending"
+        },
+        {
+          "end": 112,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/run-docs-tests.py:105:main.on_start",
+          "name": "main.on_start",
+          "start": 105,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 12142
     }
-  ]
+  ],
+  "historical_checkpoint": {
+    "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+    "source": "prior published Package A artifact retained for traceability",
+    "status": "pending_semantic_review"
+  },
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+  "schema_version": "pocketlab-lite.r01-001-a-static-discovery/v1",
+  "scope": "declared_source_contract",
+  "status": "source_reconciled"
 }
