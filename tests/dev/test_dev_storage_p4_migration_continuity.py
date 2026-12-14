@@ -52,8 +52,14 @@ def test_later_checkpoint_remains_bound_to_superseded_migration(tmp_path):
         atomic_record(fd, activation.MIGRATION_RECEIPT, store.seal(receipt))
         activation._write_migration_lineage(store, migration, pending=later)
 
-        # The external checkpoint has advanced, but only the exact pending
-        # checkpoint recorded before the commit may promote local continuity.
+        # The external checkpoint has advanced. Accounting must not promote
+        # a pending lineage even if its checkpoint is authentic.
+        before = (tmp_path / activation.MIGRATION_LINEAGE).read_bytes()
+        with pytest.raises(p.PolicyError, match="P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED"):
+            activation._require_migration_receipt(
+                store, {"workspace": WORKSPACE}, later, KEY, origin=p.digest(migration), read_only=True)
+        assert (tmp_path / activation.MIGRATION_LINEAGE).read_bytes() == before
+        # Explicit lifecycle reconciliation retains the original behavior.
         assert activation._require_migration_receipt(
             store, {"workspace": WORKSPACE}, later, KEY, origin=p.digest(migration)) == receipt
 

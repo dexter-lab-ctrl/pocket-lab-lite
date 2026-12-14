@@ -634,3 +634,163 @@ def test_r01_real_summary_accounting_without_activation(repository, monkeypatch)
     with pytest.raises(p.PolicyError, match="P4_SUMMARY_PAYLOAD_CHANGED"):
         manager.accounting_observation(run.name, at=AT, deadline=time.monotonic() + 30)
     assert snapshot() == before
+
+
+def _r01_assert_derivative(repository, producer, artifact_class, run, payload):
+    """Real authority readback, synthetic test inputs, no lifecycle permission."""
+    import hashlib
+    import time
+    import dev_storage_dependency_authority as dependencies
+    import dev_storage_references as references
+    from dev_storage_execution import Manager
+    from dev_storage_fs import relative_dir
+    from dev_storage_planning import now_utc
+
+    manager = Manager(repository, producer_id=producer, artifact_class=artifact_class)
+
+    def snapshot():
+        return {str(f.relative_to(repository)): hashlib.sha256(f.read_bytes()).digest()
+                for f in (repository / ".pocketlab-dev").rglob("*")
+                if f.is_file() and not f.is_symlink()}
+
+    def observe():
+        before = snapshot()
+        row, allocations = manager.accounting_observation(
+            run, at=now_utc(), deadline=time.monotonic() + 30)
+        assert snapshot() == before
+        assert row["execution_authorization"] is False and row["ownership"] == "verified"
+        members = [payload, *payload.rglob("*")] if payload.is_dir() else [payload]
+        assert {entry[2] for entry in allocations} == {str(member.relative_to(repository)) for member in members}
+        assert len({entry[0] for entry in allocations}) == len(members)
+        assert sum(entry[1] for entry in allocations) == sum(member.stat().st_blocks * 512 for member in members)
+        return row
+
+    assert p.accounting_bucket(observe()) == "protected"
+    with open_store(repository) as store, lock(store.domain, shared=True), ExitStack() as stack:
+        owner = manager.authority.accounting_owner(stack, store, run)
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            manager.authority.admit(store)
+    raw_owner = {k: v for k, v in owner.items() if k != "reference_closure"}
+    dependencies.record_source_reference_coverage(repository, raw_owner, "r01-fixture")
+    assert p.accounting_bucket(observe()) == "managed"
+    with dependencies.consumer_scope(repository, [raw_owner], "r01-fixture-reader"):
+        assert p.accounting_bucket(observe()) == "protected"
+    assert p.accounting_bucket(observe()) == "managed"
+    label = producer + (":" + artifact_class if artifact_class != "deterministic-completion-summary" else "")
+    with open_store(repository) as store, lock(store.domain):
+        with relative_dir(store.root, manager.authority.base + "/" + run,
+                          private=True) as fd, lock(fd):
+            references.hold(store, fd, raw_owner, "audit", "hold:" + label + ":" + run + ":audit", now_utc())
+    assert p.accounting_bucket(observe()) == "protected"
+    # Only disposable test data changes here; accounting never removes holds.
+    (payload.parent / "hold-audit.json").unlink()
+    assert p.accounting_bucket(observe()) == "managed"
+    member = payload / "summary.json" if payload.is_dir() else payload
+    member.write_bytes(b"changed fixture")
+    before = snapshot()
+    with pytest.raises(p.PolicyError):
+        manager.accounting_observation(run, at=now_utc(), deadline=time.monotonic() + 30)
+    assert snapshot() == before
+
+
+def _r01_projection(directory, producer, run, project):
+    import json
+    import dev_storage_report_authority as report
+    value = {"schema_version": report.PROJECTION, "producer_id": producer,
+             "run_id": run, "outcome": "passed",
+             "rows": [{"test_id": "a" * 64, "project": project, "status": "passed", "retry": 0}]}
+    target = directory / report.PROJECTION_NAME
+    target.write_text(json.dumps(value))
+    target.chmod(0o600)
+
+
+def test_r01_real_browser_report_accounting(repository, monkeypatch):
+    import dev_storage_report_authority as report
+    monkeypatch.setattr(report, "reject_tracked", lambda path: None)
+    with browser.managed_run(repository) as (owned, result):
+        _r01_projection(owned / "reports", PID, owned.name, "mocked-desktop")
+        browser.children.run_child(owned, result, [sys.executable, "-c", "pass"],
+                                   cwd=repository, env={})
+    path = repository / report.BASES[PID] / owned.name / "report"
+    _r01_assert_derivative(repository, PID, "sanitized-test-report-tree", owned.name, path)
+
+
+@pytest.mark.parametrize("artifact_class", ["deterministic-completion-summary", "sanitized-test-report-tree"])
+def test_r01_real_docs_derivative_accounting(repository, monkeypatch, artifact_class):
+    # The fixture replaces Git identity only and runs a harmless contained child;
+    # this is not an execution of the full Playwright documentation suite.
+    import docs_scratch_lifecycle as docs
+    import dev_storage_child_session as children
+    import dev_storage_report_authority as report
+    monkeypatch.setattr(report, "reject_tracked", lambda path: None)
+    monkeypatch.setattr(docs, "_git_identity", lambda root: {
+        "repository": "dexter-lab-ctrl/pocket-lab-lite", "repository_root": str(root), "head_sha": "a" * 40})
+    monkeypatch.setattr(docs, "_tracked_paths_under", lambda root, path: False)
+    manifest = docs.create_run(repository, scratch_root=repository / ".pocketlab-dev/tmp",
+                               require_child_containment=True)
+    run = manifest["run_id"]
+    owned = Path(manifest["persistent_evidence_path"])
+    manifest_path = Path(manifest["manifest_path"])
+    docs.update_server_ownership(manifest_path, "owned")
+    _r01_projection(owned / "reports", docs.PRODUCER, run, "docs-desktop")
+    result = {}
+    assert children.run_child(owned, result, [sys.executable, "-c", "pass"], cwd=repository, env={}) == 0
+    receipt = docs.finalize_run(manifest_path, outcome="success", exit_code=0)
+    assert receipt["cleanup"]["removed_owned_scratch"] is True
+    if artifact_class == "deterministic-completion-summary":
+        summary.publish_completion_summary(repository, docs.PRODUCER, run)
+        base = registered_authority(repository, docs.PRODUCER, artifact_class=artifact_class).base
+        path = repository / base / run / "summary.json"
+    else:
+        report.publish_report_tree(repository, docs.PRODUCER, run)
+        path = repository / report.BASES[docs.PRODUCER] / run / "report"
+    _r01_assert_derivative(repository, docs.PRODUCER, artifact_class, run, path)
+
+
+@pytest.mark.parametrize("producer", sorted(profiles.COMPONENTS))
+def test_r01_real_component_derivative_accounting(repository, monkeypatch, producer):
+    # Exercise real publication/readback of component derivatives, with
+    # fixture-only upstream observations. No qualification or runtime is launched.
+    import dev_storage_component_authority as components
+    import dev_storage_protected as protected
+    import dev_storage_runtime_provenance as runtime
+    from dev_storage_fs import absolute_dir, relative_dir
+    from dev_storage_receipts import atomic_record
+    from dev_storage_planning import now_utc
+    monkeypatch.setattr(components, "reject_tracked", lambda path: None)
+    monkeypatch.setattr(runtime, "reject_tracked", lambda path: None)
+    artifact_class, base, source_base = profiles.COMPONENTS[producer]
+    upstream = "a" * (32 if producer == "security-assurance" else 24)
+    if producer == "security-assurance":
+        at = now_utc()
+        receipt = protected.validation_receipt({"source_commit": "b" * 40, "exit_code": 0,
+                                                 "started_at": at, "ended_at": at})
+        with absolute_dir(repository) as root, relative_dir(root, source_base, create=True, private=True) as fd:
+            atomic_record(fd, upstream + ".json", receipt, schema="p4-validation-receipt")
+        run = components.publish(repository, producer, upstream)
+    elif producer == "qualification-controller":
+        run_root = repository / "fixture-controller"
+        run_root.mkdir(mode=0o700)
+        marker = protected.publish_root_owner(run_root, producer, upstream, "b" * 40)
+        run = components.publish_controller(repository, {
+            "run_id": upstream, "candidate_sha": "b" * 40, "baseline_sha": "c" * 40,
+            "production_execution": False, "p4_storage_owner_digest": marker, "run_root": str(run_root),
+            "cleanup": {"status": "PASS", "root_removed": False, "run_owned_services_stopped": True,
+                        "candidate_review_services_stopped": True, "trust_services_stopped": True,
+                        "runtime_services_stopped": True, "assurance_key_removed": True}})
+    else:
+        # The runtime provenance publisher requires a distinct non-nested root.
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="r01-runtime-", dir=repository.parent) as temporary:
+            root = Path(temporary)
+            marker = protected.publish_root_owner(root, producer, upstream, "b" * 40, keep_root=True)
+            owner = runtime.publish_start(repository, root, upstream, "b" * 40, "c" * 40, marker, True)
+            runtime.publish_terminal(repository, upstream, owner, {
+                "run_id": upstream, "candidate_sha": "b" * 40, "p4_storage_owner_digest": marker,
+                "p4_keep_root": True, "status": "BLOCKED",
+                "cleanup": {"status": "PASS", "root_removed": False, "run_owned_services_stopped": True}},
+                root_removed=False)
+            run = components.component_id(producer, upstream)
+            _r01_assert_derivative(repository, producer, artifact_class, run, repository / base / run / "summary.json")
+        return
+    _r01_assert_derivative(repository, producer, artifact_class, run, repository / base / run / "summary.json")
