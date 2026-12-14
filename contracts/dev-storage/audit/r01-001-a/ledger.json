@@ -175,7 +175,7 @@
         {
           "path": "scripts/dev/lite/dev_storage_admission.py",
           "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_maintenance.py",
@@ -190,15 +190,15 @@
         {
           "path": "scripts/dev/lite/dev_storage_reservation.py",
           "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_schedule.py",
           "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
-          "status": "pending"
+          "status": "in_review"
         }
       ],
-      "open": "P5 accounting/class dispatch reviewed earlier; full coordinator, reservation, admission, schedule, pressure and all operational paths remain open."
+      "open": "Admission/reservation/schedule full source text reviewed; manager/coordinator, accounting trust/transport, pressure consumers and reverse/test closure remain open."
     },
     {
       "id": "developer-tool-cache",
@@ -1503,14 +1503,22 @@
       "path": "scripts/dev/lite/dev_storage_admission.py",
       "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
       "bytes": 11227,
-      "status": "pending",
+      "status": "in_review",
       "discovery": "registry",
       "mechanical_discovery": {
         "shard": "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
         "extent": "exact_size",
         "line_count": 220,
         "symbol_candidates": 9
-      }
+      },
+      "line_count": 220,
+      "reviewed_ranges": [
+        [
+          1,
+          220
+        ]
+      ],
+      "notes": "Read-only explanation; explicit repository admission, P4 reuse vs private fixture exclusion; tool destination paths, terminal callback, advisory dirty notifications, release ancestor and scope checks."
     },
     {
       "path": "scripts/dev/lite/dev_storage_allocation_fs.py",
@@ -1932,8 +1940,15 @@
       "path": "scripts/dev/lite/dev_storage_manager.py",
       "blob": "0a67f2749954313abee668938ca87f75274f6da5",
       "bytes": 29570,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "reviewed_ranges": [
+        [
+          1,
+          60
+        ]
+      ],
+      "notes": "CLI choices/authority selection, inventory/explain and explicit lifecycle plan/apply; actual dispatch bodies still open."
     },
     {
       "path": "scripts/dev/lite/dev_storage_observation.py",
@@ -2253,14 +2268,22 @@
       "path": "scripts/dev/lite/dev_storage_reservation.py",
       "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
       "bytes": 19278,
-      "status": "pending",
+      "status": "in_review",
       "discovery": "registry",
       "mechanical_discovery": {
         "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
         "extent": "exact_size",
         "line_count": 389,
         "symbol_candidates": 15
-      }
+      },
+      "line_count": 389,
+      "reviewed_ranges": [
+        [
+          1,
+          389
+        ]
+      ],
+      "notes": "One durable active slot; exact workspace/producer/scope/head/tree/policy, conservative per-filesystem and physical-host allowance, terminal completion, P3 fence and read-only existing P4 Standard journal reuse."
     },
     {
       "path": "scripts/dev/lite/dev_storage_retained_reports.py",
@@ -2315,14 +2338,22 @@
       "path": "scripts/dev/lite/dev_storage_schedule.py",
       "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
       "bytes": 5263,
-      "status": "pending",
+      "status": "in_review",
       "discovery": "registry",
       "mechanical_discovery": {
         "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
         "extent": "exact_size",
         "line_count": 114,
         "symbol_candidates": 4
-      }
+      },
+      "line_count": 114,
+      "reviewed_ranges": [
+        [
+          1,
+          114
+        ]
+      ],
+      "notes": "Optional explicit systemd user oneshot Observe timer, no authorization; status read, failure deferral, disable timer only."
     },
     {
       "path": "scripts/dev/lite/dev_storage_summary_authority.py",
@@ -4101,6 +4132,38 @@
       "status": "source_reconciled"
     },
     {
+      "id": "admission.complete->reservation.complete@125",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.preflight->reservation.assess@73",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.preflight->reservation.current@73",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.preflight->reservation.gate@72",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.recheck->reservation.p4_read@101",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.recheck->reservation.recheck@106",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.require->reservation.p4_read@92",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "admission.require->reservation.reserve@95",
+      "status": "source_reconciled"
+    },
+    {
       "id": "browser.main->browser.managed@175",
       "status": "source_reconciled"
     },
@@ -4138,6 +4201,18 @@
     },
     {
       "id": "cache.payload_readback->cache.payload_observe@214",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->admission.complete@138",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->admission.recheck@87",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->admission.require@86",
       "status": "source_reconciled"
     },
     {
@@ -4185,11 +4260,19 @@
       "status": "source_reconciled"
     },
     {
+      "id": "controller.cleanup->admission.complete@3367",
+      "status": "source_reconciled"
+    },
+    {
       "id": "controller.cleanup->component.controller@3357",
       "status": "source_reconciled"
     },
     {
       "id": "controller.cleanup->protected.require@3318",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.prepare->admission.require@1474",
       "status": "source_reconciled"
     },
     {
@@ -4309,6 +4392,18 @@
       "status": "source_reconciled"
     },
     {
+      "id": "package.create->admission.complete@134",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "package.create->admission.recheck@49",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "package.create->admission.require@48",
+      "status": "source_reconciled"
+    },
+    {
       "id": "package.create->package.archive@70",
       "status": "source_reconciled"
     },
@@ -4334,6 +4429,14 @@
     },
     {
       "id": "references.shared->profiles.profile_for_class@132",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->admission.release_cli@119",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->admission.release_cli@32",
       "status": "source_reconciled"
     },
     {
@@ -4385,7 +4488,63 @@
       "status": "source_reconciled"
     },
     {
+      "id": "reservation.assess->reservation.observations@177",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.complete->reservation.exact@269",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.complete->reservation.publish@273",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.lifecycle_guard->reservation.gate@283",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.recheck->reservation.assess@258",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.recheck->reservation.exact@252",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.reserve->reservation.assess@227",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.reserve->reservation.current@223",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.reserve->reservation.fence@226",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.reserve->reservation.gate@222",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reservation.reserve->reservation.publish@239",
+      "status": "source_reconciled"
+    },
+    {
       "id": "retained.publish->retained.observe@103",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->admission.complete@1026",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->admission.recheck@816",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->admission.require@815",
       "status": "source_reconciled"
     },
     {
@@ -4414,6 +4573,14 @@
     },
     {
       "id": "runtime.terminal->component.publish@117",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "schedule.schedule->schedule.render@55",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "schedule.schedule->schedule.systemctl@57",
       "status": "source_reconciled"
     },
     {
@@ -4583,5 +4750,6 @@
     "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-06.json"
-  ]
+  ],
+  "admission_paths_file": "contracts/dev-storage/audit/r01-001-a/admission-paths.json"
 }
