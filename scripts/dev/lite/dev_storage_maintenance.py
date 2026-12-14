@@ -866,7 +866,6 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     unavailable = {note.split(":", 1)[0] for note in notes
                    if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
     with observation.budget(deadline):
-        with observation.budget(deadline):
         final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"], deadline=deadline,
@@ -884,7 +883,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         cursor = list((previous or {}).get("cursor", [NAMES[0], None]))
         seen = dict((previous or {}).get("dirty_seen", {}))
         extended_at = (previous or {}).get("extended_at")
-    final_hints = read_dirty(fd, workspace)
+    with observation.budget(deadline):
+        final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"], deadline=deadline,
                                        unavailable=unavailable, renew=True)
@@ -910,7 +910,9 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     used = projection.pop("managed_allocated_bytes")
     # The metadata/dirty-revision fence is checked again after the stat proof
     # reduction; a changed generation cannot publish an earlier current sum.
-    final_scopes = accounting.current_scopes(repo, enumeration, read_dirty(fd, workspace), now_utc(),
+    with observation.budget(deadline):
+        final_hints = read_dirty(fd, workspace)
+    final_scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
         policy["evidence_max_age_seconds"], deadline=deadline, unavailable=unavailable, renew=True)
     for name, scope_state in final_scopes.items():
         if scope_state in {"invalidated", "stale", "deferred"}:
@@ -1017,6 +1019,9 @@ def dispatch(root, args):
                             for key in ("verified_protected_lower_bound", "verified_evidence_lower_bound"):
                                 if key in summary["accounting"]:
                                     summary["accounting"][key] = None
+                            for key in ("verified_records", "proof_members_checked"):
+                                if key in summary["accounting"]:
+                                    summary["accounting"][key] = 0
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
                         "latest": latest["summary"] if latest else None,
