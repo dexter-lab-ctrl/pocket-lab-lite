@@ -28,6 +28,13 @@ def repository(tmp_path, monkeypatch):
     monkeypatch.setattr("dev_storage_authority.reject_tracked", lambda path: None)
     monkeypatch.setattr(browser, "reject_tracked", lambda path: None)
     monkeypatch.setattr(browser, "_git_identity", lambda root: {"head_sha": "a" * 40})
+    # The synthetic repository is not a P5 capacity/admission fixture. Keep
+    # producer setup isolated; real P4 authority and P5 accounting are not mocked.
+    import dev_storage_admission as admission
+    def isolated_setup(root, producer, paths=(), *, scope=None):
+        assert Path(root) == tmp_path
+        return {"reservation_id": None, "execution_authorization": False}
+    monkeypatch.setattr(admission, "require_if_selected", isolated_setup)
     (tmp_path / ".git").mkdir()
     initialize_repository_evidence(tmp_path, intent="initialize:repository-p3-evidence")
     # A synthetic test-only case catalog and Git identity. Actual receipt and
@@ -794,3 +801,172 @@ def test_r01_real_component_derivative_accounting(repository, monkeypatch, produ
             _r01_assert_derivative(repository, producer, artifact_class, run, repository / base / run / "summary.json")
         return
     _r01_assert_derivative(repository, producer, artifact_class, run, repository / base / run / "summary.json")
+
+
+def _r01_real_git(repository, files):
+    """Create pinned Git objects in the disposable fixture, not the dev checkout."""
+    import subprocess
+    assert repository == p.ROOT
+    (repository / ".gitignore").write_text(".pocketlab-dev/\n")
+    for name, content in files.items():
+        target = repository / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(repository), *args], timeout=15)
+    git("init", "-q")
+    git("add", ".")
+    git("-c", "user.name=R01 fixture", "-c", "user.email=fixture@example.invalid",
+        "-c", "commit.gpgsign=false", "commit", "-qm", "isolated fixture")
+    assert not git("status", "--porcelain")
+
+
+def _r01_state_snapshot(repository):
+    import hashlib
+    return {str(f.relative_to(repository)): hashlib.sha256(f.read_bytes()).digest()
+            for f in (repository / ".pocketlab-dev").rglob("*")
+            if f.is_file() and not f.is_symlink()}
+
+
+def test_r01_real_cache_payload_accounting(repository, monkeypatch):
+    """Actual producer, replacement lineage and accounting; fixture-only fetch."""
+    import hashlib
+    import json
+    import time
+    import dev_storage_cache_generation as generation
+    import dev_storage_cache_payload as payload
+    import dev_storage_cache_authority as cache
+    from dev_storage_execution import Manager
+    from dev_storage_planning import now_utc
+
+    _r01_real_git(repository, {"fixture.txt": "isolated source\n"})
+    monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
+    monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
+    monkeypatch.setattr(generation.tools, "load_meta", lambda: {"tools": [
+        {"id": "fixture", "version": "1", "install": {"method": "github-release",
+         "asset_regex": {"amd64": "asset"}, "tag": "v1"}}]})
+    data = b"isolated cache test payload"
+    expected = hashlib.sha256(data).hexdigest()
+    def fetch(tool, root, arch, offline, *, managed=False):
+        assert managed
+        path = root / tool["id"] / tool["version"] / arch / "asset"
+        if not offline:
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
+            (path.parent / "verified.json").write_text(json.dumps({
+                "asset_name": "asset", "sha256": expected, "release_tag": "v1"}))
+        assert path.read_bytes() == data
+        return path, expected
+    monkeypatch.setattr(generation.tools, "github_release", fetch)
+    old, replacement = [generation.regenerate(repository, "fixture",
+        intent=generation.INTENT + "fixture")["run_id"] for _ in range(2)]
+    manager = Manager(repository, producer_id="developer-tool-cache",
+                      artifact_class=profiles.CACHE_CLASS)
+    def observe(run):
+        before = _r01_state_snapshot(repository)
+        try:
+            return manager.accounting_observation(run, at=now_utc(),
+                                                  deadline=time.monotonic() + 30)
+        finally:
+            assert _r01_state_snapshot(repository) == before
+    # Unbound generations cannot acquire exact accounting authority.
+    with pytest.raises((p.PolicyError, FileNotFoundError)):
+        observe(old)
+    comparison = payload.compare_runs(repository, old, replacement)
+    with open_store(repository) as store, lock(store.domain):
+        cache.bind_replacement(store, repository, old, replacement,
+                               intent="bind-cache-replacement:" + p.digest(comparison), at=now_utc())
+    decision, allocations = observe(old)
+    assert decision["ownership"] == "verified"
+    assert decision["execution_authorization"] is False
+    # Unknown readers and replacement lineage still protect even proven bytes.
+    assert p.accounting_bucket(decision) == "protected"
+    leaf = repository / generation.NAMESPACE / old / "fixture/1/amd64"
+    members = [leaf, *leaf.rglob("*")]
+    assert {a[2] for a in allocations} == {str(x.relative_to(repository)) for x in members}
+    assert len({a[0] for a in allocations}) == len(members)
+    assert sum(a[1] for a in allocations) == sum(x.stat().st_blocks * 512 for x in members)
+    with pytest.raises((p.PolicyError, FileNotFoundError)):
+        observe(replacement)
+    (leaf / "asset").write_bytes(b"changed fixture")
+    with pytest.raises(p.PolicyError):
+        observe(old)
+
+
+def test_r01_real_reviewed_package_accounting(repository, monkeypatch):
+    """Actual tracked archive and SBOM; independently signed fixture review only."""
+    import hashlib
+    import json
+    import shutil
+    import time
+    import dev_storage_package_producer as producer
+    import dev_storage_package_authority as package
+    import dev_storage_dependency_authority as dependencies
+    from dev_storage_execution import Manager
+    from dev_storage_fs import relative_dir
+    from dev_storage_planning import now_utc
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    if shutil.which("syft") is None:
+        pytest.skip("Actual package fixture requires Syft")
+    manifest = {"name": "r01-fixture", "version": "1.0.0",
+                "dependencies": {"lodash": "4.17.21"}}
+    lockfile = {"name": "r01-fixture", "version": "1.0.0", "lockfileVersion": 3,
+                "requires": True, "packages": {"": manifest, "node_modules/lodash":
+                {"version": "4.17.21", "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz"}}}
+    _r01_real_git(repository, {"package.json": json.dumps(manifest),
+        "package-lock.json": json.dumps(lockfile), "scripts/dev/release-dry-run.sh": "# fixture\n",
+        "scripts/dev/lite/release_artifact_check.py": "# fixture\n"})
+    monkeypatch.setattr(summary.activation, "now_utc", now_utc)
+    result = producer.create(repository, intent=producer.INTENT)
+    assert result["outcome"] == "completed" and result["sbom_association"] == "validated"
+    run = result["run_id"]
+    manager = Manager(repository, producer_id="source-packaging",
+                      artifact_class=profiles.PACKAGE_CLASS)
+    def observe():
+        before = _r01_state_snapshot(repository)
+        try:
+            return manager.accounting_observation(run, at=now_utc(),
+                                                  deadline=time.monotonic() + 30)
+        finally:
+            assert _r01_state_snapshot(repository) == before
+    with pytest.raises((p.PolicyError, FileNotFoundError)):
+        observe()
+    # Independent test-only Ed25519 classification, never a qualification receipt.
+    key = Ed25519PrivateKey.generate()
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    key_id = hashlib.sha256(bytes.fromhex(public)).hexdigest()
+    with open_store(repository) as store, lock(store.domain):
+        summary.trust_qualifier(repository, store, public, "trust-qualifier:" + key_id, at=now_utc())
+        with relative_dir(store.root, package.NAMESPACE + "/" + run, private=True) as fd:
+            owner = package.observe_package(repository, store.root, fd, run)
+        body = {"schema_version": package.REVIEW_VERSION, "producer_id": package.PRODUCER,
+                "workspace": owner["workspace"], "run_id": run,
+                "source_commit": owner["source_commit"], "source_tree": owner["source_tree"],
+                "owner_digest": p.digest(owner), "source_digest": owner["source_digest"],
+                "archive_digest": owner["payload_digest"], "sensitivity": "routine",
+                "copy_only": True, "promotion_supported": False,
+                "key_id": key_id, "public_key": public, "reviewed_at": now_utc()}
+        review = {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+        manager.authority.publish_classification(
+            store, run, review, "review-package:" + run + ":" + p.digest(review))
+    decision, allocations = observe()
+    assert decision["ownership"] == "verified" and decision["execution_authorization"] is False
+    assert p.accounting_bucket(decision) == "protected"
+    archive = repository / package.NAMESPACE / run / producer.ARCHIVE
+    assert len(allocations) == 1 and allocations[0][2] == str(archive.relative_to(repository))
+    assert allocations[0][1] == archive.stat().st_blocks * 512
+    dependencies.record_source_reference_coverage(repository, owner, "r01-fixture")
+    assert p.accounting_bucket(observe()[0]) == "managed"
+    with dependencies.consumer_scope(repository, [owner], "r01-fixture-reader"):
+        assert p.accounting_bucket(observe()[0]) == "protected"
+    assert p.accounting_bucket(observe()[0]) == "managed"
+    # Missing activation is independent of a valid classification and trust.
+    with open_store(repository) as store, lock(store.domain, shared=True):
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            manager.authority.admit(store)
+    review_file = archive.parent / package.REVIEW
+    review_file.write_bytes(p.canonical({**review, "signature": "0" * 128}))
+    with pytest.raises(p.PolicyError):
+        observe()
