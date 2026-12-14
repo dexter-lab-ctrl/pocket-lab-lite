@@ -74,12 +74,13 @@ def qualification_tmpdir(root, owned):
 def managed_run(root):
     """Allocate a new root; never adopt an existing run or overwrite metadata."""
     root = Path(root)
-    from dev_storage_admission import require_if_selected, notify_many, complete
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
     configured = os.environ.get("POCKETLAB_P4_QUALIFICATION_TMPDIR") or os.environ.get("POCKETLAB_DEV_TMPDIR")
-    paths = [root / NAMESPACE, Path.home() / ".npm"]
+    paths = [root / NAMESPACE, *tool_paths(npm=True)]
     if configured:
         paths.append(Path(configured))
-    reservation = require_if_selected(root, "browser", paths)
+    run = uuid.uuid4().hex
+    reservation = require_if_selected(root, "browser", paths, scope=run)
     source = _git_identity(root)
     reject_tracked(root / NAMESPACE)
     # The lifecycle authority later reuses the same developer-storage parent.
@@ -89,7 +90,6 @@ def managed_run(root):
     with absolute_dir(root) as repo, relative_dir(
             repo, NAMESPACE, create=True, private=True) as namespace:
         require_private(namespace)
-        run = uuid.uuid4().hex
         os.mkdir(run, 0o700, dir_fd=namespace)
         os.fsync(namespace)
         with relative_dir(namespace, run, private=True) as owned, lock(owned):
@@ -112,6 +112,7 @@ def managed_run(root):
             os.fsync(owned)
             result = {"exit_code": None, "child_terminal_digest": None}
             try:
+                recheck(root, "browser", reservation, paths, scope=run)
                 yield root / NAMESPACE / run, result
             except BaseException:
                 # A failed context must not publish a successful derivative.
@@ -156,7 +157,7 @@ def managed_run(root):
                     except (OSError, ValueError, KeyError, TypeError):
                         print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
                 if quiescent:
-                    complete(root, "browser", reservation, receipt)
+                    complete(root, "browser", reservation, receipt, scope=run)
                 notify_many(root, "browser", "browser-summaries", "browser-report-trees")
 
 

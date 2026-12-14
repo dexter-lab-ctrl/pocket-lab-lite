@@ -624,6 +624,10 @@ def collect(root, review, case_id, output, *, intent, previous=None, real_produc
                     managed_reservation.begin()
                 elif managed_reservation.row.get("state") != "recovering":
                     raise p.PolicyError("P4_STANDARD_RESERVATION_STATE_INVALID")
+                if lane is not None and managed_reservation.row.get("state") == "executing":
+                    env["POCKETLAB_P4_STANDARD_RESERVATION"] = p.canonical({
+                        "journal": str(managed_reservation.journal.path),
+                        "reservation_id": managed_reservation.reservation_id}).decode("ascii")
         resource_context = (
             resources.scope(parent, expected_parent,
                             {**budget, "exact_storage_required": False}, root,

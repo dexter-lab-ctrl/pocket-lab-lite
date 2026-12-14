@@ -1468,9 +1468,9 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     sibling = str(Path(__file__).resolve().parent)
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
-    from dev_storage_admission import require_if_selected
+    from dev_storage_admission import require_if_selected, tool_paths
     run_id = _run_id()
-    reservation = require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence", Path.home() / ".npm", Path.home() / ".cache/pip"], scope=run_id)
+    reservation = require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence", *tool_paths(npm=True, pip=True)], scope=run_id)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
@@ -3340,7 +3340,7 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             sys.path.insert(0, sibling)
         from dev_storage_admission import notify_many, complete
         if cleanup_ok and updated.get("p5_reservation_id") and updated.get("p4_storage_owner_digest"):
-            complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, updated["cleanup"], scope=updated["run_id"])
+            complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, {"run_id": updated["run_id"], "cleanup": updated["cleanup"]}, scope=updated["run_id"])
         notify_many(ROOT, "qualification", "controller-summaries")
     except ImportError:
         pass

@@ -18,7 +18,7 @@ import dev_storage_policy as p
 import dev_storage_capacity as capacity
 from dev_storage_adapters import LocalObservation
 from dev_storage_authority import reject_tracked, workspace_identity
-from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, open_member
 from dev_storage_planning import now_utc
 from dev_storage_qualification_preflight import git
 from dev_storage_receipts import atomic_record, exists, lock, open_store, record
@@ -208,8 +208,11 @@ def fence_p3(root):
 def reserve(root, producer, paths, *, scope=None):
     root = Path(root).absolute()
     paths = tuple(paths)
+    path_scope(paths)
     with gate(root, create=True) as (fd, workspace):
         old = current(fd, workspace)
+        if old and old["state"] == "active":
+            raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
         fence_p3(root)
         decision = assess(root, producer, paths, active=old)
         if decision["status"] == "blocked":
@@ -254,6 +257,8 @@ def complete(root, producer, token, terminal, *, scope=None):
     with gate(root) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
+        if producer != "release-dry-run" and terminal.get("run_id") != scope:
+            raise p.PolicyError("P5_RESERVATION_TERMINAL_RUN_CHANGED")
         value.update(state="completed", terminal_digest=p.digest(terminal))
         publish(fd, value)
 
@@ -270,3 +275,105 @@ def lifecycle_guard(root):
         if value and value["state"] == "active":
             raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
         yield
+
+
+P4_LANES = {
+    "docs": ("docs", "pocketlab-lite.docs-playwright"),
+    "browser": ("browser", "browser-tests"),
+    "qualification-controller": ("controller", "qualification-controller"),
+    "coordinated-runtime": ("runtime", "coordinated-runtime"),
+    "source-package": ("package", "source-packaging"),
+    "cache-generation": (("cache-github", "cache-pypi"), "developer-tool-cache"),
+}
+
+
+def qualification_reservation(root, producer, paths):
+    """Reuse an existing exact P4 Standard accounting reservation.
+
+    The environment locates evidence only. It cannot create a reservation or
+    grant lifecycle authority. The independent case runner retains ownership
+    of the journal and terminal transition.
+    """
+    import sqlite3
+    from dev_storage_accounting_journal import MANAGED_JOURNAL_VERSION
+    from dev_storage_accounting_enforcement import _mount_type
+    from dev_storage_qualification_preflight import preflight
+    transport = os.environ.get("POCKETLAB_P4_STANDARD_RESERVATION")
+    if transport is None:
+        return None
+    if len(transport) > 4096 or producer not in P4_LANES:
+        raise p.PolicyError("P5_P4_RESERVATION_TRANSPORT_INVALID")
+    try:
+        envelope = p.decode(transport.encode("ascii"))
+        if set(envelope) != {"journal", "reservation_id"}:
+            raise p.PolicyError("P5_P4_RESERVATION_TRANSPORT_INVALID")
+        journal = Path(envelope["journal"])
+        token = envelope["reservation_id"]
+        lanes, producer_id = P4_LANES[producer]
+        lane = os.environ.get("POCKETLAB_P4_REAL_CASE")
+        if (lane not in ((lanes,) if isinstance(lanes, str) else lanes)
+                or not root.name.startswith("pocketlab-p4-qualification-")
+                or not journal.is_absolute() or journal.is_relative_to(root)
+                or not re.fullmatch(r"[a-f0-9]{32}", token)):
+            raise p.PolicyError("P5_P4_RESERVATION_SCOPE_INVALID")
+        with absolute_dir(root) as root_fd:
+            require_private(root_fd)
+        source = preflight(root, os.environ["POCKETLAB_P4_EXPECTED_HEAD"],
+            os.environ["POCKETLAB_P4_EXPECTED_BRANCH"],
+            expected_tree=os.environ["POCKETLAB_P4_EXPECTED_TREE"],
+            expected_workspace=os.environ["POCKETLAB_P4_EXPECTED_WORKSPACE"],
+            expected_contracts=os.environ["POCKETLAB_P4_EXPECTED_CONTRACTS"])
+        with absolute_dir(journal.parent) as fd:
+            require_private(fd)
+            with ExitStack() as stack:
+                handles = [stack.enter_context(open_member(fd, journal.name, private=True))]
+                # The writer has already initialized WAL and shared memory.
+                # A missing/unsafe sidecar is not an invitation to create one.
+                for suffix in ("-wal", "-shm"):
+                    handles.append(stack.enter_context(open_member(fd, journal.name + suffix, private=True)))
+                connection = sqlite3.connect(journal.as_uri() + "?mode=ro", uri=True, timeout=1)
+                try:
+                    connection.execute("PRAGMA query_only=ON")
+                    metadata = connection.execute("SELECT value FROM managed_metadata WHERE name='identity'").fetchone()
+                    row = connection.execute(
+                        "SELECT state,binding_digest,binding,boundaries,expires_at FROM managed_reservations WHERE reservation_id=?",
+                        (token,)).fetchone()
+                finally:
+                    connection.close()
+                for handle, name in zip(handles, (journal.name, journal.name + "-wal", journal.name + "-shm")):
+                    with open_member(fd, name, private=True) as again:
+                        if identity(handle) != identity(again):
+                            raise p.PolicyError("P5_P4_RESERVATION_JOURNAL_CHANGED")
+        if (not metadata or p.decode(metadata[0].encode()) !=
+                {"schema_version": MANAGED_JOURNAL_VERSION, "profile": "standard"}
+                or not row or row[0] != "executing"
+                or p.instant(row[4]) <= p.instant(now_utc())):
+            raise p.PolicyError("P5_P4_RESERVATION_NOT_ACTIVE")
+        binding = p.decode(row[2].encode())
+        boundaries = p.decode(row[3].encode())
+        if (p.digest(binding) != row[1] or binding.get("workspace") != source["workspace"]
+                or binding.get("source_head") != source["source_head"]
+                or binding.get("source_tree") != source["source_tree"]
+                or binding.get("producer_id") != producer_id
+                or binding.get("case_id") != os.environ.get("POCKETLAB_P4_CASE_ID")
+                or binding.get("assurance_profile") != "standard"):
+            raise p.PolicyError("P5_P4_RESERVATION_BINDING_INVALID")
+        known = {item["filesystem_identity"] for item in boundaries
+                 if item.get("required_bytes", 0) > 0 and item.get("required_inodes", 0) > 0}
+        if known != set(binding["filesystem_identities"]):
+            raise p.PolicyError("P5_P4_RESERVATION_BOUNDARIES_INVALID")
+        for path in [root, *paths]:
+            ancestor = existing_ancestor(path)
+            with absolute_dir(ancestor) as fd:
+                mount, fs_type = _mount_type(ancestor)
+                observed = p.digest({"device": identity(fd)["device"], "mount": mount, "filesystem_type": fs_type})
+                if observed not in known:
+                    raise p.PolicyError("P5_P4_RESERVATION_FILESYSTEM_UNCOVERED")
+        return {"producer": producer, "status": "proceed", "reason_codes": [],
+                "reservation_id": None, "qualification_reservation_id": token,
+                "reservation_created": False, "execution_authorization": False,
+                "guarantee": "existing_p4_standard_development_reservation"}
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
+        if isinstance(exc, p.PolicyError):
+            raise
+        raise p.PolicyError("P5_P4_RESERVATION_UNAVAILABLE") from exc

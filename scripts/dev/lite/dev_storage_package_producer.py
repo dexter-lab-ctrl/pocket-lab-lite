@@ -38,8 +38,9 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
     if repo != p.ROOT:
         raise p.PolicyError("P4_REPOSITORY_REQUIRED")
-    from dev_storage_admission import require_if_selected, notify_many, complete
-    reservation = require_if_selected(repo, "source-package", [repo / NAMESPACE, Path(os.environ.get("TMPDIR", "/tmp"))])
+    from dev_storage_admission import require_if_selected, notify_many, complete, tool_paths
+    run = uuid.uuid4().hex
+    reservation = require_if_selected(repo, "source-package", [repo / NAMESPACE, *tool_paths(temporary=True)], scope=run)
     reject_tracked(repo / NAMESPACE)
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
@@ -47,7 +48,6 @@ def create(repo, *, intent):
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE, create=True) as namespace:
         require_private(namespace)
         with lock(namespace):
-            run = uuid.uuid4().hex
             os.mkdir(run, 0o700, dir_fd=namespace)
             os.fsync(namespace)
             with relative_dir(namespace, run, private=True) as fd:
@@ -129,7 +129,7 @@ def create(repo, *, intent):
                         source_profile="p4-source-package-input/v1",
                         at=observed["completed_at"])
                 if outcome == "completed":
-                    complete(repo, "source-package", reservation, terminal)
+                    complete(repo, "source-package", reservation, terminal, scope=run)
                 return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 

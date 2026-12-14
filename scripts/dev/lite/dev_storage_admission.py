@@ -81,7 +81,7 @@ def require_if_selected(root, producer, paths=(), *, scope=None):
     """Mandatory for actual repo entrypoints; isolated non-repository unit
     fixture calls keep existing P4 behavior unless explicitly selected.
     """
-    from dev_storage_reservation import reserve
+    from dev_storage_reservation import reserve, qualification_reservation
     selected = os.environ.get("POCKETLAB_P5_PRODUCER_ADMISSION")
     if selected not in (None, "required"):
         raise p.PolicyError("P5_PRODUCER_ADMISSION_MODE_INVALID")
@@ -89,7 +89,36 @@ def require_if_selected(root, producer, paths=(), *, scope=None):
         return {"producer": producer, "status": "unsupported",
                 "reason_codes": ["P5_NON_REPOSITORY_FIXTURE"], "reservation_id": None,
                 "execution_authorization": False}
+    prior = qualification_reservation(Path(root).absolute(), producer, paths)
+    if prior is not None:
+        return prior
     return reserve(root, producer, paths, scope=scope)
+
+
+def recheck(root, producer, reservation, paths, *, scope=None):
+    from dev_storage_reservation import recheck as verify, qualification_reservation
+    if reservation.get("qualification_reservation_id"):
+        prior = qualification_reservation(Path(root).absolute(), producer, paths)
+        if not prior or prior["qualification_reservation_id"] != reservation["qualification_reservation_id"]:
+            raise p.PolicyError("P5_P4_RESERVATION_CHANGED")
+        return prior
+    if reservation.get("reservation_id"):
+        return verify(root, producer, reservation["reservation_id"], paths, scope=scope)
+    return None
+
+
+def tool_paths(*, npm=False, pip=False, temporary=False):
+    """Resolve actual configured tool destinations; do not hardcode /tmp."""
+    paths = []
+    if npm:
+        paths.append(Path(os.environ.get("npm_config_cache") or os.environ.get("NPM_CONFIG_CACHE") or str(Path.home() / ".npm")).expanduser())
+    if pip:
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache"))
+        paths.append(Path(os.environ.get("PIP_CACHE_DIR") or str(cache / "pip")).expanduser())
+    if temporary:
+        import tempfile
+        paths.append(Path(tempfile.gettempdir()))
+    return paths
 
 
 def complete(root, producer, reservation, terminal, *, scope=None):
@@ -117,11 +146,37 @@ def main(argv=None):
     cli.add_argument("--producer", choices=sorted(PRODUCERS), default="release-dry-run")
     cli.add_argument("--reservation")
     cli.add_argument("--version")
+    cli.add_argument("--caller-pid", type=int)
     args = cli.parse_args(argv)
     try:
         if args.command == "notify-release":
             notify_many(p.ROOT, "releases", "developer-packages")
             return 0
+        if args.command in {"guard", "complete-release"}:
+            from dev_storage_child_session import process, boot_identity
+            if (not args.version or not p.safe_path(args.version) or "/" in args.version
+                    or args.version == "p4-developer-packages" or not args.caller_pid
+                    or args.caller_pid <= 1):
+                raise p.PolicyError("P5_RELEASE_VERSION_INVALID")
+            owner = process(args.caller_pid)
+            if not owner or owner["zombie"]:
+                raise p.PolicyError("P5_RELEASE_CALLER_UNAVAILABLE")
+            # Require the declared shell to be an actual ancestor of this
+            # invocation, not a caller-selected unrelated process.
+            current = os.getppid()
+            for _ in range(16):
+                if current == args.caller_pid:
+                    break
+                with open("/proc/" + str(current) + "/stat", "rb") as stream:
+                    raw = stream.read(8193)
+                if len(raw) > 8192:
+                    raise p.PolicyError("P5_RELEASE_CALLER_UNAVAILABLE")
+                current = int(raw.rsplit(b")", 1)[1].split()[1])
+                if current <= 1:
+                    raise p.PolicyError("P5_RELEASE_CALLER_UNAVAILABLE")
+            else:
+                raise p.PolicyError("P5_RELEASE_CALLER_UNAVAILABLE")
+            release_scope = [args.version, boot_identity(), args.caller_pid, owner["start_ticks"]]
         if args.command == "complete-release":
             from dev_storage_fs import read_bounded
             from dev_storage_reservation import complete as finalize
@@ -137,13 +192,16 @@ def main(argv=None):
             import hashlib
             finalize(p.ROOT, "release-dry-run", args.reservation,
                      {"output_checksums": hashlib.sha256(checksum).hexdigest(),
-                      "canonical_checksums": hashlib.sha256(canonical).hexdigest()}, scope=args.version)
+                      "canonical_checksums": hashlib.sha256(canonical).hexdigest()}, scope=release_scope)
             return 0
         if args.command == "guard":
             if args.producer != "release-dry-run" or not args.version:
                 raise p.PolicyError("P5_RELEASE_VERSION_INVALID")
+            output = p.ROOT / ".pocketlab-dev/releases" / args.version
+            if output.exists() or output.is_symlink():
+                raise p.PolicyError("P5_RELEASE_OUTPUT_ALREADY_EXISTS")
             result = require_if_selected(p.ROOT, args.producer,
-                [p.ROOT / ".pocketlab-dev/releases", p.ROOT / "dist", Path.home() / ".npm"],
+                [output, p.ROOT / "dist", *tool_paths(npm=True, temporary=True)],
                 scope=args.version)
             print(result["reservation_id"])
             return 0

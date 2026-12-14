@@ -79,9 +79,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     # it first; a symlinked override must fail closed rather than silently
     # becoming an external scratch root.
     configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
-    from dev_storage_admission import require_if_selected, notify_many, complete
-    reservation = require_if_selected(REPO_ROOT, "docs", [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch", Path.home() / ".npm"])
-    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True)
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
+    import uuid
+    run_id = uuid.uuid4().hex
+    storage_paths = [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch", *tool_paths(npm=True)]
+    reservation = require_if_selected(REPO_ROOT, "docs", storage_paths, scope=run_id)
+    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True, reserved_run_id=run_id)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
     persistent_evidence = Path(manifest["persistent_evidence_path"])
@@ -148,6 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "--grep",
                 "documentation portal navigation, theme, search, and accessibility",
             ])
+        recheck(REPO_ROOT, "docs", reservation, storage_paths, scope=run_id)
         raw_status = children.run_child(persistent_evidence, result, command,
                                         cwd=REPO_ROOT, env=environment, on_start=on_start)
     except BaseException:
@@ -207,7 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
         if (receipt.get("cleanup") or {}).get("removed_owned_scratch") is True and not shutdown.get("remaining") and not shutdown.get("unresolved"):
-            complete(REPO_ROOT, "docs", reservation, receipt)
+            complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(
