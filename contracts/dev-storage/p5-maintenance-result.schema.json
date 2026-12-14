@@ -405,6 +405,31 @@
                 "type": "null"
               }
             ]
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "profile_id",
+                  "profile_digest"
+                ],
+                "properties": {
+                  "profile_id": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "profile_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            ]
           }
         },
         "required": [
@@ -414,7 +439,8 @@
           "artifact_class",
           "disposition",
           "reason_codes",
-          "plan_id"
+          "plan_id",
+          "profile"
         ],
         "additionalProperties": false
       },

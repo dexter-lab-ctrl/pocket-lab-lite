@@ -7,8 +7,9 @@ import stat
 import time
 
 import dev_storage_policy as p
-from dev_storage_fs import identity, measure, relative_dir, require_private
-from dev_storage_receipts import record
+from dev_storage_fs import identity, measure, relative_dir, require_private, stat_key
+from dev_storage_receipts import record, lock
+import dev_storage_profiles as profiles
 
 OWNER_SCHEMAS = {
     "docs-summaries": "p4-summary-owner",
@@ -35,13 +36,16 @@ def derivative_measure(repo, workspace, row, namespace, deadline):
     if path.name != ("report" if schema == "p4-report-owner" else "summary.json"):
         return None
     try:
-        with relative_dir(repo, str(path.parent), private=True) as fd:
+        with relative_dir(repo, str(path.parent), private=True) as fd, lock(fd, shared=True, timeout=0):
             require_private(fd)
             owner = record(fd, "owner.json", schema, limit=256 * 1024)
             if (owner["workspace"] != workspace or owner["root_identity"] != p.digest(identity(fd))
                     or owner["run_id"] != row["producer_run_id"]
                     or owner["producer_id"] != row["producer_id"]
                     or owner["source_digest"] != row["source_identity"]):
+                return None
+            profile = profiles.owner_profile(owner["producer_id"], owner)
+            if profile != (profiles.TREE if path.name == "report" else profiles.SMALL):
                 return None
             before = os.stat(path.name, dir_fd=fd, follow_symlinks=False)
             if (before.st_uid != os.geteuid() or stat.S_IMODE(before.st_mode) & 0o077
@@ -51,7 +55,7 @@ def derivative_measure(repo, workspace, row, namespace, deadline):
                 return None
             result = measure(repo, str(path))
             after = os.stat(path.name, dir_fd=fd, follow_symlinks=False)
-            if not result["complete"] or before != after or time.monotonic() > deadline:
+            if not result["complete"] or stat_key(before) != stat_key(after) or time.monotonic() > deadline:
                 return None
             return {"artifact_id": p.artifact_id(row), "path": str(path),
                     "identity": p.digest([before.st_dev, before.st_ino]),
@@ -62,7 +66,7 @@ def derivative_measure(repo, workspace, row, namespace, deadline):
         return None
 
 
-def reduce_allocations(rows):
+def disjoint_allocations(rows):
     """Exclude overlapping roots and inode aliases; lower bound only."""
     rows = list(rows)
     conflicts = set()
@@ -73,6 +77,11 @@ def reduce_allocations(rows):
             if (left["identity"] == right["identity"] or p.within(a, b) or p.within(b, a)):
                 conflicts.update((i, j))
     selected = [row for i, row in enumerate(rows) if i not in conflicts]
-    return {"measured_records": len(selected), "excluded_records": len(conflicts),
+    return selected, len(conflicts)
+
+
+def reduce_allocations(rows):
+    selected, excluded = disjoint_allocations(rows)
+    return {"measured_records": len(selected), "excluded_records": excluded,
             "allocated_bytes": sum(row["allocated_bytes"] for row in selected) if selected else None,
             "complete": False, "execution_authorization": False}

@@ -12,7 +12,8 @@
     "pressure_memory",
     "extended_at",
     "dirty_seen",
-    "plans"
+    "plans",
+    "last_scheduled_at"
   ],
   "properties": {
     "workspace": {
@@ -106,6 +107,18 @@
     },
     "schema_version": {
       "const": "pocketlab-lite.dev-storage-maintenance/v1"
+    },
+    "last_scheduled_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

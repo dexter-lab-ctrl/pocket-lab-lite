@@ -202,14 +202,14 @@ def main(argv=None):
                 raise p.PolicyError("P5_RELEASE_OUTPUT_ALREADY_EXISTS")
             result = require_if_selected(p.ROOT, args.producer,
                 [output, p.ROOT / "dist", *tool_paths(npm=True, temporary=True)],
-                scope=args.version)
+                scope=release_scope)
             print(result["reservation_id"])
             return 0
         else:
             result = preflight(p.ROOT, args.producer, [p.ROOT / ".pocketlab-dev/releases"])
         print(p.canonical(result).decode())
         return 2 if result["status"] == "blocked" else 0
-    except (OSError, p.PolicyError, ValueError, TypeError) as exc:
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError, IndexError) as exc:
         from dev_storage_receipts import reason
         print(p.canonical({"status": "blocked", "reason_codes": [reason(exc)],
                            "execution_authorization": False}).decode())

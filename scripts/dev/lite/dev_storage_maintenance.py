@@ -131,7 +131,7 @@ def read_latest(fd, workspace, policy_digest):
         return None
     value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
     if (value["schema_version"] != VERSION or set(value) != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
-                       "extended_at", "dirty_seen", "plans"}
+                       "extended_at", "dirty_seen", "plans", "last_scheduled_at"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
     if value["summary"].get("workspace") != workspace or value["summary"].get("policy_digest") != value["policy_digest"]:
@@ -156,10 +156,19 @@ def read_latest(fd, workspace, policy_digest):
         if (row is None or plan["policy_digest"] != policy_digest
                 or row["producer_id"] != plan["producer_id"]
                 or row["run_identity"] != p.digest(plan["producer_run_id"])
+                or row["profile"] != plan["details"]["profile"]
                 or plan["action"] != "archive" or plan["destination"]["provider"] != "local"):
             raise p.PolicyError("P5_PLAN_BINDING_INVALID")
     if expected:
         raise p.PolicyError("P5_PLAN_BINDING_INVALID")
+    counts = {}
+    for row in value["summary"]["candidates"]:
+        disposition = row["disposition"]
+        counts[disposition] = counts.get(disposition, 0) + 1
+        if (row["plan_id"] is not None) != (disposition == "pending_approval"):
+            raise p.PolicyError("P5_PLAN_BINDING_INVALID")
+    if counts != value["summary"]["counts"]:
+        raise p.PolicyError("P5_RESULT_BINDING_INVALID")
     return value
 
 
@@ -393,6 +402,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     order = [NAMES[(index + i) % len(NAMES)] for i in range(max_names)]
     dirty_order = [n for n in NAMES if n in hints and seen.get(n) != hints[n]["revision"]
                    and (p.instant(at) - p.instant(hints[n]["first_at"])).total_seconds() >= config["dirty_coalesce_seconds"]]
+    measurement_attempts = 0
     if not extended:
         order += [n for n in dirty_order if n not in order][:2]
     next_cursor = cursor
@@ -423,7 +433,9 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 if ident in namespaces:
                     raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
                 namespaces[ident] = name
-                if len(measurements) < config["plan_limit"]:
+                if (name in pressure.OWNER_SCHEMAS and row["artifact_type"] == "regenerable_scratch"
+                        and measurement_attempts < config["plan_limit"]):
+                    measurement_attempts += 1
                     item = pressure.derivative_measure(repo, workspace, row, name, deadline)
                     if item is not None:
                         measurements.append(item)
@@ -440,7 +452,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         if complete and not note and after is None and name in hints:
             seen[name] = hints[name]["revision"]
         if pos < max_names:
-            if not complete and last != after:
+            if not complete and (last != after or (page and not note)):
                 next_cursor = (name, last)
                 forward_done = False
                 break
@@ -470,6 +482,17 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
              "capacity": {"physical_host": project(raw["physical_host"], "windows-backing-volume"),
                           "guest": project(raw["guest"], "wsl-guest"), "nas": None},
              "operation": {"kind": "routine", "estimated_peak_bytes": None}}
+    # Attach only current non-overlapping stat observations to P2 facts.
+    # Ownership, references, tiers and other protection signals remain intact.
+    selected, _ = pressure.disjoint_allocations(measurements)
+    measured_by_id = {item["artifact_id"]: item for item in selected}
+    for row in rows:
+        item = measured_by_id.get(p.artifact_id(row))
+        if item is not None:
+            row["measurement"].update(apparent_bytes=item["apparent_bytes"],
+                allocated_bytes=item["allocated_bytes"], measured_scope="subtree",
+                measurement_status="current", allocation_identity=item["identity"],
+                disjoint=True, reason=None)
     decision = p.evaluate(policy, registry, facts, at)
     return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages
 
@@ -498,8 +521,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                        freshness="not_observed", next_action="resume_or_run_manually")
         p.validate_schema("p5-maintenance-result", summary)
         return summary
-    if trigger == "scheduled" and previous and previous["summary"]["trigger"] == "scheduled":
-        elapsed = (p.instant(at) - p.instant(previous["summary"]["observed_at"])).total_seconds()
+    if trigger == "scheduled" and previous and previous["last_scheduled_at"]:
+        elapsed = (p.instant(at) - p.instant(previous["last_scheduled_at"])).total_seconds()
         if elapsed < config["daily_seconds"]:
             summary.update(status="deferred", freshness="not_observed",
                            reason_codes=["P5_SCHEDULE_COALESCED"], next_action="next_scheduled_observation")
@@ -529,6 +552,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         disposition, artifact_class = candidate(row, namespace, raw_rows[row["artifact_id"]], package_review=row["artifact_id"] in packages)
         reasons = list(row["reason_codes"])
         plan_id = None
+        profile = None
         if disposition == "exact_review_required" and mode != "observe":
             if lifecycle_fence or attempted >= config["plan_limit"] or time.monotonic() >= deadline:
                 disposition = "deferred"
@@ -540,6 +564,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                     if plan:
                         plans.append(plan)
                         plan_id, disposition = plan["plan_id"], "pending_approval"
+                        profile = plan["details"]["profile"]
                     else:
                         disposition = "deferred"
                         reasons.extend(blocked)
@@ -548,7 +573,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                     reasons.append(reason(exc))
         summary["candidates"].append({"artifact_id": row["artifact_id"], "producer_id": row["producer_id"],
             "run_identity": p.digest(row["producer_run_id"]), "artifact_class": artifact_class,
-            "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id})
+            "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id,
+            "profile": profile})
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
     if lifecycle_fence == "P3_UNRESOLVED_OPERATION":
         summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
@@ -565,7 +591,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if persist:
         value = {"schema_version": VERSION, "workspace": workspace, "policy_digest": policy_digest, "summary": summary,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
-                 "dirty_seen": seen, "plans": plans}
+                 "dirty_seen": seen, "plans": plans,
+                 "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at")}
         p.validate_schema("p5-maintenance-state", value)
         replace_record(fd, LATEST, value)
     return summary
@@ -594,8 +621,9 @@ def dispatch(root, args):
         if args.command in {"status", "export-plan"}:
             latest = read_latest(fd, workspace, digest)
             if args.command == "status":
-                if latest and not p.fresh(latest["summary"]["observed_at"], p.instant(now_utc()),
-                                          policy["evidence_max_age_seconds"]):
+                if latest and (latest["summary"]["source"] != {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+                               or not p.fresh(latest["summary"]["observed_at"], p.instant(now_utc()),
+                                              policy["evidence_max_age_seconds"])):
                     latest["summary"]["freshness"] = "stale"
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
@@ -615,7 +643,8 @@ def dispatch(root, args):
                     manager = Manager(root, archive_root=Path(os.environ["POCKETLAB_DEV_ARCHIVE_ROOT"]),
                                       provider="local", producer_id=plan["producer_id"],
                                       artifact_class=selected["artifact_class"])
-                    manager.preview(plan, digest=args.plan_id)
+                    if manager.preview(plan, digest=args.plan_id)["status"] != "review_only":
+                        raise p.PolicyError("P5_PLAN_NOT_ADMITTED")
                     return plan
             raise p.PolicyError("P5_PLAN_NOT_FOUND")
         if write:

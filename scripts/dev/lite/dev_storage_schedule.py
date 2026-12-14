@@ -28,12 +28,12 @@ def render(root, workspace):
     service = (
         "[Unit]\nDescription=Pocket Lab Lite bounded Observe maintenance\n"
         "[Service]\nType=oneshot\nUMask=0077\nNice=10\n"
-        "WorkingDirectory=" + str(root) + "\n"
+        "WorkingDirectory=" + unit_arg(root) + "\n"
         "ExecStart=" + python + " " + manager + " maintenance run --mode observe --trigger scheduled\n"
     )
     timer = (
         "[Unit]\nDescription=Pocket Lab Lite daily storage observation\n"
-        "[Timer]\nOnCalendar=daily\nPersistent=true\nAccuracySec=1min\n"
+        "[Timer]\nOnCalendar=daily\nOnUnitActiveSec=24h\nPersistent=true\nAccuracySec=1min\n"
         "Unit=" + stem + ".service\n"
         "[Install]\nWantedBy=timers.target\n"
     )
@@ -97,9 +97,10 @@ def schedule(root, workspace, action, *, enabled, persist_enabled, command=syste
                         result["reason_codes"] = ["P5_SCHEDULER_UNIT_ABSENT"]
                         return result
                 if action == "enable":
-                    if command("daemon-reload")[0] or command("enable", "--now", timer)[0]:
-                        raise PolicyError("P5_SCHEDULER_ENABLE_FAILED")
                     persist_enabled(True)
+                    if command("daemon-reload")[0] or command("enable", "--now", timer)[0]:
+                        persist_enabled(False)
+                        raise PolicyError("P5_SCHEDULER_ENABLE_FAILED")
                     result.update(configured=True, status="enabled")
                 else:
                     # Stop the timer only; never stop an in-flight service.
