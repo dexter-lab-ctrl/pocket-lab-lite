@@ -11,7 +11,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "browser-tests",
       "profile": "p4-small-completion-summary/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -29,7 +29,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "browser-tests",
       "profile": "p4-generated-tree/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -47,7 +47,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "coordinated-runtime",
       "profile": "p4-small-completion-summary/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -65,7 +65,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "developer-tool-cache",
       "profile": "p4-managed-cache-payload/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -83,7 +83,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "pocketlab-lite.docs-playwright",
       "profile": "p4-small-completion-summary/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -101,7 +101,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "pocketlab-lite.docs-playwright",
       "profile": "p4-generated-tree/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -119,7 +119,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "qualification-controller",
       "profile": "p4-small-completion-summary/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -137,7 +137,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "security-assurance",
       "profile": "p4-small-completion-summary/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -155,7 +155,7 @@
       "open": "Producer publication, exact authority implementation and reverse graph pending.",
       "producer": "source-packaging",
       "profile": "p4-managed-compressed-package/v1",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "selection_source": {
         "end": 122,
         "path": "scripts/dev/lite/dev_storage_profiles.py",
@@ -169,8 +169,8 @@
       "status": "source_reconciled"
     }
   ],
-  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
-  "reviewed_tree": "58026dff36380201a63597bc6bd6abf773f66f77",
+  "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
+  "reviewed_tree": "4083a05113cd7dd13ef8cc15e269586a5f5dea85",
   "schema_version": "pocketlab-lite.r01-001-a-selector-profile-census/v2",
   "selectors": [
     {
@@ -199,10 +199,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -233,10 +233,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -267,10 +267,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -301,10 +301,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -335,10 +335,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -369,10 +369,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -403,10 +403,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -437,10 +437,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -471,10 +471,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -505,10 +505,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -539,10 +539,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -573,10 +573,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -607,10 +607,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -641,10 +641,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -675,10 +675,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -709,10 +709,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -743,10 +743,10 @@
         "scripts/dev/lite/dev_storage_manager.py",
         "scripts/dev/lite/dev_storage_maintenance.py"
       ],
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "source_identity": {
         "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
-        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+        "commit": "de06a838b946648e28bab85ae10a62b4f645511b",
         "path": "scripts/dev/lite/dev_storage_inventory.py"
       },
       "status": "source_reconciled"
@@ -757,13 +757,13 @@
     {
       "id": "p4-generated-tree/v1",
       "isolation": "fixture-only producer admission; never promoted to real producer authority",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "status": "source_reconciled"
     },
     {
       "id": "p4-large-compressed-file/v1",
       "isolation": "fixture-only producer admission; never promoted to real producer authority",
-      "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+      "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
       "status": "source_reconciled"
     }
   ],

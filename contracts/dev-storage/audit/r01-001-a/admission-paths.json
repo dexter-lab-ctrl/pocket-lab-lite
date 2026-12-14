@@ -975,7 +975,7 @@
     "source": "prior published Package A artifact retained for traceability",
     "status": "in_review"
   },
-  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
   "nodes": [
     {
       "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
@@ -1443,7 +1443,7 @@
       "status": "in_review"
     }
   ],
-  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+  "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
   "schema_version": "pocketlab-lite.r01-001-a-admission-paths/v1",
   "status": "source_reconciled"
 }
