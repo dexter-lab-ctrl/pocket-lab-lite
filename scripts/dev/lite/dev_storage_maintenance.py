@@ -129,7 +129,7 @@ def read_latest(fd, workspace, policy_digest):
     if fd is None or not exists(fd, LATEST):
         return None
     value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
-    if (set(value) != {"workspace", "policy_digest", "summary", "cursor", "pressure_memory",
+    if (value["schema_version"] != VERSION or set(value) != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
                        "extended_at", "dirty_seen", "plans"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
@@ -235,7 +235,7 @@ def read_dirty(fd, workspace):
             if not exists(dirty, "hints.json"):
                 return {}
             body = record(dirty, "hints.json", "p5-maintenance-dirty", limit=16384)
-            if body.get("workspace") != workspace or set(body) != {"workspace", "hints"}:
+            if body.get("workspace") != workspace or body.get("schema_version") != VERSION or set(body) != {"schema_version", "workspace", "hints"}:
                 raise p.PolicyError("P5_DIRTY_BINDING_INVALID")
             hints = body["hints"]
             if not isinstance(hints, dict) or not set(hints) <= set(NAMES):
@@ -264,8 +264,8 @@ def notify(root, namespace):
             require_private(fd)
             workspace = workspace_identity(root, repo)
             with relative_dir(fd, "dirty", private=True) as dirty, lock(dirty, timeout=0):
-                body = record(dirty, "hints.json", "p5-maintenance-dirty", limit=16384) if exists(dirty, "hints.json") else {"workspace": workspace, "hints": {}}
-                if body.get("workspace") != workspace or set(body) != {"workspace", "hints"}:
+                body = record(dirty, "hints.json", "p5-maintenance-dirty", limit=16384) if exists(dirty, "hints.json") else {"schema_version": VERSION, "workspace": workspace, "hints": {}}
+                if body.get("workspace") != workspace or body.get("schema_version") != VERSION or set(body) != {"schema_version", "workspace", "hints"}:
                     return False
                 old = body["hints"].get(namespace)
                 at = now_utc()
@@ -508,7 +508,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         summary.update(status="deferred", next_action="review_protected_or_incomplete_scope")
     p.validate_schema("p5-maintenance-result", summary)
     if persist:
-        value = {"workspace": workspace, "policy_digest": policy_digest, "summary": summary,
+        value = {"schema_version": VERSION, "workspace": workspace, "policy_digest": policy_digest, "summary": summary,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
                  "dirty_seen": seen, "plans": plans}
         p.validate_schema("p5-maintenance-state", value)
@@ -579,6 +579,12 @@ def main(argv=None):
             print(f"P5 {result.get('mode', '')}: {result.get('status', 'unknown')}")
             print("Managed pressure:", result.get("managed_pressure", "unknown"))
             print("Candidates:", len(result.get("candidates", [])))
+            for name in ("source", "guest", "physical_host", "destination", "nas"):
+                row = (result.get("capacity") or {}).get(name, {})
+                print(name + ":", row.get("pressure", "unknown"),
+                      "free bytes:", row.get("free_bytes", "unknown"))
+            print("Measured managed bytes (partial):", result.get("managed_observed_bytes"))
+            print("Execution authorization: false")
             for candidate in result.get("candidates", []):
                 print(candidate["artifact_id"], candidate["producer_id"], candidate["disposition"],
                       candidate["plan_id"] or "-", ",".join(candidate["reason_codes"]))

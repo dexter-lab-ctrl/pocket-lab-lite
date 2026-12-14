@@ -82,6 +82,31 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'
 
+  lite:dev:storage:p5:validate:
+    desc: Run focused P5 validate qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py -k contract'
+
+  lite:dev:storage:p5:policy:
+    desc: Run focused P5 policy qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py'
+
+  lite:dev:storage:p5:admission:
+    desc: Run focused P5 admission qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_admission.py'
+
+  lite:dev:storage:p5:scheduler:
+    desc: Run focused P5 scheduler qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_scheduler.py'
+
+  lite:dev:storage:p5:regression:
+    desc: Run focused P5 regression qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
     cmds:

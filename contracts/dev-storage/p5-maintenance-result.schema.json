@@ -61,7 +61,8 @@
     "freshness": {
       "enum": [
         "current",
-        "not_observed"
+        "not_observed",
+        "stale"
       ]
     },
     "managed_pressure": {

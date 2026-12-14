@@ -54,7 +54,7 @@ def schedule(root, workspace, action, *, enabled, persist_enabled, command=syste
         raise PolicyError("P5_SCHEDULER_ACTION_INVALID")
     stem, units = render(root, workspace)
     timer = stem + ".timer"
-    available = command("show-environment")[0] == 0
+    available = command("show", "--property=Version", "--value")[0] == 0
     result = {"status": "deferred", "scheduler_available": available,
               "configured": enabled, "timer_enabled": None, "timer_active": None,
               "execution_authorization": False, "reason_codes": []}

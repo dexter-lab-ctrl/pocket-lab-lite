@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "schema_version",
     "workspace",
     "policy_digest",
     "summary",
@@ -102,6 +103,9 @@
       "items": {
         "type": "object"
       }
+    },
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-maintenance/v1"
     }
   }
 }

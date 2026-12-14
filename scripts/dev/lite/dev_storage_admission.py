@@ -137,8 +137,8 @@ def notify_many(root, *namespaces):
     """No producer outcome depends on a P5 convenience notification."""
     try:
         # Avoid loading the coordinator on legacy runs with no P5 state.
-        if not (Path(root) / ".pocketlab-dev/storage-p5/dirty").is_dir():
-            return
+        with absolute_dir(Path(root)) as fd, relative_dir(fd, ".pocketlab-dev/storage-p5/dirty", private=True):
+            pass
         from dev_storage_maintenance import notify
         for namespace in namespaces:
             notify(root, namespace)
