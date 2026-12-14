@@ -57,3 +57,64 @@ The complete pending file list, line-range progress and entrypoint/branch eviden
 - **Q:** independently qualify the exact final source revision using authorized runtime/native filesystem procedures. Not executed here.
 
 P2 classification/protection, P3 lifecycle plans/approvals/receipts/recovery, P4 producer execution and qualification, P5 bounded accounting/coordination and SQLite derived-state boundaries remain intact. Package B cannot be marked ready before every A gate is satisfied and the complete handover is populated from that census.
+
+## Superseding Package A continuation handover
+
+The preceding handover is retained as historical context. Package A source reconciliation is now complete, so this section is the authoritative handover for a separately authorized Package B session.
+
+**Status: READY FOR SEPARATELY AUTHORIZED PACKAGE B — PACKAGE B NOT STARTED.** Independent qualification remains pending. No authority matrix, producer/coordinator integration regression, external trust/preservation correction, native filesystem qualification, pressure convergence correction, or overall R01 closure was implemented here.
+
+### Exact source baseline and source map
+
+- Original audited baseline: `bbcc79c460cbcfb6bad2297a0aad4500321fe9e4` / `e54403fc36d0d4628fedaa7624e7a4fc3859abba`.
+- Source-contract continuation checkpoint: `22bf8ad0053cb213f666efa83998d7646990c0db` / `08e4e95d024e36af4ae879977ed0489012dcb6c3`.
+- Final normalized census reviewed revision: use `ledger.json.source_revision` and its exact tree. The final publication SHA/tree is external PR metadata, not embedded in the source census.
+- Complete source universe: `discovery-07.json` — 2,590 applicable tracked files, 1,930 binary browser resources, 9,583 symbols, 12,173 regions, 3,510 explicit exclusions.
+- Bidirectional graph: `graph-closure.json` — 27,992 forward edges, 27,992 reverse edges, 907 dynamic dispatch records, 10 external boundary records, unresolved internal edge count `0`.
+- Selectors/profiles: `selector-profile-census.json` — 17 selectors, 9 real tuples, 2 synthetic tuples and 14 unsupported producer dispositions.
+- Lifecycle/branches/regression: `artifact-lifecycle.json` (51 routes), `branch-census.json` (30,403 predicates), `regression-source-census.json` (2,235 source definitions).
+- Registry/source contracts: `registry-contract-census.json` — 14 producers, 31 namespaces, 8 nested overlaps, 74 direct relationships.
+
+### Producer and authority entrypoints
+
+The 14 producer identities remain authoritative: `pocketlab-lite.docs-playwright`, `qualification-controller`, `coordinated-runtime`, `browser-tests`, `source-packaging`, `production-release`, `release-evidence`, `security-assurance`, `developer-tool-cache`, `historical-archive`, `p3-lifecycle-evidence`, `p3-qualification-fixture`, `developer-storage-maintenance`, and `unknown`.
+
+Use the producer rows in `ledger.json` for exact direct source-contract paths and blobs. Use graph nodes/edges for entrypoints, imports, calls, task/workflow/config dispatch, artifact readers, metadata consumers and reverse relationships. Use the authority seam records for policy, inventory, adapters, profiles, P2 protection, P3 lifecycle, P4 qualification/activation, P5 admission/reservation/scheduling/accounting/pressure, SQLite projection, filesystem identity/allocation, references/holds, dependency closure, current proof, trust anchors, package integrity, cache generation, qualification resources, controller/runtime boundaries and archive recognition. A source seam is not authority to change it.
+
+### Binding requirements for Package B
+
+Package B must construct the exhaustive interaction matrix across every real producer/class/profile tuple, every synthetic/unsupported tuple and every applicable owner/workspace/run/metadata/terminal/current-proof/reference/hold/dependency/P2 decision. The matrix must preserve:
+
+- exact producer, namespace, class and profile binding;
+- owner, workspace, run and metadata identity;
+- terminal, failure, interruption and cancellation proof;
+- current proof versus historical proof;
+- references, holds, dependency and replacement closure;
+- P2 classification/protection versus P3 lifecycle authority;
+- P4 producer/qualification/activation authority versus P5 accounting/admission/coordination;
+- SQLite as a derived projection only;
+- synthetic fixture isolation and unsupported combinations;
+- conservative treatment of unknown, active, stale, missing, contradictory, partial or unavailable evidence.
+
+Accounting measurement must not grant approval, activation, qualification, deletion, lifecycle, trust or filesystem authority.
+
+### Required findings and downstream ownership
+
+F001 canonical nested namespace ownership, F002 exact producer/class/profile authority and F003 accounting dispatch/owner measurement binding are Package B authority-matrix inputs. F004 current external package trust/current-proof and F005 synthetic fixture admission isolation are respectively downstream trust/preservation and producer/coordinator integration inputs. CENSUS-001 is corrected in the registry and must be reflected in future qualification fingerprints; CENSUS-002 is corrected as direct docs source contract; CENSUS-003 establishes historical-archive recognition-only status; CENSUS-004/005 expand the source universe. Do not silently close or renumber any finding.
+
+### Existing regression source and limitations
+
+`regression-source-census.json` identifies existing fixture definitions, helpers, mocked dependencies, synthetic data, positive/negative assertions, skips and source limitations. The six direct R01 fixture names remain visible, but the complete source census contains 2,235 definitions. No test was executed, and derivative fixture construction is not actual producer workload qualification. Package C owns actual producer/coordinator integration regression implementation.
+
+### Explicit downstream deferrals
+
+- Package B: authority interaction matrix and authority corrections.
+- Package C: actual producer/coordinator integration regressions.
+- Package D: external trust, current proof, preservation, retention and package/archive authority.
+- Package E: native filesystem identity/allocation and pressure convergence.
+- Package F: canonical overall R01 requirement/traceability closure.
+- Package Q: independent qualification of the exact final source revision.
+
+### Required independent verification
+
+Before accepting Package B, independently re-resolve the exact feature HEAD/tree, inspect `ledger.json.source_revision`, run the narrow source-census checker and pure checker regression under explicit user authorization, then preserve exact results separately from this source implementation report. No command from that validation sequence was executed in this session.

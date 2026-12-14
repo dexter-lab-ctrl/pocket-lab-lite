@@ -252,3 +252,11 @@ delete the SQLite ledger or protected evidence as an implementation rollback.
 ## R01-001-A source census checkpoint
 
 See the [producer source census](developer-storage-r01-producer-source-census.md) and [Package B preparatory handover](developer-storage-r01-package-b-handover.md). The pinned ledger and graph/discovery shards record partial source evidence only. R01-001-A remains open; overall R01-001 remains Partial, and Package B is not ready. Earlier audit history and F001–F005 remain preserved. No independent validation or operational activation occurred.
+
+## R01-001-A source-reconciled continuation
+
+The preceding authority-audit checkpoint is historical. The complete Package A source census is now authoritative for source mapping: `contracts/dev-storage/audit/r01-001-a/ledger.json` and its v2 shards bind the 14-producer/31-namespace registry, 74 declared relationships, 2,590 applicable files, 9,583 symbols, 27,992 forward/reverse edges, 30,403 branch predicates, 17 selectors, 9 real profiles, 2 synthetic profiles, 2,235 regression definitions and 10 external boundaries to the exact `source_revision` recorded there.
+
+This does not close the authority matrix. F001 nested ownership, F002 exact producer/class/profile authority and F003 accounting/owner/measurement binding are source-reconciled findings assigned to Package B. F004 current external trust/proof is assigned to Package D, and F005 synthetic producer admission isolation is assigned to Package C. CENSUS-001–005 are preserved with source corrections and downstream ownership. P2 protection, P3 lifecycle, P4 execution/qualification and P5 accounting/coordination remain separate; accounting and SQLite projection do not grant lifecycle, approval, activation, trust, qualification, deletion or filesystem authority.
+
+The v2 source census is source evidence only. The checker and its regression source are implemented but not executed; no producer, runtime, external trust, native filesystem, qualification, security, Server Phone or CI action was performed. Overall R01-001, R01-016 and R01-026 remain outside this Package A source closure.

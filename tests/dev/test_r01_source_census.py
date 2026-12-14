@@ -60,3 +60,78 @@ class SourceCensusTests(unittest.TestCase):
                 "tests/dev/test_new.py": entry}
         self.assertEqual(census.baseline_candidates(tree, {"extra.py"}),
                          {"scripts/dev/lite/dev_storage_new.py", "tests/dev/test_new.py", "extra.py"})
+
+    def test_normalized_source_identity_and_range_drift_fail_closed(self):
+        files = {"source.py": {"blob": "b" * 40, "commit": "c" * 40, "line_count": 4}}
+        errors = []
+        census._source_range({"path": "source.py", "blob": "d" * 40,
+                              "commit": "c" * 40, "start": 1, "end": 5},
+                             files, "source", errors)
+        self.assertIn("stale source blob: source", errors)
+        self.assertIn("invalid source range: source", errors)
+
+    def test_bidirectional_graph_requires_valid_endpoints_and_reverse_edges(self):
+        files = {"source.py": {"blob": "b" * 40, "commit": "c" * 40, "line_count": 2}}
+        graph = {
+            "nodes": [{"id": "node:a", "path": "source.py", "blob": "b" * 40,
+                       "commit": "c" * 40, "start": 1, "end": 1,
+                       "producer_ids": ["unknown"], "status": "source_reconciled"}],
+            "forward_edges": [{"id": "edge:a", "source": "node:a", "destination": "node:missing",
+                                "source_path": "source.py", "source_blob": "b" * 40,
+                                "source_line": 1, "edge_type": "call", "call_mechanism": "static",
+                                "read_write": "call/access", "failure_propagation": "conservative",
+                                "status": "source_reconciled", "evidence": {}}],
+            "reverse_edges": [], "dynamic_dispatch": [], "coverage": {"unresolved_internal_edges": 0},
+        }
+        errors, pending = [], []
+        census._validate_graph_records(graph, files, errors, pending)
+        self.assertTrue(any("broken forward graph endpoint" in x for x in errors))
+        self.assertTrue(any("reverse edge" in x for x in errors))
+
+    def test_dynamic_pending_and_producer_association_do_not_close(self):
+        files = {"source.py": {"blob": "b" * 40, "commit": "c" * 40, "line_count": 2}}
+        graph = {
+            "nodes": [{"id": "node:a", "path": "source.py", "blob": "b" * 40,
+                       "commit": "c" * 40, "start": 1, "end": 1,
+                       "producer_ids": [], "status": "source_reconciled"}],
+            "forward_edges": [], "reverse_edges": [],
+            "dynamic_dispatch": [{"id": "dynamic:a", "path": "source.py", "blob": "b" * 40,
+                                   "commit": "c" * 40, "start": 1, "end": 1,
+                                   "resolution": "unresolved internal candidate", "status": "source_reconciled"}],
+            "coverage": {"unresolved_internal_edges": 0},
+        }
+        errors, pending = [], []
+        census._validate_graph_records(graph, files, errors, pending)
+        self.assertTrue(any("producer association" in x for x in errors))
+        self.assertTrue(any("unresolved dynamic dispatch" in x for x in errors))
+
+    def test_profile_mismatch_and_synthetic_authority_promotion_fail_closed(self):
+        errors, pending = [], []
+        real, synthetic = census._validate_profile_sets(
+            [{"producer": "real", "artifact_class": "class", "profile": "profile",
+              "status": "source_reconciled"}],
+            [{"id": "synthetic", "status": "source_reconciled", "isolation": "real authority"}],
+            {("different", "class", "profile")}, {"other"}, errors, pending)
+        self.assertEqual(real[('real', 'class', 'profile')]['producer'], 'real')
+        self.assertTrue(any("missing real profile" in x for x in errors))
+        self.assertTrue(any("synthetic profile is not isolated" in x for x in errors))
+
+    def test_coverage_gates_publication_and_protected_evidence_are_fail_closed(self):
+        errors = []
+        census._validate_coverage({"records": {"reconciled": 1, "applicable": 2}},
+                                  {"records": {"reconciled": 1, "applicable": 1}}, errors)
+        self.assertIn("coverage mismatch: records", errors)
+        errors, pending = [], []
+        census._validate_gate_set({"closure_gates": []}, "/nonexistent", errors, pending)
+        self.assertTrue(any("missing closure gate" in x for x in errors))
+        evidence_errors = []
+        census._validate_evidence_separation([{"id": "protected", "protected_original": True,
+                                               "disposable_derivative": True}], evidence_errors)
+        self.assertEqual(len(evidence_errors), 1)
+
+    def test_publication_identity_rejects_self_referential_final_record(self):
+        errors = []
+        ledger = {"source_revision": {"commit": "a" * 40, "tree": "t"},
+                  "publication_history": [{"commit": "a" * 40, "scope": "final publication identity"}]}
+        census._validate_publication_identity(ledger, "a" * 40, "a" * 40, errors)
+        self.assertEqual(errors, ["self-referential final publication identity"])
