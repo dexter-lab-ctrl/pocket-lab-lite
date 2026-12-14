@@ -513,6 +513,15 @@ def _source_range(row, files, identity, errors):
         errors.append("invalid source range: " + identity)
 
 
+def _source_binding(row, files, identity, errors):
+    if "start" in row or "end" in row:
+        _source_range(row, files, identity, errors)
+        return
+    path = row.get("path")
+    if path not in files or row.get("blob") != files[path].get("blob") or row.get("commit") != files[path].get("commit"):
+        errors.append("stale source binding: " + identity)
+
+
 def _validate_graph_records(graph, files, errors, pending):
     nodes = unique(graph.get("nodes", []), lambda x: x.get("id"), "complete graph node", errors)
     forward = unique(graph.get("forward_edges", []), lambda x: x.get("id"), "complete forward edge", errors)
@@ -606,13 +615,14 @@ def _validate_gate_set(ledger, head, errors, pending):
             if not row.get("evidence") or not row.get("record_ids"):
                 errors.append("closed gate without evidence/record IDs: " + str(ident))
             for path in row.get("evidence", []):
-                if not isinstance(path, str) or not path.startswith(AUDIT):
+                resolved = path if isinstance(path, str) and path.startswith(AUDIT) else AUDIT + path if isinstance(path, str) and "/" not in path else None
+                if resolved is None:
                     errors.append("gate evidence outside audit: " + str(ident))
                 else:
                     try:
-                        Git(ROOT).json(head, path)
+                        Git(ROOT).json(head, resolved)
                     except (CensusError, KeyError, ValueError, TypeError):
-                        errors.append("missing gate evidence: " + str(ident) + ":" + str(path))
+                        errors.append("missing gate evidence: " + str(ident) + ":" + str(resolved))
             if "NOT EXECUTED" not in row.get("qualification_boundary", ""):
                 errors.append("gate without execution boundary: " + str(ident))
     return gates
@@ -735,7 +745,7 @@ def reconcile_complete(git, head):
             errors.append("selector declaration drift: " + str(ident))
         for nested in (row.get("source_identity", {}), row.get("adapter", {}), row.get("dispatch", {})):
             if nested:
-                _source_range(nested, files, "selector:" + str(ident), errors)
+                _source_binding(nested, files, "selector:" + str(ident), errors)
     expected_profiles, expected_synthetic = profile_pairs(git.text(source, PROFILES))
     real_profiles, synthetic = _validate_profile_sets(selector_profiles.get("real_profiles", []), selector_profiles.get("synthetic_profiles", []), expected_profiles, expected_synthetic, errors, pending)
     for ident, row in sorted(real_profiles.items(), key=lambda x: str(x[0])):
@@ -765,7 +775,7 @@ def reconcile_complete(git, head):
     external_rows_map = unique(external.get("boundaries", []), lambda x: x.get("id"), "external boundary", errors)
     for ident, row in sorted(external_rows_map.items(), key=lambda x: str(x[0])):
         check_status(row, "external:" + str(ident), errors, pending)
-    if set(external_rows_map) != set(graph.get("external_boundaries", [])):
+    if set(external_rows_map) != {row.get("id") for row in graph.get("external_boundaries", [])}:
         errors.append("external boundary artifact/graph mismatch")
 
     registry_census = git.json(head, ledger["registry_contract_census_file"])
