@@ -1899,226 +1899,204 @@ Rollback is a reviewed source revert, not an evidence purge or irreversible data
 
 ## P5 Stage 1C — R01 Managed-Allocation Aggregation
 
-**Disposition: partial source implementation; specific source gaps remain.**
-The implementation is advisory, developer-only, and unqualified. It retains bounded
-allocation samples across observations; it does not yet establish a complete,
-current, nonempty managed allocation across multiple observation cycles.
+**Disposition: SQLite-backed source implementation authored; independent qualification pending.**
+This section supersedes the earlier JSON-only partial accounting design. The
+principal cross-invocation reducer is now implemented in source. No execution
+evidence is claimed; the remaining qualification and coverage limitations below
+are release blockers.
 
-### Source audit and design
+### C1–C5: authority, enumeration and current allocation
 
-The original P5 coordinator discarded prior-page allocation observations. Its
-metadata page helper stopped at the 256-entry enumeration cap, so a large stable
-namespace could not advance. P2 inventory and derivative completeness were fixed
-false, and exact Assisted decisions applied only to the current observation.
-Status could retain a previous pressure classification after evidence became stale.
-The original policy remains 32 GiB, with 90% high and 70% low watermarks.
-
-The existing P5 private latest.json is extended with a versioned ledger and
-per-namespace continuation. The ledger is bounded by 4096 records and 2 MiB;
-the existing enclosing state slot remains bounded at 4 MiB. This reuses the
-existing private publication/lease convention and requires no database, daemon,
-dependency, or second coordinator. A bounded whole-record rewrite is a trade-off:
-indexed persistent lookups and incremental disk writes are not provided. Capacity
-exhaustion is explicit and prevents completeness; no current record is silently
-evicted to manufacture a complete total.
+The coordinator uses fixed producer metadata namespaces, bounded native directory
+continuation, P2 classification, and a separate read-only exact P4 accounting
+observation. Accounting does not invoke archive-plan admission or create an
+activation, approval, reservation, lifecycle operation, receipt, or effect.
+Existing Assisted proposal review remains independently authorized under P3/P4.
+Historical archives require independent classification review; incomplete cache
+reference closure remains protected. P4 dependency evidence is read under its
+existing authority and lock; invocation-local reuse applies only to accounting,
+not operation admission.
 
 ~~~mermaid
 flowchart TD
-    A[Producer metadata namespaces] --> B[Bounded namespace continuation]
-    B --> C[P2 classification and fixed-root observations]
-    D[Existing exact Assisted review] --> C
-    C --> E[Private bounded sample ledger]
-    E --> F[Cross-page conflict exclusion]
-    F --> G[Sample totals and current verified subset]
-    G --> H[P5 pressure projection]
-    H --> I[Existing maintenance reports and status]
+    A[Fixed producer namespaces] --> B[Bounded generation-bound pages]
+    B --> C[P2 classification]
+    B --> D[Read-only exact P4 provenance and references]
+    D --> E[Descriptor member proofs]
+    C --> F[Private SQLite transaction]
+    E --> F
+    F --> G[Reopen and revalidate retained proofs]
+    G --> H[Disjoint current allocation or incomplete lower bound]
+    H --> I[P5 pressure and coverage report]
+    J[Existing Assisted proposal review] --> I
 ~~~
 
-### Enumeration, generation and reconciliation
+Native 64-bit Linux getdents64 uses a 4096-byte buffer. Directory identity,
+mount, stat stamp, dirty revision and generation bind opaque continuation.
+Continuous lookahead and fresh-descriptor resume verification precede cursor
+publication. Unsupported, nonprogressing or ambiguous cookies fail closed;
+small-directory lexical fallback retains the 256-entry cap. Native candidate
+filesystems are ext2/ext3/ext4/xfs/btrfs/tmpfs/f2fs; actual qualification is
+required before treating any as supported operationally. Missing namespaces
+are proved through an existing ancestor without creating them. Enumeration
+rotates among 17 fixed namespaces; a stable exhausted namespace is not silently
+restarted. Package container selection excludes the independent historical
+release namespace. A native oversized directory with ambiguous cookies can
+remain incomplete; there is no universal oversized fallback.
 
-Linux ext4 on a 64-bit userspace has a bounded native directory-cookie path
-using getdents64 with a 4096-byte buffer. Continuation is an opaque kernel offset,
-not an index into a sorted listing. A namespace stamp binds directory identity,
-mount and stat metadata; a changed stamp/revision or expired coverage invalidates
-the cursor. Nonprogressing, ambiguous or unsupported cookies fail closed.
-Other local filesystems retain the bounded small-directory fallback; large
-namespaces on those filesystems are not yet supported. Native cookie coverage,
-including hash collisions and mutation behavior, requires independent WSL2
-qualification; do not assert universal filesystem pagination correctness.
+A read-only P4 observation captures exact owner, source, reference, hold,
+dependency and applicable review evidence. It produces per-member relative
+path, physical identity digest and allocated block count. Descriptor stat
+proofs include identity, type, size, times, and allocation. Git index and
+source integration binding protect against staged or implementation changes.
+Only sanitized metadata/proof digests are retained, not artifact contents,
+tokens or raw dependency records. Existing regular-file, hardlink, symlink and
+mount fences remain in force. Retained members are reopened without following
+symlinks; actual st_blocks times 512 and identity are compared to the exact
+observation. Compatible observations can contribute across invocation IDs.
 
-The coordinator rotates namespaces fairly and stops before an artifact if the
-measurement budget is exhausted. Samples are keyed by namespace and artifact
-identity (producer/run/path). Workspace, HEAD/tree, policy/registry,
-configuration, profiles and namespace contract bind ledger reuse. Namespace
-generation IDs and revision stamps fence page coverage. Root allocation identities
-normalize physical device/inode/mount information; path overlaps and identity
-collisions exclude ambiguous contributions. The existing filesystem walker
-rejects unsafe links, mount crossings and other unsupported cases. This is
-observed block accounting, not an extent map, physical backing reclamation, or
-guaranteed savings. Descendant-level cross-generation identity reconciliation is
-not yet implemented.
+Dirty, source, namespace and evidence changes invalidate coverage or trigger
+bounded refresh. Duplicate identities, ancestor overlaps and case/path aliases
+are excluded, not silently replaced. Known producer-owned absent paths are
+retired only from the derived ledger. Replacement attribution requires current
+exact evidence; missing metadata alone does not prove an extant allocation has
+vanished. Ambiguous cases remain unresolved. Protected and persistent allocations
+are separate; no physical reclamation guarantee is inferred from filesystem
+block counts.
 
-~~~mermaid
-stateDiagram-v2
-    [*] --> NotObserved
-    NotObserved --> Collecting: first bounded page
-    Collecting --> Partial: continuation saved
-    Partial --> Collecting: next invocation
-    Collecting --> Enumerated: namespace exhaustion
-    Enumerated --> ReconciliationPending: unresolved samples
-    ReconciliationPending --> Complete: all required scopes and current proof
-    Collecting --> Invalidated: revision or identity change
-    Enumerated --> Stale: freshness expires
-    Invalidated --> Collecting: restart affected scope
-    Stale --> Collecting: refresh
-~~~
+Completeness requires exhausted compatible namespace generations, current
+member and authority evidence, and no unresolved or conflicting records. A
+partial verified lower bound can establish high pressure, but cannot establish
+low pressure. Unknown is not zero. The 32 GiB budget and integer 90%/70%
+hysteresis are unchanged; physical, guest, destination, inode and NAS dimensions
+remain separate. This is a bounded cooperative observation, not an atomic
+filesystem snapshot. Arbitrary external/noncooperative writes between reads
+remain outside that guarantee (R04 deferred).
 
-Complete in this diagram is the result contract, not a claim that the nonempty
-multi-cycle transition has been implemented. In particular, the present ledger
-only counts same-invocation observations as verified current managed bytes;
-previous exact samples remain retained and distinguishable but unresolved.
+### C6: private SQLite persistence and recovery
 
-~~~mermaid
-flowchart LR
-    A[Scope A page 1] --> L[Retained samples]
-    B[Scope A page 2] --> L
-    C[Scope B page 1] --> L
-    L --> R[Conflict exclusion and absence reconciliation]
-    R --> S[Sample totals]
-    R --> V[Same-invocation verified subset]
-    V --> U[Incomplete unless all current proof exists]
-~~~
+The standard-library SQLite database is located at
+`.pocketlab-dev/storage-p5/accounting/ledger.sqlite3`, below the existing
+private P5 state domain. No daemon, new service or external database dependency
+is introduced. Legacy latest.json remains as migration context; its samples
+and cursors are not promoted to current SQLite proofs. Preview uses an
+in-memory ledger. Status opens persistent state read-only without creation.
 
-A missing metadata record is not deletion proof. Previously known safe,
-producer-bound paths can be checked independently for absence, with a bounded
-pending reconciliation cursor. Unavailable or uncertain paths remain unresolved.
-Only a derived record is retired; no producer file is removed. Replacements
-update the keyed record. Complete rename, descendant identity and inode-reuse
-reconciliation remains open.
+| Table | Purpose |
+|---|---|
+| ledger_generation | Bound workspace/source/policy/config/integration generation |
+| namespace_coverage | Per-scope continuation and exhaustion |
+| artifact_observation | Classification, selected metadata identity and refresh state |
+| proof_group / proof_member | Normalized, reusable evidence stamps |
+| artifact_proof | Artifact-to-evidence relationship |
+| allocation_identity | Descendant path, physical identity and allocated bytes |
 
-### Classification, pressure and freshness
+Indexes support artifact and inode lookup, coverage and refresh. Existing outer
+P5 lease serializes publication. SQLite uses foreign keys, trusted_schema OFF,
+a code-owned schema, application ID and schema version, DELETE rollback journal,
+FULL synchronous mode, and a bounded cache. One transaction publishes rows,
+coverage and result together; page savepoints protect against partial admission.
+Publication includes binding, generation, publication ID and coverage digest.
+There are no authority mutations in this transaction.
 
-P2 remains authoritative for managed, protected and persistent buckets.
-Routine stat observations do not elevate partial ownership, references,
-regeneration or protection. Exact Assisted observations may replace their
-matching partial sample only after the existing plan/decision producer,
-run, path and root bindings agree. This does not grant an archive or other
-lifecycle effect. Earlier exact classifications cannot establish current
-coverage without current P4 ownership, reference, hold and dependency proof.
+| Source bound | Value |
+|---|---:|
+| Database page size | 4096 bytes |
+| Main database pages | 16384 (64 MiB main DB) |
+| Artifact records | 8192 |
+| Allocation/proof members | 131072 |
+| Paths per proof | 16384 |
+| Normalized row | 4 KiB |
+| Publication | 4 MiB |
+| SQLite cache target | 2 MiB |
 
-~~~mermaid
-flowchart TD
-    A[Current verified allocation subset] --> B{High threshold reached?}
-    B -->|Yes| H[High]
-    B -->|No| C{Complete current coverage?}
-    C -->|No| U[Unknown]
-    C -->|Yes| D{At or below low watermark?}
-    D -->|Yes| L[Low]
-    D -->|No| E[Valid compatible hysteresis memory]
-    E --> F[Between or retained high state]
-~~~
+Journal and a retained quarantine consume additional disk; the main database
+limit is not a total disk or RSS bound. Capacity, unsafe slot, corruption or
+deadline failure must not produce a false complete result. A corrupt derived
+database is isolated using fixed nonclobber quarantine names
+`ledger.invalid` and `ledger.invalid-journal`; the old publication is not
+promoted. One quarantine slot is retained; a further corruption or unsafe slot
+requires review. Scheduled recovery remains subject to manual re-observation.
+Producer metadata, reservations and authoritative evidence are not deleted.
+No automatic destructive migration or arbitrary path cleanup exists.
 
-The existing exact integer watermark arithmetic is retained. A partial 30 GiB
-verified lower bound may prove high; partial 5 GiB must remain unknown. A
-fully proven empty managed scope is zero; an unobserved scope is not zero.
-Source, guest, Windows backing, destination, inode and NAS dimensions remain
-independent. No new admission allowance, execution permission or NAS fallback
-is introduced.
+### C7: integration and qualification infrastructure
 
-~~~mermaid
-flowchart TD
-    A[Dirty revision or directory stamp] --> B{Matches scope generation?}
-    B -->|No| I[Invalidate coverage]
-    B -->|Yes| C{Fresh identity and timestamp?}
-    C -->|No| S[Stale or invalidated]
-    C -->|Yes| D[Retain eligible samples]
-    D --> E[Current proof still required]
-    I --> F[Restart affected namespace]
-    S --> F
-~~~
+Observe, Assisted and Automatic use the same accounting generation. Existing
+proposal admission and execution fences remain separate. Preview is nonpersistent;
+cached status marks retained measurements historical rather than claiming a
+current allocation. The inventory_complete flag remains false; accounting.complete
+is the distinct managed-allocation coverage contract. State and result schemas
+carry publication references and bounded accounting diagnostics.
 
-Status does not enumerate payloads or create state. It checks cached bindings,
-dirty hints and freshness, and conservatively treats cached nonzero verified
-allocation as historical pending a current per-artifact proof. Preview remains
-nonpersistent. Directory stamps do not prove nested payload or reference
-immutability; absence of a dirty hint is not proof of no change. Therefore
-the complete nonempty cross-cycle current projection remains a source gap.
+Default cooperative observation limit is 30 seconds, at most 100 normalized
+metadata rows, and a shared cap of 10 exact accounting/proposal attempts.
+Assisted reserves a proposal slot at the default cap; a configured cap of one
+can be consumed entirely by accounting. Deadlines propagate through hashing,
+tree reads, Git, locks, dependency scans, capacity and SQLite progress. A
+blocked kernel I/O or fsync is not a hard real-time bound. Revalidating retained
+proofs can exceed the cooperative deadline at large scales; no complete result
+may be invented to bypass that limit.
 
-### Private state, coordination and upgrade
+The accounting and regression tasks include the new SQLite fixtures. They
+author nonempty cross-cycle convergence, replay, nested change and protected
+reclassification, alias exclusion, savepoint capacity/rollback, corrupt and
+unsafe database handling, in-memory preview, abrupt process-exit rollback,
+and two native namespaces with more than 256 members each. The native fixture
+measures wall/CPU time, RSS, process I/O, database size, proof counts and
+invocations using synthetic classification with real pagination/stat/SQLite.
+The earlier JSON fixtures remain compatibility coverage. None were executed.
 
-The ledger lives only in the existing private P5 latest.json convenience state.
-The prior Stage 1 record can be read without a ledger and rebuilt by bounded
-future observation. Incompatible material bindings are not reused. Corrupt or
-unsafe state fails closed; comprehensive automatic corruption recovery remains
-open. Publication uses a private same-directory temporary slot and atomic
-replacement under the P5 lease. Interrupted derived temporary publication can
-be recovered only for the expected regular, owner-bound private single-link
-temporary slot. Authoritative receipts, active reservations and producer
-metadata are not removed or rewritten.
+### C8: R01 requirement traceability
 
-The outer P5 domain coordination remains in place. Dirty notification uses its
-existing independent short-lived coordination; it must not acquire the main P5
-lease from a producer. Exact Assisted review follows existing P3/P4 read
-coordination and producer locks, and the existing reservation fence remains
-unchanged. Accounting introduces no reservation completion/release authority.
-Full race, interrupted reconciliation, and lock ordering qualification is still
-required. No scheduler, producer or maintenance operation was executed.
+All entries are source-level, unvalidated. "Authored" is not a pass result.
 
-Routine target limits are unchanged: 100 metadata candidates, 10 exact
-plan/measurement attempts, 30-second cooperative observation budget, 60-second
-dirty coalescing. Existing stat walker bounds include 8192 entries, depth 16 and
-2-second observation; no broad filesystem scan. The existing exact review and
-capacity paths may have independent longer deadlines: comprehensive deadline
-propagation is not yet implemented. Cached-status latency, routine observation
-latency, RSS, CPU and state I/O targets are unmeasured.
-
-### R01 source traceability
-
-| ID | Disposition | Source / remaining requirement |
+| ID | Source disposition | Evidence / remaining boundary |
 |---|---|---|
-| R01-001 | Partial audit | Coordinator, policy, inventory, adapters, authority, filesystem and contracts inspected; not exhaustive |
-| R01-002 | Partial | Bounded persistent samples; current cross-cycle aggregation missing |
-| R01-003 | Authored, unvalidated | Ledger binding; incompatible identity regression coverage still incomplete |
-| R01-004 | Partial | Artifact samples and root identity; descendant proof missing |
-| R01-005 | Partial | Native ext4 continuation and bounded fallback; other oversized FS unsupported |
-| R01-006 | Authored, unvalidated for ext4 | Native >256 fixture; collision/unsupported cases fail closed |
-| R01-007 | Authored, unvalidated | Cross-invocation retained samples |
-| R01-008 | Partial | Cross-page sample conflict exclusion, not full current reduction |
-| R01-009 | Partial | Root/ancestor conflicts and hardlink rejection; descendant reconciliation missing |
-| R01-010 | Authored, unvalidated | Ambiguous contributions excluded |
-| R01-011 | Partial | Dirty revision and directory stamp invalidation; nested change proof missing |
-| R01-012 | Partial | Freshness fences; per-artifact revalidation missing |
-| R01-013 | Partial | Confirmed absence and keyed replacement; full rename/reuse reconciliation missing |
-| R01-014 | Partial | Explicit coverage; nonempty multi-cycle completion missing |
-| R01-015 | Authored, unvalidated | Existing P2 accounting bucket reused |
-| R01-016 | Partial | Exact same-cycle replacement; cross-cycle proof missing |
-| R01-017 | Partial | Integer pressure and generation fences; complete current nonempty total missing |
-| R01-018 | Preserved by source inspection | Independent capacity dimensions |
-| R01-019 | Authored, unvalidated | Private bounded state |
-| R01-020 | Partial | Legacy absent ledger compatibility; comprehensive corrupt-state recovery missing |
-| R01-021 | Partial | Atomic derived publication; full interruption/concurrency fixtures missing |
-| R01-022 | Partial | Bounded pages and ledger; end-to-end deadline and resource qualification incomplete |
-| R01-023 | Authored, unvalidated | Existing coordinator/CLI integration |
-| R01-024 | Authored, unvalidated | Cached status/nonpersistent preview |
-| R01-025 | Partial | Extended contracts and diagnostics; full artifact/inode/coverage detail missing |
-| R01-026 | Partial | Focused regression fixtures; full requested matrix missing |
-| R01-027 | Partial | Synthetic ledger instrumentation; end-to-end I/O and stable completion metrics missing |
-| R01-028 | Authored, unvalidated | Focused task plus existing CI regression lane |
-| R01-029 | Authored, unvalidated | This canonical guide; generator inputs already discover files |
-| R01-030 | Authored, unvalidated | Qualification handover below; missing source must be completed |
+| R01-001 | Authored | Coordinator, P2/P4 authority, profiles and private state audit |
+| R01-002 | Authored | Generation-bound persistent managed allocation reducer |
+| R01-003 | Authored | Workspace/source/index/policy/config/integration binding |
+| R01-004 | Authored | Per-descendant physical identity, relative path, blocks and proof |
+| R01-005 | Bounded | Native continuation; unsupported or ambiguous cookies incomplete |
+| R01-006 | Authored | Oversized native and multiple namespace fixtures |
+| R01-007 | Authored | Transactional durable cross-invocation observations |
+| R01-008 | Authored | Current cross-cycle reduction after proof revalidation |
+| R01-009 | Authored | Descendant identity and ancestor/path conflict exclusion |
+| R01-010 | Authored | Conservative ambiguity exclusion and unresolved states |
+| R01-011 | Authored | Nested proof and dirty generation invalidation |
+| R01-012 | Authored | Current stat verification, temporal refresh and cached-status fence |
+| R01-013 | Bounded | Exact replacement and confirmed absence; uncertain rename/reuse unresolved |
+| R01-014 | Authored | Nonempty complete aggregate source path and synthetic fixture |
+| R01-015 | Preserved | Existing P2 protection and bucket policy |
+| R01-016 | Authored | Read-only exact P4 observation independent of archive eligibility |
+| R01-017 | Authored | Current complete sum or partial high/unknown pressure |
+| R01-018 | Preserved | Independent capacity and reserve dimensions |
+| R01-019 | Authored | Private bounded SQLite with indexed proof storage |
+| R01-020 | Authored | Legacy isolation, schema binding and derived corruption quarantine |
+| R01-021 | Authored | Atomic publication, outer lease, savepoint and process-exit fixtures |
+| R01-022 | Bounded | Cooperative deadlines and state limits; resource targets unmeasured |
+| R01-023 | Authored | Existing coordinator modes integrated |
+| R01-024 | Authored | Read-only status and nonpersistent preview |
+| R01-025 | Authored | State/result publication binding and aggregate diagnostics |
+| R01-026 | Partial coverage | Focused fixtures authored; full actual-P4 and concurrency matrix outstanding |
+| R01-027 | Partial coverage | Native ledger instrumentation authored; full coordinator performance matrix outstanding |
+| R01-028 | Authored | Existing Taskfile accounting/regression lane extended |
+| R01-029 | Authored | Canonical documentation updated; generated artifacts not regenerated |
+| R01-030 | Authored | Independent qualification and rollback handover below |
 
-### Independent qualification handover
+### Independent qualification and release gates
 
-Use an isolated disposable WSL2 ext4 workspace, pinned to the final feature
-commit/tree recorded in PR #668, never the Server Phone, NAS or live developer
-artifact namespace. First finish the source gaps above; tests alone cannot
-convert retained historical samples into a current managed projection. Record
-the exact code and tree, filesystem/mount identity, actual bounded page progress,
-allocation evidence, coverage/pressure transitions, before/after authoritative
-state hashes, runtime/CPU/RSS, state bytes and I/O, and interruption outcomes.
+The principal source implementation is present; do not interpret this as
+complete independent qualification or proof that the entire R01 matrix is
+satisfied. Actual P4 end-to-end authority verification, full coordinator
+convergence on oversized inventories, exhaustive rename/inode reuse and
+concurrent Observe/Assisted/crash timing scenarios still require coverage.
+Native cookie ambiguity and maximum-scale proof sweep convergence are explicit
+limitations, not tested guarantees. Unsupported filesystems remain incomplete.
 
-The following commands are for a later qualification session and were **not
-executed** here:
+Use a disposable WSL2 ext4 checkout pinned to the reviewed feature HEAD/tree,
+not the Server Phone, NAS or live producer workspace. The following are future
+qualification commands only:
 
 ~~~bash
 task lite:dev:storage:p5:accounting
@@ -2129,25 +2107,22 @@ task lite:dev:storage:p5:scheduler
 task lite:dev:storage:p5:validate
 ~~~
 
-The focused module covers synthetic cross-page samples, replay, aliases and
-overlaps, pressure thresholds, protected classification, absence, caps,
-native oversized ext4 namespace, unsupported filesystem fallback, dirty cursor
-invalidation, sparse/hardlinked/symlink cases, interrupted publication and
-synthetic ledger instrumentation. Extend it with multiple large namespaces,
-actual exact P4 reference/dependency freshness, missing metadata versus deletion,
-renames/inode reuse, real concurrent Observe/Assisted invocations, state
-corruption, migration, status/preview nonmutation, reservation and evidence
-preservation, and actual complete current nonempty multi-cycle coverage.
-Acceptance requires no duplicate allocation, no false low pressure, no
-unauthorized effects, measured resource targets and preserved P2/P3/P4
-protection. Capture wall and CPU time, peak RSS, enumeration/measurement
-counts, disk read/write volume, ledger growth and invocations to complete.
-No test, benchmark, schema check, documentation generation or CI remediation
-was performed in this source session.
+Record exact source identity, mount/filesystem, page progress, proof counts,
+complete totals and independently calculated disjoint bytes; exercise dirty,
+reference, replacement and interruption boundaries. Capture before/after
+authoritative evidence hashes, wall/CPU time, peak RSS, bytes read/written,
+database/journal/quarantine growth and invocations to convergence. Targets
+remain approximately one second cached status, five seconds routine
+observation, 30 seconds cooperative maximum and below 100 MiB memory.
+They have not been measured. Extend fixtures for actual P4 (not synthetic
+classification), complete coordinator performance and all outstanding cases
+before release acceptance. No test, syntax check, build, benchmark, schema
+execution, documentation generation, workflow intervention, live producer,
+scheduler or lifecycle operation was performed in this source session.
 
-Rollback is a reviewed source revert on the feature branch; do not delete the
-P5 directory, active reservations, or authoritative evidence. If a scheduler
-was independently activated later, handle it through its existing explicit
-operator procedure before rollback. R02 (peak/remaining allocation), R03
-(interrupted producer terminal replay), R04 (cross-workspace/external writers)
-and R05 (comprehensive qualification) remain deferred.
+Rollback is a reviewed source revert on the feature branch. Preserve both the
+SQLite and legacy derived state for investigation; an older reader does not
+understand the SQLite publication. Do not delete P5 state blindly, active
+reservations or authoritative evidence. R02 (peak/remaining allocation),
+R03 (interrupted producer terminal replay), R04 (cross-workspace/external
+writers) and R05 (comprehensive qualification) remain deferred.
