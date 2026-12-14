@@ -638,7 +638,13 @@
           532
         ]
       ],
-      "notes": "Build and source ZIP; signed evidence archive; protected publication and tag identity. Earlier workflow control and artifact handoff remaining."
+      "notes": "Build and source ZIP; signed evidence archive; protected publication and tag identity. Earlier workflow control and artifact handoff remaining.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 532,
+        "symbol_candidates": 168
+      }
     },
     {
       "path": "contracts/dev-storage/decision.schema.json",
@@ -1267,7 +1273,13 @@
       "discovery": "registry",
       "line_count": 100,
       "reviewed_ranges": [],
-      "review_notes": "Static discovery of direct browser report/HAR locations."
+      "review_notes": "Static discovery of direct browser report/HAR locations.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 100,
+        "symbol_candidates": 54
+      }
     },
     {
       "path": "playwright.docs.config.ts",
@@ -1277,7 +1289,13 @@
       "discovery": "registry",
       "line_count": 101,
       "reviewed_ranges": [],
-      "review_notes": "Static discovery of reporter, output and docs server invocation."
+      "review_notes": "Static discovery of reporter, output and docs server invocation.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 101,
+        "symbol_candidates": 45
+      }
     },
     {
       "path": "playwright.managed.config.ts",
@@ -1287,7 +1305,13 @@
       "discovery": "registry",
       "line_count": 53,
       "reviewed_ranges": [],
-      "review_notes": "Static discovery of managed reporter and output paths."
+      "review_notes": "Static discovery of managed reporter and output paths.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 53,
+        "symbol_candidates": 17
+      }
     },
     {
       "path": "playwright.security.config.ts",
@@ -1309,7 +1333,13 @@
           466
         ]
       ],
-      "notes": "Clean exact SHA, backend ZIP and manifest/checksum preparation; promotion and recovery remaining."
+      "notes": "Clean exact SHA, backend ZIP and manifest/checksum preparation; promotion and recovery remaining.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 2241,
+        "symbol_candidates": 112
+      }
     },
     {
       "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
@@ -1324,7 +1354,13 @@
           465
         ]
       ],
-      "notes": "Qualification-gated authenticated handoff, bounded source/PWA staging and separate baseline/control checkpoint; not production."
+      "notes": "Qualification-gated authenticated handoff, bounded source/PWA staging and separate baseline/control checkpoint; not production.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 1474,
+        "symbol_candidates": 51
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_accounting_authority.py",
@@ -1433,7 +1469,13 @@
           745
         ]
       ],
-      "review_notes": "Migration receipt continuity, read-only repair rejection, current anchor and status."
+      "review_notes": "Migration receipt continuity, read-only repair rejection, current anchor and status.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 1131,
+        "symbol_candidates": 51
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_actual_accounting.py",
@@ -2165,7 +2207,13 @@
       "blob": "12bd615ff0c98d184233302ccedc8d7b0087fce9",
       "bytes": 3766,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
+        "extent": "exact_size",
+        "line_count": 131,
+        "symbol_candidates": 11
+      }
     },
     {
       "path": "scripts/dev/lite/docs_mkdocs_server.py",
@@ -4262,5 +4310,8 @@
   ],
   "producer_paths_file": "contracts/dev-storage/audit/r01-001-a/producer-paths.json",
   "component_package_paths_file": "contracts/dev-storage/audit/r01-001-a/component-package-paths.json",
-  "release_cache_protection_file": "contracts/dev-storage/audit/r01-001-a/release-cache-protection.json"
+  "release_cache_protection_file": "contracts/dev-storage/audit/r01-001-a/release-cache-protection.json",
+  "discovery_files": [
+    "contracts/dev-storage/audit/r01-001-a/discovery-00.json"
+  ]
 }
