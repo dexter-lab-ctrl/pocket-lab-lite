@@ -355,7 +355,19 @@ class Manager:
                 "archive_bytes": peak if action == "archive" else None, "temporary_bytes": peak if action in {"archive", "restore"} else None,
                 "retirement_effect": None, "guaranteed_savings": None})
         return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
-                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource}
+                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource,
+                      "decision": decision}
+
+    def review_plan(self, run, action, *, reference=None, at=None):
+        """One read-only exact snapshot for P5 proposal and accounting."""
+        at = at or self.clock()
+        if action != "archive" or self.authority.producer_id == PRODUCER:
+            raise p.PolicyError("P5_EXACT_REVIEW_UNSUPPORTED")
+        with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
+            plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
+            return plan, context["capacity"], context["decision"]
 
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()

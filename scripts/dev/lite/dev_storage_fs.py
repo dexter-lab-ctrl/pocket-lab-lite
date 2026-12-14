@@ -238,9 +238,10 @@ def rename_noreplace(source_fd, source, dest_fd, dest):
         raise OSError(error, "P3_RENAME_FAILED")
 
 
-def measure(root, relative):
+def measure(root, relative, *, deadline=None):
     """Stat-only bounded observation. Never reports guaranteed reclaimable bytes."""
-    deadline = time.monotonic() + MAX_SECONDS
+    local_deadline = time.monotonic() + MAX_SECONDS
+    deadline = min(deadline, local_deadline) if deadline is not None else local_deadline
     entries, apparent, allocated = 0, 0, 0
     seen = set()
     records = []

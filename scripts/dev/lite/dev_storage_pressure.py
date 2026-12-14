@@ -53,7 +53,7 @@ def derivative_measure(repo, workspace, row, namespace, deadline):
                     or (path.name == "summary.json" and
                         (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1))):
                 return None
-            result = measure(repo, str(path))
+            result = measure(repo, str(path), deadline=deadline)
             after = os.stat(path.name, dir_fd=fd, follow_symlinks=False)
             if not result["complete"] or stat_key(before) != stat_key(after) or time.monotonic() > deadline:
                 return None

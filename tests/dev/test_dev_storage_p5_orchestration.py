@@ -16,6 +16,8 @@ AT = "2026-12-05T10:00:00Z"
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "workspace_identity", lambda *args: "a" * 64)
+    import dev_storage_reservation as reservation
+    monkeypatch.setattr(reservation, "workspace_identity", lambda *args: "a" * 64)
     monkeypatch.setattr(m, "reject_tracked", lambda *args: None)
     monkeypatch.setattr(m, "git", lambda *args: "b" * 40)
     monkeypatch.setattr(m, "now_utc", lambda: AT)
@@ -89,3 +91,20 @@ def test_forged_local_binding_is_not_permissive(workspace):
         m.replace_record(fd, m.OVERRIDE, body, limit=16384)
     with pytest.raises(p.PolicyError, match="P5_CONFIG_BINDING_INVALID"):
         dispatch(workspace, "run")
+
+
+def test_scheduled_cadence_survives_manual_observation(workspace, monkeypatch):
+    dispatch(workspace, "run")
+    _, _, digest = m.policy_context()
+    with m.domain(workspace, create=True) as (_, fd, identity):
+        config = m.load_defaults()
+        config["schedule_enabled"] = True
+        m.replace_record(fd, m.OVERRIDE, {"schema_version": m.VERSION, "workspace": identity,
+            "policy_digest": digest, "config": config}, limit=16384)
+    first = dispatch(workspace, "run", trigger="scheduled")
+    assert first["freshness"] == "current"
+    monkeypatch.setattr(m, "now_utc", lambda: "2026-12-05T11:00:00Z")
+    dispatch(workspace, "run")
+    result = dispatch(workspace, "run", trigger="scheduled")
+    assert result["reason_codes"] == ["P5_SCHEDULE_COALESCED"]
+    assert not result["effects"]

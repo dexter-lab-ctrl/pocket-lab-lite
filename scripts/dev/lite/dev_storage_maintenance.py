@@ -131,7 +131,7 @@ def read_latest(fd, workspace, policy_digest):
         return None
     value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
     if (value["schema_version"] != VERSION or set(value) != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
-                       "extended_at", "dirty_seen", "plans", "last_scheduled_at"}
+                       "extended_at", "dirty_seen", "plans", "last_scheduled_at", "cursor_revision"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
     if value["summary"].get("workspace") != workspace or value["summary"].get("policy_digest") != value["policy_digest"]:
@@ -372,21 +372,18 @@ def exact_plan(root, row, artifact_class, archive_root):
     manager = Manager(root, archive_root=Path(archive_root), provider="local",
                       producer_id=row["producer_id"], artifact_class=artifact_class)
     at = now_utc()
-    plan = manager.plan(row["producer_run_id"], "archive", at=at)
+    plan, resource, exact_decision = manager.review_plan(row["producer_run_id"], "archive", at=at)
     if (plan.get("producer_id") != row["producer_id"] or plan.get("producer_run_id") != row["producer_run_id"]
             or plan.get("logical_path") != row["logical_path"]):
         raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
     if plan["reasons"]:
-        return None, plan["reasons"]
+        return None, plan["reasons"], None
     checked = manager.preview(plan, digest=plan["plan_id"])
     if checked["status"] != "review_only":
-        return None, checked.get("reason_codes", ["P5_PLAN_NOT_ADMITTED"])
-    explanation = manager.capacity_explanation(row["producer_run_id"], "archive", at=at)
-    if explanation["plan_id"] != plan["plan_id"]:
-        raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
-    capacity.admit(explanation["capacity"], at=now_utc())
+        return None, checked.get("reason_codes", ["P5_PLAN_NOT_ADMITTED"]), None
+    capacity.admit(resource, at=now_utc())
     # Capacity observations do not grant authority. P3 rechecks at actual apply.
-    return plan, []
+    return plan, [], exact_decision
 
 
 def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace):
@@ -406,12 +403,19 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     if not extended:
         order += [n for n in dirty_order if n not in order][:2]
     next_cursor = cursor
+    cursor_revision = (previous or {}).get("cursor_revision")
+    next_revision = cursor_revision
     forward_done = True
     for pos, name in enumerate(order):
         if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
             forward_done = False
             break
         after = cursor[1] if pos == 0 else None
+        revision = hints.get(name, {}).get("revision")
+        # If publication changed between pages, do not acknowledge the
+        # newer revision using a cursor from the older observation.
+        if after is not None and revision != cursor_revision:
+            after = None
         page, complete, note = metadata_page(repo, name, after, adapters.MAX_SELECTED, deadline)
         last = after
         if note:
@@ -449,16 +453,18 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                         pass
             rows.extend(new_rows)
             last = member
-        if complete and not note and after is None and name in hints:
-            seen[name] = hints[name]["revision"]
+        if complete and not note and name in hints and (after is None or revision == cursor_revision):
+            seen[name] = revision
         if pos < max_names:
             if not complete and (last != after or (page and not note)):
                 next_cursor = (name, last)
+                next_revision = revision
                 forward_done = False
                 break
             if not complete:
                 notes.append(name + ":P5_SCOPE_UNRESOLVED")
             next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
+            next_revision = None
         if note or not complete:
             forward_done = False
     if extended:
@@ -494,7 +500,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 measurement_status="current", allocation_identity=item["identity"],
                 disjoint=True, reason=None)
     decision = p.evaluate(policy, registry, facts, at)
-    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages
+    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages, next_revision
 
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
@@ -530,7 +536,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             return summary
     deadline = time.monotonic() + config["observation_seconds"]
     hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages = observe(
+    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision = observe(
         root, repo, config, previous, hints, policy, registry, at, deadline=deadline, workspace=workspace)
     managed = decision["budget"]["managed"]
     used = managed["allocated_bytes"]
@@ -550,6 +556,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
     plans = []
+    exact_observations = {}
     attempted = 0
     for row in sorted(decision["decisions"], key=rank):
         namespace = namespaces[row["artifact_id"]]
@@ -564,9 +571,10 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             else:
                 attempted += 1
                 try:
-                    plan, blocked = exact_plan(root, row, artifact_class, os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"))
+                    plan, blocked, exact_decision = exact_plan(root, row, artifact_class, os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"))
                     if plan:
                         plans.append(plan)
+                        exact_observations[row["logical_path"]] = exact_decision
                         plan_id, disposition = plan["plan_id"], "pending_approval"
                         profile = plan["details"]["profile"]
                     else:
@@ -580,6 +588,15 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id,
             "profile": profile})
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
+    if exact_observations:
+        # Replace partial rows only for the exact, independently re-observed
+        # proposals. P2 still decides managed vs protected accounting.
+        exact_rows = [exact_observations.get(row["logical_path"], row) for row in decision["decisions"]]
+        managed = p.accounting(exact_rows, p.instant(now_utc()), policy["evidence_max_age_seconds"], False)["managed"]
+        lower_bound = managed["measured_bytes"] if managed["measured_records"] else None
+        used = lower_bound if lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high" else None
+        pressure, memory = pressure_memory(previous, at, policy, used)
+        summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound)
     if lifecycle_fence == "P3_UNRESOLVED_OPERATION":
         summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
     elif mode == "automatic":
@@ -596,7 +613,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         value = {"schema_version": VERSION, "workspace": workspace, "policy_digest": policy_digest, "summary": summary,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
                  "dirty_seen": seen, "plans": plans,
-                 "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at")}
+                 "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at"),
+                 "cursor_revision": cursor_revision}
         p.validate_schema("p5-maintenance-state", value)
         replace_record(fd, LATEST, value)
     return summary

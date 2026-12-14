@@ -24,7 +24,7 @@ def test_contract_defaults_and_strict_fields():
     assert config["mode"] == "observe"
     assert config["automation_enabled"] is False and config["automation_allowlist"] == []
     assert config["schedule_enabled"] is False and config["paused"] is False
-    for name in ("p5-maintenance", "p5-maintenance-result", "p5-maintenance-state", "p5-maintenance-dirty"):
+    for name in ("p5-maintenance", "p5-maintenance-result", "p5-maintenance-state", "p5-maintenance-dirty", "p5-producer-reservation"):
         Draft202012Validator.check_schema(p.load_json(p.CONTRACT / (name + ".schema.json")))
     for override in ({"automation_enabled": True}, {"automation_allowlist": ["archive"]},
                      {"metadata_limit": 101}, {"plan_limit": 11}, {"observation_seconds": 31},
@@ -119,3 +119,43 @@ def test_new_convenience_namespace_is_protected():
     assert view["producer"]["producer_id"] == "developer-storage-maintenance"
     assert view["producer"]["disposition"] == "protected"
     assert view["execution_authorization"] is False
+
+
+def test_disjoint_stat_reducer_excludes_overlaps_and_aliases():
+    import dev_storage_pressure as pressure
+    def item(path, identity, size):
+        return {"path": path, "identity": identity, "allocated_bytes": size}
+    observed = pressure.reduce_allocations([item("a/report", "1", 20),
+        item("a/report/child", "2", 10), item("b", "3", 100),
+        item("c", "3", 100), item("d", "4", 30)])
+    assert observed == {"measured_records": 1, "excluded_records": 4,
+                        "allocated_bytes": 30, "complete": False, "execution_authorization": False}
+
+
+def test_exact_review_is_not_execution_authority():
+    policy, registry, _ = m.policy_context()
+    row = adapters.facts_row("browser-tests", "a" * 32,
+        ".pocketlab-dev/browser-summaries/" + "a" * 32 + "/summary.json",
+        "regenerable_scratch", AT, schema="pocketlab-lite.p4-completion-summary/v1",
+        source="b" * 64, state="completed", outcome="success", original="completed",
+        existence="present", containment="uncertain", ownership="partial",
+        sensitivity="routine", anchor="2026-12-01T10:00:00Z", evidence=["c" * 64],
+        signals={"reference_incomplete": True, "process_identity_uncertain": True, "audit_hold": False})
+    facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1", "artifacts": [row],
+             "references": [], "inventory_complete": False,
+             "capacity": {"physical_host": None, "guest": None, "nas": None},
+             "operation": {"kind": "routine", "estimated_peak_bytes": None}}
+    decision = p.evaluate(policy, registry, facts, AT)["decisions"][0]
+    assert decision["execution_authorization"] is False
+    assert m.candidate(decision, "browser-summaries", row)[0] == "exact_review_required"
+    row["signals"]["operator_pin"] = True
+    decision = p.evaluate(policy, registry, facts, AT)["decisions"][0]
+    assert m.candidate(decision, "browser-summaries", row) == ("protected", None)
+
+
+def test_package_review_metadata_only_requests_existing_authority():
+    row = {"record_type": "exact", "existence": "present", "producer_id": "source-packaging",
+           "producer_outcome": "success", "logical_path": "x/developer-source.tar.gz",
+           "protection": "protected", "retention": {"review_due": False}}
+    assert m.candidate(row, "developer-packages") == ("protected", None)
+    assert m.candidate(row, "developer-packages", package_review=True)[0] == "exact_review_required"
