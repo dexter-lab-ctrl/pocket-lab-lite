@@ -194,6 +194,16 @@ def read_latest(fd, workspace, policy_digest):
             or len(p.canonical(ledger)) > accounting.MAX_BYTES
             or any(not p.safe_path(row["path"]) for _, row in accounting.records(ledger))):
         raise p.PolicyError("P5_ACCOUNTING_CAPACITY")
+    projection = value["summary"].get("accounting")
+    if ledger is not None and (projection is None
+            or projection["generation"] != ledger["generation"]
+            or set(projection["namespace_states"]) != set(NAMES)
+            or projection["complete"] != (projection["coverage"] == "complete")
+            or (projection["complete"] and (value["summary"].get("managed_allocated_bytes") is None
+                 or value["summary"]["managed_allocated_bytes"] != value["summary"]["managed_observed_bytes"]))
+            or (not projection["complete"] and (value["summary"].get("managed_allocated_bytes") is not None
+                 or value["summary"]["managed_pressure"] in {"low", "between"}))):
+        raise p.PolicyError("P5_ACCOUNTING_RESULT_BINDING_INVALID")
     if not isinstance(value["dirty_seen"], dict) or not set(value["dirty_seen"]) <= set(NAMES):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
     if not isinstance(value["plans"], list) or len(value["plans"]) > 10:
@@ -427,6 +437,11 @@ def exact_plan(root, row, artifact_class, archive_root):
     if (plan.get("producer_id") != row["producer_id"] or plan.get("producer_run_id") != row["producer_run_id"]
             or plan.get("logical_path") != row["logical_path"]):
         raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
+    if (exact_decision["producer_id"] != row["producer_id"]
+            or exact_decision["producer_run_id"] != row["producer_run_id"]
+            or exact_decision["logical_path"] != row["logical_path"]
+            or exact_decision["measurement"]["allocation_identity"] != plan["details"]["source_root"]):
+        raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
     if plan["reasons"]:
         return None, plan["reasons"], None
     checked = manager.preview(plan, digest=plan["plan_id"])
@@ -448,7 +463,8 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     # Start at the durable cursor for fairness. Coalesced dirty hints occupy
     # spare namespace slots, never replace the forward cursor.
     index = NAMES.index(cursor[0])
-    order = [NAMES[(index + i) % len(NAMES)] for i in range(max_names)]
+    forward_order = [NAMES[(index + i) % len(NAMES)] for i in range(max_names)]
+    order = list(forward_order)
     dirty_order = [n for n in NAMES if n in hints and seen.get(n) != hints[n]["revision"]
                    and (p.instant(at) - p.instant(hints[n]["first_at"])).total_seconds() >= config["dirty_coalesce_seconds"]]
     measurement_attempts = 0
@@ -465,7 +481,8 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             policy["evidence_max_age_seconds"], adapters.MAX_SELECTED, deadline)
         # Advance the round-robin pointer even if a namespace is large or
         # unavailable. Each namespace has its own durable continuation.
-        next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
+        if name in forward_order:
+            next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
         if note:
             notes.append(name + ":" + note)
             enumeration.pop(name, None)
@@ -661,16 +678,20 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     binding_id = accounting.binding(workspace, source, policy_digest, config)
     ledger = accounting.merge((previous or {}).get("allocation_ledger"), binding_id,
         enumeration, decision["decisions"], namespaces, summary["run_id"], exact_observations)
+    unavailable = {note.split(":", 1)[0] for note in notes
+                   if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
     final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
-                                       policy["evidence_max_age_seconds"])
+                                       policy["evidence_max_age_seconds"], deadline=deadline,
+                                       unavailable=unavailable)
     ledger = accounting.reconcile_absent(ledger, enumeration, scopes, root, policy, registry,
         config["plan_limit"], deadline)
     # Recheck the advisory revision after absence reconciliation. No new
     # revision is acknowledged by an earlier page.
     final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
-                                       policy["evidence_max_age_seconds"])
+                                       policy["evidence_max_age_seconds"], deadline=deadline,
+                                       unavailable=unavailable)
     for name, scope_state in scopes.items():
         if scope_state in {"invalidated", "stale"}:
             seen.pop(name, None)
@@ -745,8 +766,11 @@ def dispatch(root, args):
                 if latest:
                     at = now_utc()
                     source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+                    unavailable = {note.split(":", 1)[0] for note in latest["summary"]["reason_codes"]
+                                   if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
                     scopes = accounting.current_scopes(repo, latest.get("enumeration", {}),
-                        read_dirty(fd, workspace), at, policy["evidence_max_age_seconds"])
+                        read_dirty(fd, workspace), at, policy["evidence_max_age_seconds"],
+                        unavailable=unavailable)
                     ledger = latest.get("allocation_ledger")
                     invalid = (latest["summary"]["source"] != source
                                or latest["summary"]["config_digest"] != p.digest(config)
@@ -756,6 +780,11 @@ def dispatch(root, args):
                     stale = (not p.fresh(latest["summary"]["observed_at"], p.instant(at),
                                          policy["evidence_max_age_seconds"])
                              or any(value == "stale" for value in scopes.values()))
+                    # Until exact per-artifact proof can be revalidated in a
+                    # bounded generation, cached nonzero current allocation
+                    # is historical. Status never repeats P4 review or scans.
+                    cached_measurement = latest["summary"].get("managed_observed_bytes")
+                    stale = stale or (cached_measurement is not None and cached_measurement > 0)
                     if invalid or stale:
                         summary = latest["summary"]
                         summary.update(freshness="stale", managed_pressure="unknown",

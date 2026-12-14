@@ -41,13 +41,15 @@ def records(ledger):
                 yield name, row
 
 
-def current_scopes(repo, enumeration, hints, at, age):
+def current_scopes(repo, enumeration, hints, at, age, *, deadline=None, unavailable=()):
     """Bounded membership/freshness fence, not a nested-content snapshot."""
     result = {}
     for name in sorted(inv.NAMESPACES):
         state = enumeration.get(name)
-        if state is None:
-            result[name] = "not_observed"
+        if deadline is not None and time.monotonic() >= deadline:
+            result[name] = "deferred"
+        elif state is None:
+            result[name] = "unavailable" if name in unavailable else "not_observed"
         elif (state["revision"] != hints.get(name, {}).get("revision")
               or pagination.scope_stamp(repo, name) != state["stamp"]):
             result[name] = "invalidated"
@@ -142,6 +144,8 @@ def reconcile_absent(ledger, enumeration, scopes, root, policy, registry, limit,
     _, namespaces = p.validate_policy(policy, registry)
     pending = []
     for name, row in records(ledger):
+        if time.monotonic() >= deadline:
+            return ledger
         if (scopes.get(name) == "enumerated"
                 and row["scope"] != enumeration[name]["generation"]
                 and row["relevant"] and row["existence"] != "absent"):
@@ -253,6 +257,7 @@ def project(ledger, enumeration, scopes, run_id, at, age, deadline):
     # reconciled, such records remain blockers rather than assumed absent.
     complete = (not ledger["capacity_exhausted"] and not stale_relevant
                 and not unresolved and not any(items[i]["relevant"] for i in bad)
+                and set(scopes) == set(inv.NAMESPACES)
                 and all(s == "enumerated" for s in scopes.values()))
     lower = current if current_count or complete else None
     return {"schema_version": VERSION, "generation": ledger["generation"],

@@ -612,7 +612,9 @@
                   "invalidated",
                   "stale",
                   "partial",
-                  "enumerated"
+                  "enumerated",
+                  "unavailable",
+                  "deferred"
                 ]
               }
             },
