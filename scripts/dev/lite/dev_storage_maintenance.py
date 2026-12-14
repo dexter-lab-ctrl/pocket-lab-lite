@@ -536,24 +536,24 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         order += [n for n in dirty_order if n not in order][:2]
     next_cursor = (cursor[0], None)
 
-    def collect(name, relative):
+    def collect(name, relative, *, until=deadline):
         nonlocal measurement_attempts
         if (name, relative) in processed:
             return True
-        if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
+        if time.monotonic() >= until or len(rows) >= config["metadata_limit"]:
             return False
         if not metadata_member(name, relative):
             raise p.PolicyError("P5_ACCOUNTING_METADATA_BINDING_INVALID")
-        with observation.capture(root, deadline) as raw_trace:
+        with observation.capture(root, until) as raw_trace:
             facts = adapters.observe_selected(root, [relative], at)
-        new_rows = facts["artifacts"]
+        new_rows = facts["artifacts"] or [adapters.unknown(relative, at, "invalid")]
         if len(rows) + len(new_rows) > config["metadata_limit"]:
             notes.append(name + ":P5_METADATA_LIMIT")
             return False
         specs = {}
         package_review = False
         if name == "developer-packages":
-            with observation.capture(root, deadline) as review_trace:
+            with observation.capture(root, until) as review_trace:
                 try:
                     with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
                         value = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
@@ -579,7 +579,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             return False
         local_proofs, local_measurements = {}, []
         for raw in new_rows:
-            if time.monotonic() >= deadline:
+            if time.monotonic() >= until:
                 return False
             ident = p.artifact_id(raw)
             if ident in namespaces or ident in local_proofs:
@@ -596,7 +596,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 try:
                     # Leave time for cursor verification even if one
                     # expensive artifact consumes its exact read budget.
-                    exact_deadline = deadline - min(0.25, max(0.0, (deadline - time.monotonic()) * 0.10))
+                    exact_deadline = until - min(0.25, max(0.0, (until - time.monotonic()) * 0.10))
                     with observation.capture(root, exact_deadline) as trace:
                         manager = Manager(root, producer_id=raw["producer_id"], artifact_class=specs[ident])
                         decision, allocations = manager.accounting_observation(raw["producer_run_id"], at=at, deadline=exact_deadline)
@@ -625,7 +625,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                     # the adapter's partial ownership as current authority.
                     evidence["complete"] = False
             local_proofs[ident] = evidence
-        if time.monotonic() >= deadline:
+        if time.monotonic() >= until:
             return False
         for raw in new_rows:
             ident = p.artifact_id(raw)
@@ -639,36 +639,33 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         processed.add((name, relative))
         return True
 
-    # Reserve one bounded refresh turn before discovery when both queues
-    # have work. It cannot consume the entire exact-attempt budget (except
-    # when the operator explicitly configured a one-attempt invocation).
-    # Unchanged, exhausted directories still get the trailing refresh pass.
-    if measurement_limit > 1:
-        for name, relative in ledger.pending(config["plan_limit"]):
-            state = enumeration.get(name)
-            if (state is None or state["revision"] != hints.get(name, {}).get("revision")
-                    or pagination.scope_stamp(repo, name) != state["stamp"]):
-                continue
-            full_limit = measurement_limit
-            measurement_limit = min(full_limit - 1, max(1, full_limit // 2))
-            try:
-                collect(name, relative)
-            finally:
-                measurement_limit = full_limit
-            break
+    # Reserve part of the invocation for queued nested refreshes. Discovery
+    # comes first so observations are never staged into a superseded scope.
+    refresh = ledger.pending(config["plan_limit"])
+    if review:
+        refresh += ledger.review_metadata(config["plan_limit"], tuple(PLAN_CLASSES) + ("developer-packages",))
+    full_limit = measurement_limit
+    discovery_deadline = deadline
+    if refresh:
+        if full_limit > 1:
+            measurement_limit = max(1, full_limit // 2)
+        now = time.monotonic()
+        discovery_deadline = now + max(0.0, (deadline - now) * 0.70)
 
     for name in order:
-        if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
+        if time.monotonic() >= discovery_deadline or len(rows) >= config["metadata_limit"]:
             break
         revision = hints.get(name, {}).get("revision")
+        prior_state = enumeration.get(name)
         page, state, end, eof, note = pagination.batch(
-            repo, name, enumeration.get(name), revision, at,
-            policy["evidence_max_age_seconds"], adapters.MAX_SELECTED, deadline)
+            repo, name, prior_state, revision, at,
+            policy["evidence_max_age_seconds"], adapters.MAX_SELECTED, discovery_deadline)
         if name in forward_order:
             next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
         if note:
             notes.append(name + ":" + note)
-            enumeration.pop(name, None)
+            if note != "P5_ENUMERATION_DEADLINE" or prior_state is None:
+                enumeration.pop(name, None)
             seen.pop(name, None)
             continue
         row_start, measurement_start = len(rows), len(measurements)
@@ -676,11 +673,29 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         last = state["cursor"]
         consumed = True
         for member, relative in page:
-            if not collect(name, relative):
+            if not collect(name, relative, until=discovery_deadline):
                 consumed = False
                 break
             last = member
-        if not pagination.finalize(repo, name, state, end if consumed else last, consumed and eof, deadline):
+        initial = {k: v for k, v in state.items() if not k.startswith("_")}
+        finalized = pagination.finalize(repo, name, state, end if consumed else last,
+                                        consumed and eof, discovery_deadline)
+        if finalized and state["exhausted"]:
+            staged = {metadata[ident] for ident, ns in namespaces.items() if ns == name}
+            try:
+                pagination.verify_exhaustion(repo, name, state,
+                    lambda relative: relative in staged or ledger.has_member(name, relative, state["generation"]),
+                    discovery_deadline)
+            except (OSError, p.PolicyError) as exc:
+                finalized = False
+                code = reason(exc)
+                notes.append(name + ":" + code)
+                if code == "P5_DIRECTORY_MEMBERSHIP_UNVERIFIED":
+                    state = pagination._restart_lexical(state)
+                    state["_restart"] = True
+                elif code in {"P5_ENUMERATION_DEADLINE", "P5_ENUMERATION_INCOMPLETE", "P5_ACCOUNTING_DEADLINE"}:
+                    state = {**initial, "exhausted": False, "membership_verified": False, "_retry": True}
+        if not finalized:
             for row in rows[row_start:]:
                 ident = p.artifact_id(row)
                 namespaces.pop(ident, None)
@@ -695,6 +710,10 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 # candidate or native cursor may be carried forward.
                 enumeration[name] = state
                 notes.append(name + ":P5_DIRECTORY_LEXICAL_RESTART")
+            elif state.pop("_retry", False):
+                enumeration[name] = state
+            elif time.monotonic() >= discovery_deadline and prior_state is not None:
+                enumeration[name] = prior_state
             else:
                 enumeration.pop(name, None)
             seen.pop(name, None)
@@ -708,12 +727,8 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             notes.append(name + ":P5_SCOPE_UNRESOLVED")
             seen.pop(name, None)
 
-    # Reconcile changed nested evidence independently of the namespace cursor.
-    # Forward traversal gets its budget first; completed directories therefore
-    # do not starve the bounded oldest-first refresh queue.
-    refresh = ledger.pending(config["plan_limit"])
-    if review:
-        refresh += ledger.review_metadata(config["plan_limit"], tuple(PLAN_CLASSES) + ("developer-packages",))
+    # Restore the combined exact-attempt cap for the bounded refresh queue.
+    measurement_limit = full_limit
     for name, relative in refresh:
         state = enumeration.get(name)
         if (state is None or state["revision"] != hints.get(name, {}).get("revision")
@@ -821,11 +836,30 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             return run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
                 mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
                 ledger=ledger, deadline=deadline, storage_reason=storage_reason)
-    except sqlite3.Error as exc:
-        code = getattr(exc, "sqlite_errorcode", 0) & 255
-        raise p.PolicyError("P5_ACCOUNTING_CAPACITY" if code == sqlite3.SQLITE_FULL
-                            else "P5_ACCOUNTING_DEADLINE" if code == sqlite3.SQLITE_INTERRUPT
-                            else "P5_ACCOUNTING_LEDGER_UNAVAILABLE") from exc
+    except (sqlite3.Error, accounting_db.LedgerCapacity, p.PolicyError) as exc:
+        if isinstance(exc, sqlite3.Error):
+            code = getattr(exc, "sqlite_errorcode", 0) & 255
+            deferred = {sqlite3.SQLITE_FULL: "P5_ACCOUNTING_CAPACITY",
+                        sqlite3.SQLITE_INTERRUPT: "P5_ACCOUNTING_DEADLINE",
+                        sqlite3.SQLITE_BUSY: "P5_ACCOUNTING_LOCK_BUSY",
+                        sqlite3.SQLITE_LOCKED: "P5_ACCOUNTING_LOCK_BUSY"}.get(code)
+            if deferred is None:
+                raise p.PolicyError("P5_ACCOUNTING_LEDGER_UNAVAILABLE") from exc
+        else:
+            deferred = str(exc)
+            if deferred not in {"P5_ACCOUNTING_CAPACITY", "P5_ACCOUNTING_DEADLINE",
+                                "P5_ACCOUNTING_LOCK_BUSY"}:
+                raise
+        # The transaction has unwound. Never publish a new cursor or
+        # pressure value from rolled-back work; prior committed state remains
+        # available through historical Status.
+        summary.update(status="deferred", freshness="not_observed",
+            managed_pressure="unknown", capacity=None, managed_observed_bytes=None,
+            managed_allocated_bytes=None, derivative_allocations=None, accounting=None,
+            candidates=[], counts={}, reason_codes=[deferred],
+            next_action="review_protected_or_incomplete_scope")
+        p.validate_schema("p5-maintenance-result", summary)
+        return summary
 
 
 def run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest, *,

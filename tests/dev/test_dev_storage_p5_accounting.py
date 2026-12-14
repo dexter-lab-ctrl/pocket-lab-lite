@@ -388,3 +388,23 @@ def test_ext4_lexical_fallback_cap_is_explicit(tmp_path, monkeypatch):
     with absolute_dir(tmp_path) as repo:
         rows, state, end, eof, note = page.batch(repo, NS, None, None, AT, AGE, 2, deadline())
         assert (rows, state, end, eof, note) == ([], None, None, False, "P5_ENUMERATION_INCOMPLETE")
+
+
+def test_ext4_exhaustion_rejects_skipped_native_member(tmp_path, monkeypatch):
+    """Opaque offsets cannot assert completion without durable membership."""
+    parent = tmp_path / inv.NAMESPACES[NS][0]
+    parent.mkdir(parents=True)
+    for name in ("a" * 32, "b" * 32):
+        (parent / name).mkdir()
+    monkeypatch.setattr(page, "mount_details", lambda fd: {
+        "filesystem": "ext4", "mount_identity": "a" * 64})
+    with absolute_dir(tmp_path) as repo:
+        state = {"kind": "cookie", "exhausted": True,
+                 "stamp": page.scope_stamp(repo, NS)}
+        observed = {inv.NAMESPACES[NS][0] + "/" + "a" * 32 + "/owner.json"}
+        with pytest.raises(p.PolicyError, match="P5_DIRECTORY_MEMBERSHIP_UNVERIFIED"):
+            page.verify_exhaustion(repo, NS, state, observed.__contains__, deadline())
+        assert not state.get("membership_verified")
+        observed.add(inv.NAMESPACES[NS][0] + "/" + "b" * 32 + "/owner.json")
+        page.verify_exhaustion(repo, NS, state, observed.__contains__, deadline())
+        assert state["membership_verified"]

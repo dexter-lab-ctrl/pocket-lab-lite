@@ -173,7 +173,7 @@ def _anchor(entry):
 def _restart_lexical(state):
     return {**state, "kind": "lexical", "cursor": None, "exhausted": False,
             "generation": uuid.uuid4().hex, "started_at": state["observed_at"],
-            "resume_anchor": None}
+            "resume_anchor": None, "membership_verified": False}
 
 
 def _native_page(fd, cursor, previous_anchor, deadline):
@@ -182,9 +182,13 @@ def _native_page(fd, cursor, previous_anchor, deadline):
         raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
     anchors = {}
     if entries:
+        if len({name for name, _ in entries}) != len(entries):
+            raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
         # Compare a fresh seek with the continuous stream, including the
         # first entry across a buffer boundary.
         tail, tail_eof = _kernel_entries(fd, entries[-1][1], deadline, seek=False)
+        if tail and set(name for name, _ in entries).intersection(name for name, _ in tail):
+            raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
         next_entry = tail[0] if tail else None
         anchors = {token: entries[i + 1] if i + 1 < len(entries) else next_entry
                    for i, (_, token) in enumerate(entries)}
@@ -262,7 +266,8 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                      "kind": kind, "cursor": cursor, "exhausted": False,
                      "generation": old["generation"] if current else uuid.uuid4().hex,
                      "started_at": old["started_at"] if current else at, "observed_at": at,
-                     "resume_anchor": old.get("resume_anchor") if current else None}
+                     "resume_anchor": old.get("resume_anchor") if current else None,
+                     "membership_verified": bool(current and old.get("exhausted") and old.get("membership_verified"))}
             if current and old["exhausted"] and kind == "lexical":
                 return [], {**state, "exhausted": True}, cursor, True, None
             if kind == "cookie":
@@ -324,3 +329,37 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,159}", code):
             code = "P5_NAMESPACE_UNAVAILABLE"
         return [], None, None, False, code
+
+
+def verify_exhaustion(repo, namespace, state, observed, deadline):
+    """Independent bounded membership census for a completed ext4 generation.
+
+    observed(relative) requires a durably retained metadata observation in
+    the same generation, or one staged in the transaction being published.
+    It does not certify the classification or allocation of that member.
+    Prior membership verification can be retained only across a matching
+    stamp/revision/generation; nested authority proofs still reopen separately.
+    """
+    if not state["exhausted"] or state.get("membership_verified"):
+        return
+    if state["kind"] == "absent":
+        state["membership_verified"] = True
+        return
+    parent = inv.NAMESPACES[namespace][0]
+    suffix = inv.NAMESPACES[namespace][2]
+    with relative_dir(repo, parent) as fd:
+        if mount_details(fd)["filesystem"] not in LEXICAL_FILESYSTEMS:
+            return  # retain existing non-ext4 native/small-directory contract
+        if stamp(fd) != state["stamp"]:
+            raise p.PolicyError("P5_NAMESPACE_CHANGED")
+        with os.scandir(fd) as entries:
+            for index, entry in enumerate(entries):
+                if index >= MAX_LEXICAL_ENUM:
+                    raise p.PolicyError("P5_ENUMERATION_INCOMPLETE")
+                if time.monotonic() >= deadline:
+                    raise p.PolicyError("P5_ENUMERATION_DEADLINE")
+                if _matches(namespace, entry.name) and not observed(parent + "/" + entry.name + suffix):
+                    raise p.PolicyError("P5_DIRECTORY_MEMBERSHIP_UNVERIFIED")
+        if stamp(fd) != state["stamp"] or scope_stamp(repo, namespace) != state["stamp"]:
+            raise p.PolicyError("P5_NAMESPACE_CHANGED")
+        state["membership_verified"] = True

@@ -231,3 +231,27 @@ def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
     assert status["latest"]["managed_allocated_bytes"] is None
     assert status["latest"]["managed_pressure"] == "unknown"
     assert all(path.is_file() for _, _, path in paths.values())
+
+
+@pytest.mark.parametrize("sqlite_code,expected", [
+    (13, "P5_ACCOUNTING_CAPACITY"), (5, "P5_ACCOUNTING_LOCK_BUSY"),
+    (6, "P5_ACCOUNTING_LOCK_BUSY"), (9, "P5_ACCOUNTING_DEADLINE"),
+])
+def test_r01_sqlite_resource_deferral_preserves_prior_publication(workspace, monkeypatch,
+                                                               sqlite_code, expected):
+    """Deterministic SQLite fault model after a previous committed publication."""
+    import sqlite3
+    first = dispatch(workspace, "run")
+    def fail(*args, **kwargs):
+        error = sqlite3.OperationalError("disposable injected failure")
+        error.sqlite_errorcode = sqlite_code
+        raise error
+    monkeypatch.setattr(m, "run_observation", fail)
+    result = dispatch(workspace, "run")
+    assert result["status"] == "deferred"
+    assert result["reason_codes"] == [expected]
+    assert result["managed_allocated_bytes"] is None
+    assert result["managed_pressure"] == "unknown"
+    status = dispatch(workspace, "status")
+    assert status["latest"]["run_id"] == first["run_id"]
+    assert status["latest"]["managed_allocated_bytes"] is None

@@ -348,7 +348,7 @@ class Ledger:
         self.deadline = deadline
         self.transaction_deadline = deadline
         self.directory_fd = directory_fd
-        self.rows_inserted = self.rows_updated = self.rows_retired = 0
+        self.rows_inserted = self.rows_updated = self.rows_retired = self.rows_unchanged = 0
         self.recovered = recovered
         self.published = False
         self.generation = None
@@ -397,6 +397,13 @@ class Ledger:
         if self.db.execute("PRAGMA page_count").fetchone()[0] > MAX_PAGES:
             raise LedgerCapacity("P5_ACCOUNTING_CAPACITY")
 
+    def has_member(self, namespace, relative, generation):
+        """Membership is not proof of authoritative classification."""
+        self._tick()
+        return self.db.execute(
+            "SELECT 1 FROM artifact_observation WHERE namespace=? AND metadata_path=? AND scope=? LIMIT 1",
+            (namespace, relative, generation)).fetchone() is not None
+
     def pending(self, limit):
         return list(self.db.execute(
             "SELECT namespace,metadata_path FROM artifact_observation WHERE refresh=1 "
@@ -412,7 +419,7 @@ class Ledger:
     def merge(self, enumeration, decisions, namespaces, metadata, run_id, proofs):
         """One bounded page transaction; never append the same artifact twice."""
         self.db.execute("SAVEPOINT merge_page")
-        inserted = updated = retired = 0
+        inserted = updated = retired = unchanged = 0
         try:
             for raw in decisions:
                 self._tick()
@@ -471,6 +478,34 @@ class Ledger:
                 body = p.canonical(item)
                 if len(body) > MAX_ROW_BYTES:
                     raise LedgerCapacity("P5_ACCOUNTING_CAPACITY")
+                # Renewable, resolved exact rows may retain their historical
+                # observation time when the complete semantics and proof set
+                # are unchanged. A current contribution still requires a
+                # new descriptor reopen in project(). Pending rows must be
+                # rewritten so the refresh queue can make progress.
+                if exact and valid and not item["unresolved"] and item["renewable"]:
+                    prior = self.db.execute(
+                        "SELECT body,proof_complete,refresh FROM artifact_observation "
+                        "WHERE namespace=? AND artifact_key=?", (ns, key)).fetchone()
+                    if prior and prior[1:] == (1, 0):
+                        old_item = p.decode(prior[0])
+                        ignored = {"run_id", "observed_at"}
+                        same_body = ({k: v for k, v in old_item.items() if k not in ignored} ==
+                                     {k: v for k, v in item.items() if k not in ignored})
+                        if same_body and p.instant(old_item["observed_at"]) <= p.instant(item["observed_at"]):
+                            new_groups = defaultdict(list)
+                            for path, stamp in paths.items():
+                                new_groups[path.rpartition("/")[0]].append((path, stamp))
+                            group_ids = {p.digest(sorted(members)) for members in new_groups.values()}
+                            old_groups = {value[0] for value in self.db.execute(
+                                "SELECT group_id FROM artifact_proof WHERE namespace=? AND artifact_key=?",
+                                (ns, key))}
+                            signature = sorted((inode, size, path, paths[path])
+                                               for inode, size, path in allocations)
+                            if (group_ids == old_groups and
+                                    self._allocation_signature(ns, key) == signature):
+                                unchanged += 1
+                                continue
                 # A newly interpreted exact metadata candidate supersedes
                 # its former synthetic unknown row, not a real present path.
                 if row["producer_id"] != "unknown":
@@ -523,6 +558,7 @@ class Ledger:
             self.rows_inserted += inserted
             self.rows_updated += updated
             self.rows_retired += retired
+            self.rows_unchanged += unchanged
         except BaseException:
             if self.db.in_transaction:
                 # Cleanup must not itself be interrupted by the expired work budget.
@@ -701,7 +737,7 @@ class Ledger:
             return info.st_size if info is not None else 0
         invalid, invalid_journal = size(INVALID), size(INVALID + "-journal")
         return {"rows_inserted": self.rows_inserted, "rows_updated": self.rows_updated,
-                "rows_retired": self.rows_retired, "database_pages": pages,
+                "rows_retired": self.rows_retired, "rows_unchanged": self.rows_unchanged, "database_pages": pages,
                 "database_logical_bytes": pages * PAGE_SIZE,
                 "main_database_bytes": size(NAME), "journal_bytes": size(NAME + "-journal"),
                 "quarantine_bytes": (invalid + invalid_journal if invalid is not None else None)}

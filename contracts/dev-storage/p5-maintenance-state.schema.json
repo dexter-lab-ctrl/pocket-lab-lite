@@ -181,6 +181,9 @@
             ],
             "maxLength": 128
           },
+          "membership_verified": {
+            "type": "boolean"
+          },
           "resume_anchor": {
             "type": ["string", "null"],
             "pattern": "^[a-f0-9]{64}$"
