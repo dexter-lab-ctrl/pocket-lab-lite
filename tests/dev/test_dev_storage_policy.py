@@ -47,7 +47,7 @@ def test_threshold_and_determinism(inputs):
     assert d["additional_reclaimable_bytes"] is None
     assert d["reason_codes"] == sorted(d["reason_codes"])
     assert d["artifact_id"] == p.artifact_id(inputs[2]["artifacts"][0])
-    inputs[2]["artifacts"][0]["retention_anchor"] = "2026-12-02T10:00:01Z"
+    inputs[2]["artifacts"][0]["retention_anchor"] = "2026-12-04T10:00:01Z"
     assert decision(inputs)["retention"]["review_due"] is False
 
 

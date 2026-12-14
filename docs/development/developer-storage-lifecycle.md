@@ -300,22 +300,22 @@ Protection is deny-overrides, independent of age and pressure. All relevant reas
 
 Examples of reason families: `PRODUCER_UNKNOWN`, `OWNERSHIP_UNRESOLVED`, `ACTIVE_LEASE`, `PROCESS_IDENTITY_UNCERTAIN`, `RECOVERY_DEPENDENCY`, `CHECKPOINT_PRESENT`, `CONSUMER_REFERENCE_PRESENT`, `OPERATOR_PIN`, `HISTORICAL_EXPOSURE_HOLD`, `PATH_CONTAINMENT_UNCERTAIN`, `EVIDENCE_STALE`, `AGGREGATE_NOT_ACTIONABLE`, `ARTIFACT_ALREADY_ABSENT`, `RETENTION_REVIEW_DUE`. The evaluator source owns the complete current reason set. Decisions include missing evidence, evidence/reference IDs, operator approval requirement and explicit false execution authorization. A review candidate is not an apply plan.
 
-### Retention and storage tiers (P2.4)
+### Retention and storage tiers (P2.4, current P5 review thresholds)
 
 Review days are proposed defaults, not automatic expiration:
 
 | Artifact class | Review rule |
 |---|---|
 | Successful managed scratch | Existing producer-owned cleanup, no new P2 retirement |
-| Proven abandoned scratch | 3 days |
-| Regenerable scratch | 7 days |
-| Routine reports | 14 days |
-| Failed diagnostics / reusable cache | 30 days each |
-| Qualification environments | 90 days |
-| Lifecycle metadata | 180 days |
+| Proven abandoned scratch | 1 day |
+| Regenerable scratch | 2 days |
+| Routine reports | 3 days |
+| Failed diagnostics / reusable cache | 7 days each |
+| Qualification environments | 14 days |
+| Lifecycle metadata | 30 days |
 | Interrupted, unmanaged, promoted, security, historical, recovery, unknown | Indefinite protection/owner review |
 
-Use explicit authoritative retention anchors and an explicit evaluation timestamp. Missing or future anchors and stale observations cannot imply eligibility. Local working storage is for regenerable artifacts, protected local for evidence/recovery, optional NAS for future reviewed archive, restricted archive for sensitive material, and independent backup for irreplaceable evidence. Restricted and NAS destinations remain disabled; observed capability is separate from authorization. NAS may be unconfigured, unavailable, unvalidated, authorization-blocked, available but disabled, or future qualified capability, but P2's effective authorization is always blocked. No fallback to ordinary local SSD is authorized.
+P5 changes review ages only, not expiry or execution authority. Authoritative lifecycle plans, journals, receipts, signing, qualification and activation records remain protected. Existing P3 plans bind the policy digest; do not reinterpret historical receipts under the new policy. Use explicit authoritative retention anchors and an explicit evaluation timestamp. Missing or future anchors and stale observations cannot imply eligibility. Local working storage is for regenerable artifacts, protected local for evidence/recovery, optional NAS for future reviewed archive, restricted archive for sensitive material, and independent backup for irreplaceable evidence. Restricted and NAS destinations remain disabled; observed capability is separate from authorization. NAS may be unconfigured, unavailable, unvalidated, authorization-blocked, available but disabled, or future qualified capability, but P2's effective authorization is always blocked. No fallback to ordinary local SSD is authorized.
 
 ### Budgets and pressure (P2.5)
 
