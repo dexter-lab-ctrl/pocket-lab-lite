@@ -314,16 +314,27 @@ def session(parent, *, persist, deadline):
             db.execute("PRAGMA max_page_count=" + str(MAX_PAGES))
             db.execute("BEGIN IMMEDIATE")
             ledger = Ledger(db, deadline, recovered=recovered)
+            quarantine = False
             try:
                 yield ledger
                 if not ledger.published:
                     db.rollback()
-            except BaseException:
+            except BaseException as exc:
                 if db.in_transaction:
                     db.rollback()
+                quarantine = _corrupt(exc)
                 raise
+            finally:
+                # A corrupt row may first be discovered during reduction.
+                # Roll back first and isolate only the derived ledger; the
+                # invocation itself fails, with manual re-observation next.
+                if quarantine:
+                    db.close()
+                    db = None
+                    _quarantine(fd)
         finally:
-            db.close()
+            if db is not None:
+                db.close()
             _directory_entries(fd)
 
 
@@ -415,7 +426,10 @@ class Ledger:
                 item["renewable"] = (ns != "developer-packages"
                     and not {"RETENTION_ANCHOR_UNRESOLVED", "CONFLICTING_EVIDENCE", "EVIDENCE_STALE"}
                             .intersection(row["reason_codes"]))
-                key = p.digest([raw["logical_path"].casefold(), raw["producer_id"],
+                item["selected_path"] = raw["logical_path"]
+                # Keep distinct producer metadata members distinct. Conflict
+                # exclusion, not last-writer-wins, handles case/path aliases.
+                key = p.digest([relative, raw["logical_path"], raw["producer_id"],
                                 p.digest(raw["producer_run_id"])])
                 paths = proof.get("paths", {})
                 allocations = proof.get("allocations", [])
@@ -444,14 +458,6 @@ class Ledger:
                     item["unresolved"] = True
                 if item["relevant"] and not valid:
                     item["unresolved"] = True
-                # Do not replace one independently observed metadata record
-                # by another merely because their producer/path keys collide.
-                existing = self.db.execute(
-                    "SELECT metadata_path FROM artifact_observation WHERE namespace=? AND artifact_key=?",
-                    (ns, key)).fetchone()
-                if existing is not None and existing[0] != relative:
-                    item["unresolved"] = True
-                    valid = False
                 if not valid:
                     allocations = []
                 body = p.canonical(item)
@@ -460,10 +466,22 @@ class Ledger:
                 # A newly interpreted exact metadata candidate supersedes
                 # its former synthetic unknown row, not a real present path.
                 if row["producer_id"] != "unknown":
-                    unknown = p.digest(["unknown/" + p.digest(relative)[:32],
+                    unknown = p.digest([relative, "unknown/" + p.digest(relative)[:32],
                                         "unknown", p.digest(p.digest(relative)[:24])])
                     self.db.execute("DELETE FROM artifact_observation WHERE namespace=? "
                                     "AND metadata_path=? AND artifact_key=?", (ns, relative, unknown))
+                # The same selected metadata may describe a replacement at
+                # the same exact logical path. A newly verified authoritative
+                # observation supersedes that old derived attribution only.
+                if exact and valid and not item["unresolved"]:
+                    for old_key, old_raw in self.db.execute(
+                            "SELECT artifact_key,body FROM artifact_observation "
+                            "WHERE namespace=? AND metadata_path=? AND logical_path=? AND artifact_key<>?",
+                            (ns, relative, item["path"], key)).fetchall():
+                        old = p.decode(old_raw)
+                        if old["producer"] == item["producer"]:
+                            self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
+                                            (ns, old_key))
                 self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?", (ns, key))
                 refresh = int(item["unresolved"] or not valid)
                 self.db.execute("INSERT INTO artifact_observation VALUES(?,?,?,?,?,?,?,?,?)",
@@ -509,6 +527,8 @@ class Ledger:
                 if (ns not in inv.NAMESPACES or not HEX.fullmatch(key)
                         or not p.safe_path(relative) or not p.safe_path(logical)
                         or not GEN.fullmatch(scope) or row["path"] != logical or row["scope"] != scope
+                        or not p.safe_path(row["selected_path"])
+                        or key != p.digest([relative, row["selected_path"], row["producer"], row["run"]])
                         or row["bucket"] not in {"managed", "protected", "persistent_evidence"}
                         or row["existence"] not in {"present", "absent", "unknown"}
                         or type(row["relevant"]) is not bool or type(row["unresolved"]) is not bool
@@ -545,7 +565,24 @@ class Ledger:
             elif p.owner_for(logical, owners) != row["producer"]:
                 continue
             existence, containment = obs.existence(logical)
-            if existence == "absent" and containment == "verified":
+            retire = existence == "absent" and containment == "verified"
+            if not retire and row["producer"] != "unknown" and scopes.get(ns) == "enumerated":
+                # A rename/replacement can leave an extant path with a new
+                # owner record. Do not infer absence from an inode number.
+                # Require independently absent old metadata and a distinct
+                # current-generation exact attribution to the same path.
+                old_metadata = obs.existence(relative)
+                if old_metadata == ("absent", "verified"):
+                    for candidate_raw, in self.db.execute(
+                            "SELECT body FROM artifact_observation WHERE namespace=? AND logical_path=? "
+                            "AND scope=? AND metadata_path<>? AND proof_complete=1",
+                            (ns, logical, enumeration[ns]["generation"], relative)):
+                        candidate = p.decode(candidate_raw)
+                        if (candidate["producer"] == row["producer"] and candidate["exact"]
+                                and not candidate["unresolved"] and candidate["existence"] == "present"):
+                            retire = True
+                            break
+            if retire:
                 self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
                                 (ns, key))
         self._prune_proofs()

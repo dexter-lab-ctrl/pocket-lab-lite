@@ -23,8 +23,9 @@ CHUNK = 256
 
 
 def binding(workspace, source, policy_digest, config):
+    from dev_storage_summary_authority import _integration_digest
     return p.digest([VERSION, workspace, source, policy_digest, p.digest(config),
-                     p.digest(profiles.PROFILES), p.digest(inv.NAMESPACES)])
+                     p.digest(profiles.PROFILES), p.digest(inv.NAMESPACES), _integration_digest()])
 
 
 def new(binding_id):

@@ -765,7 +765,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                            reason_codes=["P5_SCHEDULE_COALESCED"], next_action="next_scheduled_observation")
             p.validate_schema("p5-maintenance-result", summary)
             return summary
-    binding_id = accounting.binding(workspace, source, policy_digest, config)
+    with observation.budget(deadline):
+        binding_id = accounting.binding(workspace, source, policy_digest, config)
     try:
         with accounting_db.session(fd, persist=persist, deadline=deadline) as ledger:
             persisted = ledger.previous()
@@ -917,7 +918,14 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     for name, scope_state in final_scopes.items():
         if scope_state in {"invalidated", "stale", "deferred"}:
             seen.pop(name, None)
-    if final_scopes != scopes:
+    try:
+        with observation.budget(deadline):
+            current_source = {"head": git(root, "rev-parse", "HEAD"),
+                              "tree": git(root, "rev-parse", "HEAD^{tree}")}
+            current_binding = accounting.binding(workspace, current_source, policy_digest, config)
+    except (OSError, p.PolicyError):
+        current_binding = None
+    if final_scopes != scopes or current_binding != ledger.binding:
         projection = accounting.unknown({"generation": ledger.generation}, final_scopes, "P5_ACCOUNTING_INVALIDATED")
         projection.pop("managed_lower_bound")
         projection.pop("managed_allocated_bytes")

@@ -141,7 +141,7 @@ def probe_evidence(repo, relative):
     reading payload content. Directory stat covers membership, not descendants;
     each observed descendant is a separate proof member.
     """
-    from dev_storage_fs import parent_dir, open_member, same_mount
+    from dev_storage_fs import parent_dir, open_member, same_mount, stat_key
     tick()
     try:
         with parent_dir(repo, relative) as (parent, name):
@@ -149,8 +149,12 @@ def probe_evidence(repo, relative):
             directory = stat.S_ISDIR(info.st_mode)
             with open_member(parent, name, directory=directory, metadata_only=True) as fd:
                 same_mount(fd, repo)
-                info = os.fstat(fd)
-                return (_stamp(fd), p.digest(identity_for(fd)), info.st_blocks * 512)
+                before = os.fstat(fd)
+                ident = identity_for(fd)
+                after = os.fstat(fd)
+                if stat_key(before) != stat_key(after):
+                    return None
+                return (p.digest([ident, stat_key(after)]), p.digest(ident), after.st_blocks * 512)
     except (OSError, p.PolicyError):
         return None
 
