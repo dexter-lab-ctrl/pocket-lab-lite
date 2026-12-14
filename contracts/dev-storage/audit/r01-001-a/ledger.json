@@ -2434,7 +2434,13 @@
       "blob": "d9c0865562d48817653011c92bc26b1175e05e37",
       "bytes": 36177,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 786,
+        "symbol_candidates": 30
+      }
     },
     {
       "path": "scripts/dev/lite/p4-playwright-report.ts",
@@ -2449,7 +2455,13 @@
           54
         ]
       ],
-      "review_notes": "Reporter hooks; bounded project/status/retry keys; successful projection only; exclusive write, no raw titles/output."
+      "review_notes": "Reporter hooks; bounded project/status/retry keys; successful projection only; exclusive write, no raw titles/output.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 54,
+        "symbol_candidates": 10
+      }
     },
     {
       "path": "scripts/dev/lite/publish_trusted_release.py",
@@ -2464,7 +2476,13 @@
           121
         ]
       ],
-      "notes": "Trusted metadata verification, exact tag and draft asset byte comparison; never overwrite published release."
+      "notes": "Trusted metadata verification, exact tag and draft asset byte comparison; never overwrite published release.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 121,
+        "symbol_candidates": 5
+      }
     },
     {
       "path": "scripts/dev/lite/qualification_controller.py",
@@ -2483,7 +2501,13 @@
           3375
         ]
       ],
-      "notes": "Exact clean candidate, fresh root/admission, protected marker; cleanup and terminal observations separate from qualification."
+      "notes": "Exact clean candidate, fresh root/admission, protected marker; cleanup and terminal observations separate from qualification.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 3521,
+        "symbol_candidates": 98
+      }
     },
     {
       "path": "scripts/dev/lite/qualification_https_bridge.ps1",
@@ -2533,14 +2557,26 @@
           858
         ]
       ],
-      "notes": "Tracked selection, exclusive destination lock, temporary verified archive and provenance publication, cleanup on failure."
+      "notes": "Tracked selection, exclusive destination lock, temporary verified archive and provenance publication, cleanup on failure.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 940,
+        "symbol_candidates": 30
+      }
     },
     {
       "path": "scripts/dev/lite/release_source_sbom.py",
       "blob": "896b982a08e5e6652ed0a6071be6a9b28eec85df",
       "bytes": 15429,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 318,
+        "symbol_candidates": 13
+      }
     },
     {
       "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
@@ -2559,7 +2595,13 @@
           1038
         ]
       ],
-      "notes": "Admission before temp root; owner, protected cleanup, terminal and reservation completion."
+      "notes": "Admission before temp root; owner, protected cleanup, terminal and reservation completion.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 1038,
+        "symbol_candidates": 27
+      }
     },
     {
       "path": "scripts/dev/lite/run-docs-tests.py",
@@ -2574,7 +2616,13 @@
           257
         ]
       ],
-      "review_notes": "Docs wrapper; admission before scratch, child process setup/containment, actual npx command, startup and signal failure, finalization, conditional derivatives, exact drain-based reservation release."
+      "review_notes": "Docs wrapper; admission before scratch, child process setup/containment, actual npx command, startup and signal failure, finalization, conditional derivatives, exact drain-based reservation release.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+        "extent": "exact_size",
+        "line_count": 257,
+        "symbol_candidates": 5
+      }
     },
     {
       "path": "scripts/dev/lite/security_assurance_360.py",
@@ -4508,6 +4556,7 @@
     "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-02.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
-    "contracts/dev-storage/audit/r01-001-a/discovery-04.json"
+    "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+    "contracts/dev-storage/audit/r01-001-a/discovery-05.json"
   ]
 }
