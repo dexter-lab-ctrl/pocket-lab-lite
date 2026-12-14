@@ -142,6 +142,11 @@ tasks:
     cmds:
       - 'timeout --kill-after=5s 3660s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 8192 --seconds 3600'
 
+  lite:dev:storage:p5:r01:validate-result:
+    desc: Validate a previously captured synthetic benchmark JSON result (pass path after --)
+    cmds:
+      - '{{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --validate-result {{.CLI_ARGS}}'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
     cmds:

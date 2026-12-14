@@ -10,7 +10,9 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+import ctypes
 import os
+import platform
 import stat
 import time
 
@@ -167,3 +169,83 @@ def identity_for(fd):
 def probe(repo, relative):
     evidence = probe_evidence(repo, relative)
     return evidence[0] if evidence is not None else None
+
+
+class _OpenHow(ctypes.Structure):
+    _fields_ = [("flags", ctypes.c_uint64), ("mode", ctypes.c_uint64),
+                ("resolve", ctypes.c_uint64)]
+
+
+class ProofReader:
+    """Invocation-local fast proof reopens on supported Linux architectures.
+
+    openat2 resolves the whole relative name from the already opened root
+    with NO_XDEV, NO_MAGICLINKS, NO_SYMLINKS and BENEATH. A second resolution
+    compares the name association, not only the original descriptor. The
+    kernel enforces the root mount for every component, so the root mount ID
+    may be used for the identity digest without reopening fdinfo per path.
+
+    Feature probing is restricted to the root itself. Once selected, an
+    individual unsafe or failed resolution is never retried via a weaker
+    path. Unsupported kernels retain the existing descriptor walk.
+    """
+    def __init__(self, repo):
+        self.repo = repo
+        self.backend = "descriptor-walk"
+        self.root_identity = None
+        if platform.system() != "Linux" or platform.machine() not in {"x86_64", "aarch64"}:
+            return
+        try:
+            self.root_identity = identity_for(repo)
+            self.syscall = ctypes.CDLL(None, use_errno=True).syscall
+            self.syscall.restype = ctypes.c_long
+            fd = self._open(".")
+            try:
+                if identity_for(fd) != self.root_identity:
+                    return
+            finally:
+                os.close(fd)
+            self.backend = "openat2"
+        except (AttributeError, OSError, p.PolicyError):
+            pass
+
+    def _open(self, relative):
+        # Linux openat2 syscall 437 is defined for the two admitted ABIs.
+        # No path creation, write flag, mode or caller-provided resolve mask.
+        how = _OpenHow(os.O_PATH | os.O_CLOEXEC, 0, 0x0f)
+        fd = self.syscall(ctypes.c_long(437), ctypes.c_int(self.repo),
+                          ctypes.c_char_p(os.fsencode(relative)), ctypes.byref(how),
+                          ctypes.c_size_t(ctypes.sizeof(how)))
+        if fd < 0:
+            raise OSError(ctypes.get_errno(), "R01 proof resolution failed")
+        return int(fd)
+
+    def probe(self, relative):
+        from dev_storage_fs import stat_key
+        tick()
+        if not p.safe_path(relative):
+            return None
+        if self.backend != "openat2":
+            return probe_evidence(self.repo, relative)
+        first = second = None
+        try:
+            first = self._open(relative)
+            before = os.fstat(first)
+            if (not (stat.S_ISREG(before.st_mode) or stat.S_ISDIR(before.st_mode))
+                    or before.st_dev != self.root_identity["device"]):
+                return None
+            tick()
+            second = self._open(relative)
+            after = os.fstat(second)
+            if stat_key(before) != stat_key(after) or stat_key(before) != stat_key(os.fstat(first)):
+                return None
+            ident = {"device": after.st_dev, "inode": after.st_ino,
+                     "mount": self.root_identity["mount"]}
+            return p.digest([ident, stat_key(after)]), p.digest(ident), after.st_blocks * 512
+        except OSError:
+            return None
+        finally:
+            if second is not None:
+                os.close(second)
+            if first is not None:
+                os.close(first)

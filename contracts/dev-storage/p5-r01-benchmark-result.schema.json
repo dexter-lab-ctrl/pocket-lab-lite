@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R01 synthetic coordinator benchmark result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "source",
+    "fixture",
+    "environment",
+    "scale",
+    "targets",
+    "workload",
+    "failure_reasons",
+    "disposition"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-r01-benchmark/v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "head",
+        "tree"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        }
+      }
+    },
+    "fixture": {
+      "const": "synthetic-coordinator-single-file-v1"
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "python",
+        "sqlite",
+        "platform",
+        "filesystem"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "python": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sqlite": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "platform": {
+          "enum": [
+            "wsl2",
+            "wsl-unspecified",
+            "linux"
+          ]
+        },
+        "filesystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        }
+      }
+    },
+    "scale": {
+      "enum": [
+        100,
+        256,
+        544,
+        1000,
+        2500,
+        5000,
+        8192,
+        8193
+      ]
+    },
+    "targets": {
+      "const": {
+        "status_seconds": 1,
+        "routine_seconds": 5,
+        "cooperative_seconds": 30,
+        "rss_bytes": 104857600
+      }
+    },
+    "workload": {
+      "enum": [
+        "stable",
+        "mixed"
+      ]
+    },
+    "inventory": {
+      "type": "object",
+      "required": [
+        "artifact_records_target",
+        "producer_runs",
+        "metadata_members",
+        "physical_payload_identities",
+        "proof_members"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_records_target": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8193
+        },
+        "producer_runs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8193
+        },
+        "metadata_members": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8193
+        },
+        "physical_payload_identities": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8193
+        },
+        "proof_members": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "configuration": {
+      "type": "object"
+    },
+    "measurements": {
+      "type": "object",
+      "required": [
+        "wall_seconds",
+        "cpu_seconds",
+        "peak_rss_bytes",
+        "child_peak_rss_bytes",
+        "sqlite_cache_bytes",
+        "io_delta",
+        "invocations_to_convergence",
+        "convergence_seconds",
+        "warm_median_seconds",
+        "warm_p95_seconds",
+        "status_median_seconds",
+        "status_p95_seconds",
+        "free_space_delta_bytes",
+        "unauthorized_effects",
+        "fixture_preserved",
+        "samples",
+        "database_bytes",
+        "journal_bytes",
+        "quarantine_bytes",
+        "derived_state_bytes"
+      ],
+      "properties": {
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peak_rss_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "child_peak_rss_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sqlite_cache_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "io_delta": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "invocations_to_convergence": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "convergence_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "warm_median_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "warm_p95_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status_median_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status_p95_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "free_space_delta_bytes": {
+          "type": "integer"
+        },
+        "unauthorized_effects": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixture_preserved": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "database_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "journal_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quarantine_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "derived_state_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "array",
+          "maxItems": 3500,
+          "items": {
+            "type": "object",
+            "required": [
+              "workload",
+              "wall_seconds",
+              "cpu_seconds",
+              "complete",
+              "managed_bytes",
+              "lower_bound",
+              "expected_bytes",
+              "accounting",
+              "pressure",
+              "reason_codes"
+            ],
+            "properties": {
+              "workload": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "wall_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cpu_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "managed_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lower_bound": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "expected_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "accounting": {
+                "type": "object"
+              },
+              "pressure": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "maxItems": 128
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "initial_disjoint_payload_bytes",
+        "final_disjoint_payload_bytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "initial_disjoint_payload_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "final_disjoint_payload_bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": [
+        "stable_convergence",
+        "capacity_fail_closed",
+        "independent_oracle",
+        "no_false_low",
+        "no_unauthorized_effects",
+        "fixture_preserved",
+        "peak_rss",
+        "routine_latency",
+        "cached_status_latency",
+        "cooperative_latency"
+      ],
+      "additionalProperties": {
+        "enum": [
+          "pass",
+          "fail",
+          "unavailable",
+          "not_applicable"
+        ]
+      }
+    },
+    "failure_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^R01_[A-Za-z0-9_]+$"
+      },
+      "maxItems": 64
+    },
+    "disposition": {
+      "enum": [
+        "passed",
+        "failed",
+        "incomplete",
+        "unsupported"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "unsupported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "failure_reasons": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "inventory",
+          "configuration",
+          "measurements",
+          "expected",
+          "gates"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "passed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "failure_reasons": {
+            "maxItems": 0
+          },
+          "gates": {
+            "additionalProperties": {
+              "enum": [
+                "pass",
+                "not_applicable"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

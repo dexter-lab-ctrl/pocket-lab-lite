@@ -25,6 +25,8 @@ from test_dev_storage_p5_orchestration import (
 from dev_storage_fs import absolute_dir
 from dev_storage_pagination import mount_details
 import dev_storage_maintenance as m
+import dev_storage_accounting_sqlite as db
+import dev_storage_policy as p
 
 SCALES = (100, 256, 544, 1000, 2500, 5000, 8192, 8193)
 VERSION = "pocketlab-lite.dev-storage-r01-benchmark/v1"
@@ -48,14 +50,15 @@ def percentile(values, fraction):
 
 
 def size_metrics(root):
-    private = root / ".pocketlab-dev/storage-p5/accounting"
+    domain = root / m.DOMAIN
+    private = domain / db.DIRECTORY
     def size(name):
         path = private / name
         return path.stat().st_size if path.is_file() else 0
-    return {"database_bytes": size("ledger.sqlite3"), "journal_bytes": size("ledger.sqlite3-journal"),
-            "quarantine_bytes": sum(path.stat().st_size for path in private.glob("*.invalid*") if path.is_file()),
-            "derived_state_bytes": sum(path.stat().st_size for path in private.iterdir() if path.is_file())
-            if private.is_dir() else 0}
+    return {"database_bytes": size(db.NAME), "journal_bytes": size(db.NAME + "-journal"),
+            "quarantine_bytes": size(db.INVALID) + size(db.INVALID + "-journal"),
+            "derived_state_bytes": sum(path.stat().st_size for path in domain.rglob("*") if path.is_file())
+            if domain.is_dir() else 0}
 
 
 def file_snapshot(root, paths):
@@ -104,6 +107,7 @@ def run_case(root, count, profile, seconds):
                 "cpu_seconds": time.process_time() - cpu_start, "complete": complete,
                 "managed_bytes": actual, "lower_bound": lower, "expected_bytes": oracle,
                 "accounting": accounting, "pressure": projection.get("managed_pressure"),
+                "reason_codes": projection.get("reason_codes", []),
                 **size_metrics(root)})
             last = projection
             return complete
@@ -117,7 +121,7 @@ def run_case(root, count, profile, seconds):
                 if sample("cold" if index == 0 else "convergence", oracle=expected):
                     converged = True
                     break
-            convergence_seconds = time.monotonic() - started
+            convergence_seconds = time.monotonic() - started if converged else None
             if converged:
                 for _ in range(5):
                     sample("warm", oracle=expected)
@@ -162,7 +166,7 @@ def run_case(root, count, profile, seconds):
             convergence_seconds = None
             failures.append("R01_FIXTURE_ERROR_" + type(exc).__name__)
         after = file_snapshot(root, paths)
-        preserved = before == after if profile == "stable" else None
+        preserved = (before == after and not (root / ".pocketlab-dev/storage-p3").exists()) if profile == "stable" else None
         final_expected = independent_fixture_bytes(root, paths)
         final_io = io_counts()
         delta_io = ({key: final_io[key] - initial_io[key] for key in initial_io}
@@ -170,9 +174,11 @@ def run_case(root, count, profile, seconds):
         routine = [row["wall_seconds"] for row in samples if row["workload"] == "warm"]
         status = [row["wall_seconds"] for row in samples if row["workload"] == "cached-status"]
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+        capacity_seen = any("P5_ACCOUNTING_CAPACITY" in row["reason_codes"]
+                            or row["accounting"].get("reason") == "P5_ACCOUNTING_CAPACITY" for row in samples)
         gates = {
             "stable_convergence": ("pass" if converged else "fail") if count <= 8192 else "not_applicable",
-            "capacity_fail_closed": ("pass" if not converged and last and last.get("managed_allocated_bytes") is None
+            "capacity_fail_closed": ("pass" if capacity_seen and not converged and last and last.get("managed_allocated_bytes") is None
                                       and last.get("managed_pressure") != "low" else "fail")
                                       if count > 8192 else "not_applicable",
             "independent_oracle": "fail" if "R01_ALLOCATION_ORACLE_MISMATCH" in failures else
@@ -215,15 +221,28 @@ def source_identity():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--disposable", action="store_true", required=True)
-    parser.add_argument("--scale", type=int, choices=SCALES, required=True)
+    parser.add_argument("--validate-result", type=Path)
+    parser.add_argument("--disposable", action="store_true")
+    parser.add_argument("--scale", type=int, choices=SCALES)
     parser.add_argument("--profile", choices=("stable", "mixed"), default="stable")
     parser.add_argument("--seconds", type=int, default=1800, choices=range(1, 3601), metavar="1..3600")
     args = parser.parse_args()
+    if args.validate_result is not None:
+        if args.disposable or args.scale is not None:
+            parser.error("result validation is separate from fixture execution")
+        with args.validate_result.open("rb") as stream:
+            raw = stream.read(16 * 1024 * 1024 + 1)
+        if len(raw) > 16 * 1024 * 1024:
+            raise ValueError("R01_RESULT_SIZE_LIMIT")
+        p.validate_schema("p5-r01-benchmark-result", json.loads(raw))
+        return 0
+    if not args.disposable or args.scale is None:
+        parser.error("--disposable and --scale are required for fixture execution")
     # No caller-selected mutable target. Ignore ambient TMPDIR and use only
     # a fresh private Linux temporary directory, with ext4 verified first.
     environment = {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
-                   "platform": "wsl" if "microsoft" in platform.release().lower() else "linux",
+                   "platform": ("wsl2" if any(x in platform.release().lower() for x in ("wsl2", "microsoft-standard"))
+                                else "wsl-unspecified" if "microsoft" in platform.release().lower() else "linux"),
                    "filesystem": None}
     header = {"schema_version": VERSION, "run_id": uuid.uuid4().hex, "source": source_identity(),
               "fixture": "synthetic-coordinator-single-file-v1", "environment": environment,

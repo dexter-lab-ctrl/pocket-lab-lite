@@ -278,7 +278,11 @@ def test_oversized_multiple_namespaces_persistent_completion(isolated):
                 rows, cursor, end, eof, note = page.batch(repo, namespace, states.get(namespace),
                     None, AT, AGE, 10, deadline())
                 assert note is None
-                assert page.finalize(repo, namespace, cursor, end, eof, deadline())
+                if not page.finalize(repo, namespace, cursor, end, eof, deadline()):
+                    assert cursor.pop("_restart", False)
+                    states[namespace] = cursor
+                    scopes[namespace] = "partial"
+                    continue
                 states[namespace] = cursor
                 scopes[namespace] = "enumerated" if eof else "partial"
                 pairs = []
@@ -472,3 +476,41 @@ def test_r01_sqlite_reader_cannot_see_uncommitted_publication(isolated):
     with ledger_at(state) as ledger:
         assert ledger.previous() == old
         assert project(ledger, root, states)["allocation_identities"] == 1
+
+
+def test_r01_proof_reader_parity_and_unsafe_members(isolated):
+    """Native openat2 when available; otherwise the existing descriptor walk."""
+    root, _ = isolated
+    directory = root / "payload"
+    directory.mkdir()
+    leaf = directory / "file"
+    leaf.write_bytes(b"r01")
+    (root / "alias").symlink_to(directory, target_is_directory=True)
+    os.mkfifo(root / "fifo")
+    with absolute_dir(root) as fd:
+        reader = obs.ProofReader(fd)
+        for relative in ("payload", "payload/file"):
+            assert reader.probe(relative) == obs.probe_evidence(fd, relative)
+            assert reader.probe(relative) is not None
+        assert reader.probe("alias/file") is None
+        assert reader.probe("fifo") is None
+        assert reader.probe("../outside") is None
+        old = reader.probe("payload/file")
+        leaf.write_bytes(b"changed")
+        assert reader.probe("payload/file") != old
+
+
+def test_r01_openat2_never_falls_back_on_mount_rejection(isolated, monkeypatch):
+    import errno
+    root, _ = isolated
+    with absolute_dir(root) as fd:
+        reader = obs.ProofReader(fd)
+        # Deterministic fault model, not a claim that a mount was created.
+        reader.backend = "openat2"
+        def reject(relative):
+            raise OSError(errno.EXDEV, "fixture cross mount")
+        monkeypatch.setattr(reader, "_open", reject)
+        def forbidden(*args):
+            pytest.fail("unsafe openat2 path retried using fallback")
+        monkeypatch.setattr(obs, "probe_evidence", forbidden)
+        assert reader.probe("payload") is None

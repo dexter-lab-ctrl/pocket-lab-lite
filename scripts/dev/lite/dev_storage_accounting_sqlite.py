@@ -729,6 +729,7 @@ class Ledger:
             "SELECT namespace,artifact_key FROM allocation_identity WHERE inode IN "
             "(SELECT inode FROM allocation_identity GROUP BY inode HAVING count(*)>1)"))
         paths, groups = OrderedDict(), OrderedDict()
+        proof_reader = observation.ProofReader(repo)
         sampled = dict.fromkeys(("managed", "protected", "persistent_evidence"), 0)
         measured = dict.fromkeys(sampled, 0)
         verified = dict.fromkeys(sampled, 0)
@@ -751,7 +752,7 @@ class Ledger:
             if path in paths:
                 paths.move_to_end(path)
                 return paths[path]
-            evidence = observation.probe_evidence(repo, path)
+            evidence = proof_reader.probe(path)
             self._tick()
             checked += 1
             return cached(paths, path, evidence)
@@ -855,7 +856,8 @@ class Ledger:
                 "verified_protected_lower_bound": verified["protected"] if verified_counts["protected"] else None,
                 "verified_evidence_lower_bound": verified["persistent_evidence"] if verified_counts["persistent_evidence"] else None,
                 "verified_records": valid_records, "proof_members_checked": checked,
-                "shared_proofs_reused": reused, "proof_cursor": last if deferred else None,
+                "shared_proofs_reused": reused, "proof_reopen_backend": proof_reader.backend,
+                "proof_cursor": last if deferred else None,
                 "proof_records_deferred": deferred,
                 "allocation_identities": self.db.execute("SELECT count(*) FROM allocation_identity").fetchone()[0],
                 "ledger_backend": "sqlite", "pending_reconciliation": not complete,

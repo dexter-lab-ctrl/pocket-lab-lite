@@ -208,8 +208,11 @@ def test_native_cookie_pages_above_old_enumeration_cap(tmp_path):
             rows, state, end, eof, note = page.batch(repo, NS, state, None, AT, AGE, 32, deadline())
             assert note is None
             assert len(rows) <= 32
+            if not page.finalize(repo, NS, state, end, eof, deadline()):
+                assert state.pop("_restart", False)
+                observed.clear()
+                continue
             observed.extend(path for _, path in rows)
-            assert page.finalize(repo, NS, state, end, eof, deadline())
             if eof:
                 break
         assert state["exhausted"]
@@ -239,8 +242,13 @@ def test_dirty_change_and_invalid_cookie(tmp_path, monkeypatch):
     parent.mkdir(parents=True)
     monkeypatch.setattr(page, "mount_details", lambda fd: {
         "filesystem": "ext4", "mount_identity": "a" * 64})
-    monkeypatch.setattr(page, "_kernel_entries", lambda fd, cursor, end, **kwargs: (
-        [("a" * 32, "12"), ("b" * 32, "24")], False))
+    for name in ("a" * 32, "b" * 32):
+        (parent / name).mkdir()
+    def kernel(fd, cursor, end, *, seek=True):
+        if not seek:
+            return [], True
+        return [("a" * 32, "12"), ("b" * 32, "24")], False
+    monkeypatch.setattr(page, "_kernel_entries", kernel)
     with absolute_dir(tmp_path) as repo:
         _, state, end, _, note = page.batch(repo, NS, None, None, AT, AGE, 1, deadline())
         assert note is None

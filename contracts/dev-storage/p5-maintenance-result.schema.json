@@ -693,6 +693,9 @@
             "ledger_backend": {
               "const": "sqlite"
             },
+            "proof_reopen_backend": {
+              "enum": ["openat2", "descriptor-walk"]
+            },
             "shared_proofs_reused": {
               "type": "integer",
               "minimum": 0
