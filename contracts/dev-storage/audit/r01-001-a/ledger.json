@@ -2178,8 +2178,15 @@
       "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
       "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
       "bytes": 6398,
-      "status": "pending",
-      "discovery": "initial-tree-selector"
+      "status": "in_review",
+      "discovery": "initial-tree-selector",
+      "reviewed_ranges": [
+        [
+          1,
+          134
+        ]
+      ],
+      "notes": "Contract fingerprint binds registry digest; exact reviewed branch/head/tree/workspace and clean source; reverse callers not closed."
     },
     {
       "path": "scripts/dev/lite/dev_storage_real_case.py",
@@ -2586,6 +2593,10 @@
         [
           760,
           858
+        ],
+        [
+          862,
+          940
         ]
       ],
       "notes": "Tracked selection, exclusive destination lock, temporary verified archive and provenance publication, cleanup on failure.",
@@ -4392,6 +4403,14 @@
       "status": "source_reconciled"
     },
     {
+      "id": "package.cli_dispatch->package.archive@886",
+      "status": "in_review"
+    },
+    {
+      "id": "package.cli_main->package.cli_dispatch@931",
+      "status": "in_review"
+    },
+    {
       "id": "package.create->admission.complete@134",
       "status": "source_reconciled"
     },
@@ -4440,20 +4459,20 @@
       "status": "source_reconciled"
     },
     {
-      "id": "release.dry_run->package.archive@66",
-      "status": "source_reconciled"
+      "id": "release.dry_run->package.cli_main@66",
+      "status": "in_review"
     },
     {
-      "id": "release.dry_run->package.archive@73",
-      "status": "source_reconciled"
+      "id": "release.dry_run->package.cli_main@73",
+      "status": "in_review"
     },
     {
-      "id": "release.dry_run->package.archive@78",
-      "status": "source_reconciled"
+      "id": "release.dry_run->package.cli_main@78",
+      "status": "in_review"
     },
     {
-      "id": "release.dry_run->package.archive@83",
-      "status": "source_reconciled"
+      "id": "release.dry_run->package.cli_main@83",
+      "status": "in_review"
     },
     {
       "id": "release.workflow_publish->release.publisher@506",
@@ -4608,7 +4627,140 @@
       "status": "source_reconciled"
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "id": "R01-001-A-CENSUS-001",
+      "title": "Managed runtime owner persists exact root identity despite unqualified registry wording",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "contracts/dev-storage/producer-registry.json",
+          "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 148,
+          "end": 210
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 30,
+          "end": 66
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 78,
+          "end": 83
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
+          "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 44,
+          "end": 68
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
+          "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 98,
+          "end": 101
+        }
+      ],
+      "actual": "Managed publish_start persists digest of descriptor identity; require_owned_root compares fresh marker/root identity to stored owner. Registry state_normalization says root identity not persisted.",
+      "risk": "Stale declaration could obscure distinction between legacy records and managed exact owner evidence.",
+      "correction": "Record corrected scoped interpretation here; do not edit digest-bound registry until consumer and qualification-fingerprint impact reconciled.",
+      "remaining": "Reconcile legacy adapter, all registry consumers, source contract digest/qualification impact; determine safe registry correction."
+    },
+    {
+      "id": "R01-001-A-CENSUS-002",
+      "title": "Declared docs file relationships do not include all directly observed dependencies",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 20,
+          "end": 20
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 23,
+          "end": 39
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 74,
+          "end": 74
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 81,
+          "end": 85
+        }
+      ],
+      "actual": "Explicit imports, invocation and configurable default identified independently of registry declaration.",
+      "risk": "A declared-only census misses producer-specific edges.",
+      "correction": "Add discovered relationships separately; no runtime contract edit.",
+      "remaining": "Reconcile full docs callers, targets and digest-bound registry consumer effects."
+    },
+    {
+      "id": "R01-001-A-CENSUS-003",
+      "title": "Historical archive actual writer not yet established",
+      "producer_ids": [
+        "historical-archive"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "contracts/dev-storage/producer-registry.json",
+          "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 576,
+          "end": 647
+        },
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 30,
+          "end": 45
+        },
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 64,
+          "end": 104
+        }
+      ],
+      "actual": "Dry-run declares contained versioned release output, no direct historical/archive write at inspected callsites.",
+      "risk": "Registry association cannot establish actual historical archive ownership.",
+      "correction": "Keep unresolved; no assumed writer or exclusion.",
+      "remaining": "Trace all branch-pinned historical namespace references and archive publishers/consumers."
+    }
+  ],
   "external_boundaries": [],
   "unresolved_internal_edge_count": null,
   "closure_gates": [
@@ -4738,7 +4890,8 @@
   "open_notes": [
     "All producer rows and declared relationships remain pending full reconciliation.",
     "The 297 initial candidates are an overinclusive discovery set, not a final denominator.",
-    "No unresolved-edge total is asserted until discovery is closed."
+    "No unresolved-edge total is asserted until discovery is closed.",
+    "Three census discrepancies recorded; release dry-run CLI dispatch corrected. Runtime registry unchanged to preserve fingerprint pending impact review."
   ],
   "producer_paths_file": "contracts/dev-storage/audit/r01-001-a/producer-paths.json",
   "component_package_paths_file": "contracts/dev-storage/audit/r01-001-a/component-package-paths.json",
@@ -4765,5 +4918,7 @@
   "audit_tool_paths": [
     "scripts/dev/lite/r01_source_census.py",
     "tests/dev/test_r01_source_census.py"
-  ]
+  ],
+  "registry_contract_census_file": "contracts/dev-storage/audit/r01-001-a/registry-contract-census.json",
+  "discovery_closed": false
 }

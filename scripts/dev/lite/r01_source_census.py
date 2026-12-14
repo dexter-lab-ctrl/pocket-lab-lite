@@ -12,6 +12,7 @@ import ast
 from collections import Counter
 from functools import lru_cache
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -42,7 +43,7 @@ def safe_path(path):
     if not isinstance(path, str) or not path or "\\" in path:
         raise CensusError("noncanonical repository path")
     p = PurePosixPath(path)
-    if p.is_absolute() or p.as_posix() != path or any(x in (".", "..", ".git") for x in p.parts):
+    if path == "." or p.is_absolute() or p.as_posix() != path or any(x in (".", "..", ".git") for x in p.parts):
         raise CensusError("noncanonical repository path")
     if any(ord(c) < 32 for c in path):
         raise CensusError("control in repository path")
@@ -71,6 +72,8 @@ class Git:
     def run(self, *args):
         return subprocess.run(
             ["git", "-C", str(self.root), *args], check=True,
+            env={**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+                 "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1"},
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45,
         ).stdout
 

@@ -1,0 +1,1446 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-a.registry-contract-census/v1",
+  "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+  "status": "in_review",
+  "registry_blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+  "producers": [
+    {
+      "id": "browser-tests",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 211,
+        "end": 291
+      },
+      "declaration": {
+        "producer_id": "browser-tests",
+        "display_name": "Managed and unmanaged browser outputs",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "playwright.config.ts",
+          "playwright.docs.config.ts",
+          "scripts/dev/lite/dev_storage_browser.py",
+          "playwright.managed.config.ts",
+          "scripts/dev/lite/dev_storage_summary_authority.py",
+          "scripts/dev/lite/dev_storage_activation.py",
+          "scripts/dev/lite/dev_storage_references.py",
+          "scripts/dev/lite/dev_storage_report_authority.py",
+          "scripts/dev/lite/p4-playwright-report.ts",
+          "scripts/dev/lite/dev_storage_case_evidence.py",
+          "scripts/dev/lite/dev_storage_trust_anchor.py",
+          "scripts/dev/lite/dev_storage_anchor_service.py",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_child_session.py",
+          "scripts/dev/lite/dev_storage_retained_reports.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/test-results",
+          ".pocketlab-dev/playwright-report",
+          ".pocketlab-dev/raw-har",
+          ".pocketlab-dev/validation/docs-scratch/unmanaged",
+          ".pocketlab-dev/browser-runs",
+          ".pocketlab-dev/browser-summaries",
+          ".pocketlab-dev/browser-report-trees"
+        ],
+        "schema_versions": [
+          "pocketlab-lite.managed-browser-run/v1",
+          "pocketlab-lite.p4-completion-summary/v1",
+          "pocketlab-lite.p4-summary-reference-closure/v1",
+          "pocketlab-lite.p4-activation-event/v2",
+          "pocketlab-lite.p4-sanitized-report-tree/v1",
+          "pocketlab-lite.p4-report-reference-closure/v1"
+        ],
+        "artifact_types": [
+          "unmanaged",
+          "routine_report",
+          "failed_diagnostics",
+          "lifecycle_metadata",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "potentially_sensitive",
+        "capability": "partial",
+        "manifest_types": [
+          "managed-browser-owner",
+          "p4-summary-owner",
+          "p4-report-owner"
+        ],
+        "receipt_types": [
+          "managed-browser-terminal"
+        ],
+        "lifecycle_authority": "Producer-owned immutable owner and terminal records for opt-in managed mocked runs; direct invocations remain unmanaged",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records",
+          "fixed copy-only summary reference closure and sealed holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "mixed",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Only newly produced deterministic summaries and sanitized test-report derivatives with closed reference contracts may use independently signed, renewable copy-only local authority; original reports and legacy metadata remain protected",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "coordinated-runtime",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 148,
+        "end": 210
+      },
+      "declaration": {
+        "producer_id": "coordinated-runtime",
+        "display_name": "Coordinated preflight",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+          "scripts/dev/lite/dev_storage_protected.py",
+          "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "scripts/dev/lite/dev_storage_component_authority.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/validation/coordinated-runtime",
+          "scratch/coordinated-runtime"
+        ],
+        "schema_versions": [
+          "1",
+          "pocketlab-lite.p4-coordinated-run/v1",
+          "pocketlab-lite.p4-component-summary/v1"
+        ],
+        "artifact_types": [
+          "qualification_environment",
+          "recovery_state",
+          "routine_report",
+          "lifecycle_metadata",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "restricted",
+        "capability": "partial",
+        "manifest_types": [
+          "p4-protected-root",
+          "coordinated run owner"
+        ],
+        "receipt_types": [
+          "coordinated-runtime-preflight.json",
+          "coordinated run terminal"
+        ],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records",
+          "fixed component summary manager namespace lock and holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "high",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "local_working"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "developer-storage-maintenance",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 749,
+        "end": 768
+      },
+      "declaration": {
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/dev_storage_maintenance.py",
+          "scripts/dev/lite/dev_storage_schedule.py",
+          "scripts/dev/lite/dev_storage_admission.py",
+          "scripts/dev/lite/dev_storage_pressure.py",
+          "scripts/dev/lite/dev_storage_reservation.py"
+        ],
+        "schema_versions": [
+          "1"
+        ],
+        "manifest_types": [
+          "P5 workspace-bound local configuration",
+          "P5 bounded observation cursor"
+        ],
+        "receipt_types": [
+          "P5 non-authoritative latest review summary",
+          "P5 serialized producer reservation and terminal digest"
+        ],
+        "consumer_reference_sources": [],
+        "promotion_reference_sources": [],
+        "lease_process_sources": [
+          "P5 private directory lease"
+        ],
+        "checkpoint_recovery_sources": [
+          "P5 unresolved reservation slot"
+        ],
+        "dependencies": [],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+        "producer_id": "developer-storage-maintenance",
+        "display_name": "P5 maintenance convenience state",
+        "namespaces": [
+          ".pocketlab-dev/storage-p5"
+        ],
+        "artifact_types": [
+          "lifecycle_metadata",
+          "recovery_state"
+        ],
+        "sensitivity": "restricted",
+        "capability": "partial",
+        "lifecycle_authority": "No lifecycle execution authority; preserve unresolved publication",
+        "state_normalization": "Bounded non-authoritative observation and hints",
+        "regeneration_cost": "irreplaceable",
+        "storage_tiers": [
+          "protected_local"
+        ],
+        "limitations": "No inventory adoption, automatic retirement or qualification grant."
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "developer-tool-cache",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 503,
+        "end": 575
+      },
+      "declaration": {
+        "producer_id": "developer-tool-cache",
+        "display_name": "Reusable toolchain and caches",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/documentation_security_tools.py",
+          "scripts/dev/lite/dev-scratch.sh",
+          "scripts/dev/lite/dev_storage_protected.py",
+          "scripts/dev/lite/dev_storage_cache_coordination.py",
+          "scripts/dev/lite/dev_storage_cache_generation.py",
+          "scripts/dev/lite/dev_storage_pypi_generation.py",
+          "scripts/dev/lite/dev_storage_cache_payload.py",
+          "scripts/dev/lite/dev_storage_cache_authority.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/tools",
+          ".pocketlab-dev/tmp",
+          ".venv",
+          "node_modules"
+        ],
+        "schema_versions": [
+          "p4-tool-receipt/v1",
+          "pocketlab-lite.p4-cache-generation/v1",
+          "pocketlab-lite.p4-cache-generation/v2",
+          "pocketlab-lite.p4-pypi-wheelhouse/v1",
+          "pocketlab-lite.p4-cache-payload-owner/v1"
+        ],
+        "artifact_types": [
+          "reusable_cache",
+          "regenerable_scratch",
+          "abandoned_scratch",
+          "lifecycle_metadata"
+        ],
+        "sensitivity": "potentially_sensitive",
+        "capability": "partial",
+        "manifest_types": [
+          "managed-cache-generation-owner",
+          "managed-cache-payload-owner"
+        ],
+        "receipt_types": [
+          "tool-installation-receipt",
+          "managed-cache-generation-terminal"
+        ],
+        "lifecycle_authority": "Exact registered fresh cache payload only; verified replacement binding and durable reverse hold; separate scoped qualification, external anchor, P2 review and exact P3 approval required.",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records",
+          "immutable exact replacement binding, reverse hold and explicit operator holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred",
+          "bounded exclusive installer cache-root descriptor lock",
+          "managed namespace writer/readback and lifecycle descriptor lock"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "high",
+        "dependencies": [
+          "pinned tools",
+          "network may be required"
+        ],
+        "storage_tiers": [
+          "local_working",
+          "protected_local"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Historical caches, ordinary installers, proof environments, unknown readers and whole generations remain protected. Fresh exact reusable payload only; separate scoped archive/quarantine/retire/restore/recovery qualification pending. No automatic deletion.",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "historical-archive",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 576,
+        "end": 647
+      },
+      "declaration": {
+        "producer_id": "historical-archive",
+        "display_name": "Historical and externally migrated archives",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/release-dry-run.sh"
+        ],
+        "namespaces": [
+          "historical/archive"
+        ],
+        "schema_versions": [],
+        "artifact_types": [
+          "historical_archive"
+        ],
+        "sensitivity": "restricted",
+        "capability": "recognized_unvalidated",
+        "manifest_types": [],
+        "receipt_types": [],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "irreplaceable",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "restricted_archive",
+          "independent_backup"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Recognition alone grants no ownership or disposal eligibility",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "p3-lifecycle-evidence",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 648,
+        "end": 696
+      },
+      "declaration": {
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/dev_storage_execution.py",
+          "scripts/dev/lite/dev_storage_receipts.py"
+        ],
+        "schema_versions": [
+          "1"
+        ],
+        "manifest_types": [
+          "P3 private ownership record"
+        ],
+        "receipt_types": [
+          "P3 immutable operation receipt"
+        ],
+        "consumer_reference_sources": [
+          "P3 operation journal"
+        ],
+        "promotion_reference_sources": [],
+        "lease_process_sources": [
+          "private P3 domain lock"
+        ],
+        "checkpoint_recovery_sources": [
+          "P3 operation journal"
+        ],
+        "dependencies": [],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+        "producer_id": "p3-lifecycle-evidence",
+        "display_name": "P3 lifecycle evidence",
+        "namespaces": [
+          ".pocketlab-dev/storage-p3"
+        ],
+        "artifact_types": [
+          "lifecycle_metadata",
+          "recovery_state"
+        ],
+        "sensitivity": "restricted",
+        "capability": "partial",
+        "lifecycle_authority": "P3 private immutable records; no automatic retirement",
+        "state_normalization": "preserve approval, operation and recovery evidence",
+        "regeneration_cost": "irreplaceable",
+        "storage_tiers": [
+          "protected_local"
+        ],
+        "limitations": "Evidence is not executable inventory; history and recovery are bounded, no automatic purge."
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "p3-qualification-fixture",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 697,
+        "end": 748
+      },
+      "declaration": {
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/dev_storage_execution.py",
+          "scripts/dev/lite/dev_storage_receipts.py",
+          "scripts/dev/lite/dev_storage_authority.py",
+          "scripts/dev/lite/dev_storage_tree.py"
+        ],
+        "schema_versions": [
+          "1"
+        ],
+        "manifest_types": [
+          "P3 private ownership record"
+        ],
+        "receipt_types": [
+          "P3 immutable operation receipt"
+        ],
+        "consumer_reference_sources": [
+          "P3 operation journal"
+        ],
+        "promotion_reference_sources": [],
+        "lease_process_sources": [
+          "private P3 domain lock"
+        ],
+        "checkpoint_recovery_sources": [
+          "P3 operation journal"
+        ],
+        "dependencies": [],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+        "producer_id": "p3-qualification-fixture",
+        "display_name": "P3 isolated qualification fixture",
+        "namespaces": [
+          ".pocketlab-dev/storage-p3/fixtures",
+          ".pocketlab-dev/storage-p3/quarantine",
+          ".pocketlab-dev/storage-p3/restores"
+        ],
+        "artifact_types": [
+          "regenerable_scratch"
+        ],
+        "sensitivity": "routine",
+        "capability": "supported",
+        "lifecycle_authority": "P3 isolated qualification authority, producer namespace lock and deterministic member inventory",
+        "state_normalization": "exact generated regular file, compressed file or directory tree and durable operation lineage",
+        "regeneration_cost": "low",
+        "storage_tiers": [
+          "local_working",
+          "protected_local"
+        ],
+        "limitations": "Synthetic isolated fixture only; never registers/imports existing developer or historical artifacts."
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "pocketlab-lite.docs-playwright",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 6,
+        "end": 86
+      },
+      "declaration": {
+        "producer_id": "pocketlab-lite.docs-playwright",
+        "display_name": "Managed documentation",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/docs_scratch_lifecycle.py",
+          "scripts/dev/lite/run-docs-tests.py",
+          "scripts/dev/lite/docs_mkdocs_server.py",
+          "scripts/dev/lite/dev_storage_summary_authority.py",
+          "scripts/dev/lite/dev_storage_activation.py",
+          "scripts/dev/lite/dev_storage_references.py",
+          "scripts/dev/lite/dev_storage_report_authority.py",
+          "scripts/dev/lite/p4-playwright-report.ts",
+          "scripts/dev/lite/dev_storage_case_evidence.py",
+          "scripts/dev/lite/dev_storage_trust_anchor.py",
+          "scripts/dev/lite/dev_storage_anchor_service.py",
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_retained_reports.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/validation/docs-scratch",
+          ".pocketlab-dev/tmp/playwright"
+        ],
+        "schema_versions": [
+          "2",
+          "pocketlab-lite.p4-completion-summary/v1",
+          "pocketlab-lite.p4-summary-reference-closure/v1",
+          "pocketlab-lite.p4-activation-event/v2",
+          "pocketlab-lite.p4-sanitized-report-tree/v1",
+          "pocketlab-lite.p4-report-reference-closure/v1"
+        ],
+        "artifact_types": [
+          "successful_managed_scratch",
+          "abandoned_scratch",
+          "failed_diagnostics",
+          "routine_report",
+          "lifecycle_metadata",
+          "interrupted",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "potentially_sensitive",
+        "capability": "supported",
+        "manifest_types": [
+          "docs manifest v2",
+          "p4-summary-owner",
+          "p4-report-owner"
+        ],
+        "receipt_types": [
+          "docs receipt v2"
+        ],
+        "lifecycle_authority": "P1A producer finalization",
+        "state_normalization": "running/failed/interrupted/completed; scratch removal separate from reports",
+        "consumer_reference_sources": [
+          "preserved_artifacts",
+          "persistent evidence",
+          "fixed copy-only summary reference closure and sealed holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "active_leases",
+          "owner_process",
+          "owned_subprocesses"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "mixed",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "local_working",
+          "protected_local",
+          "independent_backup"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Only newly produced deterministic summaries and sanitized test-report derivatives with closed reference contracts may use independently signed, renewable copy-only local authority; original reports and legacy metadata remain protected",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "production-release",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 352,
+        "end": 398
+      },
+      "declaration": {
+        "producer_id": "production-release",
+        "display_name": "Production release",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          ".github/workflows/release-dist.yml",
+          "scripts/dev/lite/publish_trusted_release.py"
+        ],
+        "namespaces": [
+          "dist.zip",
+          "checksums.txt",
+          "pocketlab-lite-release.json",
+          "pocketlab-lite-source.zip"
+        ],
+        "schema_versions": [],
+        "artifact_types": [
+          "promoted_evidence"
+        ],
+        "sensitivity": "restricted",
+        "capability": "recognized_unvalidated",
+        "manifest_types": [],
+        "receipt_types": [],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "high",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Recognition alone grants no ownership or disposal eligibility",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "qualification-controller",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 87,
+        "end": 147
+      },
+      "declaration": {
+        "producer_id": "qualification-controller",
+        "display_name": "Qualification controller",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/dev_storage_protected.py",
+          "scripts/dev/lite/dev_storage_component_authority.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/qualification-runs",
+          ".pocketlab-dev/qualification-components"
+        ],
+        "schema_versions": [
+          "pocketlab.coordinated-runtime-qualification/v2",
+          "pocketlab-lite.p4-component-summary/v1"
+        ],
+        "artifact_types": [
+          "qualification_environment",
+          "recovery_state",
+          "lifecycle_metadata",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "restricted",
+        "capability": "partial",
+        "manifest_types": [
+          "qualification-run.json",
+          "p4-protected-root"
+        ],
+        "receipt_types": [],
+        "lifecycle_authority": "controller manifest and lease",
+        "state_normalization": "phase, outcome, cleanup, root existence separate",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records",
+          "fixed component summary manager namespace lock and holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "expires_at",
+          "services",
+          "trust_services"
+        ],
+        "checkpoint_recovery_sources": [
+          "next_action",
+          "recovery",
+          "package"
+        ],
+        "regeneration_cost": "high",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "local_working"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "release-evidence",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 399,
+        "end": 446
+      },
+      "declaration": {
+        "producer_id": "release-evidence",
+        "display_name": "Promoted release evidence",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/publish_trusted_release.py",
+          "scripts/dev/lite/backend_runtime_promotion.py",
+          "scripts/dev/lite/coordinated_runtime_promotion.py"
+        ],
+        "namespaces": [
+          "contracts/generated/releases",
+          ".pocketlab-dev/release-evidence"
+        ],
+        "schema_versions": [],
+        "artifact_types": [
+          "promoted_evidence",
+          "recovery_state"
+        ],
+        "sensitivity": "restricted",
+        "capability": "recognized_unvalidated",
+        "manifest_types": [],
+        "receipt_types": [],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "irreplaceable",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "independent_backup"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Recognition alone grants no ownership or disposal eligibility",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "security-assurance",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 447,
+        "end": 502
+      },
+      "declaration": {
+        "producer_id": "security-assurance",
+        "display_name": "Security assurance and diagnostics",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/security_assurance.py",
+          "scripts/dev/lite/security_assurance_report.py",
+          "scripts/dev/lite/validation_evidence.py",
+          "scripts/dev/lite/dev_storage_protected.py",
+          "scripts/dev/lite/dev_storage_component_authority.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/validation"
+        ],
+        "schema_versions": [
+          "pocketlab-lite.p4-validation-receipt/v1",
+          "pocketlab-lite.p4-component-summary/v1"
+        ],
+        "artifact_types": [
+          "security_evidence",
+          "failed_diagnostics",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "restricted",
+        "capability": "partial",
+        "manifest_types": [],
+        "receipt_types": [
+          "p4-validation-receipt"
+        ],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records",
+          "fixed component summary manager namespace lock and holds"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "high",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "local_working"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "New deterministic isolated component summaries are copy-only after independent scoped qualification; raw inputs, roots, evidence, references and leases remain protected.",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "source-packaging",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 292,
+        "end": 351
+      },
+      "declaration": {
+        "producer_id": "source-packaging",
+        "display_name": "Source packaging",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [
+          "scripts/dev/lite/release_source_package.py",
+          "scripts/dev/release-dry-run.sh",
+          "scripts/dev/lite/release_source_sbom.py",
+          "scripts/dev/lite/dev_storage_package_producer.py",
+          "scripts/dev/lite/dev_storage_package_integrity.py",
+          "scripts/dev/lite/dev_storage_package_authority.py"
+        ],
+        "namespaces": [
+          ".pocketlab-dev/releases"
+        ],
+        "schema_versions": [
+          "pocketlab-lite.source-archive/v1",
+          "pocketlab-lite.p4-developer-package/v1"
+        ],
+        "artifact_types": [
+          "historical_archive",
+          "routine_report",
+          "lifecycle_metadata",
+          "regenerable_scratch"
+        ],
+        "sensitivity": "potentially_sensitive",
+        "capability": "partial",
+        "manifest_types": [
+          "source archive provenance",
+          "managed developer package owner"
+        ],
+        "receipt_types": [
+          "managed developer package terminal"
+        ],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "mixed",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local",
+          "local_working"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Raw and historical source archives remain protected. New exact developer packages require signed sensitivity, namespace closure, qualified capability, external anchor and reviewed P3 plan for copy-only archive/restore/recovery; no promotion, retirement or extraction.",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    },
+    {
+      "id": "unknown",
+      "source": {
+        "path": "contracts/dev-storage/producer-registry.json",
+        "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 769,
+        "end": 809
+      },
+      "declaration": {
+        "producer_id": "unknown",
+        "display_name": "Unknown artifact",
+        "owner": "Pocket Lab Lite repository maintainers",
+        "source_contract": [],
+        "namespaces": [],
+        "schema_versions": [],
+        "artifact_types": [
+          "unknown"
+        ],
+        "sensitivity": "unknown",
+        "capability": "unknown",
+        "manifest_types": [],
+        "receipt_types": [],
+        "lifecycle_authority": "producer-owned evidence only",
+        "state_normalization": "incomplete evidence protected",
+        "consumer_reference_sources": [
+          "explicit owner and consumer records"
+        ],
+        "promotion_reference_sources": [
+          "explicit promoted manifest"
+        ],
+        "lease_process_sources": [
+          "producer run evidence; absence not inferred"
+        ],
+        "checkpoint_recovery_sources": [
+          "producer checkpoints and recovery records"
+        ],
+        "regeneration_cost": "unknown",
+        "dependencies": [
+          "producer toolchain"
+        ],
+        "storage_tiers": [
+          "protected_local"
+        ],
+        "containment": "canonical relative namespace; no symlink or mount traversal",
+        "limitations": "Recognition alone grants no ownership or disposal eligibility",
+        "policy_version": "pocketlab-lite.dev-storage-policy/v1"
+      },
+      "status": "in_review",
+      "meaning": "Contract declaration, not verified publication or lifecycle authority"
+    }
+  ],
+  "namespaces": [
+    {
+      "namespace": ".pocketlab-dev/browser-report-trees",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/browser-runs",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/browser-summaries",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/playwright-report",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/qualification-components",
+      "producer": "qualification-controller",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/qualification-runs",
+      "producer": "qualification-controller",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/raw-har",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/release-evidence",
+      "producer": "release-evidence",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/releases",
+      "producer": "source-packaging",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/storage-p3",
+      "producer": "p3-lifecycle-evidence",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/storage-p3/fixtures",
+      "producer": "p3-qualification-fixture",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/storage-p3/quarantine",
+      "producer": "p3-qualification-fixture",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/storage-p3/restores",
+      "producer": "p3-qualification-fixture",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/storage-p5",
+      "producer": "developer-storage-maintenance",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/test-results",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/tmp",
+      "producer": "developer-tool-cache",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/tmp/playwright",
+      "producer": "pocketlab-lite.docs-playwright",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/tools",
+      "producer": "developer-tool-cache",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/validation",
+      "producer": "security-assurance",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/validation/coordinated-runtime",
+      "producer": "coordinated-runtime",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/validation/docs-scratch",
+      "producer": "pocketlab-lite.docs-playwright",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".pocketlab-dev/validation/docs-scratch/unmanaged",
+      "producer": "browser-tests",
+      "status": "in_review"
+    },
+    {
+      "namespace": ".venv",
+      "producer": "developer-tool-cache",
+      "status": "in_review"
+    },
+    {
+      "namespace": "checksums.txt",
+      "producer": "production-release",
+      "status": "in_review"
+    },
+    {
+      "namespace": "contracts/generated/releases",
+      "producer": "release-evidence",
+      "status": "in_review"
+    },
+    {
+      "namespace": "dist.zip",
+      "producer": "production-release",
+      "status": "in_review"
+    },
+    {
+      "namespace": "historical/archive",
+      "producer": "historical-archive",
+      "status": "in_review"
+    },
+    {
+      "namespace": "node_modules",
+      "producer": "developer-tool-cache",
+      "status": "in_review"
+    },
+    {
+      "namespace": "pocketlab-lite-release.json",
+      "producer": "production-release",
+      "status": "in_review"
+    },
+    {
+      "namespace": "pocketlab-lite-source.zip",
+      "producer": "production-release",
+      "status": "in_review"
+    },
+    {
+      "namespace": "scratch/coordinated-runtime",
+      "producer": "coordinated-runtime",
+      "status": "in_review"
+    }
+  ],
+  "overlaps": [
+    {
+      "parent": ".pocketlab-dev/storage-p3",
+      "parent_producer": "p3-lifecycle-evidence",
+      "child": ".pocketlab-dev/storage-p3/fixtures",
+      "child_producer": "p3-qualification-fixture",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/storage-p3",
+      "parent_producer": "p3-lifecycle-evidence",
+      "child": ".pocketlab-dev/storage-p3/quarantine",
+      "child_producer": "p3-qualification-fixture",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/storage-p3",
+      "parent_producer": "p3-lifecycle-evidence",
+      "child": ".pocketlab-dev/storage-p3/restores",
+      "child_producer": "p3-qualification-fixture",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/tmp",
+      "parent_producer": "developer-tool-cache",
+      "child": ".pocketlab-dev/tmp/playwright",
+      "child_producer": "pocketlab-lite.docs-playwright",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/validation",
+      "parent_producer": "security-assurance",
+      "child": ".pocketlab-dev/validation/coordinated-runtime",
+      "child_producer": "coordinated-runtime",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/validation",
+      "parent_producer": "security-assurance",
+      "child": ".pocketlab-dev/validation/docs-scratch",
+      "child_producer": "pocketlab-lite.docs-playwright",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/validation",
+      "parent_producer": "security-assurance",
+      "child": ".pocketlab-dev/validation/docs-scratch/unmanaged",
+      "child_producer": "browser-tests",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    },
+    {
+      "parent": ".pocketlab-dev/validation/docs-scratch",
+      "parent_producer": "pocketlab-lite.docs-playwright",
+      "child": ".pocketlab-dev/validation/docs-scratch/unmanaged",
+      "child_producer": "browser-tests",
+      "precedence": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 207,
+        "end": 219
+      },
+      "status": "in_review"
+    }
+  ],
+  "discovered_relationships": [
+    {
+      "id": "docs:scripts/dev/lite/dev_storage_child_session.py",
+      "producer": "pocketlab-lite.docs-playwright",
+      "target": "scripts/dev/lite/dev_storage_child_session.py",
+      "target_blob": "7c25e93bf220572590fd85b2cc7e4d98c21165f0",
+      "callsite": {
+        "path": "scripts/dev/lite/run-docs-tests.py",
+        "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 20,
+        "end": 20
+      },
+      "kind": "direct import",
+      "status": "in_review"
+    },
+    {
+      "id": "docs:scripts/dev/lite/dev-scratch.sh",
+      "producer": "pocketlab-lite.docs-playwright",
+      "target": "scripts/dev/lite/dev-scratch.sh",
+      "target_blob": "12bd615ff0c98d184233302ccedc8d7b0087fce9",
+      "callsite": {
+        "path": "scripts/dev/lite/run-docs-tests.py",
+        "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 23,
+        "end": 39
+      },
+      "kind": "subprocess invocation",
+      "status": "in_review"
+    },
+    {
+      "id": "docs:playwright.docs.config.ts",
+      "producer": "pocketlab-lite.docs-playwright",
+      "target": "playwright.docs.config.ts",
+      "target_blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
+      "callsite": {
+        "path": "scripts/dev/lite/run-docs-tests.py",
+        "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 74,
+        "end": 74
+      },
+      "kind": "default configurable entrypoint",
+      "status": "in_review"
+    },
+    {
+      "id": "docs:scripts/dev/lite/dev_storage_admission.py",
+      "producer": "pocketlab-lite.docs-playwright",
+      "target": "scripts/dev/lite/dev_storage_admission.py",
+      "target_blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "callsite": {
+        "path": "scripts/dev/lite/run-docs-tests.py",
+        "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 81,
+        "end": 85
+      },
+      "kind": "import and admission call",
+      "status": "in_review"
+    }
+  ],
+  "census_items": [
+    {
+      "id": "R01-001-A-CENSUS-001",
+      "title": "Managed runtime owner persists exact root identity despite unqualified registry wording",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "contracts/dev-storage/producer-registry.json",
+          "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 148,
+          "end": 210
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 30,
+          "end": 66
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 78,
+          "end": 83
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
+          "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 44,
+          "end": 68
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
+          "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 98,
+          "end": 101
+        }
+      ],
+      "actual": "Managed publish_start persists digest of descriptor identity; require_owned_root compares fresh marker/root identity to stored owner. Registry state_normalization says root identity not persisted.",
+      "risk": "Stale declaration could obscure distinction between legacy records and managed exact owner evidence.",
+      "correction": "Record corrected scoped interpretation here; do not edit digest-bound registry until consumer and qualification-fingerprint impact reconciled.",
+      "remaining": "Reconcile legacy adapter, all registry consumers, source contract digest/qualification impact; determine safe registry correction."
+    },
+    {
+      "id": "R01-001-A-CENSUS-002",
+      "title": "Declared docs file relationships do not include all directly observed dependencies",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 20,
+          "end": 20
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 23,
+          "end": 39
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 74,
+          "end": 74
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 81,
+          "end": 85
+        }
+      ],
+      "actual": "Explicit imports, invocation and configurable default identified independently of registry declaration.",
+      "risk": "A declared-only census misses producer-specific edges.",
+      "correction": "Add discovered relationships separately; no runtime contract edit.",
+      "remaining": "Reconcile full docs callers, targets and digest-bound registry consumer effects."
+    },
+    {
+      "id": "R01-001-A-CENSUS-003",
+      "title": "Historical archive actual writer not yet established",
+      "producer_ids": [
+        "historical-archive"
+      ],
+      "status": "in_review",
+      "owner": "R01-001-A",
+      "downstream_package": "R01-001-A",
+      "evidence": [
+        {
+          "path": "contracts/dev-storage/producer-registry.json",
+          "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 576,
+          "end": 647
+        },
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 30,
+          "end": 45
+        },
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+          "start": 64,
+          "end": 104
+        }
+      ],
+      "actual": "Dry-run declares contained versioned release output, no direct historical/archive write at inspected callsites.",
+      "risk": "Registry association cannot establish actual historical archive ownership.",
+      "correction": "Keep unresolved; no assumed writer or exclusion.",
+      "remaining": "Trace all branch-pinned historical namespace references and archive publishers/consumers."
+    }
+  ],
+  "limitations": "Declarations and observed source relationships only. No runtime qualification or closure; no registry mutation."
+}

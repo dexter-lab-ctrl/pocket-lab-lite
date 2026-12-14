@@ -343,6 +343,32 @@
       "status": "in_review"
     },
     {
+      "id": "package.cli_dispatch",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 862,
+      "end": 893,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "description": "validate-output/ZIP/tar branches, otherwise create_archive for create command.",
+      "status": "in_review"
+    },
+    {
+      "id": "package.cli_main",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 896,
+      "end": 940,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "description": "Argparse subcommands, invokes _create_from_cli, errors exit 2.",
+      "status": "in_review"
+    },
+    {
       "id": "producer.explain",
       "path": "scripts/dev/lite/dev_storage_producers.py",
       "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
@@ -670,6 +696,44 @@
       "status": "source_reconciled"
     },
     {
+      "id": "package.cli_dispatch->package.archive@886",
+      "from": "package.cli_dispatch",
+      "to": "package.archive",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 886,
+      "end": 893,
+      "type": "direct_call",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Create subcommand after validate-output/ZIP/tar branches return",
+      "failure": "CLI catches package/OS/value/key errors, exit 2",
+      "evidence": "observed_source_callsite",
+      "read_write": "Dispatch; archive publication in downstream function",
+      "status": "in_review"
+    },
+    {
+      "id": "package.cli_main->package.cli_dispatch@931",
+      "from": "package.cli_main",
+      "to": "package.cli_dispatch",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 931,
+      "end": 931,
+      "type": "direct_call",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Parsed CLI arguments",
+      "failure": "CLI catches package/OS/value/key errors, exit 2",
+      "evidence": "observed_source_callsite",
+      "read_write": "Dispatch; archive publication in downstream function",
+      "status": "in_review"
+    },
+    {
       "id": "package.create->package.archive@70",
       "from": "package.create",
       "to": "package.archive",
@@ -709,9 +773,9 @@
       "status": "source_reconciled"
     },
     {
-      "id": "release.dry_run->package.archive@66",
+      "id": "release.dry_run->package.cli_main@66",
       "from": "release.dry_run",
-      "to": "package.archive",
+      "to": "package.cli_main",
       "path": "scripts/dev/release-dry-run.sh",
       "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
@@ -721,15 +785,16 @@
       "producer_ids": [
         "source-packaging"
       ],
-      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "condition": "Explicit create subcommand, selected profile",
       "failure": "Shell fail closed",
       "evidence": "observed_source_callsite",
-      "status": "source_reconciled"
+      "status": "in_review",
+      "read_write": "CLI subprocess writes bounded archive through create path"
     },
     {
-      "id": "release.dry_run->package.archive@73",
+      "id": "release.dry_run->package.cli_main@73",
       "from": "release.dry_run",
-      "to": "package.archive",
+      "to": "package.cli_main",
       "path": "scripts/dev/release-dry-run.sh",
       "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
@@ -739,15 +804,16 @@
       "producer_ids": [
         "source-packaging"
       ],
-      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "condition": "Explicit create subcommand, selected profile",
       "failure": "Shell fail closed",
       "evidence": "observed_source_callsite",
-      "status": "source_reconciled"
+      "status": "in_review",
+      "read_write": "CLI subprocess writes bounded archive through create path"
     },
     {
-      "id": "release.dry_run->package.archive@78",
+      "id": "release.dry_run->package.cli_main@78",
       "from": "release.dry_run",
-      "to": "package.archive",
+      "to": "package.cli_main",
       "path": "scripts/dev/release-dry-run.sh",
       "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
@@ -757,15 +823,16 @@
       "producer_ids": [
         "source-packaging"
       ],
-      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "condition": "Explicit create subcommand, selected profile",
       "failure": "Shell fail closed",
       "evidence": "observed_source_callsite",
-      "status": "source_reconciled"
+      "status": "in_review",
+      "read_write": "CLI subprocess writes bounded archive through create path"
     },
     {
-      "id": "release.dry_run->package.archive@83",
+      "id": "release.dry_run->package.cli_main@83",
       "from": "release.dry_run",
-      "to": "package.archive",
+      "to": "package.cli_main",
       "path": "scripts/dev/release-dry-run.sh",
       "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
       "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
@@ -775,10 +842,11 @@
       "producer_ids": [
         "source-packaging"
       ],
-      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "condition": "Explicit create subcommand, selected profile",
       "failure": "Shell fail closed",
       "evidence": "observed_source_callsite",
-      "status": "source_reconciled"
+      "status": "in_review",
+      "read_write": "CLI subprocess writes bounded archive through create path"
     },
     {
       "id": "release.workflow_publish->release.publisher@506",
