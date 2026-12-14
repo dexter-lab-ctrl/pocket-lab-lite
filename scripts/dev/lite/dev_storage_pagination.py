@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import time
+import uuid
 
 import dev_storage_inventory as inv
 import dev_storage_policy as p
@@ -104,8 +105,10 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
             old = previous or {}
             current = (old.get("version") == VERSION and old.get("stamp") == before
                        and old.get("revision") == revision and old.get("kind") == kind
-                       and not old.get("exhausted")
+                       and old.get("generation") is not None
                        and p.fresh(old.get("started_at"), p.instant(at), max_age))
+            if current and old["exhausted"]:
+                return [], dict(old), old["cursor"], True, None
             cursor = old["cursor"] if current else None
             if cursor is not None:
                 valid = (re.fullmatch(r"0|[1-9][0-9]{0,18}", cursor)
@@ -115,6 +118,7 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                     raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
             state = {"version": VERSION, "stamp": before, "revision": revision,
                      "kind": kind, "cursor": cursor, "exhausted": False,
+                     "generation": old["generation"] if current else uuid.uuid4().hex,
                      "started_at": old["started_at"] if current else at, "observed_at": at}
             # Small fallback must filter before cursor publication: unrelated
             # filenames may not fit the safe relative-name contract.

@@ -12,6 +12,7 @@ import time
 import uuid
 
 import dev_storage_adapters as adapters
+import dev_storage_accounting as accounting
 import dev_storage_capacity as capacity
 import dev_storage_inventory as inv
 import dev_storage_pagination as pagination
@@ -131,7 +132,7 @@ def read_latest(fd, workspace, policy_digest):
     if fd is None or not exists(fd, LATEST):
         return None
     value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
-    if (value["schema_version"] != VERSION or set(value) - {"enumeration"} != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
+    if (value["schema_version"] != VERSION or set(value) - {"enumeration", "allocation_ledger"} != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
                        "extended_at", "dirty_seen", "plans", "last_scheduled_at", "cursor_revision"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
@@ -144,6 +145,13 @@ def read_latest(fd, workspace, policy_digest):
     if (not isinstance(cursor, list) or len(cursor) != 2 or cursor[0] not in NAMES
             or (cursor[1] is not None and not p.safe_path(cursor[1]))):
         raise p.PolicyError("P5_CURSOR_INVALID")
+    if not set(value.get("enumeration", {})) <= set(NAMES):
+        raise p.PolicyError("P5_CURSOR_INVALID")
+    ledger = value.get("allocation_ledger")
+    if ledger is not None and (not set(ledger["scopes"]) <= set(NAMES)
+            or sum(1 for _ in accounting.records(ledger)) > accounting.MAX_RECORDS
+            or len(p.canonical(ledger)) > accounting.MAX_BYTES):
+        raise p.PolicyError("P5_ACCOUNTING_CAPACITY")
     if not isinstance(value["dirty_seen"], dict) or not set(value["dirty_seen"]) <= set(NAMES):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
     if not isinstance(value["plans"], list) or len(value["plans"]) > 10:
@@ -472,8 +480,9 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         state["cursor"] = end if consumed else last
         state["exhausted"] = consumed and eof
         enumeration[name] = state
-        if state["exhausted"] and revision is not None:
-            seen[name] = revision
+        if state["exhausted"]:
+            if revision is not None:
+                seen[name] = revision
         else:
             notes.append(name + ":P5_SCOPE_UNRESOLVED")
             seen.pop(name, None)
@@ -525,14 +534,15 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if previous and previous["summary"]["source"] != source:
         previous = None  # current source never inherits an old cursor or pressure observation
     if previous and previous["summary"]["config_digest"] != p.digest(config):
-        previous = {**previous, "enumeration": {}, "pressure_memory": None,
+        previous = {**previous, "enumeration": {}, "allocation_ledger": None, "pressure_memory": None,
                     "dirty_seen": {}, "cursor": [NAMES[0], None], "cursor_revision": None}
     summary = {"schema_version": RESULT, "run_id": uuid.uuid4().hex, "mode": mode,
                "trigger": trigger, "workspace": workspace, "source": source,
                "policy_digest": policy_digest, "config_digest": p.digest(config),
                "observed_at": at, "freshness": "current", "managed_pressure": "unknown",
                "capacity": None, "inventory_complete": False, "managed_observed_bytes": None,
-               "derivative_allocations": None, "candidates": [],
+               "derivative_allocations": None, "accounting": None, "managed_allocated_bytes": None,
+               "candidates": [],
                "counts": {}, "reason_codes": [], "status": "no_work",
                "execution_authorization": False, "operational_trust": False,
                "qualification_granted": False, "effects": [], "operation_ids": [], "receipt_ids": [],
@@ -559,8 +569,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     # A verified lower bound can prove high pressure, never low pressure.
     if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
         used = lower_bound
-    pressure, memory = pressure_memory(previous, at, policy, used)
-    summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound,
+    pressure_state, memory = pressure_memory(previous, at, policy, used)
+    summary.update(managed_pressure=pressure_state, managed_observed_bytes=lower_bound,
                    derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes)))
     lifecycle_fence = fence(root) if mode != "observe" else None
@@ -603,15 +613,30 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id,
             "profile": profile})
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
-    if exact_observations:
-        # Replace partial rows only for the exact, independently re-observed
-        # proposals. P2 still decides managed vs protected accounting.
-        exact_rows = [exact_observations.get(row["logical_path"], row) for row in decision["decisions"]]
-        managed = p.accounting(exact_rows, p.instant(now_utc()), policy["evidence_max_age_seconds"], False)["managed"]
-        lower_bound = managed["measured_bytes"] if managed["measured_records"] else None
-        used = lower_bound if lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high" else None
-        pressure, memory = pressure_memory(previous, at, policy, used)
-        summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound)
+    # Ledger and cursors share one atomic convenience publication. An exact
+    # P4 row replaces its partial adapter row; it does not create a new item.
+    binding_id = accounting.binding(workspace, source, policy_digest, config)
+    ledger = accounting.merge((previous or {}).get("allocation_ledger"), binding_id,
+        enumeration, decision["decisions"], namespaces, summary["run_id"], exact_observations)
+    final_hints = read_dirty(fd, workspace)
+    scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
+                                       policy["evidence_max_age_seconds"])
+    projection = accounting.project(ledger, enumeration, scopes, summary["run_id"],
+                                    now_utc(), policy["evidence_max_age_seconds"], deadline)
+    lower_bound = projection.pop("managed_lower_bound")
+    used = projection.pop("managed_allocated_bytes")
+    if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
+        used = lower_bound
+    prior_ledger = (previous or {}).get("allocation_ledger")
+    compatible = (prior_ledger is not None and prior_ledger["binding"] == binding_id
+                  and prior_ledger["generation"] == ledger["generation"]
+                  and all(state not in {"stale", "invalidated"} for state in scopes.values()))
+    pressure_state, memory = pressure_memory(previous if compatible else None, at, policy, used)
+    summary.update(accounting=projection, managed_allocated_bytes=(
+        lower_bound if projection["complete"] else None), managed_pressure=pressure_state,
+        managed_observed_bytes=lower_bound)
+    if projection["reason"] is not None:
+        summary["reason_codes"].append(projection["reason"])
     if lifecycle_fence == "P3_UNRESOLVED_OPERATION":
         summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
     elif lifecycle_fence == "P5_RESERVATION_UNRESOLVED":
@@ -631,7 +656,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
                  "dirty_seen": seen, "plans": plans,
                  "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at"),
-                 "cursor_revision": cursor_revision, "enumeration": enumeration}
+                 "cursor_revision": cursor_revision, "enumeration": enumeration,
+                 "allocation_ledger": ledger}
         p.validate_schema("p5-maintenance-state", value)
         replace_record(fd, LATEST, value)
     return summary
@@ -661,10 +687,28 @@ def dispatch(root, args):
             latest = read_latest(fd, workspace, digest)
             if args.command == "status":
                 from dev_storage_reservation import status as reservation_status
-                if latest and (latest["summary"]["source"] != {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
-                               or not p.fresh(latest["summary"]["observed_at"], p.instant(now_utc()),
-                                              policy["evidence_max_age_seconds"])):
-                    latest["summary"]["freshness"] = "stale"
+                if latest:
+                    at = now_utc()
+                    source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+                    scopes = accounting.current_scopes(repo, latest.get("enumeration", {}),
+                        read_dirty(fd, workspace), at, policy["evidence_max_age_seconds"])
+                    ledger = latest.get("allocation_ledger")
+                    invalid = (latest["summary"]["source"] != source
+                               or latest["summary"]["config_digest"] != p.digest(config)
+                               or ledger is None
+                               or ledger["binding"] != accounting.binding(workspace, source, digest, config)
+                               or any(value == "invalidated" for value in scopes.values()))
+                    stale = (not p.fresh(latest["summary"]["observed_at"], p.instant(at),
+                                         policy["evidence_max_age_seconds"])
+                             or any(value == "stale" for value in scopes.values()))
+                    if invalid or stale:
+                        summary = latest["summary"]
+                        summary.update(freshness="stale", managed_pressure="unknown",
+                                       managed_observed_bytes=None, managed_allocated_bytes=None)
+                        if summary.get("accounting") is not None:
+                            summary["accounting"].update(coverage="invalidated" if invalid else "stale",
+                                namespace_states=scopes, complete=False, pending_reconciliation=True,
+                                reason="P5_ACCOUNTING_INVALIDATED" if invalid else "P5_ACCOUNTING_STALE")
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
                         "latest": latest["summary"] if latest else None,
@@ -722,7 +766,9 @@ def main(argv=None):
                 row = (result.get("capacity") or {}).get(name, {})
                 print(name + ":", row.get("pressure", "unknown"),
                       "free bytes:", row.get("free_bytes", "unknown"))
-            print("Measured managed bytes (partial):", result.get("managed_observed_bytes"))
+            print("Current managed allocation:", result.get("managed_allocated_bytes"))
+            print("Verified managed lower bound:", result.get("managed_observed_bytes"))
+            print("Accounting coverage:", (result.get("accounting") or {}).get("coverage", "unknown"))
             print("Execution authorization: false")
             for candidate in result.get("candidates", []):
                 print(candidate["artifact_id"], candidate["producer_id"], candidate["disposition"],

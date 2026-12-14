@@ -149,7 +149,8 @@
           "cursor",
           "exhausted",
           "started_at",
-          "observed_at"
+          "observed_at",
+          "generation"
         ],
         "properties": {
           "version": {
@@ -189,7 +190,168 @@
           "observed_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
           }
+        }
+      }
+    },
+    "allocation_ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "binding",
+        "generation",
+        "scopes",
+        "capacity_exhausted"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-accounting/v1"
+        },
+        "binding": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "scopes": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,50}$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "artifact_id",
+                  "path",
+                  "producer",
+                  "run",
+                  "source",
+                  "proof",
+                  "class",
+                  "protection",
+                  "bucket",
+                  "existence",
+                  "relevant",
+                  "unresolved",
+                  "exact",
+                  "scope",
+                  "run_id",
+                  "observed_at",
+                  "identity",
+                  "allocated",
+                  "apparent"
+                ],
+                "properties": {
+                  "artifact_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "producer": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "proof": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "class": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "protection": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "bucket": {
+                    "enum": [
+                      "managed",
+                      "protected",
+                      "persistent_evidence"
+                    ]
+                  },
+                  "existence": {
+                    "enum": [
+                      "present",
+                      "absent",
+                      "unknown"
+                    ]
+                  },
+                  "relevant": {
+                    "type": "boolean"
+                  },
+                  "unresolved": {
+                    "type": "boolean"
+                  },
+                  "exact": {
+                    "type": "boolean"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "run_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "observed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "identity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "allocated": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "apparent": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "capacity_exhausted": {
+          "type": "boolean"
         }
       }
     }

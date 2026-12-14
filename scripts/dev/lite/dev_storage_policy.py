@@ -373,6 +373,13 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
     }
 
 
+def accounting_bucket(row):
+    """Shared P2 allocation classification; measurement never changes it."""
+    return ("persistent_evidence" if row["artifact_type"] in EVIDENCE_TYPES else
+            "managed" if row["artifact_type"] in MANAGED_TYPES and row["protection"] not in {"unknown", "protected"}
+            and row["proposed_storage_tier"] == "local_working" else "protected")
+
+
 def accounting(decisions, now, freshness, complete):
     """Only disjoint, current exact allocation is included. Unknown is not zero."""
     buckets = {name: {"measured_bytes": 0, "measured_records": 0, "unmeasured_records": 0}
@@ -387,9 +394,7 @@ def accounting(decisions, now, freshness, complete):
             if within(a, b) or within(b, a) or (ai is not None and ai == bi):
                 conflicts.update((first["artifact_id"], second["artifact_id"]))
     for row in present:
-        bucket = ("persistent_evidence" if row["artifact_type"] in EVIDENCE_TYPES else
-                  "managed" if row["artifact_type"] in MANAGED_TYPES and row["protection"] not in {"unknown", "protected"}
-                  and row["proposed_storage_tier"] == "local_working" else "protected")
+        bucket = accounting_bucket(row)
         out, m = buckets[bucket], row["measurement"]
         if (row["existence"] == "present" and m["measurement_status"] == "current"
                 and m["measured_scope"] in {"exact", "subtree"} and m["allocated_bytes"] is not None

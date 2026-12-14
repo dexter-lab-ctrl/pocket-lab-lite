@@ -58,7 +58,8 @@ def derivative_measure(repo, workspace, row, namespace, deadline):
             if not result["complete"] or stat_key(before) != stat_key(after) or time.monotonic() > deadline:
                 return None
             return {"artifact_id": p.artifact_id(row), "path": str(path),
-                    "identity": p.digest([before.st_dev, before.st_ino]),
+                    "identity": p.digest({"device": before.st_dev, "inode": before.st_ino,
+                                          "mount": identity(fd)["mount"]}),
                     "allocated_bytes": result["allocated_bytes"],
                     "apparent_bytes": result["apparent_bytes"],
                     "observed_at": row["observed_at"]}

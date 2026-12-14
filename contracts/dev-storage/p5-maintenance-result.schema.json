@@ -556,6 +556,122 @@
           }
         }
       ]
+    },
+    "accounting": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "generation",
+            "coverage",
+            "complete",
+            "namespace_states",
+            "measured_records",
+            "excluded_records",
+            "unresolved_records",
+            "sampled_managed_bytes",
+            "sampled_protected_bytes",
+            "sampled_evidence_bytes",
+            "pending_reconciliation",
+            "reason"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.dev-storage-accounting/v1"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "coverage": {
+              "enum": [
+                "unknown",
+                "partial",
+                "complete",
+                "invalidated",
+                "stale"
+              ]
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "namespace_states": {
+              "type": "object",
+              "maxProperties": 32,
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9-]{1,50}$"
+              },
+              "additionalProperties": {
+                "enum": [
+                  "not_observed",
+                  "invalidated",
+                  "stale",
+                  "partial",
+                  "enumerated"
+                ]
+              }
+            },
+            "measured_records": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excluded_records": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unresolved_records": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "sampled_managed_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "sampled_protected_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "sampled_evidence_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "pending_reconciliation": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 160
+            }
+          }
+        }
+      ]
+    },
+    "managed_allocated_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
     }
   },
   "required": [
