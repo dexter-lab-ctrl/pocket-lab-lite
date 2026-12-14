@@ -813,7 +813,7 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
                     mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason):
     # Reserve a cooperative publication/projection window rather than let a
     # single exact producer read consume the whole invocation.
-    reserve = min(5.0, config["observation_seconds"] * 0.30)
+    reserve = config["observation_seconds"] * 0.60
     collection_deadline = deadline - reserve
     with observation.budget(deadline):
         hints = read_dirty(fd, workspace)
@@ -901,13 +901,15 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         if scope_state in {"invalidated", "stale"}:
             seen.pop(name, None)
     original_deadline = ledger.deadline
-    ledger.deadline = deadline - min(1.0, config["observation_seconds"] * 0.10)
+    ledger.deadline = deadline - min(3.0, config["observation_seconds"] * 0.15)
     try:
         if capacity_exhausted:
             projection = accounting.unknown({"generation": ledger.generation}, scopes, "P5_ACCOUNTING_CAPACITY")
         else:
             with observation.budget(ledger.deadline):
-                projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"])
+                prior = (previous or {}).get("summary", {}).get("accounting") or {}
+                after = prior.get("proof_cursor") if ledger.reused and prior.get("generation") == ledger.generation else None
+                projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"], after=after)
     except p.PolicyError as exc:
         if str(exc) != "P5_ACCOUNTING_DEADLINE":
             raise

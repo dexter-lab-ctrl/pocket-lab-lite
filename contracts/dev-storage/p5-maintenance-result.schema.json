@@ -692,6 +692,62 @@
             },
             "ledger_backend": {
               "const": "sqlite"
+            },
+            "shared_proofs_reused": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "proof_cursor": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-z][a-z0-9-]{1,50}:[a-f0-9]{64}$"
+            },
+            "proof_records_deferred": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rows_inserted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rows_updated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rows_retired": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "database_pages": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "database_logical_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "main_database_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "journal_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "quarantine_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
             }
           }
         }

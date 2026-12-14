@@ -397,3 +397,40 @@ def test_reconciliation_keyset_wraps_past_unresolved_rows(isolated):
                               (ns + ":" + key,))
         assert len(set(observed[:4])) == 4
         assert observed[4] == observed[0]
+
+
+def test_bounded_probe_cache_reopens_evicted_allocations(isolated, monkeypatch):
+    root, state = isolated
+    states = enumeration()
+    monkeypatch.setattr(db, "MAX_PROBE_CACHE", 1)
+    pairs = [fixture_row(root, i) for i in range(1, 5)]
+    # Capture final directory stamps only after the fixture is stable.
+    pairs = [fixture_row(root, i) for i in range(1, 5)]
+    expected = sum((root / pair[0]["logical_path"]).stat().st_blocks * 512 for pair in pairs)
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *pair) for pair in pairs])
+        report = project(ledger, root, states)
+        assert report["complete"]
+        assert report["managed_allocated_bytes"] == expected
+        assert report["rows_inserted"] == 4
+        assert report["proof_members_checked"] > 0
+        assert report["proof_records_deferred"] == 0
+
+
+def test_proof_order_wraps_without_promoting_previous_evidence(isolated):
+    root, state = isolated
+    states = enumeration()
+    pairs = [fixture_row(root, i) for i in range(1, 5)]
+    pairs = [fixture_row(root, i) for i in range(1, 5)]
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *pair) for pair in pairs])
+        ordered = [(ns, key) for ns, key, *_ in ledger._rows()]
+        after = ":".join(ordered[1])
+        assert [(ns, key) for ns, key, *_ in ledger._proof_order(after)] == ordered[2:] + ordered[:2]
+        publish(ledger, states, project(ledger, root, states))
+    (root / pairs[0][0]["logical_path"]).write_bytes(b"changed")
+    with ledger_at(state) as ledger, absolute_dir(root) as repo:
+        report = ledger.project(repo, states, coverage(), LATER, AGE, after=after)
+        assert not report["complete"]
+        assert report["managed_allocated_bytes"] is None
+        assert report["unresolved_records"] >= 1

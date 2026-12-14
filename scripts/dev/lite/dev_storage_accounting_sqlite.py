@@ -7,7 +7,7 @@ The read path does not create a database, run migrations, or inspect payloads.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 import os
 import re
@@ -36,6 +36,7 @@ MAX_RECORDS = 8192
 MAX_MEMBERS = 131072
 MAX_ROW_BYTES = 4096
 MAX_PUBLICATION = 4 * 1024**2
+MAX_PROBE_CACHE = 4096
 HEX = re.compile(r"^[a-f0-9]{64}$")
 GEN = re.compile(r"^[a-f0-9]{32}$")
 
@@ -291,6 +292,7 @@ def session(parent, *, persist, deadline):
             yield Ledger(db, deadline, recovered=False)
         finally:
             if db.in_transaction:
+                db.set_progress_handler(None, 0)
                 db.rollback()
             db.close()
         return
@@ -313,14 +315,16 @@ def session(parent, *, persist, deadline):
         try:
             db.execute("PRAGMA max_page_count=" + str(MAX_PAGES))
             db.execute("BEGIN IMMEDIATE")
-            ledger = Ledger(db, deadline, recovered=recovered)
+            ledger = Ledger(db, deadline, recovered=recovered, directory_fd=fd)
             quarantine = False
             try:
                 yield ledger
                 if not ledger.published:
+                    db.set_progress_handler(None, 0)
                     db.rollback()
             except BaseException as exc:
                 if db.in_transaction:
+                    db.set_progress_handler(None, 0)
                     db.rollback()
                 quarantine = _corrupt(exc)
                 raise
@@ -339,9 +343,12 @@ def session(parent, *, persist, deadline):
 
 
 class Ledger:
-    def __init__(self, db, deadline, *, recovered):
+    def __init__(self, db, deadline, *, recovered, directory_fd=None):
         self.db = db
         self.deadline = deadline
+        self.transaction_deadline = deadline
+        self.directory_fd = directory_fd
+        self.rows_inserted = self.rows_updated = self.rows_retired = 0
         self.recovered = recovered
         self.published = False
         self.generation = None
@@ -365,7 +372,7 @@ class Ledger:
                 raise _invalid()
             return
         self.generation = uuid.uuid4().hex
-        self.db.execute("DELETE FROM artifact_observation")
+        self.rows_retired += self.db.execute("DELETE FROM artifact_observation").rowcount
         self.db.execute("DELETE FROM proof_group")
         self.db.execute("DELETE FROM namespace_coverage")
         self.db.execute("DELETE FROM ledger_generation")
@@ -405,6 +412,7 @@ class Ledger:
     def merge(self, enumeration, decisions, namespaces, metadata, run_id, proofs):
         """One bounded page transaction; never append the same artifact twice."""
         self.db.execute("SAVEPOINT merge_page")
+        inserted = updated = retired = 0
         try:
             for raw in decisions:
                 self._tick()
@@ -468,8 +476,8 @@ class Ledger:
                 if row["producer_id"] != "unknown":
                     unknown = p.digest([relative, "unknown/" + p.digest(relative)[:32],
                                         "unknown", p.digest(p.digest(relative)[:24])])
-                    self.db.execute("DELETE FROM artifact_observation WHERE namespace=? "
-                                    "AND metadata_path=? AND artifact_key=?", (ns, relative, unknown))
+                    retired += self.db.execute("DELETE FROM artifact_observation WHERE namespace=? "
+                                    "AND metadata_path=? AND artifact_key=?", (ns, relative, unknown)).rowcount
                 # Supersede an old attribution only if its complete physical
                 # member proof agrees with this exact, newly bound observation.
                 # A reused path/inode or a producer ID alone is insufficient.
@@ -483,9 +491,11 @@ class Ledger:
                         old = p.decode(old_raw)
                         if (old["producer"] == item["producer"] and old["exact"]
                                 and self._allocation_signature(ns, old_key) == signature):
-                            self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
-                                            (ns, old_key))
-                self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?", (ns, key))
+                            retired += self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
+                                            (ns, old_key)).rowcount
+                replaced = self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?", (ns, key)).rowcount
+                updated += replaced
+                inserted += 1 - replaced
                 refresh = int(item["unresolved"] or not valid)
                 self.db.execute("INSERT INTO artifact_observation VALUES(?,?,?,?,?,?,?,?,?)",
                                 (ns, key, relative, item["path"], item["scope"], body,
@@ -510,10 +520,18 @@ class Ledger:
             self._prune_proofs()
             self._bounds()
             self.db.execute("RELEASE merge_page")
+            self.rows_inserted += inserted
+            self.rows_updated += updated
+            self.rows_retired += retired
         except BaseException:
             if self.db.in_transaction:
-                self.db.execute("ROLLBACK TO merge_page")
-                self.db.execute("RELEASE merge_page")
+                # Cleanup must not itself be interrupted by the expired work budget.
+                self.db.set_progress_handler(None, 0)
+                try:
+                    self.db.execute("ROLLBACK TO merge_page")
+                    self.db.execute("RELEASE merge_page")
+                finally:
+                    self.db.set_progress_handler(lambda: int(time.monotonic() >= self.transaction_deadline), 1000)
             raise
 
     def _allocation_signature(self, ns, key):
@@ -555,13 +573,29 @@ class Ledger:
             raise _invalid() from exc
         return ns, key, relative, row, bool(proof_complete)
 
-    def _rows(self):
-        for count, record in enumerate(self.db.execute(
-                "SELECT namespace,artifact_key,metadata_path,logical_path,scope,body,proof_complete "
-                "FROM artifact_observation ORDER BY namespace,artifact_key"), 1):
+    def _rows(self, *, after=None, through=None):
+        query = ("SELECT namespace,artifact_key,metadata_path,logical_path,scope,body,proof_complete "
+                 "FROM artifact_observation")
+        args = ()
+        if after is not None:
+            query += " WHERE (namespace,artifact_key)>(?,?)"
+            args = after
+        elif through is not None:
+            query += " WHERE (namespace,artifact_key)<=(?,?)"
+            args = through
+        for count, record in enumerate(self.db.execute(query + " ORDER BY namespace,artifact_key", args), 1):
             if count > MAX_RECORDS:
                 raise _invalid()
             yield self._decode_row(record)
+
+    def _proof_order(self, after):
+        """Persist only a scheduling hint, never a prior invocation's proof."""
+        ns, _, key = (after or "").partition(":")
+        if ns in inv.NAMESPACES and HEX.fullmatch(key):
+            yield from self._rows(after=(ns, key))
+            yield from self._rows(through=(ns, key))
+        else:
+            yield from self._rows()
 
     def _reconciliation_page(self, enumeration, scopes, limit):
         """Bounded keyset page over stale and invalidated derived rows.
@@ -652,123 +686,166 @@ class Ledger:
                                     break
                 self._tick()
                 if retire:
-                    self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
-                                    (ns, key))
+                    self.rows_retired += self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
+                                    (ns, key)).rowcount
                 self.db.execute("UPDATE ledger_generation SET reconcile_after=? WHERE id=1",
                                 (ns + ":" + key,))
         self._prune_proofs()
 
-    def project(self, repo, enumeration, scopes, at, age):
-        """Revalidate every contributing proof, irrespective of its run ID.
+    def diagnostics(self):
+        pages = self.db.execute("PRAGMA page_count").fetchone()[0]
+        def size(name):
+            if self.directory_fd is None:
+                return None
+            info = _safe_file(self.directory_fd, name)
+            return info.st_size if info is not None else 0
+        invalid, invalid_journal = size(INVALID), size(INVALID + "-journal")
+        return {"rows_inserted": self.rows_inserted, "rows_updated": self.rows_updated,
+                "rows_retired": self.rows_retired, "database_pages": pages,
+                "database_logical_bytes": pages * PAGE_SIZE,
+                "main_database_bytes": size(NAME), "journal_bytes": size(NAME + "-journal"),
+                "quarantine_bytes": (invalid + invalid_journal if invalid is not None else None)}
 
-        Cached stat stamps include exact evidence and descendant allocation
-        identities. A changed/missing proof is excluded immediately and
-        queued for a later bounded metadata re-observation.
+    def project(self, repo, enumeration, scopes, at, age, *, after=None):
+        """Only proof reopens in this invocation can contribute current bytes.
+
+        A bounded rotating keyset prevents repeated deadline deferrals from
+        starving the tail. Prior proof values are never carried into a new
+        current sum. A complete total still requires one complete current
+        proof sweep; the scheduling cursor is not an observation epoch.
         """
         self._bounds()
-        items = list(self._rows())
-        rows = [item[3] for item in items]
-        bad_indexes = accounting.conflicts(rows)
-        bad_keys = {(items[i][0], items[i][1]) for i in bad_indexes}
+        # Keep only fields needed for the global overlap test. Decode the
+        # remaining observation bodies on demand, not all into a second ledger.
+        keys, conflict_rows = [], []
+        for ns, key, _, row, _ in self._rows():
+            keys.append((ns, key))
+            conflict_rows.append({k: row[k] for k in ("path", "identity", "existence")})
+        total = len(keys)
+        bad_keys = {keys[i] for i in accounting.conflicts(conflict_rows)}
+        del keys, conflict_rows
         self._tick()
         bad_keys.update(self.db.execute(
             "SELECT namespace,artifact_key FROM allocation_identity WHERE inode IN "
             "(SELECT inode FROM allocation_identity GROUP BY inode HAVING count(*)>1)"))
-        paths, groups = {}, {}
+        paths, groups = OrderedDict(), OrderedDict()
         sampled = dict.fromkeys(("managed", "protected", "persistent_evidence"), 0)
         measured = dict.fromkeys(sampled, 0)
         verified = dict.fromkeys(sampled, 0)
         verified_counts = dict.fromkeys(sampled, 0)
-        unresolved = 0
-        checked = 0
-        valid_records = 0
+        unresolved = checked = reused = valid_records = processed = 0
+        last = after
         refreshed_scopes = set()
         now = p.instant(at)
-        for ns, key, relative, row, proof_complete in items:
+
+        def cached(cache, key, value):
+            cache[key] = value
+            cache.move_to_end(key)
+            if len(cache) > MAX_PROBE_CACHE:
+                cache.popitem(last=False)
+            return value
+
+        def probe(path):
+            nonlocal checked
             self._tick()
-            compatible = (scopes.get(ns) in {"enumerated", "partial"}
-                          and row["scope"] == enumeration[ns]["generation"]
-                          and p.instant(row["observed_at"]) <= now
-                          and (row.get("renewable", False) or p.fresh(row["observed_at"], now, age)))
-            conflict = (ns, key) in bad_keys
-            current = compatible and proof_complete
-            if current:
-                group_ids = [x[0] for x in self.db.execute(
-                    "SELECT group_id FROM artifact_proof WHERE namespace=? AND artifact_key=?",
-                    (ns, key))]
-                current = bool(group_ids)
-                for group in group_ids:
-                    self._tick()
-                    if group not in groups:
-                        members = list(self.db.execute("SELECT path,stamp FROM proof_member WHERE group_id=?", (group,)))
-                        if not members or len(members) > observation.MAX_PATHS or p.digest(sorted(members)) != group:
-                            raise _invalid()
-                        good = True
-                        for path, stamp in members:
-                            self._tick()
-                            if path not in paths:
-                                paths[path] = observation.probe_evidence(repo, path)
-                                checked += 1
-                            if paths[path] is None or paths[path][0] != stamp:
-                                good = False
-                                break
-                        groups[group] = good
-                    if not groups[group]:
-                        current = False
-                        break
-                if not current:
-                    refreshed_scopes.add(ns)
-                    self.db.execute("UPDATE artifact_observation SET refresh=1 WHERE namespace=? AND artifact_key=?",
-                                    (ns, key))
-            if not compatible and row["scope"] == enumeration.get(ns, {}).get("generation"):
-                self.db.execute("UPDATE artifact_observation SET refresh=1 WHERE namespace=? AND artifact_key=?",
-                                (ns, key))
-            if compatible and not conflict and row["allocated"] is not None:
-                sampled[row["bucket"]] += row["allocated"]
-                measured[row["bucket"]] += 1
-            if conflict:
-                current = False
-                self.db.execute("UPDATE artifact_observation SET refresh=1 WHERE namespace=? AND artifact_key=? AND refresh=0",
-                                (ns, key))
-            if not current or row["unresolved"]:
-                unresolved += 1
-            if current and not row["unresolved"]:
-                # Preserve the exact observation time. Current stat proof
-                # revalidation does not rewrite every row every invocation.
-                valid_records += 1
-                if row["allocated"] is not None and row["exact"]:
-                    count = allocated = 0
-                    root_seen = False
-                    for inode, size, path in self.db.execute(
-                            "SELECT inode,allocated,member_path FROM allocation_identity "
-                            "WHERE namespace=? AND artifact_key=?", (ns, key)):
+            if path in paths:
+                paths.move_to_end(path)
+                return paths[path]
+            evidence = observation.probe_evidence(repo, path)
+            self._tick()
+            checked += 1
+            return cached(paths, path, evidence)
+
+        def refresh(ns, key):
+            self.db.execute("UPDATE artifact_observation SET refresh=1 "
+                            "WHERE namespace=? AND artifact_key=? AND refresh=0", (ns, key))
+
+        try:
+            for ns, key, relative, row, proof_complete in self._proof_order(after):
+                self._tick()
+                compatible = (scopes.get(ns) in {"enumerated", "partial"}
+                              and row["scope"] == enumeration[ns]["generation"]
+                              and p.instant(row["observed_at"]) <= now
+                              and (row.get("renewable", False) or p.fresh(row["observed_at"], now, age)))
+                conflict = (ns, key) in bad_keys
+                current = compatible and proof_complete and not conflict
+                allocated = None
+                if current:
+                    group_ids = [x[0] for x in self.db.execute(
+                        "SELECT group_id FROM artifact_proof WHERE namespace=? AND artifact_key=?",
+                        (ns, key))]
+                    current = bool(group_ids)
+                    for group in group_ids:
                         self._tick()
-                        # Reconstruct bytes from descriptor observations,
-                        # not solely from cached SQLite allocation integers.
-                        evidence = paths.get(path)
-                        if (not p.safe_path(path) or not p.within(path, row["path"])
-                                or evidence is None or evidence[1:] != (inode, size)):
+                        if group in groups:
+                            groups.move_to_end(group)
+                            reused += 1
+                        else:
+                            members = list(self.db.execute(
+                                "SELECT path,stamp FROM proof_member WHERE group_id=? ORDER BY path LIMIT ?",
+                                (group, observation.MAX_PATHS + 1)))
+                            if not members or len(members) > observation.MAX_PATHS or p.digest(members) != group:
+                                raise _invalid()
+                            good = True
+                            for path, stamp in members:
+                                evidence = probe(path)
+                                if evidence is None or evidence[0] != stamp:
+                                    good = False
+                                    break
+                            cached(groups, group, good)
+                        if not groups[group]:
+                            current = False
+                            break
+                    if current and not row["unresolved"] and row["allocated"] is not None and row["exact"]:
+                        signature = self._allocation_signature(ns, key)
+                        if (not signature or not any(member[2] == row["path"] for member in signature)
+                                or sum(member[1] for member in signature) != row["allocated"]
+                                or any(not p.safe_path(member[2]) or not p.within(member[2], row["path"])
+                                       for member in signature)):
                             raise _invalid()
-                        count += 1
-                        allocated += evidence[2]
-                        root_seen |= path == row["path"]
-                    if count < 1 or not root_seen or allocated != row["allocated"]:
-                        raise _invalid()
-                    verified[row["bucket"]] += allocated
-                    verified_counts[row["bucket"]] += 1
-        self._tick()
+                        allocated = 0
+                        for inode, size, path, stamp in signature:
+                            evidence = probe(path)
+                            if evidence is None or evidence[0] != stamp:
+                                current = False
+                                break
+                            if evidence[1:] != (inode, size):
+                                raise _invalid()
+                            allocated += evidence[2]
+                    if not current:
+                        refreshed_scopes.add(ns)
+                        refresh(ns, key)
+                if (not compatible and row["scope"] == enumeration.get(ns, {}).get("generation")) or conflict:
+                    refresh(ns, key)
+                if compatible and not conflict and row["allocated"] is not None:
+                    sampled[row["bucket"]] += row["allocated"]
+                    measured[row["bucket"]] += 1
+                if not current or row["unresolved"]:
+                    unresolved += 1
+                else:
+                    valid_records += 1
+                    if allocated is not None:
+                        verified[row["bucket"]] += allocated
+                        verified_counts[row["bucket"]] += 1
+                processed += 1
+                last = ns + ":" + key
+        except p.PolicyError as exc:
+            if str(exc) != "P5_ACCOUNTING_DEADLINE":
+                raise
+
+        deferred = total - processed
+        if deferred < 0:
+            raise _invalid()
+        unresolved += deferred
         complete = (not unresolved and set(scopes) == set(inv.NAMESPACES)
                     and all(state == "enumerated" for state in scopes.values()))
-        # A fully enumerated namespace may contain a nested mutation whose
-        # metadata directory stamp is unchanged. Mark that scope incomplete
-        # without discarding compatible evidence from its other records.
         display_scopes = {name: ("invalidated" if name in refreshed_scopes else state)
                           for name, state in scopes.items()}
         if refreshed_scopes:
             complete = False
         lower = verified["managed"] if verified_counts["managed"] or complete else None
         return {"schema_version": accounting.VERSION, "generation": self.generation,
-                "coverage": "complete" if complete else "partial" if items else "unknown",
+                "coverage": "complete" if complete else "partial" if total else "unknown",
                 "complete": complete, "namespace_states": display_scopes,
                 "measured_records": sum(measured.values()), "excluded_records": len(bad_keys),
                 "unresolved_records": unresolved,
@@ -778,11 +855,14 @@ class Ledger:
                 "verified_protected_lower_bound": verified["protected"] if verified_counts["protected"] else None,
                 "verified_evidence_lower_bound": verified["persistent_evidence"] if verified_counts["persistent_evidence"] else None,
                 "verified_records": valid_records, "proof_members_checked": checked,
+                "shared_proofs_reused": reused, "proof_cursor": last if deferred else None,
+                "proof_records_deferred": deferred,
                 "allocation_identities": self.db.execute("SELECT count(*) FROM allocation_identity").fetchone()[0],
                 "ledger_backend": "sqlite", "pending_reconciliation": not complete,
-                "reason": None if complete else "P5_ACCOUNTING_COVERAGE_INCOMPLETE",
+                "reason": ("P5_ACCOUNTING_DEADLINE" if deferred else
+                           None if complete else "P5_ACCOUNTING_COVERAGE_INCOMPLETE"),
                 "managed_allocated_bytes": verified["managed"] if complete else None,
-                "managed_lower_bound": lower}
+                "managed_lower_bound": lower, **self.diagnostics()}
 
     def reference(self, enumeration, publication):
         return {"schema_version": VERSION, "binding": self.binding,
@@ -798,8 +878,15 @@ class Ledger:
         ref = value["allocation_ref"]
         if ref != self.reference(value["enumeration"], value["summary"]["run_id"]):
             raise _invalid()
-        self.db.execute("DELETE FROM namespace_coverage")
-        self.db.executemany("INSERT INTO namespace_coverage VALUES(?,?,?)",
+        names = tuple(value["enumeration"])
+        if names:
+            self.db.execute("DELETE FROM namespace_coverage WHERE namespace NOT IN (" +
+                            ",".join("?" for _ in names) + ")", names)
+        else:
+            self.db.execute("DELETE FROM namespace_coverage")
+        self.db.executemany("INSERT INTO namespace_coverage VALUES(?,?,?) "
+                            "ON CONFLICT(namespace) DO UPDATE SET generation=excluded.generation,body=excluded.body "
+                            "WHERE generation<>excluded.generation OR body<>excluded.body",
                             ((ns, state["generation"], p.canonical(state))
                              for ns, state in value["enumeration"].items()))
         self.db.execute("UPDATE ledger_generation SET publication=?,state=? WHERE id=1",
