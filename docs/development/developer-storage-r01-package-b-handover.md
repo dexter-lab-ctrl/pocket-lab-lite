@@ -69,10 +69,10 @@ The preceding handover is retained as historical context. Package A source recon
 - Original audited baseline: `bbcc79c460cbcfb6bad2297a0aad4500321fe9e4` / `e54403fc36d0d4628fedaa7624e7a4fc3859abba`.
 - Source-contract continuation checkpoint: `22bf8ad0053cb213f666efa83998d7646990c0db` / `08e4e95d024e36af4ae879977ed0489012dcb6c3`.
 - Final normalized census reviewed revision: use `ledger.json.source_revision` and its exact tree. The final publication SHA/tree is external PR metadata, not embedded in the source census.
-- Complete source universe: `discovery-07.json` — 2,591 applicable tracked files, 1,930 binary browser resources, 9,608 symbols, 12,199 regions, 3,509 explicit exclusions.
-- Bidirectional graph: `graph-closure.json` — 28,110 forward edges, 28,110 reverse edges, 912 dynamic dispatch records, 10 external boundary records, unresolved internal edge count `0`.
+- Complete source universe: `discovery-07.json` — 2,591 applicable tracked files, 1,930 binary browser resources, 9,609 symbols, 12,200 regions, 3,516 explicit exclusions.
+- Bidirectional graph: `graph-closure.json` — 28,111 forward edges, 28,111 reverse edges, 914 dynamic dispatch records, 10 external boundary records, unresolved internal edge count `0`.
 - Selectors/profiles: `selector-profile-census.json` — 17 selectors, 9 real tuples, 2 synthetic tuples and 14 unsupported producer dispositions.
-- Lifecycle/branches/regression: `artifact-lifecycle.json` (51 routes), `branch-census.json` (30,500 predicates), `regression-source-census.json` (2,248 source definitions).
+- Lifecycle/branches/regression: `artifact-lifecycle.json` (51 routes), `branch-census.json` (30,502 predicates), `regression-source-census.json` (2,248 source definitions).
 - Registry/source contracts: `registry-contract-census.json` — 14 producers, 31 namespaces, 8 nested overlaps, 74 direct relationships.
 
 ### Producer and authority entrypoints
