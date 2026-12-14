@@ -42,7 +42,13 @@ def test_status_and_preview_do_not_create_state(workspace):
     result = dispatch(workspace, "preview")
     assert result["execution_authorization"] is False
     assert result["inventory_complete"] is False
-    assert result["managed_pressure"] == "unknown"
+    # A complete proof that all namespaces are absent is a real zero.
+    # An incomplete observation must still be unknown.
+    if result["accounting"]["complete"]:
+        assert result["managed_allocated_bytes"] == 0
+        assert result["managed_pressure"] == "low"
+    else:
+        assert result["managed_pressure"] == "unknown"
     assert list(workspace.iterdir()) == []
 
 

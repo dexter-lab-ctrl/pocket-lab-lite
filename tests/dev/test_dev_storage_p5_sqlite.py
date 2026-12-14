@@ -1,0 +1,307 @@
+"""R01 SQLite source qualification fixtures; never use an operational workspace."""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import resource
+import sys
+import time
+import uuid
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+import dev_storage_accounting_sqlite as db
+import dev_storage_inventory as inv
+import dev_storage_maintenance as m
+import dev_storage_observation as obs
+import dev_storage_pagination as page
+import dev_storage_policy as p
+from dev_storage_fs import absolute_dir, identity, open_member, parent_dir, relative_dir
+from test_dev_storage_p5_accounting import AT, LATER, AGE, BIND, GEN, NS, coverage, decision
+
+OTHER = "docs-summaries"
+
+
+def deadline():
+    return time.monotonic() + 30
+
+
+def enumeration():
+    return {ns: {"version": page.VERSION, "stamp": "a" * 64, "revision": None,
+                 "kind": "lexical", "cursor": None, "exhausted": True,
+                 "started_at": AT, "observed_at": AT, "generation": GEN}
+            for ns in inv.NAMESPACES}
+
+
+@pytest.fixture
+def isolated(tmp_path):
+    root, state = tmp_path / "workspace", tmp_path / "private"
+    root.mkdir(mode=0o700)
+    state.mkdir(mode=0o700)
+    return root, state
+
+
+@contextmanager
+def ledger_at(state, *, persist=True):
+    with absolute_dir(state) as fd, db.session(fd, persist=persist, deadline=deadline()) as ledger:
+        ledger.bind(BIND)
+        yield ledger
+
+
+def fixture_row(root, index, *, namespace=NS, path=None, protection="retain", extra=()):
+    row = decision(index, name=namespace, path=path, protection=protection)
+    if namespace == OTHER:
+        row["producer_id"] = "pocketlab-lite.docs-playwright"
+    target = root / row["logical_path"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        target.write_bytes(bytes([index % 251 + 1]) * 4096)
+    with absolute_dir(root) as repo, obs.capture(root, deadline()) as trace:
+        with parent_dir(repo, row["logical_path"]) as (parent, leaf):
+            with open_member(parent, leaf, metadata_only=True) as fd:
+                blocks = os.fstat(fd).st_blocks * 512
+                inode = p.digest(identity(fd))
+        for relative in extra:
+            with parent_dir(repo, relative) as (parent, leaf):
+                with open_member(parent, leaf, metadata_only=True):
+                    pass
+    assert trace.complete
+    row["measurement"].update(allocated_bytes=blocks, apparent_bytes=target.stat().st_size,
+                              allocation_identity=inode)
+    return row, {"decision": dict(row), "paths": trace.paths, "complete": True,
+                 "allocations": [[inode, blocks, row["logical_path"]]]}
+
+
+def merge(ledger, states, pairs, run=None):
+    rows, namespaces, metadata, proofs = [], {}, {}, {}
+    for namespace, row, proof in pairs:
+        ident = row["artifact_id"]
+        rows.append(row)
+        namespaces[ident] = namespace
+        metadata[ident] = row["logical_path"].rsplit("/", 1)[0] + "/owner.json"
+        proofs[ident] = proof
+    ledger.merge(states, rows, namespaces, metadata, run or uuid.uuid4().hex, proofs)
+
+
+def project(ledger, root, states, scopes=None, at=AT):
+    with absolute_dir(root) as repo:
+        return ledger.project(repo, states, scopes or coverage(), at, AGE)
+
+
+def publish(ledger, states, report, *, at=AT):
+    policy, registry, digest = m.policy_context()
+    result = dict(report)
+    total = result.pop("managed_allocated_bytes")
+    lower = result.pop("managed_lower_bound")
+    run = uuid.uuid4().hex
+    summary = {"schema_version": m.RESULT, "run_id": run, "mode": "observe",
+               "trigger": "manual", "workspace": "a" * 64, "source": {"head": "b" * 40, "tree": "c" * 40},
+               "policy_digest": digest, "config_digest": p.digest(m.load_defaults()),
+               "observed_at": at, "freshness": "current", "managed_pressure": m.hysteresis(total, policy["budgets"]),
+               "capacity": None, "inventory_complete": False, "managed_observed_bytes": lower,
+               "derivative_allocations": None, "accounting": result, "managed_allocated_bytes": total,
+               "candidates": [], "counts": {}, "reason_codes": [], "status": "no_work",
+               "execution_authorization": False, "operational_trust": False, "qualification_granted": False,
+               "effects": [], "operation_ids": [], "receipt_ids": [], "next_action": "review"}
+    value = {"schema_version": m.VERSION, "workspace": summary["workspace"], "policy_digest": digest,
+             "summary": summary, "cursor": [m.NAMES[0], None], "pressure_memory": None,
+             "extended_at": at, "dirty_seen": {}, "plans": [], "last_scheduled_at": None,
+             "cursor_revision": None, "enumeration": states, "allocation_ref": ledger.reference(states, run)}
+    ledger.publish(value)
+    return value
+
+
+def test_nonempty_cross_invocation_complete_replay_and_cached_read(isolated):
+    root, state = isolated
+    states = enumeration()
+    # Create all stable directories before capturing the first proof.
+    first, second = fixture_row(root, 1), fixture_row(root, 2, namespace=OTHER)
+    states[OTHER]["exhausted"] = False
+    partial = coverage()
+    partial[OTHER] = "partial"
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *first)])
+        report = project(ledger, root, states, partial)
+        assert not report["complete"]
+        assert report["managed_lower_bound"] == first[0]["measurement"]["allocated_bytes"] > 0
+        old = publish(ledger, states, report)
+    with ledger_at(state) as ledger:
+        assert ledger.previous() == old
+        states[OTHER]["exhausted"] = True
+        merge(ledger, states, [(OTHER, *second)])
+        merge(ledger, states, [(OTHER, *second)])
+        report = project(ledger, root, states, at=LATER)
+        expected = sum(pair[0]["measurement"]["allocated_bytes"] for pair in (first, second))
+        assert report["complete"] and report["managed_allocated_bytes"] == expected > 0
+        assert report["allocation_identities"] == 2
+        latest = publish(ledger, states, report, at=LATER)
+    path = state / db.DIRECTORY / db.NAME
+    before = path.stat().st_mtime_ns, path.stat().st_size
+    with absolute_dir(state) as fd:
+        actual, reason, exists = db.read_publication(fd, deadline=deadline())
+    assert exists and reason is None and actual == latest
+    assert before == (path.stat().st_mtime_ns, path.stat().st_size)
+
+
+def test_nested_change_reference_change_and_protected_reclassification(isolated):
+    root, state = isolated
+    hold = root / "hold.json"
+    hold.write_text("no active hold")
+    row, proof = fixture_row(root, 1, extra=("hold.json",))
+    states = enumeration()
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, row, proof)])
+        publish(ledger, states, project(ledger, root, states))
+    with ledger_at(state) as ledger:
+        hold.write_text("active hold")
+        report = project(ledger, root, states, at=LATER)
+        assert report["managed_allocated_bytes"] is None and report["managed_lower_bound"] is None
+        assert report["namespace_states"][NS] == "invalidated"
+        assert ledger.pending(10)
+        held, exact = fixture_row(root, 1, protection="protected", extra=("hold.json",))
+        merge(ledger, states, [(NS, held, exact)])
+        report = project(ledger, root, states, at=LATER)
+        assert report["complete"] and report["managed_allocated_bytes"] == 0
+        assert report["verified_protected_lower_bound"] == held["measurement"]["allocated_bytes"]
+        publish(ledger, states, report, at=LATER)
+    with ledger_at(state) as ledger:
+        (root / row["logical_path"]).write_bytes(b"x" * 8192)
+        report = project(ledger, root, states, at=LATER)
+        assert not report["complete"] and report["verified_protected_lower_bound"] is None
+
+
+def test_descendant_alias_conflict_and_stat_mismatch(isolated):
+    root, state = isolated
+    first, proof = fixture_row(root, 1)
+    alias = root / inv.NAMESPACES[OTHER][0] / ("2" * 32) / "summary.json"
+    alias.parent.mkdir(parents=True)
+    alias.hardlink_to(root / first["logical_path"])
+    first, proof = fixture_row(root, 1)
+    second, proof2 = fixture_row(root, 2, namespace=OTHER, path=str(alias.relative_to(root)))
+    states = enumeration()
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, first, proof), (OTHER, second, proof2)])
+        report = project(ledger, root, states)
+        assert report["excluded_records"] == 2
+        assert not report["complete"] and report["managed_lower_bound"] is None
+
+
+def test_rollback_binding_reset_and_capacity_savepoint(isolated, monkeypatch):
+    root, state = isolated
+    states = enumeration()
+    first, second = fixture_row(root, 1), fixture_row(root, 2)
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *first)])
+        previous = publish(ledger, states, project(ledger, root, states))
+    with pytest.raises(RuntimeError):
+        with ledger_at(state) as ledger:
+            merge(ledger, states, [(NS, *second)])
+            raise RuntimeError("fixture interruption before commit")
+    with ledger_at(state) as ledger:
+        assert ledger.previous() == previous
+        monkeypatch.setattr(db, "MAX_RECORDS", 1)
+        with pytest.raises(db.LedgerCapacity):
+            merge(ledger, states, [(NS, *second)])
+        assert project(ledger, root, states)["allocation_identities"] == 1
+        ledger.bind("e" * 64)
+        assert not ledger.reused and ledger.generation != previous["allocation_ref"]["generation"]
+        assert project(ledger, root, states)["managed_allocated_bytes"] == 0
+
+
+def test_corruption_quarantine_and_read_only_preview(isolated):
+    root, state = isolated
+    with ledger_at(state, persist=False) as ledger:
+        assert not list(state.iterdir())
+        assert project(ledger, root, enumeration())["complete"]
+    private = state / db.DIRECTORY
+    private.mkdir(mode=0o700)
+    damaged = private / db.NAME
+    damaged.write_bytes(b"not a database")
+    damaged.chmod(0o600)
+    with absolute_dir(state) as fd:
+        value, reason, exists = db.read_publication(fd, deadline=deadline())
+        assert value is None and exists and reason == "P5_ACCOUNTING_LEDGER_UNAVAILABLE"
+    assert damaged.read_bytes() == b"not a database"
+    with ledger_at(state) as ledger:
+        assert ledger.recovered
+        states = enumeration()
+        publish(ledger, states, project(ledger, root, states))
+    assert (private / db.INVALID).read_bytes() == b"not a database"
+    assert damaged.is_file()
+
+
+def test_unsafe_ledger_link_never_opened_or_removed(isolated):
+    root, state = isolated
+    private = state / db.DIRECTORY
+    private.mkdir(mode=0o700)
+    outside = root / "protected"
+    outside.write_bytes(b"preserve")
+    (private / db.NAME).symlink_to(outside)
+    with absolute_dir(state) as fd:
+        assert db.read_publication(fd, deadline=deadline())[0] is None
+    with pytest.raises(p.PolicyError, match="P5_ACCOUNTING_STORAGE_UNSAFE"):
+        with ledger_at(state):
+            pass
+    assert outside.read_bytes() == b"preserve"
+    assert (private / db.NAME).is_symlink()
+
+
+def test_oversized_multiple_namespaces_persistent_completion(isolated):
+    """Native WSL2 qualification: two stable scopes above the old 256 cap.
+
+    Ownership/classification is explicitly synthetic. Native pagination,
+    descriptor proofs, transactions and disjoint byte reduction are real.
+    """
+    root, state = isolated
+    count = inv.MAX_ENUM + 16
+    for namespace in (NS, OTHER):
+        for index in range(count):
+            target = root / inv.NAMESPACES[namespace][0] / f"{index:032x}" / "summary.json"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"z" * 4096)
+    with absolute_dir(root) as repo, relative_dir(repo, inv.NAMESPACES[NS][0]) as fd:
+        if page.mount_details(fd)["filesystem"] != "ext4":
+            pytest.skip("WSL2 ext4 native-cookie qualification")
+    start, cpu = time.monotonic(), time.process_time()
+    states = enumeration()
+    for namespace in (NS, OTHER):
+        states.pop(namespace)
+    expected = sum(path.stat().st_blocks * 512 for namespace in (NS, OTHER)
+                   for path in (root / inv.NAMESPACES[namespace][0]).glob("*/summary.json"))
+    scopes = coverage()
+    scopes[NS] = scopes[OTHER] = "partial"
+    invocations = 0
+    with absolute_dir(root) as repo:
+        for namespace in (NS, OTHER):
+            for _ in range(count + 2):
+                rows, cursor, end, eof, note = page.batch(repo, namespace, states.get(namespace),
+                    None, AT, AGE, 10, deadline())
+                assert note is None
+                assert page.finalize(repo, namespace, cursor, end, eof, deadline())
+                states[namespace] = cursor
+                scopes[namespace] = "enumerated" if eof else "partial"
+                pairs = []
+                for _, metadata in rows:
+                    index = int(Path(metadata).parent.name, 16)
+                    pairs.append((namespace, *fixture_row(root, index, namespace=namespace)))
+                with ledger_at(state) as ledger:
+                    merge(ledger, states, pairs)
+                    report = project(ledger, root, states, scopes)
+                    assert report["complete"] == all(value == "enumerated" for value in scopes.values())
+                    publish(ledger, states, report)
+                invocations += 1
+                if eof:
+                    break
+            assert states[namespace]["exhausted"]
+    assert report["complete"] and report["managed_allocated_bytes"] == expected > 0
+    assert report["allocation_identities"] == 2 * count
+    io = {}
+    if Path("/proc/self/io").is_file():
+        io = {key: int(value) for line in Path("/proc/self/io").read_text().splitlines()
+              for key, value in [line.split(":")] if key in {"read_bytes", "write_bytes", "rchar", "wchar"}}
+    print({"wall_seconds": time.monotonic() - start, "cpu_seconds": time.process_time() - cpu,
+           "rss_peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+           "process_io": io, "database_bytes": (state / db.DIRECTORY / db.NAME).stat().st_size,
+           "invocations": invocations, "verified_records": report["verified_records"],
+           "proof_members_checked": report["proof_members_checked"], "managed_bytes": expected})
