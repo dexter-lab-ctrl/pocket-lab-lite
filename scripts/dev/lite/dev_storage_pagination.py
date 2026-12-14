@@ -77,7 +77,7 @@ def scope_stamp(repo, namespace):
         return None
 
 
-def _kernel_entries(fd, cursor, deadline):
+def _kernel_entries(fd, cursor, deadline, *, seek=True):
     """One bounded getdents64 buffer; never skip a non-increasing cookie.
 
     Reopening a supported directory at a cookie is supported only on the stable-directory
@@ -93,7 +93,7 @@ def _kernel_entries(fd, cursor, deadline):
     call.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
     call.restype = ctypes.c_ssize_t
     start = int(cursor or "0")
-    if os.lseek(fd, start, os.SEEK_SET) != start:
+    if seek and os.lseek(fd, start, os.SEEK_SET) != start:
         raise p.PolicyError("P5_DIRECTORY_COOKIE_INVALID")
     buf = ctypes.create_string_buffer(BUFFER_BYTES)
     size = call(fd, buf, BUFFER_BYTES)
@@ -132,6 +132,27 @@ def _small_entries(fd, cursor, deadline):
     return [(name, name) for name in sorted(names)], True
 
 
+def finalize(repo, namespace, state, cursor, exhausted, deadline):
+    """Commit only a verified continuation, without persisting raw names."""
+    anchors = state.pop("_resume", {})
+    try:
+        if state["kind"] == "cookie" and cursor in anchors:
+            with relative_dir(repo, inv.NAMESPACES[namespace][0]) as fd:
+                if stamp(fd) != state["stamp"]:
+                    return False
+                entries, eof = _kernel_entries(fd, cursor, deadline)
+                if (entries[0] if entries else None) != anchors[cursor]:
+                    return False
+                if exhausted and (entries or not eof):
+                    return False
+        if time.monotonic() >= deadline or scope_stamp(repo, namespace) != state["stamp"]:
+            return False
+        state.update(cursor=cursor, exhausted=exhausted)
+        return True
+    except (OSError, p.PolicyError, TypeError, ValueError):
+        return False
+
+
 def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
     """Return candidates, initial state, terminal cursor and EOF indication.
 
@@ -166,6 +187,14 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
             # filenames may not fit the safe relative-name contract.
             if kind == "cookie":
                 entries, eof = _kernel_entries(fd, cursor, deadline)
+                if entries:
+                    # Compare a subsequent fresh-descriptor seek with the
+                    # continuous kernel stream, including buffer boundaries.
+                    tail, tail_eof = _kernel_entries(fd, entries[-1][1], deadline, seek=False)
+                    next_entry = tail[0] if tail else None
+                    state["_resume"] = {token: entries[i + 1] if i + 1 < len(entries) else next_entry
+                                        for i, (_, token) in enumerate(entries)}
+                    eof = tail_eof
             else:
                 entries, eof = _small_entries(fd, cursor, deadline)
             candidates = []

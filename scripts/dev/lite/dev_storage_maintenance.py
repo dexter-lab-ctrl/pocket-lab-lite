@@ -656,7 +656,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 consumed = False
                 break
             last = member
-        if pagination.scope_stamp(repo, name) != state["stamp"]:
+        if not pagination.finalize(repo, name, state, end if consumed else last, consumed and eof, deadline):
             for row in rows[row_start:]:
                 ident = p.artifact_id(row)
                 namespaces.pop(ident, None)
@@ -667,10 +667,8 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             del measurements[measurement_start:]
             enumeration.pop(name, None)
             seen.pop(name, None)
-            notes.append(name + ":P5_NAMESPACE_CHANGED")
+            notes.append(name + ":P5_NAMESPACE_CHANGED_OR_CURSOR_UNVERIFIED")
             continue
-        state["cursor"] = end if consumed else last
-        state["exhausted"] = consumed and eof
         enumeration[name] = state
         if state["exhausted"]:
             if revision is not None:
