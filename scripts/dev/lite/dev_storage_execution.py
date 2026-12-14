@@ -398,10 +398,19 @@ class Manager:
             result = p.evaluate(policy, registry, facts, at)["decisions"][0]
             snapshot = source["snapshot"]
             allocations = []
-            for item in snapshot["identities"].values():
+            root_member = snapshot["members"][0]["name"]
+            for member, item in snapshot["identities"].items():
                 tick()
                 st = item["stat"]
-                allocations.append([p.digest(item["identity"]), st[-1] * 512])
+                if member == root_member:
+                    path = source["path"]
+                elif member.startswith(root_member + "/"):
+                    path = source["path"] + member[len(root_member):]
+                else:
+                    raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+                if not p.safe_path(path):
+                    raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+                allocations.append([p.digest(item["identity"]), st[-1] * 512, path])
             if (len({item[0] for item in allocations}) != len(allocations)
                     or sum(item[1] for item in allocations) != source["allocated"]
                     or result["execution_authorization"] is not False):

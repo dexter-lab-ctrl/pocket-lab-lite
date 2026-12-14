@@ -120,7 +120,7 @@ def active():
     return _ACTIVE.get() is not None
 
 
-def probe(repo, relative):
+def probe_evidence(repo, relative):
     """Reopen exact relative path without following links, crossing mounts or
     reading payload content. Directory stat covers membership, not descendants;
     each observed descendant is a separate proof member.
@@ -133,6 +133,17 @@ def probe(repo, relative):
             directory = stat.S_ISDIR(info.st_mode)
             with open_member(parent, name, directory=directory, metadata_only=True) as fd:
                 same_mount(fd, repo)
-                return _stamp(fd)
+                info = os.fstat(fd)
+                return (_stamp(fd), p.digest(identity_for(fd)), info.st_blocks * 512)
     except (OSError, p.PolicyError):
         return None
+
+
+def identity_for(fd):
+    from dev_storage_fs import identity
+    return identity(fd)
+
+
+def probe(repo, relative):
+    evidence = probe_evidence(repo, relative)
+    return evidence[0] if evidence is not None else None

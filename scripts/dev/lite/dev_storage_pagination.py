@@ -174,11 +174,15 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                 if time.monotonic() >= deadline:
                     raise p.PolicyError("P5_ENUMERATION_DEADLINE")
                 match = re.fullmatch(pattern, name) and p.safe_path(name)
+                # The exact developer-copy namespace has its own owner
+                # adapter; never treat its container as a historical release.
+                if namespace == "releases" and parent + "/" + name == inv.NAMESPACES["developer-packages"][0]:
+                    match = False
                 if match and suffix:
                     # A matching non-directory or symlink is an unresolved
                     # metadata candidate, not silently skipped coverage.
                     try:
-                        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                        os.stat(name, dir_fd=fd, follow_symlinks=False)
                     except FileNotFoundError:
                         raise p.PolicyError("P5_NAMESPACE_CHANGED")
                 if match and len(candidates) >= limit:

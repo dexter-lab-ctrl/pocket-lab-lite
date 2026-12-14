@@ -74,6 +74,7 @@ CREATE INDEX artifact_proof_group ON artifact_proof(group_id);
 CREATE TABLE allocation_identity (
     namespace TEXT NOT NULL, artifact_key TEXT NOT NULL,
     inode TEXT NOT NULL, allocated INTEGER NOT NULL CHECK(allocated>=0),
+    member_path TEXT NOT NULL,
     PRIMARY KEY(namespace,artifact_key,inode),
     FOREIGN KEY(namespace,artifact_key) REFERENCES
       artifact_observation(namespace,artifact_key) ON DELETE CASCADE
@@ -423,13 +424,22 @@ class Ledger:
                 if item["allocated"] is not None:
                     if (not exact or not allocations
                             or len({x[0] for x in allocations}) != len(allocations)
-                            or any(not isinstance(x[0], str) or not HEX.fullmatch(x[0])
-                                   or type(x[1]) is not int or x[1] < 0 for x in allocations)
+                            or any(len(x) != 3 or not isinstance(x[0], str) or not HEX.fullmatch(x[0])
+                                   or type(x[1]) is not int or x[1] < 0
+                                   or not p.safe_path(x[2]) or not p.within(x[2], item["path"])
+                                   or x[2] not in paths for x in allocations)
+                            or len({x[2] for x in allocations}) != len(allocations)
+                            or item["path"] not in {x[2] for x in allocations}
                             or sum(x[1] for x in allocations) != item["allocated"]):
                         # A stat-only derivative is still useful historical
                         # evidence, but cannot certify a disjoint current sum.
                         valid = False
                         allocations = []
+                if (proof.get("historical_only") and ns == "developer-packages"
+                        and item["class"] == "historical_archive" and item["bucket"] == "protected"
+                        and valid and not exact):
+                    item["relevant"] = False
+                    item["unresolved"] = False
                 if item["relevant"] and item["existence"] != "absent" and not exact:
                     item["unresolved"] = True
                 if item["relevant"] and not valid:
@@ -474,8 +484,8 @@ class Ledger:
                         self.db.executemany("INSERT OR IGNORE INTO proof_member VALUES(?,?,?)",
                                             ((group, path, stamp) for path, stamp in members))
                         self.db.execute("INSERT INTO artifact_proof VALUES(?,?,?)", (ns, key, group))
-                    self.db.executemany("INSERT INTO allocation_identity VALUES(?,?,?,?)",
-                                        ((ns, key, inode, size) for inode, size in allocations))
+                    self.db.executemany("INSERT INTO allocation_identity VALUES(?,?,?,?,?)",
+                                        ((ns, key, inode, size, path) for inode, size, path in allocations))
             self._prune_proofs()
             self._bounds()
             self.db.execute("RELEASE merge_page")
@@ -589,9 +599,9 @@ class Ledger:
                         for path, stamp in members:
                             self._tick()
                             if path not in paths:
-                                paths[path] = observation.probe(repo, path)
+                                paths[path] = observation.probe_evidence(repo, path)
                                 checked += 1
-                            if paths[path] != stamp:
+                            if paths[path] is None or paths[path][0] != stamp:
                                 good = False
                                 break
                         groups[group] = good
@@ -619,10 +629,22 @@ class Ledger:
                 # revalidation does not rewrite every row every invocation.
                 valid_records += 1
                 if row["allocated"] is not None and row["exact"]:
-                    count, allocated = self.db.execute(
-                        "SELECT count(*),coalesce(sum(allocated),0) FROM allocation_identity "
-                        "WHERE namespace=? AND artifact_key=?", (ns, key)).fetchone()
-                    if count < 1 or allocated != row["allocated"]:
+                    count = allocated = 0
+                    root_seen = False
+                    for inode, size, path in self.db.execute(
+                            "SELECT inode,allocated,member_path FROM allocation_identity "
+                            "WHERE namespace=? AND artifact_key=?", (ns, key)):
+                        self._tick()
+                        # Reconstruct bytes from descriptor observations,
+                        # not solely from cached SQLite allocation integers.
+                        evidence = paths.get(path)
+                        if (not p.safe_path(path) or not p.within(path, row["path"])
+                                or evidence is None or evidence[1:] != (inode, size)):
+                            raise _invalid()
+                        count += 1
+                        allocated += evidence[2]
+                        root_seen |= path == row["path"]
+                    if count < 1 or not root_seen or allocated != row["allocated"]:
                         raise _invalid()
                     verified[row["bucket"]] += allocated
                     verified_counts[row["bucket"]] += 1

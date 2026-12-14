@@ -551,12 +551,19 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         specs = {}
         package_review = False
         if name == "developer-packages":
-            try:
-                with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
-                    value = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
-                    package_review = any(value["body"]["run_id"] == row["producer_run_id"] for row in new_rows)
-            except (OSError, p.PolicyError, KeyError, TypeError):
-                pass
+            with observation.capture(root, deadline) as review_trace:
+                try:
+                    with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
+                        value = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
+                        package_review = any(value["body"]["run_id"] == row["producer_run_id"] for row in new_rows)
+                except FileNotFoundError:
+                    pass  # absence captured by the exact parent descriptor
+                except (OSError, p.PolicyError, KeyError, TypeError):
+                    review_trace.complete = False
+            raw_trace.complete = raw_trace.complete and review_trace.complete and all(
+                path not in raw_trace.paths or raw_trace.paths[path] == stamp
+                for path, stamp in review_trace.paths.items())
+            raw_trace.paths.update(review_trace.paths)
         for raw in new_rows:
             selected = accounting_class(raw, name)
             # Do not hash an unreviewed historical archive merely to discover
@@ -576,6 +583,12 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             if ident in namespaces or ident in local_proofs:
                 raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
             evidence = {"paths": dict(raw_trace.paths), "complete": raw_trace.complete}
+            if (name == "developer-packages" and not package_review
+                    and raw["artifact_type"] == "historical_archive"
+                    and raw["logical_path"].endswith("/developer-source.tar.gz")):
+                # This is an explicitly protected historical archive until
+                # an independently verified classification review exists.
+                evidence["historical_only"] = True
             if ident in specs:
                 measurement_attempts += 1
                 try:
