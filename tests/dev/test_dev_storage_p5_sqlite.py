@@ -305,3 +305,27 @@ def test_oversized_multiple_namespaces_persistent_completion(isolated):
            "process_io": io, "database_bytes": (state / db.DIRECTORY / db.NAME).stat().st_size,
            "invocations": invocations, "verified_records": report["verified_records"],
            "proof_members_checked": report["proof_members_checked"], "managed_bytes": expected})
+
+
+def test_process_exit_rolls_back_unpublished_page(isolated):
+    """A disposable child exits with an open, uncommitted transaction."""
+    root, state = isolated
+    states = enumeration()
+    first, second = fixture_row(root, 1), fixture_row(root, 2)
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *first)])
+        previous = publish(ledger, states, project(ledger, root, states))
+    pid = os.fork()
+    if pid == 0:
+        try:
+            with ledger_at(state) as ledger:
+                merge(ledger, states, [(NS, *second)])
+                os._exit(0)
+        except BaseException:
+            os._exit(1)
+    _, status = os.waitpid(pid, 0)
+    assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0
+    with ledger_at(state) as ledger:
+        assert ledger.previous() == previous
+        assert project(ledger, root, states)["allocation_identities"] == 1
+        assert (root / second[0]["logical_path"]).is_file()
