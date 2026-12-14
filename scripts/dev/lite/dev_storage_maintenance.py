@@ -16,10 +16,11 @@ import dev_storage_capacity as capacity
 import dev_storage_inventory as inv
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
+import dev_storage_pressure as pressure
 from dev_storage_authority import reject_tracked, workspace_identity
 from dev_storage_execution import Manager
 from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
-from dev_storage_planning import now_utc
+from dev_storage_planning import now_utc, admit_plan
 from dev_storage_qualification_authority import current as qualification_context
 from dev_storage_qualification_preflight import git
 from dev_storage_receipts import atomic_record, exists, lock, open_store, reason, record
@@ -133,6 +134,8 @@ def read_latest(fd, workspace, policy_digest):
                        "extended_at", "dirty_seen", "plans"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
+    if value["summary"].get("workspace") != workspace or value["summary"].get("policy_digest") != value["policy_digest"]:
+        raise p.PolicyError("P5_RESULT_BINDING_INVALID")
     if value["policy_digest"] != policy_digest:
         return None  # old evidence is non-authoritative; never reuse its cursor or pressure
     p.validate_schema("p5-maintenance-result", value["summary"])
@@ -144,6 +147,19 @@ def read_latest(fd, workspace, policy_digest):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
     if not isinstance(value["plans"], list) or len(value["plans"]) > 10:
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
+    expected = {row["plan_id"]: row for row in value["summary"]["candidates"] if row["plan_id"]}
+    if len(expected) != len(value["plans"]):
+        raise p.PolicyError("P5_PLAN_BINDING_INVALID")
+    for plan in value["plans"]:
+        admit_plan(plan)
+        row = expected.pop(plan["plan_id"], None)
+        if (row is None or plan["policy_digest"] != policy_digest
+                or row["producer_id"] != plan["producer_id"]
+                or row["run_identity"] != p.digest(plan["producer_run_id"])
+                or plan["action"] != "archive" or plan["destination"]["provider"] != "local"):
+            raise p.PolicyError("P5_PLAN_BINDING_INVALID")
+    if expected:
+        raise p.PolicyError("P5_PLAN_BINDING_INVALID")
     return value
 
 
@@ -174,7 +190,7 @@ def safe_capacity(raw, policy, at):
     """Project separate dimensions; never expose the Windows drive or raw paths."""
     b = policy["budgets"]
     out = {"platform": raw["platform"], "physical_host_status": raw["physical_host_status"]}
-    for name in ("source", "guest", "physical_host"):
+    for name in ("source", "guest", "physical_host", "destination"):
         row = raw.get(name)
         valid = (row is not None and row.get("measurement_status") == "current"
                  and row.get("confidence") == "verified"
@@ -200,9 +216,13 @@ def safe_capacity(raw, policy, at):
             band = "not_applicable"
         elif name == "guest" and raw["platform"] == "linux":
             band = "not_applicable"
-        out[name] = {"free_bytes": free, "inode_free_percent_floor": inode, "pressure": band}
-    out["destination"] = {"free_bytes": None, "pressure": "unknown", "inode_free_percent_floor": None}
-    out["nas"] = {"free_bytes": None, "pressure": "disabled", "inode_free_percent_floor": None}
+        inode_pressure = "unknown" if inode is None else ("high" if inode < b["inode_min_free_percent"] else "normal")
+        if band == "not_applicable":
+            inode_pressure = "not_applicable"
+        out[name] = {"free_bytes": free, "inode_free_percent_floor": inode, "pressure": band,
+                     "inode_pressure": inode_pressure}
+    out["nas"] = {"free_bytes": None, "pressure": "disabled", "inode_free_percent_floor": None,
+                  "inode_pressure": "disabled"}
     return out
 
 
@@ -288,24 +308,31 @@ def rank(row):
             -overdue, size is None, -(size or 0), row["artifact_id"])
 
 
-def candidate(row, namespace, raw=None):
+def candidate(row, namespace, raw=None, *, package_review=False):
     if row["record_type"] != "exact" or row["existence"] != "present":
         return "protected", None
     if namespace in ENHANCED:
         return "deferred_enhanced", None
     spec = PLAN_CLASSES.get(namespace)
+    if (namespace == "developer-packages" and package_review
+            and row["producer_id"] == "source-packaging"
+            and row["producer_outcome"] == "success"
+            and row["logical_path"].endswith("/developer-source.tar.gz")):
+        # Metadata presence only requests P4's independent classification,
+        # activation, dependency and retention checks; no historical adoption.
+        return "exact_review_required", profiles.PACKAGE_CLASS
     # P2 deliberately projects these fixed derivatives as partially owned.
     # Unknown signals may be re-observed by exact P4 authority for a proposal,
     # but explicit holds, active state and unknown containment cannot be waived.
     unknown = {p.SIGNAL_REASONS[k] for k, v in (raw or {}).get("signals", {}).items() if v is None}
     explicit = {k for k, v in (raw or {}).get("signals", {}).items() if v is True}
-    if (spec and raw and raw["containment"] == "verified"
+    if (spec and raw and raw["containment"] in {"verified", "uncertain"}
             and explicit <= {"reference_incomplete", "process_identity_uncertain"}
             and row["producer_id"] == spec[0] and row["logical_path"].endswith(spec[2])
             and row["artifact_type"] == "regenerable_scratch"
             and row["lifecycle_state"] == "completed" and row["sensitivity"] == "routine"
             and row["retention"]["review_due"] is True
-            and set(row["reason_codes"]) <= PROTECTION_OVERRIDES | unknown | {"PROTECTED_STORAGE_TIER"}):
+            and set(row["reason_codes"]) <= PROTECTION_OVERRIDES | unknown | {"PROTECTED_STORAGE_TIER", "PATH_CONTAINMENT_UNCERTAIN"}):
         # This is a request for exact authority re-evaluation, not a P2
         # override. Manager.plan must independently prove the entire contract.
         return "exact_review_required", spec[1]
@@ -353,13 +380,13 @@ def exact_plan(root, row, artifact_class, archive_root):
     return plan, []
 
 
-def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline):
+def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace):
     cursor = tuple(previous["cursor"]) if previous else (NAMES[0], None)
     seen = dict(previous["dirty_seen"]) if previous else {}
     extended_at = previous["extended_at"] if previous else None
     extended = not extended_at or not p.fresh(extended_at, p.instant(at), config["weekly_seconds"])
     max_names = len(NAMES) if extended else 4
-    notes, rows, namespaces = [], [], {}
+    notes, rows, namespaces, measurements, reviewed_packages = [], [], {}, [], set()
     # Start at the durable cursor for fairness. Coalesced dirty hints occupy
     # spare namespace slots, never replace the forward cursor.
     index = NAMES.index(cursor[0])
@@ -396,6 +423,18 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 if ident in namespaces:
                     raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
                 namespaces[ident] = name
+                if len(measurements) < config["plan_limit"]:
+                    item = pressure.derivative_measure(repo, workspace, row, name, deadline)
+                    if item is not None:
+                        measurements.append(item)
+                if name == "developer-packages" and row["logical_path"].endswith("/developer-source.tar.gz"):
+                    try:
+                        with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
+                            review = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
+                            if review["body"]["run_id"] == row["producer_run_id"]:
+                                reviewed_packages.add(ident)
+                    except (OSError, p.PolicyError, KeyError, TypeError):
+                        pass
             rows.extend(new_rows)
             last = member
         if complete and not note and after is None and name in hints:
@@ -414,6 +453,13 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         # Record the attempt, not a claim of completed inventory. Cursor continues.
         extended_at = at
     raw = capacity.workspace_observation(root, at)
+    archive_root = os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT")
+    if archive_root and time.monotonic() < deadline:
+        try:
+            with absolute_dir(Path(archive_root)) as destination:
+                raw["destination"] = capacity.observation(destination, at, "destination-filesystem")
+        except (OSError, p.PolicyError):
+            notes.append("P5_DESTINATION_CAPACITY_UNAVAILABLE")
     # Preserve native Linux applicability and sanitize extra Windows fields
     # before feeding the strict existing P2 fact contract.
     keys = ("free_bytes", "observed_at", "measurement_status", "origin", "scope", "confidence", "inode_total", "inode_free")
@@ -425,7 +471,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                           "guest": project(raw["guest"], "wsl-guest"), "nas": None},
              "operation": {"kind": "routine", "estimated_peak_bytes": None}}
     decision = p.evaluate(policy, registry, facts, at)
-    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}
+    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages
 
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
@@ -441,7 +487,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                "trigger": trigger, "workspace": workspace, "source": source,
                "policy_digest": policy_digest, "config_digest": p.digest(config),
                "observed_at": at, "freshness": "current", "managed_pressure": "unknown",
-               "capacity": None, "inventory_complete": False, "managed_observed_bytes": None, "candidates": [],
+               "capacity": None, "inventory_complete": False, "managed_observed_bytes": None,
+               "derivative_allocations": None, "candidates": [],
                "counts": {}, "reason_codes": [], "status": "no_work",
                "execution_authorization": False, "operational_trust": False,
                "qualification_granted": False, "effects": [], "operation_ids": [], "receipt_ids": [],
@@ -451,10 +498,17 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                        freshness="not_observed", next_action="resume_or_run_manually")
         p.validate_schema("p5-maintenance-result", summary)
         return summary
+    if trigger == "scheduled" and previous and previous["summary"]["trigger"] == "scheduled":
+        elapsed = (p.instant(at) - p.instant(previous["summary"]["observed_at"])).total_seconds()
+        if elapsed < config["daily_seconds"]:
+            summary.update(status="deferred", freshness="not_observed",
+                           reason_codes=["P5_SCHEDULE_COALESCED"], next_action="next_scheduled_observation")
+            p.validate_schema("p5-maintenance-result", summary)
+            return summary
     deadline = time.monotonic() + config["observation_seconds"]
     hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows = observe(
-        root, repo, config, previous, hints, policy, registry, at, deadline=deadline)
+    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages = observe(
+        root, repo, config, previous, hints, policy, registry, at, deadline=deadline, workspace=workspace)
     managed = decision["budget"]["managed"]
     used = managed["allocated_bytes"]
     lower_bound = managed["measured_bytes"] if managed["measured_records"] else None
@@ -463,6 +517,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         used = lower_bound
     pressure, memory = pressure_memory(previous, at, policy, used)
     summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound,
+                   derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes)))
     lifecycle_fence = fence(root) if mode != "observe" else None
     if lifecycle_fence:
@@ -471,7 +526,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     attempted = 0
     for row in sorted(decision["decisions"], key=rank):
         namespace = namespaces[row["artifact_id"]]
-        disposition, artifact_class = candidate(row, namespace, raw_rows[row["artifact_id"]])
+        disposition, artifact_class = candidate(row, namespace, raw_rows[row["artifact_id"]], package_review=row["artifact_id"] in packages)
         reasons = list(row["reason_codes"])
         plan_id = None
         if disposition == "exact_review_required" and mode != "observe":
@@ -551,6 +606,16 @@ def dispatch(root, args):
             for plan in latest["plans"]:
                 if plan["plan_id"] == args.plan_id:
                     admit_plan(plan, at=now_utc(), expected=args.plan_id)
+                    if latest["summary"]["source"] != {"head": git(root, "rev-parse", "HEAD"),
+                                                         "tree": git(root, "rev-parse", "HEAD^{tree}")}:
+                        raise p.PolicyError("P5_SOURCE_CHANGED")
+                    if not os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"):
+                        raise p.PolicyError("P5_LOCAL_ARCHIVE_NOT_CONFIGURED")
+                    selected = next(row for row in latest["summary"]["candidates"] if row["plan_id"] == args.plan_id)
+                    manager = Manager(root, archive_root=Path(os.environ["POCKETLAB_DEV_ARCHIVE_ROOT"]),
+                                      provider="local", producer_id=plan["producer_id"],
+                                      artifact_class=selected["artifact_class"])
+                    manager.preview(plan, digest=args.plan_id)
                     return plan
             raise p.PolicyError("P5_PLAN_NOT_FOUND")
         if write:

@@ -121,12 +121,22 @@
                     "not_applicable",
                     "disabled"
                   ]
+                },
+                "inode_pressure": {
+                  "enum": [
+                    "normal",
+                    "high",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
                 }
               },
               "required": [
                 "free_bytes",
                 "inode_free_percent_floor",
-                "pressure"
+                "pressure",
+                "inode_pressure"
               ],
               "additionalProperties": false
             },
@@ -159,12 +169,22 @@
                     "not_applicable",
                     "disabled"
                   ]
+                },
+                "inode_pressure": {
+                  "enum": [
+                    "normal",
+                    "high",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
                 }
               },
               "required": [
                 "free_bytes",
                 "inode_free_percent_floor",
-                "pressure"
+                "pressure",
+                "inode_pressure"
               ],
               "additionalProperties": false
             },
@@ -197,12 +217,22 @@
                     "not_applicable",
                     "disabled"
                   ]
+                },
+                "inode_pressure": {
+                  "enum": [
+                    "normal",
+                    "high",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
                 }
               },
               "required": [
                 "free_bytes",
                 "inode_free_percent_floor",
-                "pressure"
+                "pressure",
+                "inode_pressure"
               ],
               "additionalProperties": false
             },
@@ -235,12 +265,22 @@
                     "not_applicable",
                     "disabled"
                   ]
+                },
+                "inode_pressure": {
+                  "enum": [
+                    "normal",
+                    "high",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
                 }
               },
               "required": [
                 "free_bytes",
                 "inode_free_percent_floor",
-                "pressure"
+                "pressure",
+                "inode_pressure"
               ],
               "additionalProperties": false
             },
@@ -273,12 +313,22 @@
                     "not_applicable",
                     "disabled"
                   ]
+                },
+                "inode_pressure": {
+                  "enum": [
+                    "normal",
+                    "high",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
                 }
               },
               "required": [
                 "free_bytes",
                 "inode_free_percent_floor",
-                "pressure"
+                "pressure",
+                "inode_pressure"
               ],
               "additionalProperties": false
             }
@@ -437,6 +487,49 @@
         "null"
       ],
       "minimum": 0
+    },
+    "derivative_allocations": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "measured_records",
+            "excluded_records",
+            "allocated_bytes",
+            "complete",
+            "execution_authorization"
+          ],
+          "properties": {
+            "measured_records": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "excluded_records": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "allocated_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "complete": {
+              "const": false
+            },
+            "execution_authorization": {
+              "const": false
+            }
+          }
+        }
+      ]
     }
   },
   "required": [
@@ -464,7 +557,8 @@
     "operation_ids",
     "receipt_ids",
     "next_action",
-    "managed_observed_bytes"
+    "managed_observed_bytes",
+    "derivative_allocations"
   ],
   "additionalProperties": false
 }
