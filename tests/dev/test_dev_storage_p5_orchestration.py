@@ -255,3 +255,94 @@ def test_r01_sqlite_resource_deferral_preserves_prior_publication(workspace, mon
     status = dispatch(workspace, "status")
     assert status["latest"]["run_id"] == first["run_id"]
     assert status["latest"]["managed_allocated_bytes"] is None
+
+
+@pytest.mark.parametrize("writer_mode, contender_command, contender_mode", [
+    ("observe", "run", "observe"), ("observe", "run", "assisted"),
+    ("observe", "status", "observe"), ("assisted", "status", "observe"),
+])
+def test_r01_coordinator_real_process_lease(workspace, monkeypatch, writer_mode,
+                                            contender_command, contender_mode):
+    """Real P5 directory lease; controlled barrier before ledger publication."""
+    import multiprocessing
+    dispatch(workspace, "run")
+    ctx = multiprocessing.get_context("fork")
+    ready, release = ctx.Event(), ctx.Event()
+    original = m.run_observation
+
+    def writer():
+        def delayed(*args, **kwargs):
+            ready.set()
+            if not release.wait(10):
+                raise RuntimeError("fixture barrier timed out")
+            return original(*args, **kwargs)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(m, "run_observation", delayed)
+            result = dispatch(workspace, "run", writer_mode)
+            assert not result["effects"] and not result["execution_authorization"]
+
+    child = ctx.Process(target=writer)
+    child.start()
+    try:
+        assert ready.wait(10)
+        with pytest.raises(p.PolicyError, match="P3_LOCK_BUSY"):
+            dispatch(workspace, contender_command, contender_mode)
+    finally:
+        release.set()
+        child.join(35)
+        if child.is_alive():
+            child.kill()
+            child.join(5)
+    assert child.exitcode == 0
+    latest = dispatch(workspace, "status")["latest"]
+    assert latest is not None and latest["mode"] == writer_mode
+    assert not latest["execution_authorization"] and not latest["effects"]
+    following = dispatch(workspace, "run")
+    assert following["run_id"] != latest["run_id"]
+    assert not following["effects"]
+
+
+def test_r01_dirty_notification_during_publication(workspace):
+    """A concurrent producer hint cannot be overwritten by P5 publication."""
+    import multiprocessing
+    import dev_storage_accounting_sqlite as db
+    dispatch(workspace, "run")
+    assert m.notify(workspace, "browser")
+    with m.domain(workspace, shared=True) as (_, fd, identity):
+        before = m.read_dirty(fd, identity)["browser"]["revision"]
+    ctx = multiprocessing.get_context("fork")
+    ready, release = ctx.Event(), ctx.Event()
+    original = db.Ledger.publish
+
+    def writer():
+        def delayed(self, value):
+            ready.set()
+            if not release.wait(10):
+                raise RuntimeError("fixture barrier timed out")
+            return original(self, value)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(db.Ledger, "publish", delayed)
+            result = dispatch(workspace, "run")
+            assert not result["effects"]
+
+    child = ctx.Process(target=writer)
+    child.start()
+    try:
+        assert ready.wait(10)
+        assert m.notify(workspace, "browser")
+    finally:
+        release.set()
+        child.join(35)
+        if child.is_alive():
+            child.kill()
+            child.join(5)
+    assert child.exitcode == 0
+    with m.domain(workspace, shared=True) as (_, fd, identity):
+        after = m.read_dirty(fd, identity)["browser"]["revision"]
+    assert before != after
+    latest = dispatch(workspace, "status")["latest"]
+    assert latest["managed_allocated_bytes"] is None
+    assert latest["managed_pressure"] != "low"
+    dispatch(workspace, "run")
+    with m.domain(workspace, shared=True) as (_, fd, identity):
+        assert m.read_dirty(fd, identity)["browser"]["revision"] == after

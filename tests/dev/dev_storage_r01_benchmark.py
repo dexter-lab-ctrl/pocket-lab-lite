@@ -121,6 +121,8 @@ def run_case(root, count, profile, seconds):
                 if sample("cold" if index == 0 else "convergence", oracle=expected):
                     converged = True
                     break
+                if count > 8192 and "P5_ACCOUNTING_CAPACITY" in (last or {}).get("reason_codes", []):
+                    break
             convergence_seconds = time.monotonic() - started if converged else None
             if converged:
                 for _ in range(5):

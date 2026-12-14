@@ -617,7 +617,7 @@ def test_r01_real_summary_accounting_without_activation(repository, monkeypatch)
     raw_owner = {k: v for k, v in owner.items() if k != "reference_closure"}
     dependencies.record_source_reference_coverage(repository, raw_owner, "r01-fixture", at=AT)
     assert p.accounting_bucket(observe()) == "managed"
-    with dependencies.consumer_scope(repository, [raw_owner], "r01-fixture-reader"):
+    with dependencies.consumer_scope(repository, [raw_owner], "r01-fixture-reader", at=AT):
         assert p.accounting_bucket(observe()) == "protected"
     assert p.accounting_bucket(observe()) == "managed"
     with open_store(repository) as store, lock(store.domain):

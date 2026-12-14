@@ -115,12 +115,12 @@ tasks:
   lite:dev:storage:p5:r01:deterministic:
     desc: Run focused R01 accounting regression and publication fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py -k "not oversized"'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_r01_benchmark_contract.py -k "not oversized"'
 
   lite:dev:storage:p5:r01:native:
     desc: Run disposable ext4 native continuation and synthetic coordinator convergence fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "oversized or r01_coordinator"'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "native_cookie or oversized or nonempty_cross_cycle"'
 
   lite:dev:storage:p5:r01:authority:
     desc: Run the isolated real summary authority accounting fixture (not production activation)
@@ -130,7 +130,7 @@ tasks:
   lite:dev:storage:p5:r01:durability:
     desc: Run disposable SQLite rollback, quarantine, contention and publication fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py -k "rollback or corruption or unsafe or reader or process_exit"'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "rollback or corruption or unsafe or reader or process_exit or real_process_lease or dirty_notification_during or resource_deferral"'
 
   lite:dev:storage:p5:r01:performance:
     desc: Measure synthetic R01 coordinator at the small scale; output JSON to stdout
