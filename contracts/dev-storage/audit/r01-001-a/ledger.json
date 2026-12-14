@@ -2010,7 +2010,13 @@
           153
         ]
       ],
-      "notes": "Intent, clean source, reservation, archive and SBOM verification, terminal and references."
+      "notes": "Intent, clean source, reservation, archive and SBOM verification, terminal and references.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 153,
+        "symbol_candidates": 2
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_pagination.py",
@@ -2058,7 +2064,13 @@
           88
         ]
       ],
-      "review_notes": "Owner/private/profile checks; fixed derivative measurement; overlap and alias exclusion; incomplete lower bound."
+      "review_notes": "Owner/private/profile checks; fixed derivative measurement; overlap and alias exclusion; incomplete lower bound.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 88,
+        "symbol_candidates": 3
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_producers.py",
@@ -2104,7 +2116,13 @@
           115
         ]
       ],
-      "notes": "Private no-clobber producer marker; exact root readback; closed validation receipt."
+      "notes": "Private no-clobber producer marker; exact root readback; closed validation receipt.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 115,
+        "symbol_candidates": 6
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_provider.py",
@@ -2126,7 +2144,13 @@
           257
         ]
       ],
-      "notes": "Dedicated wheel-only pinned tool lane; upstream digest, offline hash-required install, pip check and exact installed/member proof."
+      "notes": "Dedicated wheel-only pinned tool lane; upstream digest, offline hash-required install, pip check and exact installed/member proof.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 257,
+        "symbol_candidates": 12
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_qualification_authority.py",
@@ -2168,7 +2192,13 @@
           85
         ]
       ],
-      "notes": "Private no-clobber evidence publication, bounded/schema checked records, descriptor lease."
+      "notes": "Private no-clobber evidence publication, bounded/schema checked records, descriptor lease.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 643,
+        "symbol_candidates": 41
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_recovery.py",
@@ -2190,7 +2220,13 @@
           190
         ]
       ],
-      "review_notes": "Exact shared reference view and bounded alias-rejected consumer leases."
+      "review_notes": "Exact shared reference view and bounded alias-rejected consumer leases.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 228,
+        "symbol_candidates": 8
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_report_authority.py",
@@ -2205,14 +2241,26 @@
           147
         ]
       ],
-      "review_notes": "Projection input bound to successful original terminal; deterministic derivative and payload validation; owner, reference and dependency publication."
+      "review_notes": "Projection input bound to successful original terminal; deterministic derivative and payload validation; owner, reference and dependency publication.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 208,
+        "symbol_candidates": 12
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_reservation.py",
       "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
       "bytes": 19278,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+        "extent": "exact_size",
+        "line_count": 389,
+        "symbol_candidates": 15
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_retained_reports.py",
@@ -4410,6 +4458,7 @@
   "discovery_files": [
     "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
-    "contracts/dev-storage/audit/r01-001-a/discovery-02.json"
+    "contracts/dev-storage/audit/r01-001-a/discovery-02.json",
+    "contracts/dev-storage/audit/r01-001-a/discovery-03.json"
   ]
 }
