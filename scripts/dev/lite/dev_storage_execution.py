@@ -358,6 +358,56 @@ class Manager:
                       "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource,
                       "decision": decision}
 
+    def accounting_observation(self, run, *, at=None, deadline):
+        """Exact read-only classification, independent of retention/destination.
+
+        No activation, synthetic qualification context, archive plan, capacity
+        reservation or lifecycle effect is created by this observation.
+        Dependency facts feed P2 before it decides, rather than overriding
+        a P2 protection result after the fact.
+        """
+        from dev_storage_observation import budget, tick
+        from dev_storage_qualification_authority import current
+        if self.authority.producer_id == PRODUCER or current() is not None:
+            raise p.PolicyError("P5_EXACT_ACCOUNTING_UNSUPPORTED")
+        at = at or self.clock()
+        with budget(deadline), open_store(self.root) as store, ExitStack() as stack:
+            stack.enter_context(lock(store.domain, shared=True))
+            store.require_clear()
+            owner = self.authority.accounting_owner(stack, store, run)
+            profile = profiles.owner_profile(self.authority.producer_id, owner)
+            stack.enter_context(profiles.scope(profile))
+            source = self._source(stack, store, owner, allow_absent=False)
+            tick()
+            raw, references = self.authority.facts(owner, source, at)
+            # A missing/unavailable dependency graph can never turn partial
+            # reference evidence into managed working storage.
+            dependency = self._dependency_snapshot(owner)
+            if not dependency["reference_complete"]:
+                raw["reference_complete"] = False
+                raw["signals"]["reference_incomplete"] = True
+            if dependency["mutation_blocked"]:
+                raw["signals"]["reference_incomplete"] = True
+            raw["evidence_refs"] = sorted(set(raw["evidence_refs"] + [dependency["snapshot_digest"]]))
+            policy = p.load_json(p.CONTRACT / "policy.json")
+            registry = p.load_json(p.CONTRACT / "producer-registry.json")
+            facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1",
+                     "artifacts": [raw], "references": references, "inventory_complete": False,
+                     "capacity": {"physical_host": None, "guest": None, "nas": None},
+                     "operation": {"kind": "routine", "estimated_peak_bytes": None}}
+            result = p.evaluate(policy, registry, facts, at)["decisions"][0]
+            snapshot = source["snapshot"]
+            allocations = []
+            for item in snapshot["identities"].values():
+                tick()
+                st = item["stat"]
+                allocations.append([p.digest(item["identity"]), st[-1] * 512])
+            if (len({item[0] for item in allocations}) != len(allocations)
+                    or sum(item[1] for item in allocations) != source["allocated"]
+                    or result["execution_authorization"] is not False):
+                raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+            return result, allocations
+
     def review_plan(self, run, action, *, reference=None, at=None):
         """One read-only exact snapshot for P5 proposal and accounting."""
         at = at or self.clock()

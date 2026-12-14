@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import stat
 
+import dev_storage_observation as observation
 from dev_storage_policy import (
     PolicyError, SIGNAL_REASONS, decode, digest, instant, safe_path, utc, validate_schema,
 )
@@ -80,12 +81,21 @@ class LocalObservation:
             for i, part in enumerate(parts):
                 last = i == len(parts) - 1
                 # Stat before opening so FIFOs, devices and sockets are never opened.
-                info = os.stat(part, dir_fd=fd, follow_symlinks=False)
+                observation.tick()
+                try:
+                    info = os.stat(part, dir_fd=fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    observation.missing(fd)
+                    raise
                 if info.st_dev != device or stat.S_ISLNK(info.st_mode):
                     raise PolicyError("UNSAFE_FILESYSTEM_MEMBER")
                 if last and not metadata:
                     if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
                         raise PolicyError("SPECIAL_FILESYSTEM_MEMBER")
+                    if observation.active():
+                        from dev_storage_fs import open_member
+                        with open_member(fd, part, directory=stat.S_ISDIR(info.st_mode), metadata_only=True):
+                            pass
                     return info
                 if last and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
                     raise PolicyError("UNSAFE_METADATA_MEMBER")
@@ -98,6 +108,7 @@ class LocalObservation:
                     raise PolicyError("OBSERVATION_RACE")
                 os.close(fd)
                 fd = new
+            observation.remember(fd)
             result = fd
             fd = None
             return result
@@ -111,6 +122,7 @@ class LocalObservation:
             before = os.fstat(handle.fileno())
             data = handle.read(limit + 1)
             after = os.fstat(handle.fileno())
+            observation.remember(handle.fileno())
         if not data or len(data) > limit:
             raise PolicyError("METADATA_SIZE_LIMIT")
         if (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):

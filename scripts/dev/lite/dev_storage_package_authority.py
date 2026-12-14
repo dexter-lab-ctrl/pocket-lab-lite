@@ -208,6 +208,14 @@ class PackageAuthority(SummaryAuthority):
             value["review_digest"] = verify_classification(store, self.root, base, review, at)
         return value
 
+    def accounting_owner(self, stack, store, run):
+        value = super().accounting_owner(stack, store, run)
+        base = {k: v for k, v in value.items() if k != "reference_closure"}
+        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+            review = record(fd, REVIEW, "p4-package-classification")
+            value["review_digest"] = verify_classification(store, self.root, base, review, now_utc())
+        return value
+
     def publish_classification(self, store, run, review, intent):
         """Independent review evidence only; never authorizes execution."""
         if intent != "review-package:" + run + ":" + p.digest(review):

@@ -206,7 +206,8 @@ def _integration_digest():
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
              "release_source_package.py", "release_source_sbom.py", "security_assurance_report.py",
              "dev_storage_maintenance.py", "dev_storage_admission.py", "dev_storage_schedule.py",
-             "dev_storage_pressure.py", "dev_storage_reservation.py")
+             "dev_storage_pressure.py", "dev_storage_reservation.py",
+             "dev_storage_observation.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
@@ -481,6 +482,29 @@ class SummaryAuthority:
         if run is not None:
             self.coordinate_artifacts(stack, store, fd, run, shared=shared)
         self.admit(store)
+
+    def accounting_owner(self, stack, store, run):
+        """Read-only P4 provenance and reference observation, not activation.
+
+        This separate path can never produce a plan, invoke an effect, or
+        supply an activation identity. Existing operation admission is
+        unchanged. Hold the same namespace/artifact leases as operation reads.
+        """
+        if qualification.current() is not None:
+            raise p.PolicyError("P5_TEST_AUTHORITY_FORBIDDEN")
+        _repository(self.root, store)
+        fd = stack.enter_context(relative_dir(store.root, self.base))
+        require_private(fd)
+        stack.enter_context(lock(fd, shared=True))
+        token = _NAMESPACE.set((self.base, identity(fd)))
+        stack.callback(_NAMESPACE.reset, token)
+        self._namespace_stable(store)
+        self.coordinate_artifacts(stack, store, fd, run, shared=True)
+        owner = self._verified_owner(store, run)
+        with relative_dir(store.root, self.base + "/" + run, private=True) as owned:
+            closure = references.inspect(store, owned, owner)
+        self._namespace_stable(store)
+        return {**owner, "reference_closure": closure}
 
     def coordinate_artifacts(self, stack, store, namespace, run, *, shared):
         fd = stack.enter_context(relative_dir(namespace, run_id(run), private=True))

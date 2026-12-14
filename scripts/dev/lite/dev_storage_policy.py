@@ -92,7 +92,10 @@ def load_json(path, limit=MAX_INPUT):
     if path.is_symlink() or not path.is_file():
         raise PolicyError("INPUT_NOT_REGULAR")
     with path.open("rb") as handle:
+        from dev_storage_observation import remember
+        remember(handle.fileno())
         raw = handle.read(limit + 1)
+        remember(handle.fileno())
     if not raw or len(raw) > limit:
         raise PolicyError("INPUT_SIZE_LIMIT")
     return decode(raw)

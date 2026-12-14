@@ -14,6 +14,7 @@ import sys
 import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
+import dev_storage_observation as observation
 
 # Standard managed producer roots include bounded producer output plus the
 # append-only qualification/dependency journals.  Keep traversal finite while
@@ -117,7 +118,11 @@ def relative_dir(root, relative, *, create=False, private=False):
                     os.fsync(fd)
                 except FileExistsError:
                     pass
-            new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            try:
+                new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            except FileNotFoundError:
+                observation.missing(fd)
+                raise
             try:
                 same_mount(new, root)
                 if private:
@@ -127,7 +132,9 @@ def relative_dir(root, relative, *, create=False, private=False):
                 raise
             os.close(fd)
             fd = new
+        observation.remember(fd)
         yield fd
+        observation.remember(fd)
     finally:
         os.close(fd)
 
@@ -154,7 +161,11 @@ def parent_dir(root, relative):
 def open_member(parent, name, *, directory=False, metadata_only=False, private=False):
     component(name)
     parent_identity = identity(parent)
-    before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    try:
+        before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        observation.missing(parent)
+        raise
     if directory:
         if not stat.S_ISDIR(before.st_mode):
             raise PolicyError("P3_NOT_DIRECTORY")
@@ -174,7 +185,9 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
             require_private(fd)
             if not directory and after.st_nlink != 1:
                 raise PolicyError("P3_HARDLINK_AMBIGUITY")
+        observation.remember(fd)
         yield fd
+        observation.remember(fd)
     finally:
         changed = False
         try:
@@ -204,8 +217,10 @@ def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     os.lseek(fd, 0, os.SEEK_SET)
     total = 0
     h = hashlib.sha256()
-    deadline = time.monotonic() + seconds
+    deadline = time.monotonic() + observation.remaining(seconds)
+    observation.remember(fd)
     while True:
+        observation.tick()
         data = os.read(fd, 1024 * 1024)
         if not data:
             break
@@ -216,6 +231,7 @@ def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     if total != before.st_size or stat_key(before) != stat_key(os.fstat(fd)):
         raise PolicyError("P3_SOURCE_CHANGED")
     os.lseek(fd, 0, os.SEEK_SET)
+    observation.remember(fd)
     return h.hexdigest()
 
 
