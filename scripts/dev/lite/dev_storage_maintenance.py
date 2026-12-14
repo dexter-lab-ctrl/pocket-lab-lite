@@ -531,6 +531,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     dirty_order = [n for n in NAMES if n in hints and seen.get(n) != hints[n]["revision"]
                    and (p.instant(at) - p.instant(hints[n]["first_at"])).total_seconds() >= config["dirty_coalesce_seconds"]]
     measurement_attempts = 0
+    measurement_limit = config["plan_limit"] if not review else max(1, config["plan_limit"] - 1)
     if not extended:
         order += [n for n in dirty_order if n not in order][:2]
     next_cursor = (cursor[0], None)
@@ -573,7 +574,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 selected = None
             if selected is not None:
                 specs[p.artifact_id(raw)] = selected
-        if measurement_attempts + len(specs) > config["plan_limit"]:
+        if measurement_attempts + len(specs) > measurement_limit:
             notes.append(name + ":P5_MEASUREMENT_BUDGET")
             return False
         local_proofs, local_measurements = {}, []
@@ -724,7 +725,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     return (decision, safe_capacity(raw_capacity, policy, at), namespaces, notes,
             list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows},
             pressure.reduce_allocations(measurements), reviewed_packages, None, enumeration,
-            metadata, proofs)
+            metadata, proofs, measurement_attempts)
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         mode, trigger, persist):
@@ -810,7 +811,7 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     with observation.budget(deadline):
         hints = read_dirty(fd, workspace)
     with dependencies.accounting_scope(root, collection_deadline):
-        decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs = observe(
+        decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs, measurement_attempts = observe(
             root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
             workspace=workspace, ledger=ledger, review=mode != "observe")
     if ledger.recovered:
@@ -833,7 +834,7 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
     plans = []
-    attempted = 0
+    attempted = measurement_attempts
     for row in sorted(decision["decisions"], key=rank):
         namespace = namespaces[row["artifact_id"]]
         disposition, artifact_class = candidate(row, namespace, raw_rows[row["artifact_id"]], package_review=row["artifact_id"] in packages)
