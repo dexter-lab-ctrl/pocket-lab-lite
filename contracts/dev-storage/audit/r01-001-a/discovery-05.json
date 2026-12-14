@@ -3733,8 +3733,8 @@
     "source": "prior published Package A artifact retained for traceability",
     "status": "pending_semantic_review"
   },
-  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
-  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
   "schema_version": "pocketlab-lite.r01-001-a-static-discovery/v1",
   "scope": "declared_source_contract",
   "status": "source_reconciled"

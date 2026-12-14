@@ -6,49 +6,49 @@
       "evidence": [
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 18,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 18
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 37,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 37
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 46,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 46
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 62,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 62
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 78,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 78
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 82,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 82
         },
         {
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 113,
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "start": 113
@@ -68,28 +68,28 @@
       "evidence": [
         {
           "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 20,
           "path": "scripts/dev/lite/run-docs-tests.py",
           "start": 20
         },
         {
           "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 24,
           "path": "scripts/dev/lite/run-docs-tests.py",
           "start": 24
         },
         {
           "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 74,
           "path": "scripts/dev/lite/run-docs-tests.py",
           "start": 74
         },
         {
           "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 81,
           "path": "scripts/dev/lite/run-docs-tests.py",
           "start": 81
@@ -109,56 +109,56 @@
       "evidence": [
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 4,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 4
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 7,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 7
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 32,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 32
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 33,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 33
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 40,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 40
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 43,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 43
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 48,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 48
         },
         {
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 55,
           "path": "scripts/dev/release-dry-run.sh",
           "start": 55
@@ -179,14 +179,14 @@
       "evidence": [
         {
           "blob": "42c66c7268d95e9dd4c11255811d278b036fa652",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 39,
           "path": "playwright.config.ts",
           "start": 39
         },
         {
           "blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 52,
           "path": "playwright.docs.config.ts",
           "start": 52
@@ -207,112 +207,112 @@
       "evidence": [
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 2,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 2
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 4,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 4
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 37,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 37
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 89,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 89
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 90,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 90
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 91,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 91
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 106,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 106
         },
         {
           "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 107,
           "path": "scripts/dev/lite/release_source_package.py",
           "start": 107
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 11,
           "path": ".github/workflows/release-dist.yml",
           "start": 11
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 12,
           "path": ".github/workflows/release-dist.yml",
           "start": 12
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 15,
           "path": ".github/workflows/release-dist.yml",
           "start": 15
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 16,
           "path": ".github/workflows/release-dist.yml",
           "start": 16
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 20,
           "path": ".github/workflows/release-dist.yml",
           "start": 20
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 21,
           "path": ".github/workflows/release-dist.yml",
           "start": 21
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 42,
           "path": ".github/workflows/release-dist.yml",
           "start": 42
         },
         {
           "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
-          "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+          "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
           "end": 59,
           "path": ".github/workflows/release-dist.yml",
           "start": 59
@@ -339,7 +339,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -354,7 +354,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -369,7 +369,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -384,7 +384,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -399,7 +399,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -414,7 +414,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -429,7 +429,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -444,7 +444,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -459,7 +459,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -474,7 +474,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -489,7 +489,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -504,7 +504,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -519,7 +519,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -534,7 +534,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -549,7 +549,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -564,7 +564,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -579,7 +579,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -594,7 +594,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -609,7 +609,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -624,7 +624,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -639,7 +639,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -654,7 +654,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -669,7 +669,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -684,7 +684,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -699,7 +699,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -714,7 +714,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -729,7 +729,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -744,7 +744,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -759,7 +759,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -774,7 +774,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -789,7 +789,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -804,7 +804,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -819,7 +819,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -834,7 +834,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -849,7 +849,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -864,7 +864,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -879,7 +879,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -894,7 +894,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -909,7 +909,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -924,7 +924,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -939,7 +939,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -954,7 +954,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -969,7 +969,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -984,7 +984,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -999,7 +999,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1014,7 +1014,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1029,7 +1029,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1044,7 +1044,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1059,7 +1059,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1074,7 +1074,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1089,7 +1089,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1104,7 +1104,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1119,7 +1119,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1134,7 +1134,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1149,7 +1149,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1164,7 +1164,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1179,7 +1179,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1194,7 +1194,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1209,7 +1209,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1224,7 +1224,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1239,7 +1239,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1254,7 +1254,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1269,7 +1269,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1284,7 +1284,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1299,7 +1299,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1314,7 +1314,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1329,7 +1329,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1344,7 +1344,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1359,7 +1359,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1374,7 +1374,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1389,7 +1389,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1404,7 +1404,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1419,7 +1419,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1434,7 +1434,7 @@
     {
       "callsite": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "end": 1,
         "path": "contracts/dev-storage/producer-registry.json",
         "start": 1
@@ -1448,7 +1448,7 @@
     }
   ],
   "historical_checkpoint": {
-    "reviewed_commit": "a1b23730fc0bbd1e6960e98e36eb02085ec36d81",
+    "reviewed_commit": "e78a4444c946f78c4b3b8dd342fb7cfca1d6ddc0",
     "source": "prior published registry census retained for traceability",
     "status": "source_reconciled"
   },
@@ -1457,7 +1457,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/browser-report-trees",
@@ -1467,7 +1467,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/browser-runs",
@@ -1477,7 +1477,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/browser-summaries",
@@ -1487,7 +1487,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/playwright-report",
@@ -1497,7 +1497,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/qualification-components",
@@ -1507,7 +1507,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/qualification-runs",
@@ -1517,7 +1517,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/raw-har",
@@ -1527,7 +1527,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/release-evidence",
@@ -1537,7 +1537,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/releases",
@@ -1547,7 +1547,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/storage-p3",
@@ -1557,7 +1557,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/storage-p3/fixtures",
@@ -1567,7 +1567,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/storage-p3/quarantine",
@@ -1577,7 +1577,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/storage-p3/restores",
@@ -1587,7 +1587,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/storage-p5",
@@ -1597,7 +1597,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/test-results",
@@ -1607,7 +1607,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/tmp",
@@ -1617,7 +1617,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/tmp/playwright",
@@ -1627,7 +1627,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/tools",
@@ -1637,7 +1637,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/validation",
@@ -1647,7 +1647,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/validation/coordinated-runtime",
@@ -1657,7 +1657,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/validation/docs-scratch",
@@ -1667,7 +1667,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".pocketlab-dev/validation/docs-scratch/unmanaged",
@@ -1677,7 +1677,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": ".venv",
@@ -1687,7 +1687,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "checksums.txt",
@@ -1697,7 +1697,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "contracts/generated/releases",
@@ -1707,7 +1707,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "dist.zip",
@@ -1717,7 +1717,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "historical/archive",
@@ -1727,7 +1727,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "node_modules",
@@ -1737,7 +1737,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "pocketlab-lite-release.json",
@@ -1747,7 +1747,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "pocketlab-lite-source.zip",
@@ -1757,7 +1757,7 @@
     {
       "evidence": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "namespace": "scratch/coordinated-runtime",
@@ -1774,7 +1774,7 @@
       "parent_producer": "p3-lifecycle-evidence",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1788,7 +1788,7 @@
       "parent_producer": "p3-lifecycle-evidence",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1802,7 +1802,7 @@
       "parent_producer": "p3-lifecycle-evidence",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1816,7 +1816,7 @@
       "parent_producer": "developer-tool-cache",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1830,7 +1830,7 @@
       "parent_producer": "pocketlab-lite.docs-playwright",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1844,7 +1844,7 @@
       "parent_producer": "security-assurance",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1858,7 +1858,7 @@
       "parent_producer": "security-assurance",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1872,7 +1872,7 @@
       "parent_producer": "security-assurance",
       "precedence": {
         "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "scripts/dev/lite/dev_storage_policy.py"
       },
       "relationship": "nested namespace child takes canonical owner precedence; no parent fallback inferred",
@@ -1969,7 +1969,7 @@
       "id": "pocketlab-lite.docs-playwright",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2039,7 +2039,7 @@
       "id": "qualification-controller",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2111,7 +2111,7 @@
       "id": "coordinated-runtime",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2201,7 +2201,7 @@
       "id": "browser-tests",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2270,7 +2270,7 @@
       "id": "source-packaging",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2326,7 +2326,7 @@
       "id": "production-release",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2383,7 +2383,7 @@
       "id": "release-evidence",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2448,7 +2448,7 @@
       "id": "security-assurance",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2530,7 +2530,7 @@
       "id": "developer-tool-cache",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2582,7 +2582,7 @@
       "id": "historical-archive",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2638,7 +2638,7 @@
       "id": "p3-lifecycle-evidence",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2698,7 +2698,7 @@
       "id": "p3-qualification-fixture",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2757,7 +2757,7 @@
       "id": "developer-storage-maintenance",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2805,7 +2805,7 @@
       "id": "unknown",
       "source": {
         "blob": "945928a2477fac48247479fe39be91174a91b409",
-        "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+        "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
         "path": "contracts/dev-storage/producer-registry.json"
       },
       "status": "source_reconciled"
@@ -2813,10 +2813,10 @@
   ],
   "registry_blob": {
     "blob": "945928a2477fac48247479fe39be91174a91b409",
-    "commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+    "commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
     "path": "contracts/dev-storage/producer-registry.json"
   },
-  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
   "schema_version": "pocketlab-lite.r01-001-a.registry-contract-census/v2",
   "status": "source_reconciled"
 }

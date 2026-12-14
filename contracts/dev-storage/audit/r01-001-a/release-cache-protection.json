@@ -617,7 +617,7 @@
     "source": "prior published Package A artifact retained for traceability",
     "status": "in_review"
   },
-  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
   "nodes": [
     {
       "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
@@ -1135,7 +1135,7 @@
       "status": "in_review"
     }
   ],
-  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
+  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
   "schema_version": "pocketlab-lite.r01-001-a-release-cache-protection/v1",
   "status": "source_reconciled"
 }

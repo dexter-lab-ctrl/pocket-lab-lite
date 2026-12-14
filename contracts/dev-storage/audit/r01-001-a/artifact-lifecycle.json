@@ -4,8 +4,8 @@
     "routes": 51
   },
   "limitations": "Lifecycle mapping is source evidence only; no cleanup, archive, trust, activation, or qualification action was executed.",
-  "reviewed_commit": "00a97cd751255883c8740b0ac9ceb4d65b268720",
-  "reviewed_tree": "b24aa799d97c4b71537c4ee235e78c111a858dae",
+  "reviewed_commit": "9394247b526ba53565196b0a2357d62a15a8e3cb",
+  "reviewed_tree": "58026dff36380201a63597bc6bd6abf773f66f77",
   "routes": [
     {
       "active_and_terminal": "active, terminal, failed, interrupted, cancellation, reference, hold, replacement, and protection predicates mapped in branch/graph records",
