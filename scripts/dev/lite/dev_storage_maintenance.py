@@ -6,6 +6,7 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import os
 import re
+import sqlite3
 import stat
 import sys
 import time
@@ -13,6 +14,8 @@ import uuid
 
 import dev_storage_adapters as adapters
 import dev_storage_accounting as accounting
+import dev_storage_accounting_sqlite as accounting_db
+import dev_storage_observation as observation
 import dev_storage_capacity as capacity
 import dev_storage_inventory as inv
 import dev_storage_pagination as pagination
@@ -159,9 +162,9 @@ def domain(root, *, create=False, shared=False):
                     if entry.name == ".next-" + LATEST:
                         _derived_temp(fd, entry.name)
                         continue
-                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission"}:
+                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission", accounting_db.DIRECTORY}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
-                    if entry.name in {"dirty", "admission"}:
+                    if entry.name in {"dirty", "admission", accounting_db.DIRECTORY}:
                         if not entry.is_dir(follow_symlinks=False):
                             raise p.PolicyError("P5_NAMESPACE_INVALID")
                     elif not entry.is_file(follow_symlinks=False):
@@ -169,11 +172,29 @@ def domain(root, *, create=False, shared=False):
             yield repo, fd, workspace
 
 
+def read_latest_detail(fd, workspace, policy_digest):
+    """SQLite is authoritative for R01. Legacy JSON is migration context only."""
+    value, storage_reason, present = accounting_db.read_publication(fd, deadline=time.monotonic() + 1.0)
+    if value is not None:
+        return validate_latest(value, workspace, policy_digest), storage_reason
+    if present or fd is None or not exists(fd, LATEST):
+        return None, storage_reason
+    try:
+        value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
+        return validate_latest(value, workspace, policy_digest), "P5_LEGACY_ACCOUNTING_STATE"
+    except (OSError, p.PolicyError, KeyError, TypeError, ValueError):
+        # Preserve the legacy convenience file. Never adopt its allocation
+        # samples or cursor into a new proof-bearing generation.
+        return None, "P5_LEGACY_ACCOUNTING_INVALID"
+
+
 def read_latest(fd, workspace, policy_digest):
-    if fd is None or not exists(fd, LATEST):
-        return None
-    value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
-    if (value["schema_version"] != VERSION or set(value) - {"enumeration", "allocation_ledger"} != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
+    return read_latest_detail(fd, workspace, policy_digest)[0]
+
+
+def validate_latest(value, workspace, policy_digest):
+    p.validate_schema("p5-maintenance-state", value)
+    if (value["schema_version"] != VERSION or set(value) - {"enumeration", "allocation_ledger", "allocation_ref"} != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
                        "extended_at", "dirty_seen", "plans", "last_scheduled_at", "cursor_revision"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
@@ -194,9 +215,14 @@ def read_latest(fd, workspace, policy_digest):
             or len(p.canonical(ledger)) > accounting.MAX_BYTES
             or any(not p.safe_path(row["path"]) for _, row in accounting.records(ledger))):
         raise p.PolicyError("P5_ACCOUNTING_CAPACITY")
+    ref = value.get("allocation_ref")
+    if ref is not None and (ledger is not None or ref["publication"] != value["summary"]["run_id"]
+            or ref["coverage_digest"] != p.digest(value.get("enumeration", {}))):
+        raise p.PolicyError("P5_ACCOUNTING_RESULT_BINDING_INVALID")
+    authority = ref or ledger
     projection = value["summary"].get("accounting")
-    if ledger is not None and (projection is None
-            or projection["generation"] != ledger["generation"]
+    if authority is not None and (projection is None
+            or projection["generation"] != authority["generation"]
             or set(projection["namespace_states"]) != set(NAMES)
             or projection["complete"] != (projection["coverage"] == "complete")
             or (projection["complete"] and (value["summary"].get("managed_allocated_bytes") is None
@@ -452,7 +478,41 @@ def exact_plan(root, row, artifact_class, archive_root):
     return plan, [], exact_decision
 
 
-def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace):
+def accounting_class(row, namespace):
+    if row["record_type"] != "exact" or row["existence"] != "present":
+        return None
+    spec = PLAN_CLASSES.get(namespace)
+    if spec and row["producer_id"] == spec[0] and row["logical_path"].endswith(spec[2]):
+        return spec[1]
+    if namespace in {"controller-summaries", "runtime-summaries"}:
+        producer = {"controller-summaries": "qualification-controller",
+                    "runtime-summaries": "coordinated-runtime"}[namespace]
+        if row["producer_id"] == producer and row["logical_path"].endswith("/summary.json"):
+            return profiles.COMPONENTS[producer][0]
+    if (namespace == "developer-packages" and row["producer_id"] == "source-packaging"
+            and row["producer_outcome"] == "success"
+            and row["logical_path"].endswith("/developer-source.tar.gz")):
+        return profiles.PACKAGE_CLASS
+    if (namespace == "cache-generations" and row["producer_id"] == "developer-tool-cache"
+            and row["artifact_type"] == "reusable_cache"):
+        return profiles.CACHE_CLASS
+    return None
+
+
+def metadata_member(namespace, relative):
+    parent, pattern, suffix = inv.NAMESPACES[namespace]
+    if not p.safe_path(relative) or not relative.startswith(parent + "/"):
+        return False
+    name = relative[len(parent) + 1:]
+    if suffix:
+        if not name.endswith(suffix):
+            return False
+        name = name[:-len(suffix)]
+    return "/" not in name and p.safe_path(name) and re.fullmatch(pattern, name) is not None
+
+
+def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace,
+            ledger, review=False):
     cursor = tuple(previous["cursor"]) if previous else (NAMES[0], None)
     enumeration = dict((previous or {}).get("enumeration", {}))
     seen = dict(previous["dirty_seen"]) if previous else {}
@@ -460,8 +520,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     extended = not extended_at or not p.fresh(extended_at, p.instant(at), config["weekly_seconds"])
     max_names = len(NAMES) if extended else 4
     notes, rows, namespaces, measurements, reviewed_packages = [], [], {}, [], set()
-    # Start at the durable cursor for fairness. Coalesced dirty hints occupy
-    # spare namespace slots, never replace the forward cursor.
+    metadata, proofs, processed = {}, {}, set()
     index = NAMES.index(cursor[0])
     forward_order = [NAMES[(index + i) % len(NAMES)] for i in range(max_names)]
     order = list(forward_order)
@@ -471,7 +530,94 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     if not extended:
         order += [n for n in dirty_order if n not in order][:2]
     next_cursor = (cursor[0], None)
-    next_revision = None
+
+    def collect(name, relative):
+        nonlocal measurement_attempts
+        if (name, relative) in processed:
+            return True
+        if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
+            return False
+        if not metadata_member(name, relative):
+            raise p.PolicyError("P5_ACCOUNTING_METADATA_BINDING_INVALID")
+        with observation.capture(root, deadline) as raw_trace:
+            facts = adapters.observe_selected(root, [relative], at)
+        new_rows = facts["artifacts"]
+        if len(rows) + len(new_rows) > config["metadata_limit"]:
+            notes.append(name + ":P5_METADATA_LIMIT")
+            return False
+        specs = {}
+        package_review = False
+        if name == "developer-packages":
+            try:
+                with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
+                    value = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
+                    package_review = any(value["body"]["run_id"] == row["producer_run_id"] for row in new_rows)
+            except (OSError, p.PolicyError, KeyError, TypeError):
+                pass
+        for raw in new_rows:
+            selected = accounting_class(raw, name)
+            # Do not hash an unreviewed historical archive merely to discover
+            # that its mandatory classification review is absent.
+            if selected == profiles.PACKAGE_CLASS and not package_review:
+                selected = None
+            if selected is not None:
+                specs[p.artifact_id(raw)] = selected
+        if measurement_attempts + len(specs) > config["plan_limit"]:
+            notes.append(name + ":P5_MEASUREMENT_BUDGET")
+            return False
+        local_proofs, local_measurements = {}, []
+        for raw in new_rows:
+            if time.monotonic() >= deadline:
+                return False
+            ident = p.artifact_id(raw)
+            if ident in namespaces or ident in local_proofs:
+                raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
+            evidence = {"paths": dict(raw_trace.paths), "complete": raw_trace.complete}
+            if ident in specs:
+                measurement_attempts += 1
+                try:
+                    with observation.capture(root, deadline) as trace:
+                        manager = Manager(root, producer_id=raw["producer_id"], artifact_class=specs[ident])
+                        decision, allocations = manager.accounting_observation(raw["producer_run_id"], at=at, deadline=deadline)
+                    same_path = decision["logical_path"] == raw["logical_path"]
+                    # The cache adapter projects an owner-bound generation root;
+                    # the exact cache authority narrows it to its payload.
+                    if specs[ident] == profiles.CACHE_CLASS:
+                        same_path = p.within(decision["logical_path"], raw["logical_path"]) and not same_path
+                    if (decision["producer_id"] != raw["producer_id"]
+                            or decision["producer_run_id"] != raw["producer_run_id"]
+                            or not same_path or decision["execution_authorization"] is not False):
+                        raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
+                    compatible = all(path not in evidence["paths"] or evidence["paths"][path] == stamp
+                                     for path, stamp in trace.paths.items())
+                    evidence["paths"].update(trace.paths)
+                    evidence.update(decision=decision, allocations=allocations,
+                                    complete=evidence["complete"] and trace.complete and compatible)
+                    measured = decision["measurement"]
+                    if name in pressure.OWNER_SCHEMAS and measured["allocated_bytes"] is not None:
+                        local_measurements.append({"artifact_id": ident, "path": decision["logical_path"],
+                            "identity": measured["allocation_identity"], "allocated_bytes": measured["allocated_bytes"],
+                            "apparent_bytes": measured["apparent_bytes"], "observed_at": measured["observed_at"]})
+                except (OSError, p.PolicyError, KeyError, TypeError, ValueError) as exc:
+                    notes.append(name + ":" + reason(exc))
+                    # Exact failure is unresolved, not a permission to use
+                    # the adapter's partial ownership as current authority.
+                    evidence["complete"] = False
+            local_proofs[ident] = evidence
+        if time.monotonic() >= deadline:
+            return False
+        for raw in new_rows:
+            ident = p.artifact_id(raw)
+            namespaces[ident] = name
+            metadata[ident] = relative
+            proofs[ident] = local_proofs[ident]
+            if package_review and raw["logical_path"].endswith("/developer-source.tar.gz"):
+                reviewed_packages.add(ident)
+        rows.extend(new_rows)
+        measurements.extend(local_measurements)
+        processed.add((name, relative))
+        return True
+
     for name in order:
         if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
             break
@@ -479,8 +625,6 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         page, state, end, eof, note = pagination.batch(
             repo, name, enumeration.get(name), revision, at,
             policy["evidence_max_age_seconds"], adapters.MAX_SELECTED, deadline)
-        # Advance the round-robin pointer even if a namespace is large or
-        # unavailable. Each namespace has its own durable continuation.
         if name in forward_order:
             next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
         if note:
@@ -492,52 +636,16 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         last = state["cursor"]
         consumed = True
         for member, relative in page:
-            if time.monotonic() >= deadline:
+            if not collect(name, relative):
                 consumed = False
                 break
-            facts = adapters.observe_selected(root, [relative], at)
-            new_rows = facts["artifacts"]
-            eligible_count = sum(name in pressure.OWNER_SCHEMAS
-                and row["artifact_type"] == "regenerable_scratch"
-                and row["existence"] == "present" for row in new_rows)
-            if (measurement_attempts + eligible_count > config["plan_limit"]
-                    or time.monotonic() >= deadline):
-                notes.append(name + ":P5_MEASUREMENT_BUDGET")
-                consumed = False
-                break
-            if len(rows) + len(new_rows) > config["metadata_limit"]:
-                # A smaller local limit may not fit a multi-row producer.
-                # Report rather than silently discard some of its observations.
-                notes.append(name + ":P5_METADATA_LIMIT")
-                consumed = False
-                break
-            for row in new_rows:
-                ident = p.artifact_id(row)
-                if ident in namespaces:
-                    raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
-                namespaces[ident] = name
-                if (name in pressure.OWNER_SCHEMAS and row["artifact_type"] == "regenerable_scratch"
-                        and row["existence"] == "present"
-                        and measurement_attempts < config["plan_limit"]):
-                    measurement_attempts += 1
-                    item = pressure.derivative_measure(repo, workspace, row, name, deadline)
-                    if item is not None:
-                        measurements.append(item)
-                if name == "developer-packages" and row["logical_path"].endswith("/developer-source.tar.gz"):
-                    try:
-                        with relative_dir(repo, str(Path(relative).parent), private=True) as package_fd:
-                            review = record(package_fd, "classification-review.json", "p4-package-classification", limit=16384)
-                            if review["body"]["run_id"] == row["producer_run_id"]:
-                                reviewed_packages.add(ident)
-                    except (OSError, p.PolicyError, KeyError, TypeError):
-                        pass
-            rows.extend(new_rows)
             last = member
         if pagination.scope_stamp(repo, name) != state["stamp"]:
-            # Neither the page nor its cursor describes a stable namespace.
             for row in rows[row_start:]:
                 ident = p.artifact_id(row)
                 namespaces.pop(ident, None)
+                metadata.pop(ident, None)
+                proofs.pop(ident, None)
                 reviewed_packages.discard(ident)
             del rows[row_start:]
             del measurements[measurement_start:]
@@ -554,41 +662,51 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         else:
             notes.append(name + ":P5_SCOPE_UNRESOLVED")
             seen.pop(name, None)
+
+    # Reconcile changed nested evidence independently of the namespace cursor.
+    # Forward traversal gets its budget first; completed directories therefore
+    # do not starve the bounded oldest-first refresh queue.
+    refresh = ledger.pending(config["plan_limit"])
+    if review:
+        refresh += ledger.review_metadata(config["plan_limit"], tuple(PLAN_CLASSES) + ("developer-packages",))
+    for name, relative in refresh:
+        state = enumeration.get(name)
+        if (state is None or state["revision"] != hints.get(name, {}).get("revision")
+                or pagination.scope_stamp(repo, name) != state["stamp"]):
+            continue
+        if not collect(name, relative):
+            break
     if extended:
-        # Record the attempt, not a claim of completed inventory. Cursor continues.
         extended_at = at
-    raw = capacity.workspace_observation(root, at)
+    try:
+        with observation.budget(deadline):
+            raw_capacity = capacity.workspace_observation(root, at)
+    except (OSError, p.PolicyError):
+        platform_name = capacity.platform_kind()
+        raw_capacity = {"platform": platform_name,
+                        "physical_host_status": "unknown_required" if platform_name == "wsl2" else "not_applicable",
+                        "source": None, "guest": None, "physical_host": None}
+        notes.append("P5_CAPACITY_OBSERVATION_DEFERRED")
     archive_root = os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT")
     if archive_root and time.monotonic() < deadline:
         try:
             with absolute_dir(Path(archive_root)) as destination:
-                raw["destination"] = capacity.observation(destination, at, "destination-filesystem")
+                raw_capacity["destination"] = capacity.observation(destination, at, "destination-filesystem")
         except (OSError, p.PolicyError):
             notes.append("P5_DESTINATION_CAPACITY_UNAVAILABLE")
-    # Preserve native Linux applicability and sanitize extra Windows fields
-    # before feeding the strict existing P2 fact contract.
     keys = ("free_bytes", "observed_at", "measurement_status", "origin", "scope", "confidence", "inode_total", "inode_free")
     def project(row, scope):
         return {**{k: row[k] for k in keys}, "scope": scope} if row else None
     facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1", "artifacts": rows,
              "references": [], "inventory_complete": False,
-             "capacity": {"physical_host": project(raw["physical_host"], "windows-backing-volume"),
-                          "guest": project(raw["guest"], "wsl-guest"), "nas": None},
+             "capacity": {"physical_host": project(raw_capacity["physical_host"], "windows-backing-volume"),
+                          "guest": project(raw_capacity["guest"], "wsl-guest"), "nas": None},
              "operation": {"kind": "routine", "estimated_peak_bytes": None}}
-    # Attach only current non-overlapping stat observations to P2 facts.
-    # Ownership, references, tiers and other protection signals remain intact.
-    selected, _ = pressure.disjoint_allocations(measurements)
-    measured_by_id = {item["artifact_id"]: item for item in selected}
-    for row in rows:
-        item = measured_by_id.get(p.artifact_id(row))
-        if item is not None:
-            row["measurement"].update(apparent_bytes=item["apparent_bytes"],
-                allocated_bytes=item["allocated_bytes"], measured_scope="subtree",
-                measurement_status="current", allocation_identity=item["identity"],
-                disjoint=True, reason=None)
     decision = p.evaluate(policy, registry, facts, at)
-    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages, next_revision, enumeration
-
+    return (decision, safe_capacity(raw_capacity, policy, at), namespaces, notes,
+            list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows},
+            pressure.reduce_allocations(measurements), reviewed_packages, None, enumeration,
+            metadata, proofs)
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         mode, trigger, persist):
@@ -597,8 +715,10 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if qualification_context() is not None:
         raise p.PolicyError("P5_TEST_AUTHORITY_FORBIDDEN")
     at = now_utc()
-    previous = read_latest(fd, workspace, policy_digest)
-    source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+    deadline = time.monotonic() + config["observation_seconds"]
+    previous, storage_reason = read_latest_detail(fd, workspace, policy_digest)
+    with observation.budget(deadline):
+        source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
     if previous and previous["summary"]["source"] != source:
         previous = None  # current source never inherits an old cursor or pressure observation
     if previous and previous["summary"]["config_digest"] != p.digest(config):
@@ -627,12 +747,58 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                            reason_codes=["P5_SCHEDULE_COALESCED"], next_action="next_scheduled_observation")
             p.validate_schema("p5-maintenance-result", summary)
             return summary
-    deadline = time.monotonic() + config["observation_seconds"]
-    hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration = observe(
-        root, repo, config, previous, hints, policy, registry, at, deadline=deadline, workspace=workspace)
+    binding_id = accounting.binding(workspace, source, policy_digest, config)
+    try:
+        with accounting_db.session(fd, persist=persist, deadline=deadline) as ledger:
+            persisted = ledger.previous()
+            if persisted is not None:
+                previous = validate_latest(persisted, workspace, policy_digest)
+                if previous and previous["summary"]["source"] != source:
+                    previous = None
+            if trigger == "scheduled" and previous and previous["last_scheduled_at"]:
+                elapsed = (p.instant(at) - p.instant(previous["last_scheduled_at"])).total_seconds()
+                if elapsed < config["daily_seconds"]:
+                    summary.update(status="deferred", freshness="not_observed",
+                                   reason_codes=["P5_SCHEDULE_COALESCED"], next_action="next_scheduled_observation")
+                    p.validate_schema("p5-maintenance-result", summary)
+                    return summary
+            if trigger == "scheduled" and (ledger.recovered or storage_reason == "P5_ACCOUNTING_LEDGER_UNAVAILABLE") and not previous:
+                summary.update(status="deferred", freshness="not_observed",
+                               reason_codes=["P5_ACCOUNTING_RECOVERY_MANUAL_OBSERVATION_REQUIRED"])
+                return summary
+            ledger.bind(binding_id)
+            # Legacy samples and cursors cannot establish v2 authority.
+            if not ledger.reused and previous:
+                previous = {**previous, "enumeration": {}, "allocation_ledger": None,
+                            "pressure_memory": None, "dirty_seen": {},
+                            "cursor": [NAMES[0], None], "cursor_revision": None}
+            return run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
+                mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
+                ledger=ledger, deadline=deadline, storage_reason=storage_reason)
+    except sqlite3.Error as exc:
+        code = getattr(exc, "sqlite_errorcode", 0) & 255
+        raise p.PolicyError("P5_ACCOUNTING_CAPACITY" if code == sqlite3.SQLITE_FULL
+                            else "P5_ACCOUNTING_DEADLINE" if code == sqlite3.SQLITE_INTERRUPT
+                            else "P5_ACCOUNTING_LEDGER_UNAVAILABLE") from exc
+
+
+def run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
+                    mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason):
+    # Reserve a cooperative publication/projection window rather than let a
+    # single exact producer read consume the whole invocation.
+    reserve = min(5.0, config["observation_seconds"] * 0.30)
+    collection_deadline = deadline - reserve
+    with observation.budget(deadline):
+        hints = read_dirty(fd, workspace)
+    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs = observe(
+        root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
+        workspace=workspace, ledger=ledger, review=mode != "observe")
+    if ledger.recovered:
+        notes.append("P5_ACCOUNTING_LEDGER_REBUILT")
+    elif storage_reason == "P5_LEGACY_ACCOUNTING_STATE":
+        notes.append("P5_ACCOUNTING_LEGACY_REBUILT")
     summary.update(derivative_allocations=measured,
-                   capacity=dimensions, reason_codes=sorted(set(notes)))
+                   capacity=dimensions, reason_codes=sorted(set(notes))[:80])
     lifecycle_fence = fence(root) if mode != "observe" else None
     if mode != "observe" and not lifecycle_fence:
         from dev_storage_reservation import status as reservation_status
@@ -641,7 +807,6 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
     plans = []
-    exact_observations = {}
     attempted = 0
     for row in sorted(decision["decisions"], key=rank):
         namespace = namespaces[row["artifact_id"]]
@@ -650,16 +815,16 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         plan_id = None
         profile = None
         if disposition == "exact_review_required" and mode != "observe":
-            if lifecycle_fence or attempted >= config["plan_limit"] or time.monotonic() >= deadline:
+            if lifecycle_fence or attempted >= config["plan_limit"] or time.monotonic() >= collection_deadline:
                 disposition = "deferred"
                 reasons.append(lifecycle_fence or "P5_PLAN_BUDGET")
             else:
                 attempted += 1
                 try:
-                    plan, blocked, exact_decision = exact_plan(root, row, artifact_class, os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"))
+                    with observation.budget(collection_deadline):
+                        plan, blocked, exact_decision = exact_plan(root, row, artifact_class, os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT"))
                     if plan:
                         plans.append(plan)
-                        exact_observations[row["logical_path"]] = exact_decision
                         plan_id, disposition = plan["plan_id"], "pending_approval"
                         profile = plan["details"]["profile"]
                     else:
@@ -673,41 +838,61 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id,
             "profile": profile})
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
-    # Ledger and cursors share one atomic convenience publication. An exact
-    # P4 row replaces its partial adapter row; it does not create a new item.
-    binding_id = accounting.binding(workspace, source, policy_digest, config)
-    ledger = accounting.merge((previous or {}).get("allocation_ledger"), binding_id,
-        enumeration, decision["decisions"], namespaces, summary["run_id"], exact_observations)
     unavailable = {note.split(":", 1)[0] for note in notes
                    if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
     final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"], deadline=deadline,
-                                       unavailable=unavailable)
-    ledger = accounting.reconcile_absent(ledger, enumeration, scopes, root, policy, registry,
-        config["plan_limit"], deadline)
-    # Recheck the advisory revision after absence reconciliation. No new
-    # revision is acknowledged by an earlier page.
+                                       unavailable=unavailable, renew=True)
+    # Confirm absent stale allocations before inserting additional observations.
+    ledger.reconcile_absent(enumeration, scopes, root, policy, registry, config["plan_limit"])
+    capacity_exhausted = False
+    try:
+        ledger.merge(enumeration, decision["decisions"], namespaces, metadata, summary["run_id"], proofs)
+    except accounting_db.LedgerCapacity:
+        capacity_exhausted = True
+        # The merge savepoint is rolled back. Never publish a cursor that
+        # skipped the uncommitted page, and never claim low pressure.
+        enumeration = dict((previous or {}).get("enumeration", {}))
+        cursor = list((previous or {}).get("cursor", [NAMES[0], None]))
+        seen = dict((previous or {}).get("dirty_seen", {}))
+        extended_at = (previous or {}).get("extended_at")
     final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"], deadline=deadline,
-                                       unavailable=unavailable)
+                                       unavailable=unavailable, renew=True)
     for name, scope_state in scopes.items():
         if scope_state in {"invalidated", "stale"}:
             seen.pop(name, None)
-    projection = accounting.project(ledger, enumeration, scopes, summary["run_id"],
-                                    now_utc(), policy["evidence_max_age_seconds"], deadline)
+    original_deadline = ledger.deadline
+    ledger.deadline = deadline - min(1.0, config["observation_seconds"] * 0.10)
+    try:
+        if capacity_exhausted:
+            projection = accounting.unknown({"generation": ledger.generation}, scopes, "P5_ACCOUNTING_CAPACITY")
+        else:
+            projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"])
+    except p.PolicyError as exc:
+        if str(exc) != "P5_ACCOUNTING_DEADLINE":
+            raise
+        projection = accounting.unknown({"generation": ledger.generation}, scopes, "P5_ACCOUNTING_DEADLINE")
+    finally:
+        ledger.deadline = original_deadline
+    projection.setdefault("ledger_backend", "sqlite")
     lower_bound = projection.pop("managed_lower_bound")
     used = projection.pop("managed_allocated_bytes")
+    # The metadata/dirty-revision fence is checked again after the stat proof
+    # reduction; a changed generation cannot publish an earlier current sum.
+    final_scopes = accounting.current_scopes(repo, enumeration, read_dirty(fd, workspace), now_utc(),
+        policy["evidence_max_age_seconds"], deadline=deadline, unavailable=unavailable, renew=True)
+    if final_scopes != scopes:
+        projection = accounting.unknown({"generation": ledger.generation}, final_scopes, "P5_ACCOUNTING_INVALIDATED")
+        projection.pop("managed_lower_bound")
+        projection.pop("managed_allocated_bytes")
+        projection["ledger_backend"] = "sqlite"
+        lower_bound = used = None
     if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
         used = lower_bound
-    prior_ledger = (previous or {}).get("allocation_ledger")
-    compatible = (prior_ledger is not None and prior_ledger["binding"] == binding_id
-                  and prior_ledger["generation"] == ledger["generation"]
-                  and all(state not in {"stale", "invalidated"} for state in scopes.values())
-                  and all((previous or {}).get("enumeration", {}).get(name, {}).get("generation")
-                          == state["generation"] for name, state in enumeration.items()))
-    pressure_state, memory = pressure_memory(previous if compatible else None, at, policy, used)
+    pressure_state, memory = pressure_memory(previous if ledger.reused else None, at, policy, used)
     summary.update(accounting=projection, managed_allocated_bytes=(
         lower_bound if projection["complete"] else None), managed_pressure=pressure_state,
         managed_observed_bytes=lower_bound)
@@ -733,9 +918,9 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                  "dirty_seen": seen, "plans": plans,
                  "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at"),
                  "cursor_revision": cursor_revision, "enumeration": enumeration,
-                 "allocation_ledger": ledger}
+                 "allocation_ref": ledger.reference(enumeration, summary["run_id"])}
         p.validate_schema("p5-maintenance-state", value)
-        publish_latest(fd, value)
+        ledger.publish(value)
     return summary
 
 
@@ -760,7 +945,7 @@ def dispatch(root, args):
                 "policy_digest": digest, "config": config}, limit=16384)
             return {"status": "paused" if config["paused"] else "resumed", "execution_authorization": False}
         if args.command in {"status", "export-plan"}:
-            latest = read_latest(fd, workspace, digest)
+            latest, storage_reason = read_latest_detail(fd, workspace, digest)
             if args.command == "status":
                 from dev_storage_reservation import status as reservation_status
                 if latest:
@@ -771,20 +956,19 @@ def dispatch(root, args):
                     scopes = accounting.current_scopes(repo, latest.get("enumeration", {}),
                         read_dirty(fd, workspace), at, policy["evidence_max_age_seconds"],
                         unavailable=unavailable)
-                    ledger = latest.get("allocation_ledger")
+                    ref = latest.get("allocation_ref")
                     invalid = (latest["summary"]["source"] != source
                                or latest["summary"]["config_digest"] != p.digest(config)
-                               or ledger is None
-                               or ledger["binding"] != accounting.binding(workspace, source, digest, config)
+                               or ref is None
+                               or ref["binding"] != accounting.binding(workspace, source, digest, config)
                                or any(value == "invalidated" for value in scopes.values()))
-                    stale = (not p.fresh(latest["summary"]["observed_at"], p.instant(at),
-                                         policy["evidence_max_age_seconds"])
-                             or any(value == "stale" for value in scopes.values()))
-                    # Until exact per-artifact proof can be revalidated in a
-                    # bounded generation, cached nonzero current allocation
-                    # is historical. Status never repeats P4 review or scans.
-                    cached_measurement = latest["summary"].get("managed_observed_bytes")
-                    stale = stale or (cached_measurement is not None and cached_measurement > 0)
+                    # Status is a bounded cached read, not a proof sweep.
+                    # Even a previously complete zero can change through a
+                    # nested reference/metadata mutation. Retain historical
+                    # samples but do not report an unverified current total.
+                    stale = latest["summary"].get("accounting") is not None or (
+                        not p.fresh(latest["summary"]["observed_at"], p.instant(at),
+                                    policy["evidence_max_age_seconds"]))
                     if invalid or stale:
                         summary = latest["summary"]
                         summary.update(freshness="stale", managed_pressure="unknown",
@@ -793,9 +977,13 @@ def dispatch(root, args):
                             summary["accounting"].update(coverage="invalidated" if invalid else "stale",
                                 namespace_states=scopes, complete=False, pending_reconciliation=True,
                                 reason="P5_ACCOUNTING_INVALIDATED" if invalid else "P5_ACCOUNTING_STALE")
+                            for key in ("verified_protected_lower_bound", "verified_evidence_lower_bound"):
+                                if key in summary["accounting"]:
+                                    summary["accounting"][key] = None
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
                         "latest": latest["summary"] if latest else None,
+                        "accounting_storage_reason": storage_reason,
                         "producer_reservation": reservation_status(root) if fd is not None else {"state": "none", "execution_authorization": False},
                         "execution_authorization": False}
             if not latest:

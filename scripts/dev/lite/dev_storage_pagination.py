@@ -147,9 +147,10 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
             current = (old.get("version") == VERSION and old.get("stamp") == before
                        and old.get("revision") == revision and old.get("kind") == kind
                        and old.get("generation") is not None
-                       and p.fresh(old.get("started_at"), p.instant(at), max_age))
+                       and old.get("observed_at") is not None
+                       and p.instant(old["observed_at"]) <= p.instant(at))
             if current and old["exhausted"]:
-                return [], dict(old), old["cursor"], True, None
+                return [], {**old, "observed_at": at}, old["cursor"], True, None
             cursor = old["cursor"] if current else None
             if cursor is not None:
                 valid = (re.fullmatch(r"0|[1-9][0-9]{0,18}", cursor)
@@ -197,7 +198,8 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
         old = previous or {}
         unchanged = (old.get("version") == VERSION and old.get("kind") == "absent"
                      and old.get("stamp") == missing and old.get("revision") == revision
-                     and p.fresh(old.get("started_at"), p.instant(at), max_age))
+                     and old.get("observed_at") is not None
+                     and p.instant(old["observed_at"]) <= p.instant(at))
         state = {"version": VERSION, "stamp": missing, "revision": revision,
                  "kind": "absent", "cursor": None, "exhausted": True,
                  "generation": old["generation"] if unchanged else uuid.uuid4().hex,

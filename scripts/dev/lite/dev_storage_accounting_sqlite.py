@@ -230,6 +230,12 @@ def _state(db):
                     "coverage_digest": p.digest(value["enumeration"])}
                 or value["summary"]["run_id"] != publication):
             raise _invalid()
+        persisted = {ns: p.decode(body) for ns, generation_id, body in db.execute(
+            "SELECT namespace,generation,body FROM namespace_coverage")}
+        if persisted != value["enumeration"]:
+            raise _invalid()
+        p.validate_schema("p5-maintenance-state", value)
+        p.validate_schema("p5-maintenance-result", value["summary"])
         return value
     except (KeyError, TypeError, ValueError, p.PolicyError) as exc:
         raise _invalid() from exc
@@ -361,6 +367,13 @@ class Ledger:
             "SELECT namespace,metadata_path FROM artifact_observation WHERE refresh=1 "
             "GROUP BY namespace,metadata_path ORDER BY min(sequence),namespace,metadata_path LIMIT ?", (limit,)))
 
+    def review_metadata(self, limit, namespaces):
+        placeholders = ",".join("?" for _ in namespaces)
+        return list(self.db.execute(
+            "SELECT namespace,metadata_path FROM artifact_observation WHERE namespace IN (" +
+            placeholders + ") GROUP BY namespace,metadata_path ORDER BY min(sequence),namespace,metadata_path LIMIT ?",
+            (*namespaces, limit)))
+
     def merge(self, enumeration, decisions, namespaces, metadata, run_id, proofs):
         """One bounded page transaction; never append the same artifact twice."""
         self.db.execute("SAVEPOINT merge_page")
@@ -379,6 +392,12 @@ class Ledger:
                 row = proof.get("decision", raw)
                 exact = row is not raw
                 item = accounting.artifact(row, enumeration[ns]["generation"], run_id, exact=exact)
+                # Stat revalidation is a new observation of unchanged local
+                # evidence. Retention due/age does not change the P2 bucket.
+                # Packages retain a periodic exact classification time fence.
+                item["renewable"] = (ns != "developer-packages"
+                    and not {"RETENTION_ANCHOR_UNRESOLVED", "CONFLICTING_EVIDENCE", "EVIDENCE_STALE"}
+                            .intersection(row["reason_codes"]))
                 key = p.digest([raw["logical_path"].casefold(), raw["producer_id"],
                                 p.digest(raw["producer_run_id"])])
                 paths = proof.get("paths", {})
@@ -409,7 +428,7 @@ class Ledger:
                     self.db.execute("DELETE FROM artifact_observation WHERE namespace=? "
                                     "AND metadata_path=? AND artifact_key=?", (ns, relative, unknown))
                 self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?", (ns, key))
-                refresh = int(item["relevant"] and (item["unresolved"] or not valid))
+                refresh = int(item["unresolved"] or not valid)
                 self.db.execute("INSERT INTO artifact_observation VALUES(?,?,?,?,?,?,?,?,?)",
                                 (ns, key, relative, item["path"], item["scope"], body,
                                  int(valid), refresh, self._sequence()))
@@ -468,7 +487,7 @@ class Ledger:
         _, owners = p.validate_policy(policy, registry)
         pending = []
         for ns, key, relative, row, valid in self._rows():
-            if (scopes.get(ns) == "enumerated" and
+            if (scopes.get(ns) in {"enumerated", "partial"} and
                     row["scope"] != enumeration[ns]["generation"]):
                 pending.append((p.digest([ns, key]), ns, key, row))
         if not pending:
@@ -520,7 +539,8 @@ class Ledger:
             self._tick()
             compatible = (scopes.get(ns) in {"enumerated", "partial"}
                           and row["scope"] == enumeration[ns]["generation"]
-                          and p.fresh(row["observed_at"], now, age))
+                          and p.instant(row["observed_at"]) <= now
+                          and (row.get("renewable", False) or p.fresh(row["observed_at"], now, age)))
             conflict = (ns, key) in bad_keys
             current = compatible and proof_complete and not conflict
             if current:
@@ -557,10 +577,14 @@ class Ledger:
             if compatible and not conflict and row["allocated"] is not None:
                 sampled[row["bucket"]] += row["allocated"]
                 measured[row["bucket"]] += 1
-            if row["relevant"] and (not current or row["unresolved"]):
+            if (not current or row["unresolved"]):
                 unresolved += 1
             if current and not row["unresolved"]:
                 valid_records += 1
+                if row.get("renewable") and row["observed_at"] != at:
+                    row["observed_at"] = at
+                    self.db.execute("UPDATE artifact_observation SET body=? WHERE namespace=? AND artifact_key=?",
+                                    (p.canonical(row), ns, key))
                 if row["allocated"] is not None and row["exact"]:
                     count, allocated = self.db.execute(
                         "SELECT count(*),coalesce(sum(allocated),0) FROM allocation_identity "

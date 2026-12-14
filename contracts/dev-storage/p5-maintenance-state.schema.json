@@ -362,6 +362,38 @@
           "pattern": "^[a-f0-9]{64}$"
         }
       }
+    },
+    "allocation_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "binding",
+        "generation",
+        "publication",
+        "coverage_digest"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "pocketlab-lite.dev-storage-accounting-sqlite/v2"
+        },
+        "binding": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "publication": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "coverage_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
     }
   }
 }

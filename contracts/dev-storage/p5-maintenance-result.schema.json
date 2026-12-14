@@ -663,6 +663,35 @@
                 "null"
               ],
               "maxLength": 160
+            },
+            "verified_protected_lower_bound": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "verified_evidence_lower_bound": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "verified_records": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "proof_members_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "allocation_identities": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ledger_backend": {
+              "const": "sqlite"
             }
           }
         }

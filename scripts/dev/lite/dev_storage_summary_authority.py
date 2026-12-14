@@ -207,7 +207,8 @@ def _integration_digest():
              "release_source_package.py", "release_source_sbom.py", "security_assurance_report.py",
              "dev_storage_maintenance.py", "dev_storage_admission.py", "dev_storage_schedule.py",
              "dev_storage_pressure.py", "dev_storage_reservation.py",
-             "dev_storage_observation.py")
+             "dev_storage_observation.py", "dev_storage_accounting.py",
+             "dev_storage_accounting_sqlite.py", "dev_storage_pagination.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),

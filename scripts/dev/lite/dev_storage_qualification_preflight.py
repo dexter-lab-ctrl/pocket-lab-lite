@@ -16,6 +16,7 @@ import sys
 
 from jsonschema import Draft202012Validator
 import dev_storage_policy as p
+import dev_storage_observation as observation
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir
 
@@ -31,7 +32,7 @@ def git(root, *args):
     result = subprocess.run(["git", "-c", "safe.directory=" + str(root),
                              "-C", str(root), *args], env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            timeout=10, check=False)
+                            timeout=observation.remaining(10), check=False)
     if result.returncode or len(result.stdout) > 4096:
         raise p.PolicyError("P4_PREFLIGHT_GIT_UNAVAILABLE")
     return result.stdout.decode().strip()

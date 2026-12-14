@@ -41,7 +41,7 @@ def records(ledger):
                 yield name, row
 
 
-def current_scopes(repo, enumeration, hints, at, age, *, deadline=None, unavailable=()):
+def current_scopes(repo, enumeration, hints, at, age, *, deadline=None, unavailable=(), renew=False):
     """Bounded membership/freshness fence, not a nested-content snapshot."""
     result = {}
     for name in sorted(inv.NAMESPACES):
@@ -53,9 +53,12 @@ def current_scopes(repo, enumeration, hints, at, age, *, deadline=None, unavaila
         elif (state["revision"] != hints.get(name, {}).get("revision")
               or pagination.scope_stamp(repo, name) != state["stamp"]):
             result[name] = "invalidated"
-        elif not p.fresh(state["started_at"], p.instant(at), age):
+        elif p.instant(at) < p.instant(state["observed_at"]) or (
+                not renew and not p.fresh(state["observed_at"], p.instant(at), age)):
             result[name] = "stale"
         else:
+            if renew:
+                state["observed_at"] = at
             result[name] = "enumerated" if state["exhausted"] else "partial"
     return result
 
