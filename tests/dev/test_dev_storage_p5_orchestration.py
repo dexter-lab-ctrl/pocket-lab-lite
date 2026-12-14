@@ -114,3 +114,85 @@ def test_scheduled_cadence_survives_manual_observation(workspace, monkeypatch):
     result = dispatch(workspace, "run", trigger="scheduled")
     assert result["reason_codes"] == ["P5_SCHEDULE_COALESCED"]
     assert not result["effects"]
+
+
+@pytest.mark.parametrize("mode", ["observe", "assisted"])
+def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
+    """Real coordinator and SQLite; synthetic producer facts, never P4 authority."""
+    import os
+    from dev_storage_fs import absolute_dir, parent_dir, open_member, identity
+    import dev_storage_adapters as adapters
+    import dev_storage_inventory as inv
+    import dev_storage_summary_authority as summary
+    import dev_storage_pagination as pagination
+    namespaces = ("browser-summaries", "docs-summaries")
+    expected = 0
+    paths = {}
+    for namespace, producer in zip(namespaces, ("browser-tests", "pocketlab-lite.docs-playwright")):
+        for index in range(272):
+            run = f"{index:032x}"
+            path = workspace / inv.NAMESPACES[namespace][0] / run / "summary.json"
+            path.parent.mkdir(parents=True, mode=0o700)
+            path.write_bytes(b"x" * 4096)
+            owner = path.parent / "owner.json"
+            owner.write_text("synthetic fixture, not producer authority")
+            expected += path.stat().st_blocks * 512
+            paths[str(owner.relative_to(workspace))] = (producer, run, path)
+    with absolute_dir(workspace) as fd:
+        if pagination.mount_details(fd)["filesystem"] != "ext4":
+            pytest.skip("R01 oversized native coordinator requires ext4")
+
+    def selected(root, relatives, at):
+        rows = []
+        for relative in relatives:
+            producer, run, path = paths[relative]
+            with absolute_dir(root) as repo, parent_dir(repo, relative) as (parent, leaf):
+                with open_member(parent, leaf, metadata_only=True):
+                    pass
+            row = adapters.facts_row(producer, run, str(path.relative_to(root)),
+                "regenerable_scratch", at, schema=summary.VERSION, source="a" * 64,
+                state="completed", outcome="success", original="completed",
+                existence="present", ownership="verified", containment="verified",
+                sensitivity="routine", anchor=at, evidence=["b" * 64],
+                signals=dict.fromkeys(p.SIGNAL_REASONS, False))
+            row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
+            rows.append(row)
+        return {"artifacts": rows, "references": []}
+
+    class SyntheticManager:
+        def __init__(self, root, *, producer_id, artifact_class, **kwargs):
+            self.root, self.producer = root, producer_id
+
+        def accounting_observation(self, run, *, at, deadline):
+            relative = next(key for key, value in paths.items()
+                            if value[:2] == (self.producer, run))
+            row = selected(self.root, [relative], at)["artifacts"][0]
+            logical = row["logical_path"]
+            with absolute_dir(self.root) as repo, parent_dir(repo, logical) as (parent, leaf):
+                with open_member(parent, leaf, metadata_only=True) as fd:
+                    st, inode = os.fstat(fd), p.digest(identity(fd))
+            row["measurement"].update(apparent_bytes=st.st_size, allocated_bytes=st.st_blocks * 512,
+                measured_scope="exact", measurement_status="current",
+                allocation_identity=inode, disjoint=True, reason=None)
+            policy, registry, _ = m.policy_context()
+            decision = p.decide(row, policy, *p.validate_policy(policy, registry), [], p.instant(at))
+            return decision, [[inode, st.st_blocks * 512, logical]]
+
+    monkeypatch.setattr(adapters, "observe_selected", selected)
+    monkeypatch.setattr(m, "Manager", SyntheticManager)
+    first = dispatch(workspace, "run", mode=mode)
+    assert first["managed_allocated_bytes"] is None
+    assert first["managed_pressure"] == "unknown"
+    for _ in range(200):
+        result = dispatch(workspace, "run", mode=mode)
+        assert result["execution_authorization"] is False
+        assert not result["effects"] and not result["receipt_ids"]
+        if result["accounting"]["complete"]:
+            break
+        assert result["managed_pressure"] != "low"
+    assert result["accounting"]["complete"]
+    assert result["managed_allocated_bytes"] == expected > 0
+    status = dispatch(workspace, "status")
+    assert status["latest"]["managed_allocated_bytes"] is None
+    assert status["latest"]["managed_pressure"] == "unknown"
+    assert all(path.is_file() for _, _, path in paths.values())

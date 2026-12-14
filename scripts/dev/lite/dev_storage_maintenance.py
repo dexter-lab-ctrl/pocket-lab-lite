@@ -639,6 +639,24 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         processed.add((name, relative))
         return True
 
+    # Reserve one bounded refresh turn before discovery when both queues
+    # have work. It cannot consume the entire exact-attempt budget (except
+    # when the operator explicitly configured a one-attempt invocation).
+    # Unchanged, exhausted directories still get the trailing refresh pass.
+    if measurement_limit > 1:
+        for name, relative in ledger.pending(config["plan_limit"]):
+            state = enumeration.get(name)
+            if (state is None or state["revision"] != hints.get(name, {}).get("revision")
+                    or pagination.scope_stamp(repo, name) != state["stamp"]):
+                continue
+            full_limit = measurement_limit
+            measurement_limit = min(full_limit - 1, max(1, full_limit // 2))
+            try:
+                collect(name, relative)
+            finally:
+                measurement_limit = full_limit
+            break
+
     for name in order:
         if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
             break
@@ -654,6 +672,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             seen.pop(name, None)
             continue
         row_start, measurement_start = len(rows), len(measurements)
+        processed_before_page = set(processed)
         last = state["cursor"]
         consumed = True
         for member, relative in page:
@@ -670,7 +689,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 reviewed_packages.discard(ident)
             del rows[row_start:]
             del measurements[measurement_start:]
-            processed.difference_update((name, relative) for _, relative in page)
+            processed.intersection_update(processed_before_page)
             if state.pop("_restart", False):
                 # The old native generation is incompatible; no discarded
                 # candidate or native cursor may be carried forward.

@@ -434,3 +434,41 @@ def test_proof_order_wraps_without_promoting_previous_evidence(isolated):
         assert not report["complete"]
         assert report["managed_allocated_bytes"] is None
         assert report["unresolved_records"] >= 1
+
+
+def test_r01_sqlite_reader_cannot_see_uncommitted_publication(isolated):
+    """Real separate process reads previous committed publication or defers."""
+    import multiprocessing
+    root, state = isolated
+    first = fixture_row(root, 1)
+    second = fixture_row(root, 2)
+    states = enumeration()
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *first)])
+        old = publish(ledger, states, project(ledger, root, states))
+    ctx = multiprocessing.get_context("fork")
+    ready, release = ctx.Event(), ctx.Event()
+    def writer():
+        with ledger_at(state) as ledger:
+            merge(ledger, states, [(NS, *second)])
+            ready.set()
+            if not release.wait(10):
+                raise RuntimeError("fixture barrier timed out")
+            # No publication: rollback when the session exits.
+    child = ctx.Process(target=writer)
+    child.start()
+    try:
+        assert ready.wait(10)
+        with absolute_dir(state) as fd:
+            actual, reason, exists = db.read_publication(fd, deadline=deadline())
+        assert exists and (actual == old or actual is None and reason is not None)
+    finally:
+        release.set()
+        child.join(10)
+        if child.is_alive():
+            child.terminate()
+            child.join(5)
+    assert child.exitcode == 0
+    with ledger_at(state) as ledger:
+        assert ledger.previous() == old
+        assert project(ledger, root, states)["allocation_identities"] == 1

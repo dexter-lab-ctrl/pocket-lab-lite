@@ -569,3 +569,68 @@ def test_interrupted_rotation_resumes_only_exact_event(repository, monkeypatch, 
             lifecycle.trust_status(store, repository)
         assert lifecycle.rotate_trust(store, repository, event, intent, at)["rotation_id"] == p.digest(event)
         assert lifecycle.trust_status(store, repository)["generation"] == 2
+
+
+def test_r01_real_summary_accounting_without_activation(repository, monkeypatch):
+    """Real summary publication, reference inspection and P2 classification.
+    
+    The repository fixture isolates Git identity, not the accounting authority.
+    No signed qualification, activation, archive destination or plan is created.
+    """
+    import hashlib
+    import time
+    import dev_storage_dependency_authority as dependencies
+    import dev_storage_references as references
+    from dev_storage_execution import Manager
+    from dev_storage_fs import relative_dir
+    from dev_storage_activation import SUMMARY_CLASS
+    monkeypatch.setattr(summary, "now_utc", lambda: AT)
+    monkeypatch.setattr(browser, "now_utc", lambda: AT)
+    with browser.managed_run(repository) as (run, result):
+        browser.children.run_child(run, result, [sys.executable, "-c", "pass"],
+                                   cwd=repository, env={})
+    manager = Manager(repository, producer_id=PID, artifact_class=SUMMARY_CLASS)
+    path = repository / manager.authority.base / run.name / "summary.json"
+
+    def snapshot():
+        return {str(f.relative_to(repository)): hashlib.sha256(f.read_bytes()).digest()
+                for f in (repository / ".pocketlab-dev").rglob("*")
+                if f.is_file() and not f.is_symlink()}
+
+    def observe():
+        before = snapshot()
+        decision, allocations = manager.accounting_observation(
+            run.name, at=AT, deadline=time.monotonic() + 30)
+        assert snapshot() == before
+        assert decision["execution_authorization"] is False
+        assert decision["ownership"] == "verified"
+        assert sum(item[1] for item in allocations) == path.stat().st_blocks * 512
+        return decision
+
+    assert p.accounting_bucket(observe()) == "protected"
+    with open_store(repository) as store, lock(store.domain), ExitStack() as stack:
+        owner = manager.authority.accounting_owner(stack, store, run.name)
+        with pytest.raises(p.PolicyError, match="P4_PRODUCER_ACTIVATION_REQUIRED"):
+            manager.authority.admit(store)
+    # Record bounded reference coverage through the existing census authority,
+    # only inside this disposable fixture. It is not lifecycle admission.
+    raw_owner = {k: v for k, v in owner.items() if k != "reference_closure"}
+    dependencies.record_source_reference_coverage(repository, raw_owner, "r01-fixture", at=AT)
+    assert p.accounting_bucket(observe()) == "managed"
+    with dependencies.consumer_scope(repository, [raw_owner], "r01-fixture-reader"):
+        assert p.accounting_bucket(observe()) == "protected"
+    assert p.accounting_bucket(observe()) == "managed"
+    with open_store(repository) as store, lock(store.domain):
+        with relative_dir(store.root, manager.authority.base + "/" + run.name,
+                          private=True) as fd, lock(fd):
+            references.hold(store, fd, raw_owner, "audit",
+                            "hold:" + PID + ":" + run.name + ":audit", AT)
+    assert p.accounting_bucket(observe()) == "protected"
+    # Only the test-owned hold is removed; accounting never performs this.
+    (path.parent / "hold-audit.json").unlink()
+    assert p.accounting_bucket(observe()) == "managed"
+    path.write_bytes(b"fixture mutation")
+    before = snapshot()
+    with pytest.raises(p.PolicyError, match="P4_SUMMARY_PAYLOAD_CHANGED"):
+        manager.accounting_observation(run.name, at=AT, deadline=time.monotonic() + 30)
+    assert snapshot() == before
