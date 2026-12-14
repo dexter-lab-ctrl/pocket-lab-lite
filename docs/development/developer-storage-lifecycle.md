@@ -1805,3 +1805,72 @@ canonical current-state reconciliation is the additive Increment 22 in
 `p4-source-reconciliation.json`; historical C1–C6 qualification identities,
 failed-run evidence, deliverables, backlog associations and gate identities
 remain preserved.
+
+## P5 Stage 1 — maintenance implementation handover
+
+**Disposition: partial source implementation; independent qualification pending.** The developer-only coordinator reuses P2 policy/adapters and P3/P4 exact plan authority. It cannot create operational trust, standing authorizations, activation or qualification grants. P4 historical Standard evidence remains historical; Enhanced is deferred. No historical data or NAS effects are authorized.
+
+### Developer interface
+
+| Task | Result |
+| --- | --- |
+| `lite:dev:storage:maintenance:observe` | Bounded advisory observation and latest report; no lifecycle effects |
+| `lite:dev:storage:maintenance:assisted` | Current exact archive proposals when existing P3/P4 authority admits them; separate explicit approval remains required |
+| `lite:dev:storage:maintenance:automatic` | Truthful blocked/deferred result with no effects when standing authority is unavailable |
+| `lite:dev:storage:maintenance:status` / `:preview` | Read-only cached status / fresh advisory preview |
+| `lite:dev:storage:maintenance:pause` / `:resume` | Local pause/resume of future runs, not force interruption |
+| `lite:dev:storage:maintenance:schedule:enable` / `:disable` / `:status` | Explicit optional user-level timer setup, stop future scheduling, or status |
+
+All three modes dispatch through `dev_storage_manager.py maintenance run --mode MODE`. JSON is the CLI default; mode tasks select terminal text. Exit 0 means success/no work/deferred observation, 2 means invalid/error/blocked, and 3 means recovery required. Always inspect the reported outcome and reason code. In particular `P5_STANDING_AUTHORIZATION_UNSUPPORTED` is not an authorization.
+
+An assisted plan may be exported with `maintenance export-plan --plan-id PLAN_ID`. Keep its exact JSON private, select the exact producer, artifact class, run, local archive root and plan digest from that proposal, and use the existing P3 `apply --preview` readmission path. Any later `approve` and `apply` remain distinct, explicitly authorized P3 actions using the exact intent and issued approval ID. This handover does not authorize applying plans. Do not use an old plan after source, policy, profile, reference or activation changes.
+
+### Review ages, pressure and protections
+
+Retention values are review thresholds, never automatic removal instructions.
+
+| Class | Previous days | P5 days |
+| --- | ---: | ---: |
+| Abandoned scratch | 3 | 1 |
+| Regenerable scratch | 7 | 2 |
+| Routine reports | 14 | 3 |
+| Failed diagnostics | 30 | 7 |
+| Reusable cache | 30 | 7 |
+| Qualification environment | 90 | 14 |
+| Metadata | 180 | 30 |
+
+Successful scratch cleanup continues to belong to the producer. Holds, absent artifacts, protected historical archives, unknown identities, active dependencies, unresolved recovery and missing authorization are not overridden by age. Existing budgets are unchanged. Physical backing, guest, source, destination and NAS are distinct; an unknown observation is not zero and physical host savings are never inferred from guest allocation. P2's partial metadata adapters currently do not establish complete managed allocations; the managed-pressure result can remain unknown. Destination-wide pressure is not yet populated independently of exact P3 plans.
+
+### Bounded state and scheduling
+
+`contracts/dev-storage/p5-maintenance.json` defaults to Observe with automation and schedule disabled, an empty allowlist, 100 metadata candidates, 10 proposals, 30-second cooperative observation budget, 60-second dirty coalescing, daily and weekly intervals. The private `.pocketlab-dev/storage-p5` namespace holds a replaceable latest record, workspace/policy-bound local config and bounded advisory dirty hints. Latest record cap is 4 MiB; local configuration and hints are each capped at 16 KiB. No history database or persistent worker is introduced. Existing P3/P4 evidence is not pruned. The cursor and hints are not proof of complete inventory.
+
+The optional systemd user service and timer are rendered only on explicit setup; no installation, timer run, linger, WSL wake or sudo is authorized here. One-shot Observe uses the repository venv and same coordinator. Daily scheduling is calendar-based; weekly extended review is a bounded attempt, not a guarantee of complete inventory. Existing directory lease coordinates manual and timer invocations; disable stops future scheduling rather than killing in-flight work. When systemd is unavailable use manual Observe. Status and preview do not create maintenance state.
+
+### Admission boundary and selected gaps
+
+The pure admission calculation preserves mandatory floors and accounts for conservative peak plus unconsumed reservations against actual free capacity. Producer entry points for docs, browser, qualification controller/runtime, release dry-run, source packaging and cache generation have an opt-in fail-closed preflight seam. `POCKETLAB_P5_PRODUCER_ADMISSION=required` currently blocks, because authoritative producer peaks and general operational reservation lifecycle have not been integrated. Unset preserves existing P0–P4 behavior, which is not P5 admission. This is an essential Stage 1 implementation gap, not a completed production admission path. P4 reviewed development qualification reservations are not a substitute for operational reservations. Do not enable this guard as a replacement for completing admission.
+
+Exact derivative planning covers the existing docs/browser summaries/report trees and sanitized security-validation summary where P4 authority admits them. Independently reviewed source-package proposals and complete profile-aware managed accounting remain incomplete; protected package history and Enhanced controller/runtime/cache effects are not authorized. P5 does not issue new grants or retire data.
+
+### Independent qualification (not executed)
+
+| Gate | Future Codex action |
+| --- | --- |
+| Q0 | Reconcile exact base/head/tree and historical P4 Standard versus current-source qualification |
+| Q1 | `task lite:dev:storage:p5:validate`; strict config/schema and CLI contracts |
+| Q2 | `task lite:dev:storage:p5:policy`; modes, retention, holds and false authority |
+| Q3 | Extend and run bounded pressure/observation fixtures in `test_dev_storage_p5_policy.py` |
+| Q4 | Extend exact producer planning and protected-path fixtures in `test_dev_storage_p5_orchestration.py` |
+| Q5 | Complete real producer admission and reservation integration, then `task lite:dev:storage:p5:admission` |
+| Q6 | Isolated common mode behavior, recovery fences and no effects; orchestration fixtures |
+| Q7 | `task lite:dev:storage:p5:scheduler`; concurrency, missed runs and bounded results |
+| Q8 | Separately authorized Dev-PC read-only observations; guest/Windows capacity distinction |
+| Q9 | Focused `task lite:dev:storage:p5:regression`, existing P1–P4 compatibility/redaction and then documentation generation/checks and broad gates when appropriate |
+| Q10 | Exact-head CI and draft PR finalization; release impact assessment; no merge authorization |
+
+Tests in `tests/dev/test_dev_storage_p5_{policy,admission,orchestration,scheduler}.py` and the bounded CI lane are authored, not executed. Generated documentation is pending; never fabricate generated output. Complete the missing producer reservation integration, pressure reducer, exact package path and scenario coverage before claiming Stage 1 complete. Then extend this same coordinator and branch for the remaining roadmap sections 11–24 (standing authorization lifecycle if independently qualified, advanced retry/recovery, history/observability/retention, UX, measurements and controlled rollout). P6 deduplication, P7 production qualification and automatic retirement are excluded.
+
+Targets remain unmeasured: no idle daemon, cached status 1 second, routine observation 5 seconds, cooperative budget 30 seconds, memory below 100 MiB, no routine full scan and zero unauthorized effects. No safety reduction to meet targets.
+
+Rollback is a reviewed source revert, not an evidence purge or irreversible data rollback. If separately enabled in a future session, disable the timer before reverting the implementation; preserve unresolved P3/P4 evidence.
