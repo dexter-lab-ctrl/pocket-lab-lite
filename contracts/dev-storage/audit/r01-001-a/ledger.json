@@ -2650,7 +2650,13 @@
       "blob": "4f652c4be42bc22e58885e8393ad81b02a4df178",
       "bytes": 8949,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-06.json",
+        "extent": "exact_size",
+        "line_count": 188,
+        "symbol_candidates": 10
+      }
     },
     {
       "path": "scripts/dev/lite/security_assurance_runtime_probe.py",
@@ -2678,7 +2684,13 @@
       "blob": "3e37e103d50608f1b99726d7a4195ff0091c0744",
       "bytes": 51733,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-06.json",
+        "extent": "exact_size",
+        "line_count": 1270,
+        "symbol_candidates": 36
+      }
     },
     {
       "path": "scripts/dev/lite/validation_evidence.py",
@@ -2693,7 +2705,13 @@
           190
         ]
       ],
-      "notes": "Managed command receipt, successful stable source derivative, bounded reader lease."
+      "notes": "Managed command receipt, successful stable source derivative, bounded reader lease.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-06.json",
+        "extent": "exact_size",
+        "line_count": 347,
+        "symbol_candidates": 13
+      }
     },
     {
       "path": "scripts/dev/release-dry-run.sh",
@@ -2708,7 +2726,13 @@
           122
         ]
       ],
-      "notes": "Dry-run reservation, exclusive version claim, ordinary source/runtime/bootstrap archives and optional IaC, SBOM and checksums, local dist mirror. No explicit historical/archive write here; registry association still requires reverse trace."
+      "notes": "Dry-run reservation, exclusive version claim, ordinary source/runtime/bootstrap archives and optional IaC, SBOM and checksums, local dist mirror. No explicit historical/archive write here; registry association still requires reverse trace.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-06.json",
+        "extent": "exact_size",
+        "line_count": 122,
+        "symbol_candidates": 0
+      }
     },
     {
       "path": "Taskfile.yml",
@@ -4557,6 +4581,7 @@
     "contracts/dev-storage/audit/r01-001-a/discovery-02.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
-    "contracts/dev-storage/audit/r01-001-a/discovery-05.json"
+    "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
+    "contracts/dev-storage/audit/r01-001-a/discovery-06.json"
   ]
 }
