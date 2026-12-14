@@ -1,0 +1,1057 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-a-release-cache-protection/v1",
+  "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+  "status": "in_review",
+  "regions": [
+    {
+      "path": ".github/workflows/release-dist.yml",
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "reviewed_ranges": [
+        [
+          230,
+          310
+        ],
+        [
+          400,
+          532
+        ]
+      ],
+      "notes": "Build and source ZIP; signed evidence archive; protected publication and tag identity. Earlier workflow control and artifact handoff remaining.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "reviewed_ranges": [
+        [
+          1,
+          122
+        ]
+      ],
+      "notes": "Dry-run reservation, exclusive version claim, ordinary source/runtime/bootstrap archives and optional IaC, SBOM and checksums, local dist mirror. No explicit historical/archive write here; registry association still requires reverse trace.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/publish_trusted_release.py",
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "reviewed_ranges": [
+        [
+          1,
+          121
+        ]
+      ],
+      "notes": "Trusted metadata verification, exact tag and draft asset byte comparison; never overwrite published release.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/backend_runtime_promotion.py",
+      "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+      "reviewed_ranges": [
+        [
+          424,
+          466
+        ]
+      ],
+      "notes": "Clean exact SHA, backend ZIP and manifest/checksum preparation; promotion and recovery remaining.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "reviewed_ranges": [
+        [
+          351,
+          465
+        ]
+      ],
+      "notes": "Qualification-gated authenticated handoff, bounded source/PWA staging and separate baseline/control checkpoint; not production.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "reviewed_ranges": [
+        [
+          760,
+          858
+        ]
+      ],
+      "notes": "Tracked selection, exclusive destination lock, temporary verified archive and provenance publication, cleanup on failure.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
+      "blob": "5d48c35f4a668f6fdc7504b210b33a68985d9ce6",
+      "reviewed_ranges": [
+        [
+          213,
+          257
+        ]
+      ],
+      "notes": "Dedicated wheel-only pinned tool lane; upstream digest, offline hash-required install, pip check and exact installed/member proof.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "reviewed_ranges": [
+        [
+          1,
+          95
+        ],
+        [
+          215,
+          330
+        ]
+      ],
+      "notes": "Bound replacement and reverse hold, exact scope, source identity/member proof, accounting distinct from activation.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "reviewed_ranges": [
+        [
+          120,
+          218
+        ]
+      ],
+      "notes": "Immutable source-bound cache payload publication, terminal owner and exact membership readback.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "reviewed_ranges": [
+        [
+          1,
+          130
+        ]
+      ],
+      "notes": "Cooperative generation/child scope, identity rechecks, ordinary installer managed-root exclusion; external readers not closed.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "reviewed_ranges": [
+        [
+          1,
+          185
+        ],
+        [
+          332,
+          388
+        ]
+      ],
+      "notes": "Private fresh fixture setup, known payloads, fixed dispatch, separate real repository evidence domain.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_receipts.py",
+      "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+      "reviewed_ranges": [
+        [
+          1,
+          85
+        ]
+      ],
+      "notes": "Private no-clobber evidence publication, bounded/schema checked records, descriptor lease.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_producers.py",
+      "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
+      "reviewed_ranges": [
+        [
+          1,
+          128
+        ]
+      ],
+      "notes": "Lexical recognition, protected producer blockers, synthetic workspace fence, catalog is not ownership.",
+      "status": "in_review"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cache.accounting_owner",
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 222,
+      "end": 226,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Coordinate and verify owner, not activation.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.managed_scope",
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 55,
+      "end": 82,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Producer-only generation context, live descriptors.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.payload_metadata",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 180,
+      "end": 207,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Terminal/owner/payload and pinned Git proof.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.payload_observe",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 131,
+      "end": 141,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Exact file membership in payload tree.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.payload_publish",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 144,
+      "end": 177,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Owner binding, proof and dependency publication.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.payload_readback",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 210,
+      "end": 218,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Reopen exact proof and payload.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.pypi",
+      "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
+      "blob": "5d48c35f4a668f6fdc7504b210b33a68985d9ce6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 213,
+      "end": 257,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Wheelhouse download and exact offline install proof.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.references",
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 228,
+      "end": 262,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Authenticated holds, replacement and reverse relationships.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.reject_installer",
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 100,
+      "end": 130,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Ordinary installer boundary (partial region).",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.require_scope",
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 85,
+      "end": 97,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Require exact active managed context.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.source",
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 279,
+      "end": 303,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Descriptor-bound payload; absent or changed rejects.",
+      "status": "in_review"
+    },
+    {
+      "id": "fixture.initialize",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 93,
+      "end": 151,
+      "producer_ids": [
+        "p3-qualification-fixture"
+      ],
+      "description": "Private fresh synthetic root, marker and deterministic payload.",
+      "status": "in_review"
+    },
+    {
+      "id": "package.archive",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 760,
+      "end": 858,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "description": "Tracked selection, no replacement, temporary validation and publish.",
+      "status": "in_review"
+    },
+    {
+      "id": "producer.explain",
+      "path": "scripts/dev/lite/dev_storage_producers.py",
+      "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 109,
+      "end": 128,
+      "producer_ids": [
+        "p3-lifecycle-evidence",
+        "p3-qualification-fixture",
+        "production-release",
+        "release-evidence",
+        "historical-archive",
+        "developer-storage-maintenance",
+        "unknown"
+      ],
+      "description": "Real checkout synthetic lexical scope becomes protected lifecycle evidence.",
+      "status": "in_review"
+    },
+    {
+      "id": "receipt.atomic_bytes",
+      "path": "scripts/dev/lite/dev_storage_receipts.py",
+      "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 37,
+      "end": 50,
+      "producer_ids": [
+        "p3-lifecycle-evidence",
+        "p3-qualification-fixture",
+        "source-packaging",
+        "developer-tool-cache"
+      ],
+      "description": "Bounded O_EXCL partial then no-replace rename.",
+      "status": "in_review"
+    },
+    {
+      "id": "receipt.atomic_record",
+      "path": "scripts/dev/lite/dev_storage_receipts.py",
+      "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 53,
+      "end": 56,
+      "producer_ids": [
+        "p3-lifecycle-evidence",
+        "p3-qualification-fixture",
+        "source-packaging",
+        "developer-tool-cache"
+      ],
+      "description": "Schema checked no-clobber evidence.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.backend_prepare",
+      "path": "scripts/dev/lite/backend_runtime_promotion.py",
+      "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 424,
+      "end": 466,
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "description": "Exact source artifact, checksums and manifest.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.coordinated_prepare",
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 351,
+      "end": 465,
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "description": "Authenticated handoff and preflight/checkpoint evidence.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.dry_run",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 27,
+      "end": 122,
+      "producer_ids": [
+        "source-packaging",
+        "production-release"
+      ],
+      "description": "Local dry-run, not P4 managed package; historical namespace relationship unconfirmed.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.publisher",
+      "path": "scripts/dev/lite/publish_trusted_release.py",
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 34,
+      "end": 121,
+      "producer_ids": [
+        "production-release",
+        "release-evidence"
+      ],
+      "description": "Authenticated exact release publication, external GH CLI.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.workflow_assets",
+      "path": ".github/workflows/release-dist.yml",
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 230,
+      "end": 310,
+      "producer_ids": [
+        "production-release"
+      ],
+      "description": "Production build, source ZIP, manifest and attestation.",
+      "status": "in_review"
+    },
+    {
+      "id": "release.workflow_publish",
+      "path": ".github/workflows/release-dist.yml",
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 400,
+      "end": 532,
+      "producer_ids": [
+        "production-release",
+        "release-evidence"
+      ],
+      "description": "Candidate preparation, signed assets, archive and immutable publisher.",
+      "status": "in_review"
+    },
+    {
+      "id": "repository.initialize",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 359,
+      "end": 388,
+      "producer_ids": [
+        "p3-lifecycle-evidence"
+      ],
+      "description": "Explicit independent repository evidence setup; no grant.",
+      "status": "in_review"
+    }
+  ],
+  "edges": [
+    {
+      "id": "cache.managed_scope->cache.require_scope@78",
+      "from": "cache.managed_scope",
+      "to": "cache.require_scope",
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 78,
+      "end": 80,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Before and after yield",
+      "failure": "Changed identity rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.payload_publish->cache.payload_observe@153",
+      "from": "cache.payload_publish",
+      "to": "cache.payload_observe",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 153,
+      "end": 153,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Proof and private payload",
+      "failure": "Membership rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.payload_publish->receipt.atomic_record@168",
+      "from": "cache.payload_publish",
+      "to": "receipt.atomic_record",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 168,
+      "end": 168,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Bound source/proof/payload",
+      "failure": "No clobber",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.payload_readback->cache.payload_metadata@211",
+      "from": "cache.payload_readback",
+      "to": "cache.payload_metadata",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 211,
+      "end": 211,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Exact terminal present",
+      "failure": "Changed provenance rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.payload_readback->cache.payload_observe@214",
+      "from": "cache.payload_readback",
+      "to": "cache.payload_observe",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 214,
+      "end": 214,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Recomputed proof",
+      "failure": "Changed membership rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->cache.managed_scope@93",
+      "from": "cache.regenerate",
+      "to": "cache.managed_scope",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 93,
+      "end": 93,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Fresh private namespace",
+      "failure": "Context rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->cache.payload_publish@122",
+      "from": "cache.regenerate",
+      "to": "cache.payload_publish",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 122,
+      "end": 122,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Verified upstream and offline payload",
+      "failure": "Failed terminal",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->cache.pypi@105",
+      "from": "cache.regenerate",
+      "to": "cache.pypi",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 105,
+      "end": 106,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "pypi-venv method only",
+      "failure": "Failed terminal",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "fixture.initialize->receipt.atomic_record@119",
+      "from": "fixture.initialize",
+      "to": "receipt.atomic_record",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 119,
+      "end": 119,
+      "type": "direct_call",
+      "producer_ids": [
+        "p3-qualification-fixture"
+      ],
+      "condition": "Fresh private fixture",
+      "failure": "Marker conflicts fail",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "fixture.initialize->receipt.atomic_record@150",
+      "from": "fixture.initialize",
+      "to": "receipt.atomic_record",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 150,
+      "end": 150,
+      "type": "direct_call",
+      "producer_ids": [
+        "p3-qualification-fixture"
+      ],
+      "condition": "Known synthetic payload",
+      "failure": "Owner conflicts fail",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "package.create->package.archive@70",
+      "from": "package.create",
+      "to": "package.archive",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 70,
+      "end": 72,
+      "type": "direct_call",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Managed source profile",
+      "failure": "Failure terminal",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "receipt.atomic_record->receipt.atomic_bytes@56",
+      "from": "receipt.atomic_record",
+      "to": "receipt.atomic_bytes",
+      "path": "scripts/dev/lite/dev_storage_receipts.py",
+      "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 56,
+      "end": 56,
+      "type": "direct_call",
+      "producer_ids": [
+        "p3-lifecycle-evidence",
+        "p3-qualification-fixture",
+        "source-packaging",
+        "developer-tool-cache"
+      ],
+      "condition": "Schema accepted",
+      "failure": "Bounded publication rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->package.archive@66",
+      "from": "release.dry_run",
+      "to": "package.archive",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 66,
+      "end": 70,
+      "type": "shell_cli_dispatch",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "failure": "Shell fail closed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->package.archive@73",
+      "from": "release.dry_run",
+      "to": "package.archive",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 73,
+      "end": 76,
+      "type": "shell_cli_dispatch",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "failure": "Shell fail closed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->package.archive@78",
+      "from": "release.dry_run",
+      "to": "package.archive",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 78,
+      "end": 81,
+      "type": "shell_cli_dispatch",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "failure": "Shell fail closed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.dry_run->package.archive@83",
+      "from": "release.dry_run",
+      "to": "package.archive",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 83,
+      "end": 86,
+      "type": "shell_cli_dispatch",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Dry-run source/runtime/IaC/bootstrap profile (IaC conditional)",
+      "failure": "Shell fail closed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "release.workflow_publish->release.publisher@506",
+      "from": "release.workflow_publish",
+      "to": "release.publisher",
+      "path": ".github/workflows/release-dist.yml",
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 506,
+      "end": 509,
+      "type": "workflow_step_invocation",
+      "producer_ids": [
+        "production-release",
+        "release-evidence"
+      ],
+      "condition": "Nonempty release tag, protected publisher",
+      "failure": "Release refuses on mismatch",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "repository.initialize->receipt.atomic_record@383",
+      "from": "repository.initialize",
+      "to": "receipt.atomic_record",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 383,
+      "end": 387,
+      "type": "direct_call",
+      "producer_ids": [
+        "p3-lifecycle-evidence"
+      ],
+      "condition": "Explicit real evidence setup",
+      "failure": "No-clobber",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    }
+  ],
+  "branches": [
+    {
+      "id": "cache-branch-04",
+      "node": "cache.pypi",
+      "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
+      "blob": "5d48c35f4a668f6fdc7504b210b33a68985d9ce6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 217,
+      "end": 248,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Unsupported arch, failed offline check, missing pinned tool/entrypoint or changed wheels",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-05",
+      "node": "cache.payload_metadata",
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 187,
+      "end": 206,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Missing/changed terminal, owner, membership, compatibility or Git tree",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-06",
+      "node": "cache.references",
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 233,
+      "end": 254,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Inbound hold, bad explicit intent or invalid reverse binding",
+      "result": "Protect or reject",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-07",
+      "node": "cache.source",
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 286,
+      "end": 301,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Root, payload, membership changed or missing",
+      "result": "Reject exact observation",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-08",
+      "node": "cache.reject_installer",
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 106,
+      "end": 122,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Canonical/lexical overlap or uncertain mount root",
+      "result": "Reject ordinary installer",
+      "status": "in_review"
+    },
+    {
+      "id": "fixture-branch-01",
+      "node": "fixture.initialize",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 101,
+      "end": 115,
+      "producer_ids": [
+        "p3-qualification-fixture"
+      ],
+      "predicate": "Invalid fixture kind/root, unsafe filesystem or tracked path",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "fixture-branch-02",
+      "node": "repository.initialize",
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 365,
+      "end": 387,
+      "producer_ids": [
+        "p3-lifecycle-evidence"
+      ],
+      "predicate": "Wrong repo/intent or no Git or existing evidence domain",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "fixture-branch-03",
+      "node": "producer.explain",
+      "path": "scripts/dev/lite/dev_storage_producers.py",
+      "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 111,
+      "end": 126,
+      "producer_ids": [
+        "p3-lifecycle-evidence",
+        "p3-qualification-fixture",
+        "unknown"
+      ],
+      "predicate": "Synthetic lexical namespace in real checkout; unknown path",
+      "result": "Protected lifecycle/unknown, existence unknown, no authorization",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-01",
+      "node": "release.publisher",
+      "path": "scripts/dev/lite/publish_trusted_release.py",
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 46,
+      "end": 72,
+      "producer_ids": [
+        "production-release",
+        "release-evidence"
+      ],
+      "predicate": "Invalid trust, digest, source declaration, metadata version or tag",
+      "result": "Reject publication",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-02",
+      "node": "release.publisher",
+      "path": "scripts/dev/lite/publish_trusted_release.py",
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 73,
+      "end": 115,
+      "producer_ids": [
+        "production-release",
+        "release-evidence"
+      ],
+      "predicate": "Newer release, no repair, channel mismatch, existing bytes differ or published missing assets",
+      "result": "Reject; preserve original assets/draft",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-03",
+      "node": "release.dry_run",
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 38,
+      "end": 45,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "predicate": "Claim or directory conflict",
+      "result": "Exit 2; no adoption",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-04",
+      "node": "package.archive",
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 771,
+      "end": 782,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "predicate": "Symlink or destination/provenance collision",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-05",
+      "node": "release.backend_prepare",
+      "path": "scripts/dev/lite/backend_runtime_promotion.py",
+      "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 426,
+      "end": 440,
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "predicate": "Dirty/wrong SHA or oversize",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-06",
+      "node": "release.coordinated_prepare",
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 352,
+      "end": 366,
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "predicate": "No qualification gate, nonmatching policy or handoff",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "release-branch-07",
+      "node": "release.coordinated_prepare",
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 418,
+      "end": 431,
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "predicate": "Recovery outside owned root, unsafe file/schema",
+      "result": "Reject",
+      "status": "in_review"
+    }
+  ],
+  "open": [
+    "Complete workflow and release evidence consumers, historical archive actual creation and generated release evidence sources.",
+    "Cache binding/readers, GitHub HTTP and PyPI upstream trust, complete adapter and lifecycle authority.",
+    "Fixture lifecycle and P3 receipts, P5 coordinator and unknown classification end-to-end."
+  ]
+}
