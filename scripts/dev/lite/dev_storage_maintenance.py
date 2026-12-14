@@ -93,6 +93,7 @@ def replace_record(fd, name, value, *, limit=LIMIT):
 
 @contextmanager
 def domain(root, *, create=False, shared=False):
+    adapters.LocalObservation(root)
     with absolute_dir(root) as repo:
         workspace = workspace_identity(root, repo)
         if create:
@@ -327,6 +328,9 @@ def exact_plan(root, row, artifact_class, archive_root):
     manager = Manager(root, archive_root=Path(archive_root), provider="local",
                       producer_id=row["producer_id"], artifact_class=artifact_class)
     plan = manager.plan(row["producer_run_id"], "archive")
+    if (plan.get("producer_id") != row["producer_id"] or plan.get("producer_run_id") != row["producer_run_id"]
+            or plan.get("logical_path") != row["logical_path"]):
+        raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
     if plan["reasons"]:
         return None, plan["reasons"]
     checked = manager.preview(plan, digest=plan["plan_id"])
@@ -383,7 +387,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 namespaces[ident] = name
             rows.extend(new_rows)
             last = member
-        if complete and not note and name in hints:
+        if complete and not note and after is None and name in hints:
             seen[name] = hints[name]["revision"]
         if pos < max_names:
             if not complete and last != after:
@@ -395,7 +399,8 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
         if note or not complete:
             forward_done = False
-    if extended and forward_done:
+    if extended:
+        # Record the attempt, not a claim of completed inventory. Cursor continues.
         extended_at = at
     raw = capacity.workspace_observation(root, at)
     # Preserve native Linux applicability and sanitize extra Windows fields
@@ -473,13 +478,13 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             "run_identity": p.digest(row["producer_run_id"]), "artifact_class": artifact_class,
             "disposition": disposition, "reason_codes": sorted(set(reasons)), "plan_id": plan_id})
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
-    if mode == "automatic":
+    if lifecycle_fence == "P3_UNRESOLVED_OPERATION":
+        summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
+    elif mode == "automatic":
         # No current narrow, independently qualified standing authorization
         # exists. A config bit, Standard receipt or activation alone is not it.
         summary.update(status="blocked", next_action="review_only")
         summary["reason_codes"].append("P5_STANDING_AUTHORIZATION_UNSUPPORTED")
-    elif lifecycle_fence == "P3_UNRESOLVED_OPERATION":
-        summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
     elif plans:
         summary.update(status="pending_approval", next_action="export_exact_plan_then_use_p3_approve_apply")
     elif summary["candidates"] or summary["reason_codes"]:
@@ -496,10 +501,18 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
 def dispatch(root, args):
     root = Path(root)
     policy, registry, digest = policy_context()
-    write = args.command in {"run", "pause", "resume"}
+    write = args.command in {"run", "pause", "resume", "schedule-enable", "schedule-disable"}
     # Preview/status/export never create a namespace or any authority record.
     with domain(root, create=write, shared=not write) as (repo, fd, workspace):
         config = read_config(fd, workspace, digest)
+        if args.command.startswith("schedule-"):
+            from dev_storage_schedule import schedule
+            def persist_enabled(enabled):
+                config["schedule_enabled"] = enabled
+                replace_record(fd, OVERRIDE, {"schema_version": VERSION, "workspace": workspace,
+                    "policy_digest": digest, "config": config}, limit=16384)
+            return schedule(root, workspace, args.command.removeprefix("schedule-"),
+                            enabled=config["schedule_enabled"], persist_enabled=persist_enabled)
         if args.command in {"pause", "resume"}:
             config["paused"] = args.command == "pause"
             replace_record(fd, OVERRIDE, {"schema_version": VERSION, "workspace": workspace,
@@ -508,6 +521,9 @@ def dispatch(root, args):
         if args.command in {"status", "export-plan"}:
             latest = read_latest(fd, workspace, digest)
             if args.command == "status":
+                if latest and not p.fresh(latest["summary"]["observed_at"], p.instant(now_utc()),
+                                          policy["evidence_max_age_seconds"]):
+                    latest["summary"]["freshness"] = "stale"
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
                         "latest": latest["summary"] if latest else None, "execution_authorization": False}
@@ -533,14 +549,25 @@ def main(argv=None):
     runner = commands.add_parser("run")
     runner.add_argument("--mode", choices=MODES, default="observe")
     runner.add_argument("--trigger", choices=("manual", "scheduled"), default="manual")
-    for name in ("preview", "status", "pause", "resume"):
+    runner.add_argument("--format", choices=("json", "text"), default="json")
+    for name in ("preview", "status", "pause", "resume", "schedule-enable", "schedule-disable", "schedule-status"):
         commands.add_parser(name)
     export = commands.add_parser("export-plan")
     export.add_argument("--plan-id", required=True)
     try:
         args = parser.parse_args(argv)
         result = dispatch(p.ROOT, args)
-        print(p.canonical(result).decode())
+        if getattr(args, "format", "json") == "text":
+            print(f"P5 {result.get('mode', '')}: {result.get('status', 'unknown')}")
+            print("Managed pressure:", result.get("managed_pressure", "unknown"))
+            print("Candidates:", len(result.get("candidates", [])))
+            for candidate in result.get("candidates", []):
+                print(candidate["artifact_id"], candidate["producer_id"], candidate["disposition"],
+                      candidate["plan_id"] or "-", ",".join(candidate["reason_codes"]))
+            print("Reasons:", ",".join(result.get("reason_codes", [])))
+            print("Next:", result.get("next_action", "review"))
+        else:
+            print(p.canonical(result).decode())
         return 3 if result.get("status") == "recovery_required" else 2 if result.get("status") == "blocked" else 0
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
         print(p.canonical({"status": "error", "reason_codes": [reason(exc)], "execution_authorization": False}).decode())

@@ -82,6 +82,56 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'
 
+  lite:dev:storage:maintenance:observe:
+    desc: Observe bounded developer storage without lifecycle mutation
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text'
+
+  lite:dev:storage:maintenance:assisted:
+    desc: Prepare exact reviewed archive proposals with P3 approval
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text'
+
+  lite:dev:storage:maintenance:automatic:
+    desc: Evaluate automatic eligibility and fail closed without standing authority
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text'
+
+  lite:dev:storage:maintenance:preview:
+    desc: Read-only maintenance preview
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview'
+
+  lite:dev:storage:maintenance:status:
+    desc: Read-only cached maintenance status
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status'
+
+  lite:dev:storage:maintenance:pause:
+    desc: Pause new maintenance runs
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause'
+
+  lite:dev:storage:maintenance:resume:
+    desc: Resume new maintenance observations
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume'
+
+  lite:dev:storage:maintenance:schedule:enable:
+    desc: Explicitly enable optional user Observe timer
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable'
+
+  lite:dev:storage:maintenance:schedule:disable:
+    desc: Disable future Observe timer invocations
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable'
+
+  lite:dev:storage:maintenance:schedule:status:
+    desc: Read-only user timer status
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status'
+
   lite:dev:storage:inventory:
     desc: Read-only bounded P3 producer metadata inventory
     cmds:
