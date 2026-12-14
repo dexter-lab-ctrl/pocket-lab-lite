@@ -470,16 +470,19 @@ class Ledger:
                                         "unknown", p.digest(p.digest(relative)[:24])])
                     self.db.execute("DELETE FROM artifact_observation WHERE namespace=? "
                                     "AND metadata_path=? AND artifact_key=?", (ns, relative, unknown))
-                # The same selected metadata may describe a replacement at
-                # the same exact logical path. A newly verified authoritative
-                # observation supersedes that old derived attribution only.
-                if exact and valid and not item["unresolved"]:
+                # Supersede an old attribution only if its complete physical
+                # member proof agrees with this exact, newly bound observation.
+                # A reused path/inode or a producer ID alone is insufficient.
+                if exact and valid and not item["unresolved"] and allocations:
+                    signature = sorted((inode, size, path, paths[path])
+                                       for inode, size, path in allocations)
                     for old_key, old_raw in self.db.execute(
                             "SELECT artifact_key,body FROM artifact_observation "
                             "WHERE namespace=? AND metadata_path=? AND logical_path=? AND artifact_key<>?",
                             (ns, relative, item["path"], key)).fetchall():
                         old = p.decode(old_raw)
-                        if old["producer"] == item["producer"]:
+                        if (old["producer"] == item["producer"] and old["exact"]
+                                and self._allocation_signature(ns, old_key) == signature):
                             self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
                                             (ns, old_key))
                 self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?", (ns, key))
@@ -513,78 +516,146 @@ class Ledger:
                 self.db.execute("RELEASE merge_page")
             raise
 
-    def _rows(self):
-        count = 0
-        for ns, key, relative, logical, scope, raw, proof_complete in self.db.execute(
-                "SELECT namespace,artifact_key,metadata_path,logical_path,scope,body,proof_complete "
-                "FROM artifact_observation ORDER BY namespace,artifact_key"):
-            self._tick()
-            count += 1
-            if count > MAX_RECORDS or not isinstance(raw, bytes) or len(raw) > MAX_ROW_BYTES:
+    def _allocation_signature(self, ns, key):
+        """Exact allocation members and their bound stat stamps, not inode alone."""
+        members = list(self.db.execute(
+            "SELECT a.inode,a.allocated,a.member_path,m.stamp "
+            "FROM allocation_identity a JOIN artifact_proof ap "
+            "ON ap.namespace=a.namespace AND ap.artifact_key=a.artifact_key "
+            "JOIN proof_member m ON m.group_id=ap.group_id AND m.path=a.member_path "
+            "WHERE a.namespace=? AND a.artifact_key=? ORDER BY a.inode", (ns, key)))
+        count = self.db.execute(
+            "SELECT count(*) FROM allocation_identity WHERE namespace=? AND artifact_key=?",
+            (ns, key)).fetchone()[0]
+        if (not members or count != len(members) or count > observation.MAX_PATHS
+                or len({member[0] for member in members}) != count):
+            return None
+        return sorted(members)
+
+    def _decode_row(self, record):
+        ns, key, relative, logical, scope, raw, proof_complete = record
+        self._tick()
+        if not isinstance(raw, bytes) or len(raw) > MAX_ROW_BYTES:
+            raise _invalid()
+        try:
+            row = p.decode(raw)
+            if (ns not in inv.NAMESPACES or not HEX.fullmatch(key)
+                    or not p.safe_path(relative) or not p.safe_path(logical)
+                    or not GEN.fullmatch(scope) or row["path"] != logical or row["scope"] != scope
+                    or not p.safe_path(row["selected_path"])
+                    or key != p.digest([relative, row["selected_path"], row["producer"], row["run"]])
+                    or row["bucket"] not in {"managed", "protected", "persistent_evidence"}
+                    or row["existence"] not in {"present", "absent", "unknown"}
+                    or type(row["relevant"]) is not bool or type(row["unresolved"]) is not bool
+                    or (row["allocated"] is not None and
+                        (type(row["allocated"]) is not int or row["allocated"] < 0))
+                    or proof_complete not in (0, 1)):
                 raise _invalid()
-            try:
-                row = p.decode(raw)
-                if (ns not in inv.NAMESPACES or not HEX.fullmatch(key)
-                        or not p.safe_path(relative) or not p.safe_path(logical)
-                        or not GEN.fullmatch(scope) or row["path"] != logical or row["scope"] != scope
-                        or not p.safe_path(row["selected_path"])
-                        or key != p.digest([relative, row["selected_path"], row["producer"], row["run"]])
-                        or row["bucket"] not in {"managed", "protected", "persistent_evidence"}
-                        or row["existence"] not in {"present", "absent", "unknown"}
-                        or type(row["relevant"]) is not bool or type(row["unresolved"]) is not bool
-                        or (row["allocated"] is not None and
-                            (type(row["allocated"]) is not int or row["allocated"] < 0))
-                        or proof_complete not in (0, 1)):
-                    raise _invalid()
-            except (KeyError, TypeError, ValueError, p.PolicyError) as exc:
-                raise _invalid() from exc
-            yield ns, key, relative, row, bool(proof_complete)
+        except (KeyError, TypeError, ValueError, p.PolicyError) as exc:
+            raise _invalid() from exc
+        return ns, key, relative, row, bool(proof_complete)
+
+    def _rows(self):
+        for count, record in enumerate(self.db.execute(
+                "SELECT namespace,artifact_key,metadata_path,logical_path,scope,body,proof_complete "
+                "FROM artifact_observation ORDER BY namespace,artifact_key"), 1):
+            if count > MAX_RECORDS:
+                raise _invalid()
+            yield self._decode_row(record)
+
+    def _reconciliation_page(self, enumeration, scopes, limit):
+        """Bounded keyset page over stale and invalidated derived rows.
+
+        The primary key supports seeking within each namespace. Do not decode,
+        sort or retain every artifact merely to select a few retirement checks.
+        Wrap once; a problematic artifact must not monopolize the first page.
+        """
+        names = sorted(name for name, state in scopes.items()
+                       if state in {"enumerated", "partial"} and name in enumeration)
+        if not names or limit <= 0:
+            return []
+        cursor = self.db.execute("SELECT reconcile_after FROM ledger_generation WHERE id=1").fetchone()[0]
+        after_ns, _, after_key = (cursor or "").partition(":")
+        if after_ns not in names or not HEX.fullmatch(after_key):
+            after_ns, after_key = names[0], ""
+        index = names.index(after_ns)
+        order = [(name, after_key if name == after_ns else "", None)
+                 for name in names[index:] + names[:index]]
+        if after_key:
+            order.append((after_ns, "", after_key))
+        result = []
+        for name, lower, upper in order:
+            self._tick()
+            query = ("SELECT namespace,artifact_key,metadata_path,logical_path,scope,body,proof_complete "
+                     "FROM artifact_observation WHERE namespace=? AND artifact_key>? "
+                     "AND (scope<>? OR refresh=1)")
+            args = [name, lower, enumeration[name]["generation"]]
+            if upper is not None:
+                query += " AND artifact_key<=?"
+                args.append(upper)
+            query += " ORDER BY artifact_key LIMIT ?"
+            args.append(limit - len(result))
+            for record in self.db.execute(query, args):
+                result.append(self._decode_row(record))
+            if len(result) >= limit:
+                break
+        return result
 
     def reconcile_absent(self, enumeration, scopes, root, policy, registry, limit):
         _, owners = p.validate_policy(policy, registry)
-        pending = []
-        for ns, key, relative, row, valid in self._rows():
-            if (scopes.get(ns) in {"enumerated", "partial"} and
-                    row["scope"] != enumeration[ns]["generation"]):
-                pending.append((p.digest([ns, key]), ns, key, relative, row))
+        pending = self._reconciliation_page(enumeration, scopes, limit)
         if not pending:
             return
-        after = self.db.execute("SELECT reconcile_after FROM ledger_generation WHERE id=1").fetchone()[0]
-        pending.sort(key=lambda item: item[0])
-        ordered = [item for item in pending if after is None or item[0] > after]
-        ordered += [item for item in pending if after is not None and item[0] <= after]
-        obs = adapters.LocalObservation(root)
-        for cursor, ns, key, relative, row in ordered[:limit]:
-            self._tick()
-            self.db.execute("UPDATE ledger_generation SET reconcile_after=? WHERE id=1", (cursor,))
-            logical = row["path"]
-            if row["producer"] == "unknown":
-                # Synthetic unknown has no producer path; only absence of
-                # the exact selected metadata can retire that placeholder.
-                logical = relative
-            elif p.owner_for(logical, owners) != row["producer"]:
-                continue
-            existence, containment = obs.existence(logical)
-            retire = existence == "absent" and containment == "verified"
-            if not retire and row["producer"] != "unknown" and scopes.get(ns) == "enumerated":
-                # A rename/replacement can leave an extant path with a new
-                # owner record. Do not infer absence from an inode number.
-                # Require independently absent old metadata and a distinct
-                # current-generation exact attribution to the same path.
+        with observation.budget(self.deadline):
+            obs = adapters.LocalObservation(root)
+            for ns, key, relative, row, valid in pending:
+                self._tick()
+                logical = row["path"]
+                retire = False
                 old_metadata = obs.existence(relative)
-                if old_metadata == ("absent", "verified"):
-                    for candidate_raw, in self.db.execute(
-                            "SELECT body FROM artifact_observation WHERE namespace=? AND logical_path=? "
-                            "AND scope=? AND metadata_path<>? AND proof_complete=1",
-                            (ns, logical, enumeration[ns]["generation"], relative)):
-                        candidate = p.decode(candidate_raw)
-                        if (candidate["producer"] == row["producer"] and candidate["exact"]
-                                and not candidate["unresolved"] and candidate["existence"] == "present"):
-                            retire = True
-                            break
-            if retire:
-                self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
-                                (ns, key))
+                if row["producer"] == "unknown":
+                    # A synthetic placeholder never asserts ownership of a
+                    # payload. Only its selected metadata may prove absence.
+                    retire = old_metadata == ("absent", "verified")
+                elif p.owner_for(logical, owners) == row["producer"]:
+                    existence, containment = obs.existence(logical)
+                    absent = existence == "absent" and containment == "verified"
+                    if absent and old_metadata == ("absent", "verified"):
+                        retire = True
+                    elif absent:
+                        # Metadata still exists. Keep the unresolved record
+                        # unless a current observation covers that metadata.
+                        for candidate_raw, in self.db.execute(
+                                "SELECT body FROM artifact_observation WHERE namespace=? "
+                                "AND metadata_path=? AND scope=? AND artifact_key<>?",
+                                (ns, relative, enumeration[ns]["generation"], key)):
+                            candidate = p.decode(candidate_raw)
+                            if candidate["producer"] == row["producer"] and candidate["exact"]:
+                                retire = True
+                                break
+                    elif (old_metadata == ("absent", "verified")
+                          and scopes.get(ns) == "enumerated"):
+                        # Metadata rename with an extant payload: compare all
+                        # physical member stamps before retiring a duplicate.
+                        signature = self._allocation_signature(ns, key) if valid and row["exact"] else None
+                        if signature is not None:
+                            for candidate_key, candidate_raw in self.db.execute(
+                                    "SELECT artifact_key,body FROM artifact_observation WHERE namespace=? "
+                                    "AND logical_path=? AND scope=? AND metadata_path<>? AND proof_complete=1",
+                                    (ns, logical, enumeration[ns]["generation"], relative)):
+                                self._tick()
+                                candidate = p.decode(candidate_raw)
+                                if (candidate["producer"] == row["producer"] and candidate["exact"]
+                                        and not candidate["unresolved"] and candidate["existence"] == "present"
+                                        and self._allocation_signature(ns, candidate_key) == signature):
+                                    retire = True
+                                    break
+                self._tick()
+                if retire:
+                    self.db.execute("DELETE FROM artifact_observation WHERE namespace=? AND artifact_key=?",
+                                    (ns, key))
+                self.db.execute("UPDATE ledger_generation SET reconcile_after=? WHERE id=1",
+                                (ns + ":" + key,))
         self._prune_proofs()
 
     def project(self, repo, enumeration, scopes, at, age):

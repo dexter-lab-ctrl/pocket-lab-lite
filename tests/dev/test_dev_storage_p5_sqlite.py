@@ -329,3 +329,71 @@ def test_process_exit_rolls_back_unpublished_page(isolated):
         assert ledger.previous() == previous
         assert project(ledger, root, states)["allocation_identities"] == 1
         assert (root / second[0]["logical_path"]).is_file()
+
+
+def test_current_generation_missing_metadata_retains_existing_payload(isolated, monkeypatch):
+    """An unchanged outer directory stamp is not proof of nested membership."""
+    root, state = isolated
+    states = enumeration()
+    row, proof = fixture_row(root, 1)
+    payload = root / row["logical_path"]
+    metadata = payload.parent / "owner.json"
+    metadata.write_text("fixture metadata")
+    # Capture after the directory membership is stable.
+    row, proof = fixture_row(root, 1, extra=(str(metadata.relative_to(root)),))
+    policy, registry, _ = m.policy_context()
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, row, proof)])
+        publish(ledger, states, project(ledger, root, states))
+    metadata.unlink()
+    with ledger_at(state) as ledger:
+        report = project(ledger, root, states, at=LATER)
+        assert not report["complete"] and report["managed_lower_bound"] is None
+        ledger.reconcile_absent(states, coverage(), root, policy, registry, 10)
+        assert len(list(ledger._rows())) == 1
+        assert payload.is_file()
+        publish(ledger, states, project(ledger, root, states, at=LATER))
+    payload.unlink()
+    with ledger_at(state) as ledger:
+        ledger.reconcile_absent(states, coverage(), root, policy, registry, 10)
+        assert list(ledger._rows()) == []
+        assert not metadata.exists()
+
+
+def test_reused_logical_path_different_physical_stamp_is_unresolved(isolated):
+    root, state = isolated
+    states = enumeration()
+    first, proof = fixture_row(root, 1)
+    payload = root / first["logical_path"]
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, first, proof)])
+        publish(ledger, states, project(ledger, root, states))
+    # Change physical allocation evidence at the same logical path.
+    # No assumption about whether the kernel reused an inode.
+    payload.write_bytes(b"replacement" * 8192)
+    second, proof2 = fixture_row(root, 2, path=first["logical_path"])
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, second, proof2)])
+        report = project(ledger, root, states, at=LATER)
+        assert len(list(ledger._rows())) == 2
+        assert not report["complete"] and report["managed_lower_bound"] is None
+        assert report["excluded_records"] == 2
+
+
+def test_reconciliation_keyset_wraps_past_unresolved_rows(isolated):
+    root, state = isolated
+    states = enumeration()
+    pairs = [fixture_row(root, index) for index in range(1, 5)]
+    with ledger_at(state) as ledger:
+        merge(ledger, states, [(NS, *pair) for pair in pairs])
+        revised = {**states, NS: {**states[NS], "generation": "d" * 32}}
+        observed = []
+        for _ in range(5):
+            selected = ledger._reconciliation_page(revised, coverage(), 1)
+            assert len(selected) == 1
+            ns, key, *_ = selected[0]
+            observed.append((ns, key))
+            ledger.db.execute("UPDATE ledger_generation SET reconcile_after=? WHERE id=1",
+                              (ns + ":" + key,))
+        assert len(set(observed[:4])) == 4
+        assert observed[4] == observed[0]
