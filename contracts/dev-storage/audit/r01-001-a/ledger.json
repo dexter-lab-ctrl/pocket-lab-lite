@@ -2275,7 +2275,13 @@
           111
         ]
       ],
-      "review_notes": "Metadata-only retained report classifier and descriptor-bound traversal; failures yield incomplete; protected originals remain distinct."
+      "review_notes": "Metadata-only retained report classifier and descriptor-bound traversal; failures yield incomplete; protected originals remain distinct.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 111,
+        "symbol_candidates": 4
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_run_quiescence.py",
@@ -2297,14 +2303,26 @@
           123
         ]
       ],
-      "notes": "Exact nonnested root, immutable owner and terminal, cleanup-only derivative."
+      "notes": "Exact nonnested root, immutable owner and terminal, cleanup-only derivative.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 123,
+        "symbol_candidates": 6
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_schedule.py",
       "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
       "bytes": 5263,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 114,
+        "symbol_candidates": 4
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_summary_authority.py",
@@ -2323,7 +2341,13 @@
           509
         ]
       ],
-      "review_notes": "Successful terminal readback and owner/reference/dependency publication; accounting shared locks/readback without activation."
+      "review_notes": "Successful terminal readback and owner/reference/dependency publication; accounting shared locks/readback without activation.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 630,
+        "symbol_candidates": 42
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_synthetic_case.py",
@@ -2337,14 +2361,26 @@
       "blob": "bb3ed5bd220e4f5b8e83d92b44ccd6e0025eab6e",
       "bytes": 13516,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 315,
+        "symbol_candidates": 16
+      }
     },
     {
       "path": "scripts/dev/lite/dev_storage_trust_anchor.py",
       "blob": "03dae4756afce183e2b316a908ef3d5e20ba6398",
       "bytes": 15898,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 305,
+        "symbol_candidates": 16
+      }
     },
     {
       "path": "scripts/dev/lite/dev-scratch.sh",
@@ -2364,7 +2400,13 @@
       "blob": "6353fcb7c473ee99246a46b028016224345bdff7",
       "bytes": 7035,
       "status": "pending",
-      "discovery": "registry"
+      "discovery": "registry",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 196,
+        "symbol_candidates": 7
+      }
     },
     {
       "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
@@ -2379,7 +2421,13 @@
           891
         ]
       ],
-      "review_notes": "Finalization checks repository, owner, tracked paths, leases and processes; only verified success scratch removal; receipt and manifest persisted."
+      "review_notes": "Finalization checks repository, owner, tracked paths, leases and processes; only verified success scratch removal; receipt and manifest persisted.",
+      "mechanical_discovery": {
+        "shard": "contracts/dev-storage/audit/r01-001-a/discovery-04.json",
+        "extent": "exact_size",
+        "line_count": 891,
+        "symbol_candidates": 27
+      }
     },
     {
       "path": "scripts/dev/lite/documentation_security_tools.py",
@@ -4459,6 +4507,7 @@
     "contracts/dev-storage/audit/r01-001-a/discovery-00.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-01.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-02.json",
-    "contracts/dev-storage/audit/r01-001-a/discovery-03.json"
+    "contracts/dev-storage/audit/r01-001-a/discovery-03.json",
+    "contracts/dev-storage/audit/r01-001-a/discovery-04.json"
   ]
 }
