@@ -352,6 +352,13 @@
         },
         "capacity_exhausted": {
           "type": "boolean"
+        },
+        "reconcile_after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     }

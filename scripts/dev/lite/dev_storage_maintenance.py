@@ -21,7 +21,7 @@ import dev_storage_profiles as profiles
 import dev_storage_pressure as pressure
 from dev_storage_authority import reject_tracked, workspace_identity
 from dev_storage_execution import Manager
-from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
+from dev_storage_fs import absolute_dir, identity, relative_dir, require_private, stat_key
 from dev_storage_planning import now_utc, admit_plan
 from dev_storage_qualification_authority import current as qualification_context
 from dev_storage_qualification_preflight import git
@@ -94,6 +94,44 @@ def replace_record(fd, name, value, *, limit=LIMIT):
     os.fsync(fd)
 
 
+def _derived_temp(fd, name):
+    info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+            or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
+        raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
+    return info
+
+
+def publish_latest(fd, value):
+    """Recover only our exact derived temporary slot; preserve other evidence.
+
+    The caller holds the exclusive P5 directory lease. An interrupted write
+    leaves the previous latest.json intact. A subsequent writer may replace
+    its own private convenience temporary file, never a producer artifact.
+    """
+    if exists(fd, LATEST):
+        record(fd, LATEST, limit=LIMIT)
+    raw = p.canonical(value) + b"\n"
+    if len(raw) > LIMIT:
+        raise p.PolicyError("P5_ACCOUNTING_CAPACITY")
+    temp = ".next-" + LATEST
+    if exists(fd, temp):
+        before = _derived_temp(fd, temp)
+        if stat_key(before) != stat_key(_derived_temp(fd, temp)):
+            raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
+        os.unlink(temp, dir_fd=fd)
+        os.fsync(fd)
+    descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=fd)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    _derived_temp(fd, temp)
+    os.replace(temp, LATEST, src_dir_fd=fd, dst_dir_fd=fd)
+    os.fsync(fd)
+
+
 @contextmanager
 def domain(root, *, create=False, shared=False):
     adapters.LocalObservation(root)
@@ -118,6 +156,9 @@ def domain(root, *, create=False, shared=False):
             # and incomplete publication files untouched; do not adopt them.
             with os.scandir(fd) as entries:
                 for entry in entries:
+                    if entry.name == ".next-" + LATEST:
+                        _derived_temp(fd, entry.name)
+                        continue
                     if entry.name not in {LATEST, OVERRIDE, "dirty", "admission"}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
                     if entry.name in {"dirty", "admission"}:
@@ -150,7 +191,8 @@ def read_latest(fd, workspace, policy_digest):
     ledger = value.get("allocation_ledger")
     if ledger is not None and (not set(ledger["scopes"]) <= set(NAMES)
             or sum(1 for _ in accounting.records(ledger)) > accounting.MAX_RECORDS
-            or len(p.canonical(ledger)) > accounting.MAX_BYTES):
+            or len(p.canonical(ledger)) > accounting.MAX_BYTES
+            or any(not p.safe_path(row["path"]) for _, row in accounting.records(ledger))):
         raise p.PolicyError("P5_ACCOUNTING_CAPACITY")
     if not isinstance(value["dirty_seen"], dict) or not set(value["dirty_seen"]) <= set(NAMES):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
@@ -438,6 +480,14 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 break
             facts = adapters.observe_selected(root, [relative], at)
             new_rows = facts["artifacts"]
+            eligible_count = sum(name in pressure.OWNER_SCHEMAS
+                and row["artifact_type"] == "regenerable_scratch"
+                and row["existence"] == "present" for row in new_rows)
+            if (measurement_attempts + eligible_count > config["plan_limit"]
+                    or time.monotonic() >= deadline):
+                notes.append(name + ":P5_MEASUREMENT_BUDGET")
+                consumed = False
+                break
             if len(rows) + len(new_rows) > config["metadata_limit"]:
                 # A smaller local limit may not fit a multi-row producer.
                 # Report rather than silently discard some of its observations.
@@ -450,6 +500,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                     raise p.PolicyError("P5_DUPLICATE_ARTIFACT")
                 namespaces[ident] = name
                 if (name in pressure.OWNER_SCHEMAS and row["artifact_type"] == "regenerable_scratch"
+                        and row["existence"] == "present"
                         and measurement_attempts < config["plan_limit"]):
                     measurement_attempts += 1
                     item = pressure.derivative_measure(repo, workspace, row, name, deadline)
@@ -563,15 +614,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     hints = read_dirty(fd, workspace)
     decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration = observe(
         root, repo, config, previous, hints, policy, registry, at, deadline=deadline, workspace=workspace)
-    managed = decision["budget"]["managed"]
-    used = managed["allocated_bytes"]
-    lower_bound = managed["measured_bytes"] if managed["measured_records"] else None
-    # A verified lower bound can prove high pressure, never low pressure.
-    if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
-        used = lower_bound
-    pressure_state, memory = pressure_memory(previous, at, policy, used)
-    summary.update(managed_pressure=pressure_state, managed_observed_bytes=lower_bound,
-                   derivative_allocations=measured,
+    summary.update(derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes)))
     lifecycle_fence = fence(root) if mode != "observe" else None
     if mode != "observe" and not lifecycle_fence:
@@ -621,6 +664,16 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"])
+    ledger = accounting.reconcile_absent(ledger, enumeration, scopes, root, policy, registry,
+        config["plan_limit"], deadline)
+    # Recheck the advisory revision after absence reconciliation. No new
+    # revision is acknowledged by an earlier page.
+    final_hints = read_dirty(fd, workspace)
+    scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
+                                       policy["evidence_max_age_seconds"])
+    for name, scope_state in scopes.items():
+        if scope_state in {"invalidated", "stale"}:
+            seen.pop(name, None)
     projection = accounting.project(ledger, enumeration, scopes, summary["run_id"],
                                     now_utc(), policy["evidence_max_age_seconds"], deadline)
     lower_bound = projection.pop("managed_lower_bound")
@@ -630,7 +683,9 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     prior_ledger = (previous or {}).get("allocation_ledger")
     compatible = (prior_ledger is not None and prior_ledger["binding"] == binding_id
                   and prior_ledger["generation"] == ledger["generation"]
-                  and all(state not in {"stale", "invalidated"} for state in scopes.values()))
+                  and all(state not in {"stale", "invalidated"} for state in scopes.values())
+                  and all((previous or {}).get("enumeration", {}).get(name, {}).get("generation")
+                          == state["generation"] for name, state in enumeration.items()))
     pressure_state, memory = pressure_memory(previous if compatible else None, at, policy, used)
     summary.update(accounting=projection, managed_allocated_bytes=(
         lower_bound if projection["complete"] else None), managed_pressure=pressure_state,
@@ -659,7 +714,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                  "cursor_revision": cursor_revision, "enumeration": enumeration,
                  "allocation_ledger": ledger}
         p.validate_schema("p5-maintenance-state", value)
-        replace_record(fd, LATEST, value)
+        publish_latest(fd, value)
     return summary
 
 

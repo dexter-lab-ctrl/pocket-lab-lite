@@ -15,6 +15,7 @@ import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_pagination as pagination
 import dev_storage_inventory as inv
+import dev_storage_adapters as adapters
 
 VERSION = "pocketlab-lite.dev-storage-accounting/v1"
 MAX_RECORDS = 4096
@@ -29,7 +30,8 @@ def binding(workspace, source, policy_digest, config):
 
 def new(binding_id):
     return {"schema_version": VERSION, "binding": binding_id,
-            "generation": uuid.uuid4().hex, "scopes": {}, "capacity_exhausted": False}
+            "generation": uuid.uuid4().hex, "scopes": {}, "capacity_exhausted": False,
+            "reconcile_after": None}
 
 
 def records(ledger):
@@ -104,7 +106,8 @@ def merge(previous, binding_id, enumeration, decisions, namespaces, run_id, exac
         ledger = new(binding_id)
     existing = defaultdict(dict)
     for name, row in records(ledger):
-        existing[name][(row["path"].casefold(), row["run"])] = row
+        existing[name][(row["path"].casefold(), row["producer"], row["run"])] = row
+    seen = set()
     for row in decisions:
         name = namespaces[row["artifact_id"]]
         if name not in enumeration:
@@ -112,7 +115,14 @@ def merge(previous, binding_id, enumeration, decisions, namespaces, run_id, exac
         replacement = exact_rows.get(row["logical_path"], row)
         item = artifact(replacement, enumeration[name]["generation"], run_id,
                         exact=replacement is not row)
-        existing[name][(item["path"].casefold(), item["run"])] = item
+        key = (item["path"].casefold(), item["producer"], item["run"])
+        if (name, key) in seen:
+            # Conflicting rows from a single observation are not silently
+            # replaced by whichever adapter returned last.
+            item.update(relevant=True, unresolved=True, identity=None,
+                        allocated=None, apparent=None)
+        seen.add((name, key))
+        existing[name][key] = item
     ordered = {name: _chunks([items[k] for k in sorted(items)])
                for name, items in sorted(existing.items())}
     candidate = {**ledger, "scopes": ordered}
@@ -121,6 +131,51 @@ def merge(previous, binding_id, enumeration, decisions, namespaces, run_id, exac
         # contribution and assert completeness. Rebuild after owner review.
         return {**ledger, "capacity_exhausted": True}
     return candidate
+
+
+def reconcile_absent(ledger, enumeration, scopes, root, policy, registry, limit, deadline):
+    """Bounded derived-record retirement only after independent absence.
+
+    A vanished metadata record alone does not remove its artifact allocation.
+    Reconciliation never opens payloads or unlinks producer files.
+    """
+    _, namespaces = p.validate_policy(policy, registry)
+    pending = []
+    for name, row in records(ledger):
+        if (scopes.get(name) == "enumerated"
+                and row["scope"] != enumeration[name]["generation"]
+                and row["relevant"] and row["existence"] != "absent"):
+            pending.append((p.digest([name, row["path"], row["producer"], row["run"]]), name, row))
+    if not pending:
+        return ledger
+    pending.sort(key=lambda item: item[0])
+    after = ledger.get("reconcile_after")
+    ordered = [item for item in pending if after is None or item[0] > after]
+    ordered += [item for item in pending if after is not None and item[0] <= after]
+    try:
+        obs = adapters.LocalObservation(root)
+    except (OSError, p.PolicyError):
+        return ledger
+    remove = set()
+    cursor = after
+    for key, name, row in ordered[:limit]:
+        if time.monotonic() >= deadline:
+            break
+        cursor = key
+        logical = row["path"]
+        if (not p.safe_path(logical) or row["producer"] == "unknown"
+                or p.owner_for(logical, namespaces) != row["producer"]):
+            continue
+        existence, containment = obs.existence(logical)
+        if existence == "absent" and containment == "verified":
+            remove.add(key)
+    retained = defaultdict(list)
+    for name, row in records(ledger):
+        key = p.digest([name, row["path"], row["producer"], row["run"]])
+        if key not in remove:
+            retained[name].append(row)
+    return {**ledger, "scopes": {name: _chunks(rows) for name, rows in sorted(retained.items())},
+            "reconcile_after": cursor}
 
 
 def conflicts(items):
@@ -173,6 +228,8 @@ def project(ledger, enumeration, scopes, run_id, at, age, deadline):
             stale_relevant += int(row["relevant"] and row["existence"] != "absent")
             continue
         items.append(row)
+    if time.monotonic() >= deadline:
+        return unknown(ledger, scopes, "P5_ACCOUNTING_DEADLINE")
     bad = conflicts(items)
     sampled = {"managed": 0, "protected": 0, "persistent_evidence": 0}
     counts = dict.fromkeys(sampled, 0)
@@ -195,7 +252,7 @@ def project(ledger, enumeration, scopes, run_id, at, age, deadline):
     # Until missing metadata and non-current authority can be independently
     # reconciled, such records remain blockers rather than assumed absent.
     complete = (not ledger["capacity_exhausted"] and not stale_relevant
-                and not unresolved and not bad
+                and not unresolved and not any(items[i]["relevant"] for i in bad)
                 and all(s == "enumerated" for s in scopes.values()))
     lower = current if current_count or complete else None
     return {"schema_version": VERSION, "generation": ledger["generation"],
