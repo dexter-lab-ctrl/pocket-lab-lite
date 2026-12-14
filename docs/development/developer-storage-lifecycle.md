@@ -1808,7 +1808,7 @@ remain preserved.
 
 ## P5 Stage 1 — maintenance implementation handover
 
-**Disposition: partial source implementation; independent qualification pending.** The developer-only coordinator reuses P2 policy/adapters and P3/P4 exact plan authority. It cannot create operational trust, standing authorizations, activation or qualification grants. P4 historical Standard evidence remains historical; Enhanced is deferred. No historical data or NAS effects are authorized.
+**Disposition: follow-up source implementation authored; independent qualification and residual Stage 1 boundaries pending.** The developer-only coordinator reuses P2 policy/adapters and P3/P4 exact plan authority. It cannot create operational trust, standing authorizations, activation or qualification grants. P4 historical Standard evidence remains historical; Enhanced is deferred. No historical data or NAS effects are authorized.
 
 ### Developer interface
 
@@ -1839,19 +1839,41 @@ Retention values are review thresholds, never automatic removal instructions.
 | Qualification environment | 90 | 14 |
 | Metadata | 180 | 30 |
 
-Successful scratch cleanup continues to belong to the producer. Holds, absent artifacts, protected historical archives, unknown identities, active dependencies, unresolved recovery and missing authorization are not overridden by age. Existing budgets are unchanged. Physical backing, guest, source, destination and NAS are distinct; an unknown observation is not zero and physical host savings are never inferred from guest allocation. P2's partial metadata adapters currently do not establish complete managed allocations; the managed-pressure result can remain unknown. Destination-wide pressure is not yet populated independently of exact P3 plans.
+Successful scratch cleanup continues to belong to the producer. Holds, absent artifacts, protected historical archives, unknown identities, active dependencies, unresolved recovery and missing authorization are not overridden by age. Existing budgets are unchanged. Physical backing, guest, source, destination and NAS are distinct; an unknown observation is not zero and physical host savings are never inferred from guest allocation. P2's partial metadata adapters cannot prove complete managed allocations. P5 measures only selected owner-bound derivative roots using bounded stat-only observations, excluding overlaps and inode aliases; the allocation lower bound is distinct from reclaimable bytes. Assisted mode may use the exact P4/P3 policy decision for independently re-observed candidates. P2 still separates protected and managed storage. The managed-pressure result remains unknown where coverage is incomplete; a verified lower bound can prove high pressure, never low pressure. Configured local destination pressure and separate inode pressure are observed without granting lifecycle authority.
 
 ### Bounded state and scheduling
 
 `contracts/dev-storage/p5-maintenance.json` defaults to Observe with automation and schedule disabled, an empty allowlist, 100 metadata candidates, 10 proposals, 30-second cooperative observation budget, 60-second dirty coalescing, daily and weekly intervals. The private `.pocketlab-dev/storage-p5` namespace holds a replaceable latest record, workspace/policy-bound local config and bounded advisory dirty hints. Latest record cap is 4 MiB; local configuration and hints are each capped at 16 KiB. No history database or persistent worker is introduced. Existing P3/P4 evidence is not pruned. The cursor and hints are not proof of complete inventory.
 
-The optional systemd user service and timer are rendered only on explicit setup; no installation, timer run, linger, WSL wake or sudo is authorized here. One-shot Observe uses the repository venv and same coordinator. Daily scheduling is calendar-based; weekly extended review is a bounded attempt, not a guarantee of complete inventory. Existing directory lease coordinates manual and timer invocations; disable stops future scheduling rather than killing in-flight work. When systemd is unavailable use manual Observe. Status and preview do not create maintenance state.
+The optional systemd user service and timer are rendered only on explicit setup; no installation, timer run, linger, WSL wake or sudo is authorized here. One-shot Observe uses the repository venv and same coordinator. Daily scheduling combines a persistent calendar timer with a 24-hour activation interval and a durable scheduled timestamp independent of manual runs. Weekly extended review is a bounded attempt, not a guarantee of complete inventory. Dirty revisions are bound to continuation cursors; a changed revision restarts that namespace's page. Existing directory lease coordinates manual and timer invocations; disable stops future scheduling rather than killing in-flight work. When systemd is unavailable use manual Observe. Status and preview do not create maintenance state.
 
-### Admission boundary and selected gaps
+### Admission boundary and S1-G01–S1-G04 follow-up
 
-The pure admission calculation preserves mandatory floors and accounts for conservative peak plus unconsumed reservations against actual free capacity. Producer entry points for docs, browser, qualification controller/runtime, release dry-run, source packaging and cache generation have an opt-in fail-closed preflight seam. `POCKETLAB_P5_PRODUCER_ADMISSION=required` currently blocks, because authoritative producer peaks and general operational reservation lifecycle have not been integrated. Unset preserves existing P0–P4 behavior, which is not P5 admission. This is an essential Stage 1 implementation gap, not a completed production admission path. P4 reviewed development qualification reservations are not a substitute for operational reservations. Do not enable this guard as a replacement for completing admission.
+The previous opt-in always-blocked admission seam has been replaced at the actual repository producer entry points. A private, schema-bound single reservation slot at `.pocketlab-dev/storage-p5/admission/reservation.json` serializes P5-managed high-impact producer admissions in a workspace. It binds workspace, producer, exact run scope, path digest, filesystem identities, source head/tree, policy, peak allowance and reservation identity. Capacity observations use existing P3 local and WSL backing-volume adapters and the P4 Standard application-level formula. P3 apply is coordinated with the same admission gate. An exact P4 Standard development case can reuse its already executing journal reservation after source, case, producer and filesystem-boundary revalidation; no operational activation or qualification is issued.
 
-Exact derivative planning covers the existing docs/browser summaries/report trees and sanitized security-validation summary where P4 authority admits them. Independently reviewed source-package proposals and complete profile-aware managed accounting remain incomplete; protected package history and Enhanced controller/runtime/cache effects are not authorized. P5 does not issue new grants or retire data.
+| Producer | Conservative planned additional bytes | Planned inodes |
+| --- | ---: | ---: |
+| Docs / browser | 8 GiB each | 200,000 each |
+| Qualification controller | 24 GiB | 600,000 |
+| Coordinated runtime | 16 GiB | 400,000 |
+| Release dry-run | 16 GiB | 300,000 |
+| Source package | 10 GiB | 100,000 |
+| Cache generation | 8 GiB | 200,000 |
+
+These are code-owned planning allowances, not independently measured peak maxima or kernel-enforced quotas. The full allowance is conservatively rechecked against current free capacity at material stage boundaries, with no credit from anticipated archive/delete effects. Serialization prevents concurrent P5-managed commitments in this workspace; external writers and other workspaces are outside that guarantee. Nonrepository direct fixture calls remain separate from real repository admission. No unconsumed allocation is inferred from a sampled free-space delta.
+
+Successful exact producer terminals, or independently drained docs/browser children with matching terminal outcomes, can complete a reservation. Uncertain interruption, failed publication or missing proof retains the active slot across process restart. Status exposes sanitized reservation identity/state. No expiry, force-clear, generic release or deletion path was added. Preserve evidence and use the existing producer-owned cleanup/recovery path where applicable; unresolved cases lacking a supported terminal replay still require explicit reconciliation work. Do not delete the slot to bypass admission.
+
+Assisted exact planning now includes independently reviewed managed source packages via P4 package authority, as well as docs/browser derivative summaries/report trees and sanitized validation summaries. Package review metadata is only a request to re-evaluate the current signed classification, activation, dependencies and source; historical package bytes remain protected. The stored plan is tied to producer, run, profile and policy; export rechecks current source, exact digest, existing reservation fence and P3 preview. Controller/runtime/cache Enhanced effects remain deferred.
+
+| Gap | Authored follow-up | Remaining boundary |
+| --- | --- | --- |
+| S1-G01 | Owner-bound stat measurements, overlap/alias rejection, P2 exact accounting, destination/inode pressure, revision-aware cursor | No complete inventory or cross-page current total asserted; namespace enumeration cap can defer large indexes; hard planning deadlines and measured resource bounds not qualified |
+| S1-G02 | Exact derivative and reviewed-package proposal dispatch, P4 profile binding, source-bound export | Positive actual P4 archive proposals and all reference/hold/profile races still independently unqualified |
+| S1-G03 | Mandatory real producer admission, durable serialized reservation, P4 Standard journal reuse, stage rechecks, exact drained terminal release | Planning allowances unmeasured; cross-workspace/external writers not covered; uncertain terminal replay and additional producer paths require independent review |
+| S1-G04 | Persistent scheduled timestamp, dirty revision binding, stale source invalidation, result/profile binding and regression fixtures | Actual scheduler timing/concurrency, redaction and comprehensive source-preservation scenarios still unqualified; generated docs pending |
+
+No archive, restore, retirement, cleanup of historical artifacts, NAS action, scheduler activation or independent qualification was performed by the implementation session.
 
 ### Independent qualification (not executed)
 
@@ -1862,14 +1884,14 @@ Exact derivative planning covers the existing docs/browser summaries/report tree
 | Q2 | `task lite:dev:storage:p5:policy`; modes, retention, holds and false authority |
 | Q3 | Extend and run bounded pressure/observation fixtures in `test_dev_storage_p5_policy.py` |
 | Q4 | Extend exact producer planning and protected-path fixtures in `test_dev_storage_p5_orchestration.py` |
-| Q5 | Complete real producer admission and reservation integration, then `task lite:dev:storage:p5:admission` |
+| Q5 | Independently exercise real producer admission and reservations, then `task lite:dev:storage:p5:admission`; reconcile unsupported interruption and current-source P4 compatibility |
 | Q6 | Isolated common mode behavior, recovery fences and no effects; orchestration fixtures |
 | Q7 | `task lite:dev:storage:p5:scheduler`; concurrency, missed runs and bounded results |
 | Q8 | Separately authorized Dev-PC read-only observations; guest/Windows capacity distinction |
 | Q9 | Focused `task lite:dev:storage:p5:regression`, existing P1–P4 compatibility/redaction and then documentation generation/checks and broad gates when appropriate |
 | Q10 | Exact-head CI and draft PR finalization; release impact assessment; no merge authorization |
 
-Tests in `tests/dev/test_dev_storage_p5_{policy,admission,orchestration,scheduler}.py` and the bounded CI lane are authored, not executed. Generated documentation is pending; never fabricate generated output. Complete the missing producer reservation integration, pressure reducer, exact package path and scenario coverage before claiming Stage 1 complete. Then extend this same coordinator and branch for the remaining roadmap sections 11–24 (standing authorization lifecycle if independently qualified, advanced retry/recovery, history/observability/retention, UX, measurements and controlled rollout). P6 deduplication, P7 production qualification and automatic retirement are excluded.
+Tests in `tests/dev/test_dev_storage_p5_{policy,admission,orchestration,scheduler}.py` and the bounded CI lane are authored, not executed. Generated documentation is pending; never fabricate generated output. The follow-up implements the principal admission, pressure and exact-package paths and extends fixtures. Independently reconcile residual boundaries in the gap table, test the actual integrations, and complete any missing scenario coverage before claiming Stage 1 complete. Then extend this same coordinator and branch for the remaining roadmap sections 11–24 (standing authorization lifecycle if independently qualified, advanced retry/recovery, history/observability/retention, UX, measurements and controlled rollout). P6 deduplication, P7 production qualification and automatic retirement are excluded.
 
 Targets remain unmeasured: no idle daemon, cached status 1 second, routine observation 5 seconds, cooperative budget 30 seconds, memory below 100 MiB, no routine full scan and zero unauthorized effects. No safety reduction to meet targets.
 

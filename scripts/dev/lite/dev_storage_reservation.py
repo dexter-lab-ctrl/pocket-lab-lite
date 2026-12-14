@@ -322,6 +322,7 @@ def qualification_reservation(root, producer, paths):
         lanes, producer_id = P4_LANES[producer]
         lane = os.environ.get("POCKETLAB_P4_REAL_CASE")
         if (lane not in ((lanes,) if isinstance(lanes, str) else lanes)
+                or not root.name.startswith("pocketlab-p4-qualification-")
                 or not journal.is_absolute() or journal.is_relative_to(root)
                 or not re.fullmatch(r"[a-f0-9]{32}", token)):
             raise p.PolicyError("P5_P4_RESERVATION_SCOPE_INVALID")

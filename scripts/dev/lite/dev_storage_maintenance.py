@@ -512,6 +512,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     at = now_utc()
     previous = read_latest(fd, workspace, policy_digest)
     source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
+    if previous and previous["summary"]["source"] != source:
+        previous = None  # current source never inherits an old cursor or pressure observation
     summary = {"schema_version": RESULT, "run_id": uuid.uuid4().hex, "mode": mode,
                "trigger": trigger, "workspace": workspace, "source": source,
                "policy_digest": policy_digest, "config_digest": p.digest(config),
@@ -599,6 +601,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound)
     if lifecycle_fence == "P3_UNRESOLVED_OPERATION":
         summary.update(status="recovery_required", next_action="use_existing_p3_recovery")
+    elif lifecycle_fence == "P5_RESERVATION_UNRESOLVED":
+        summary.update(status="deferred", next_action="review_producer_reservation_and_existing_cleanup")
     elif mode == "automatic":
         # No current narrow, independently qualified standing authorization
         # exists. A config bit, Standard receipt or activation alone is not it.
