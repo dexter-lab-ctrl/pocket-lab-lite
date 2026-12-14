@@ -255,19 +255,19 @@ The preceding sections are preserved as the historical continuation checkpoint. 
 | Namespaces / overlaps | 31 / 8 | 31 / 8 | Complete registry and overlap records |
 | Declared relationships | 71 | 74 | All direct relationships dispositioned |
 | Unique declared source files | 52 | 52 | All direct identities bound |
-| Applicable tracked files | 297 | 2,590 | All dispositioned; 1,930 are binary browser resources |
-| Executable symbols | 1,283 lexical | 9,583 | All dispositioned |
-| Source regions | 63 | 12,173 | All dispositioned |
+| Applicable tracked files | 297 | 2,591 | All dispositioned; 1,930 are binary browser resources |
+| Executable symbols | 1,283 lexical | 9,608 | All dispositioned |
+| Source regions | 63 | 12,199 | All dispositioned |
 | Entrypoints | 17 | 54 | All registry/config/task/package routes dispositioned |
-| Forward / reverse edges | 122 / unknown | 27,992 / 27,992 | Bidirectional closure recorded |
-| Dynamic dispatch | Not recorded | 907 | Candidate declarations retained |
-| Branch predicates | 66 | 30,403 | All dispositioned; 3,095 conservative/negative |
+| Forward / reverse edges | 122 / unknown | 28,110 / 28,110 | Bidirectional closure recorded |
+| Dynamic dispatch | Not recorded | 912 | Candidate declarations retained |
+| Branch predicates | 66 | 30,500 | All dispositioned; 3,101 conservative/negative |
 | Selectors | 17 | 17 | All dispositioned |
 | Real profiles | 9 | 9 | Exact tuples dispositioned |
 | Synthetic profiles | 2 | 2 | Fixture-only isolation dispositioned |
-| Regression definitions | 6 direct fixtures | 2,235 | Source definitions dispositioned; not executed |
+| Regression definitions | 6 direct fixtures | 2,248 | Source definitions dispositioned; not executed |
 | External boundaries | Not closed | 10 | All source boundaries dispositioned |
-| Exclusions | Not closed | 3,510 | Every excluded path has exact reason/blob |
+| Exclusions | Not closed | 3,509 | Every excluded path has exact reason/blob |
 | Findings | 3 census items plus F001–F005 | 10 | All preserved and dispositioned |
 | Unresolved internal edges | Unknown | 0 | Supported by graph closure, not inferred |
 
@@ -302,7 +302,7 @@ All 17 selectors are recorded in `selector-profile-census.json` with declaration
 
 The 51 routes in `artifact-lifecycle.json` map creation, owner/namespace binding, metadata, active/terminal/failure/interruption/cancellation treatment, derivative/original separation, current versus historical proof, references/holds, replacement and P2/P3/P4/P5 authority boundaries. These are source maps, not cleanup or deletion permissions.
 
-`branch-census.json` records 30,403 predicates, including conservative handling for unknown, missing, invalid, mismatched, active, protected, unsupported and unavailable routes where the source expresses those conditions. Defects owned by B–E are findings/handover items, not Package A runtime implementation.
+`branch-census.json` records 30,500 predicates, including conservative handling for unknown, missing, invalid, mismatched, active, protected, unsupported and unavailable routes where the source expresses those conditions. Defects owned by B–E are findings/handover items, not Package A runtime implementation.
 
 ### Findings and source-contract corrections
 
