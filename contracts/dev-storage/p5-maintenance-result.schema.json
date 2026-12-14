@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 bounded non-authoritative summary",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-maintenance-result/v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "mode": {
+      "enum": [
+        "observe",
+        "assisted",
+        "automatic"
+      ]
+    },
+    "trigger": {
+      "enum": [
+        "manual",
+        "scheduled",
+        "preview"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "head": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        }
+      },
+      "required": [
+        "head",
+        "tree"
+      ],
+      "additionalProperties": false
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "freshness": {
+      "enum": [
+        "current",
+        "not_observed"
+      ]
+    },
+    "managed_pressure": {
+      "enum": [
+        "unknown",
+        "low",
+        "between",
+        "high"
+      ]
+    },
+    "capacity": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "enum": [
+                "linux",
+                "wsl2",
+                "unsupported"
+              ]
+            },
+            "physical_host_status": {
+              "enum": [
+                "current",
+                "unknown_required",
+                "not_applicable"
+              ]
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "free_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "inode_free_percent_floor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pressure": {
+                  "enum": [
+                    "normal",
+                    "watch",
+                    "warning",
+                    "high",
+                    "critical",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
+                }
+              },
+              "required": [
+                "free_bytes",
+                "inode_free_percent_floor",
+                "pressure"
+              ],
+              "additionalProperties": false
+            },
+            "guest": {
+              "type": "object",
+              "properties": {
+                "free_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "inode_free_percent_floor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pressure": {
+                  "enum": [
+                    "normal",
+                    "watch",
+                    "warning",
+                    "high",
+                    "critical",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
+                }
+              },
+              "required": [
+                "free_bytes",
+                "inode_free_percent_floor",
+                "pressure"
+              ],
+              "additionalProperties": false
+            },
+            "physical_host": {
+              "type": "object",
+              "properties": {
+                "free_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "inode_free_percent_floor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pressure": {
+                  "enum": [
+                    "normal",
+                    "watch",
+                    "warning",
+                    "high",
+                    "critical",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
+                }
+              },
+              "required": [
+                "free_bytes",
+                "inode_free_percent_floor",
+                "pressure"
+              ],
+              "additionalProperties": false
+            },
+            "destination": {
+              "type": "object",
+              "properties": {
+                "free_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "inode_free_percent_floor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pressure": {
+                  "enum": [
+                    "normal",
+                    "watch",
+                    "warning",
+                    "high",
+                    "critical",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
+                }
+              },
+              "required": [
+                "free_bytes",
+                "inode_free_percent_floor",
+                "pressure"
+              ],
+              "additionalProperties": false
+            },
+            "nas": {
+              "type": "object",
+              "properties": {
+                "free_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "inode_free_percent_floor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pressure": {
+                  "enum": [
+                    "normal",
+                    "watch",
+                    "warning",
+                    "high",
+                    "critical",
+                    "unknown",
+                    "not_applicable",
+                    "disabled"
+                  ]
+                }
+              },
+              "required": [
+                "free_bytes",
+                "inode_free_percent_floor",
+                "pressure"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "platform",
+            "physical_host_status",
+            "source",
+            "guest",
+            "physical_host",
+            "destination",
+            "nas"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inventory_complete": {
+      "const": false
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "producer_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "run_identity": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "artifact_class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "disposition": {
+            "enum": [
+              "protected",
+              "deferred_enhanced",
+              "exact_review_required",
+              "review_eligible",
+              "retain",
+              "deferred",
+              "pending_approval"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 100
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "artifact_id",
+          "producer_id",
+          "run_identity",
+          "artifact_class",
+          "disposition",
+          "reason_codes",
+          "plan_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "counts": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "protected",
+          "deferred_enhanced",
+          "exact_review_required",
+          "review_eligible",
+          "retain",
+          "deferred",
+          "pending_approval"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 100
+    },
+    "status": {
+      "enum": [
+        "no_work",
+        "deferred",
+        "pending_approval",
+        "blocked",
+        "recovery_required"
+      ]
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "operational_trust": {
+      "const": false
+    },
+    "qualification_granted": {
+      "const": false
+    },
+    "effects": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "operation_ids": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "receipt_ids": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "next_action": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "mode",
+    "trigger",
+    "workspace",
+    "source",
+    "policy_digest",
+    "config_digest",
+    "observed_at",
+    "freshness",
+    "managed_pressure",
+    "capacity",
+    "inventory_complete",
+    "candidates",
+    "counts",
+    "reason_codes",
+    "status",
+    "execution_authorization",
+    "operational_trust",
+    "qualification_granted",
+    "effects",
+    "operation_ids",
+    "receipt_ids",
+    "next_action"
+  ],
+  "additionalProperties": false
+}
