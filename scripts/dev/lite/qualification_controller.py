@@ -1470,7 +1470,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         sys.path.insert(0, sibling)
     from dev_storage_admission import require_if_selected, tool_paths
     run_id = _run_id()
-    reservation = require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence", *tool_paths(npm=True, pip=True)], scope=run_id)
+    storage_paths = [root, (evidence_dir or root / "evidence").expanduser().resolve(), *tool_paths(npm=True, pip=True)]
+    reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
@@ -1571,6 +1572,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     }
     if reservation.get("reservation_id"):
         run["p5_reservation_id"] = reservation["reservation_id"]
+    if reservation.get("qualification_reservation_id"):
+        run["p5_qualification_reservation_id"] = reservation["qualification_reservation_id"]
     if storage_owner is not None:
         run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
@@ -1630,9 +1633,29 @@ def renew(run: dict[str, Any], *, ttl_minutes: int = DEFAULT_TTL_MINUTES) -> dic
     return updated
 
 
+def _recheck_storage_admission(validated):
+    if not (validated.get("p5_reservation_id") or validated.get("p5_qualification_reservation_id")):
+        # Old protected runs retain existing recovery/cleanup; no new
+        # allocation phase on them is admitted by the P5 producer path.
+        if validated.get("p4_storage_owner_digest"):
+            raise QualificationControllerError("storage_reservation_missing", "The exact run has no current storage reservation.")
+        return
+    sibling = str(Path(__file__).resolve().parent)
+    if sibling not in sys.path:
+        sys.path.insert(0, sibling)
+    from dev_storage_admission import recheck, tool_paths
+    paths = validated["paths_resolved"]
+    recheck(ROOT, "qualification-controller",
+            {"reservation_id": validated.get("p5_reservation_id"),
+             "qualification_reservation_id": validated.get("p5_qualification_reservation_id")},
+            [paths["manifest"].parent, paths["evidence"], *tool_paths(npm=True, pip=True)],
+            scope=validated["run_id"])
+
+
 def _start(run: dict[str, Any]) -> dict[str, Any]:
     runner = _runner()
     validated = _validate_run(run)
+    _recheck_storage_admission(validated)
     paths = validated["paths_resolved"]
     env = _base_env(validated)
     runner._assert_isolated_environment(env, paths["manifest"].parent)
@@ -2271,6 +2294,7 @@ http://:{caddy_port} {{
 def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     """Start the candidate API/PWA review lane after trust is verified."""
     validated = _validate_run(run)
+    _recheck_storage_admission(validated)
     trust_review = validated.get("trust_review") if isinstance(validated.get("trust_review"), Mapping) else {}
     if trust_review.get("status") != "PASS":
         raise QualificationControllerError("qualification_trust_unavailable", "Candidate review requires a passing isolated release-trust review.")
@@ -3058,6 +3082,7 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     allowed_interrupts = {"checkpointed", "database_staged", "cutover_started", "pointer_and_database_promoted"}
     if interrupt_after is not None and interrupt_after not in allowed_interrupts:
         raise QualificationControllerError("qualification_interrupt_phase_invalid", "The requested qualification interruption phase is unsupported.")
+    _recheck_storage_admission(validated)
     validated = _ensure_prepared_handoff(validated, str(grant_id))
     owner = _owner_evidence(validated, owner_evidence)
     paths = validated["paths_resolved"]

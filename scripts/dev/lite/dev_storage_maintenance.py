@@ -543,6 +543,10 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                    derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes)))
     lifecycle_fence = fence(root) if mode != "observe" else None
+    if mode != "observe" and not lifecycle_fence:
+        from dev_storage_reservation import status as reservation_status
+        if reservation_status(root)["state"] == "active":
+            lifecycle_fence = "P5_RESERVATION_UNRESOLVED"
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
     plans = []
@@ -621,15 +625,21 @@ def dispatch(root, args):
         if args.command in {"status", "export-plan"}:
             latest = read_latest(fd, workspace, digest)
             if args.command == "status":
+                from dev_storage_reservation import status as reservation_status
                 if latest and (latest["summary"]["source"] != {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
                                or not p.fresh(latest["summary"]["observed_at"], p.instant(now_utc()),
                                               policy["evidence_max_age_seconds"])):
                     latest["summary"]["freshness"] = "stale"
                 return {"status": "paused" if config["paused"] else "ready_for_observation",
                         "schedule_enabled": config["schedule_enabled"],
-                        "latest": latest["summary"] if latest else None, "execution_authorization": False}
+                        "latest": latest["summary"] if latest else None,
+                        "producer_reservation": reservation_status(root) if fd is not None else {"state": "none", "execution_authorization": False},
+                        "execution_authorization": False}
             if not latest:
                 raise p.PolicyError("P5_PLAN_NOT_FOUND")
+            from dev_storage_reservation import status as reservation_status
+            if reservation_status(root)["state"] == "active":
+                raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
             from dev_storage_planning import admit_plan
             for plan in latest["plans"]:
                 if plan["plan_id"] == args.plan_id:

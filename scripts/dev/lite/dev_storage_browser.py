@@ -156,7 +156,14 @@ def managed_run(root):
                         publish_report_tree(root, "browser-tests", run)
                     except (OSError, ValueError, KeyError, TypeError):
                         print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
-                if quiescent:
+                drained = quiescent
+                if not drained and result["child_terminal_digest"] is not None:
+                    try:
+                        terminal = children.verified_drain(owned, run, result["child_terminal_digest"])
+                        drained = terminal["exit_code"] == result["exit_code"]
+                    except (OSError, ValueError, KeyError, TypeError):
+                        pass
+                if drained:
                     complete(root, "browser", reservation, receipt, scope=run)
                 notify_many(root, "browser", "browser-summaries", "browser-report-trees")
 

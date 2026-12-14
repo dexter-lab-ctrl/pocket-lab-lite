@@ -77,12 +77,14 @@ def regenerate(root, tool_id, *, intent):
     if not all(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", value)
                and value not in {".", ".."} for value in (tool_id, tool["version"], arch)):
         raise p.PolicyError("P4_CACHE_TOOL_IDENTITY_INVALID")
-    from dev_storage_admission import require_if_selected, notify_many, complete, tool_paths
-    run = uuid.uuid4().hex
-    reservation = require_if_selected(root, "cache-generation", [root / NAMESPACE, *tool_paths(pip=True, temporary=True)], scope=run)
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
     reject_tracked(root / NAMESPACE)
     from dev_storage_cache_payload import source_binding, publish
     source = source_binding(root)
+    run = uuid.uuid4().hex
+    paths = [root / NAMESPACE, *tool_paths(pip=True, temporary=True)]
+    reservation = require_if_selected(root, "cache-generation", paths, scope=run)
+    recheck(root, "cache-generation", reservation, paths, scope=run)
     with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace, lock(namespace):
         require_private(namespace)
         os.mkdir(run, 0o700, dir_fd=namespace)

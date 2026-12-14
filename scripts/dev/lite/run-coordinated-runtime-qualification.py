@@ -808,10 +808,12 @@ def main(argv: list[str] | None = None) -> int:
     repo = ROOT
     candidate = _exact_candidate(repo, args.candidate_sha)
     evidence_dir = (args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}").expanduser().resolve()
-    from dev_storage_admission import require_if_selected, notify_many, complete, tool_paths
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
     scratch = Path(tempfile.gettempdir()).absolute()
     run_id = secrets.token_hex(12)
-    reservation = require_if_selected(repo, "coordinated-runtime", [scratch, evidence_dir, *tool_paths(npm=True, pip=True)], scope=run_id)
+    storage_paths = [scratch, evidence_dir, *tool_paths(npm=True, pip=True)]
+    reservation = require_if_selected(repo, "coordinated-runtime", storage_paths, scope=run_id)
+    recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
     root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=scratch)).resolve()
     env: dict[str, str] | None = None
     cleanup_ok = False

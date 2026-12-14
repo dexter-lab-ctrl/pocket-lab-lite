@@ -91,6 +91,16 @@ def publish(fd, value):
     os.fsync(fd)
 
 
+def status(root):
+    """Only bounded sanitized coordination facts; never release on observation."""
+    with gate(root, shared=True) as (fd, workspace):
+        value = current(fd, workspace)
+        if value is None:
+            return {"state": "none", "execution_authorization": False}
+        return {k: value[k] for k in ("state", "reservation_id", "producer",
+            "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
+
+
 def path_scope(paths):
     paths = sorted({str(Path(path).absolute()) for path in paths})
     if not paths or len(paths) > 16 or any(".." in Path(path).parts for path in paths):
