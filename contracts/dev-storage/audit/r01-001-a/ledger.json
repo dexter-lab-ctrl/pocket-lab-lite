@@ -4766,124 +4766,153 @@
   "closure_gates": [
     {
       "id": "A-G01",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Actual current registry resolved; 14 declarations, 31 namespaces and eight nested overlaps recorded; semantic reconciliation remains open."
     },
     {
       "id": "A-G02",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "All 14 producer rows populated; no complete producer."
     },
     {
       "id": "A-G03",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "71 declared relationships present; individual source disposition still open."
     },
     {
       "id": "A-G04",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "52/52 declared blobs retrieved exact-size; semantic coverage not closed."
     },
     {
       "id": "A-G05",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "297 initial candidate files; 56 in review, 241 pending; discovery universe not closed."
     },
     {
       "id": "A-G06",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "1,283 lexical declaration candidates, reviewed graph regions; exhaustive executable symbol disposition pending."
     },
     {
       "id": "A-G07",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "17 pinned entrypoint records; full entrypoint discovery pending."
     },
     {
       "id": "A-G08",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Selected forward paths recorded; transitive closure absent."
     },
     {
       "id": "A-G09",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Reverse callers and consumers not completely reconciled."
     },
     {
       "id": "A-G10",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Selected policy, authority, accounting, admission, reservation and schedule seams; infrastructure review incomplete."
     },
     {
       "id": "A-G11",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "17 selectors mapped to dispatch source; adapter bodies, negative paths and projection not fully closed."
     },
     {
       "id": "A-G12",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Nine real producer/class/profile combinations recorded; end-to-end routes incomplete."
     },
     {
       "id": "A-G13",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Two synthetic profile declarations recorded; unsupported combinations not exhaustively reconciled."
     },
     {
       "id": "A-G14",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Selected artifact and lifecycle flows recorded; full producer-specific transitions pending."
     },
     {
       "id": "A-G15",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "66 branch records; applicable predicate and propagation denominator unknown."
     },
     {
       "id": "A-G16",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Selected authority relationships recorded; complete ownership/dependency closure pending."
     },
     {
       "id": "A-G17",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Six direct fixture definitions, nine class lanes, Taskfile references; full fixture/test universe pending."
     },
     {
       "id": "A-G18",
-      "status": "pending"
+      "status": "pending",
+      "evidence": "Internal edge discovery remains open; unresolved count null, not zero."
     },
     {
       "id": "A-G19",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Four additional docs relationships and historical writer gap recorded; unexplained omissions not closed."
     },
     {
       "id": "A-G20",
-      "status": "pending"
+      "status": "pending",
+      "evidence": "No source exclusion treated as complete; full region dispositions pending."
     },
     {
       "id": "A-G21",
-      "status": "pending"
+      "status": "pending",
+      "evidence": "External interfaces not fully dispositioned."
     },
     {
       "id": "A-G22",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Three census items recorded with source evidence; complete finding/negative-path disposition pending."
     },
     {
       "id": "A-G23",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Release CLI graph and census associations corrected; registry wording remains open due digest binding."
     },
     {
       "id": "A-G24",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Populated ledger, five graph shards, seven discovery shards, registry census; not exhaustive."
     },
     {
       "id": "A-G25",
       "status": "in_review",
-      "evidence": "Future checker, pure regression source and Taskfile target authored; not executed; full semantic gate schema still open."
+      "evidence": "Static checker, regression source and narrow Taskfile task authored, not executed; final completeness gate coverage unvalidated."
     },
     {
       "id": "A-G26",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Both canonical documents linked; dedicated source census and handover record partial status."
     },
     {
       "id": "A-G27",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Selected new code and source reinspection; exhaustive final reinspection not done."
     },
     {
       "id": "A-G28",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Package B preparatory handover committed, explicitly blocked pending A closure."
     },
     {
       "id": "A-G29",
-      "status": "pending"
+      "status": "pending",
+      "evidence": "PR completion evidence not available; publish partial disposition in existing draft PR."
     },
     {
       "id": "A-G30",
-      "status": "pending"
+      "status": "pending",
+      "evidence": "Final publication metadata verified separately after ref update; no self-reference in this ledger."
     }
   ],
   "source_seams_file": "contracts/dev-storage/audit/r01-001-a/source-seams.json",
@@ -4891,7 +4920,8 @@
     "All producer rows and declared relationships remain pending full reconciliation.",
     "The 297 initial candidates are an overinclusive discovery set, not a final denominator.",
     "No unresolved-edge total is asserted until discovery is closed.",
-    "Three census discrepancies recorded; release dry-run CLI dispatch corrected. Runtime registry unchanged to preserve fingerprint pending impact review."
+    "Three census discrepancies recorded; release dry-run CLI dispatch corrected. Runtime registry unchanged to preserve fingerprint pending impact review.",
+    "Source-only partial checkpoint. No closure claim; subsequent Package B implementation remains blocked pending complete A reconciliation."
   ],
   "producer_paths_file": "contracts/dev-storage/audit/r01-001-a/producer-paths.json",
   "component_package_paths_file": "contracts/dev-storage/audit/r01-001-a/component-package-paths.json",
@@ -4913,9 +4943,25 @@
       "publication_blob": "3155a388118f1ea2756fd78fa70705f893222c17",
       "reason": "Append only future static census task; original line evidence unchanged.",
       "status": "in_review"
+    },
+    {
+      "path": "docs/development/developer-storage-r01-authority-audit.md",
+      "baseline_blob": "1ef55e4869d31db2e98ae5fbcd95876251d7358b",
+      "publication_blob": "42233302552f2df772331ff4668f7a85fb07032b",
+      "reason": "Append source census checkpoint and handover links; original text preserved.",
+      "status": "source_reconciled"
+    },
+    {
+      "path": "docs/development/developer-storage-lifecycle.md",
+      "baseline_blob": "2c39e51a021bb811894a84ad46f96f605138d250",
+      "publication_blob": "7106c8c572f828e8050967d4f879d623a3ebf9f8",
+      "reason": "Append source census checkpoint and handover links; original text preserved.",
+      "status": "source_reconciled"
     }
   ],
   "audit_tool_paths": [
+    "docs/development/developer-storage-r01-package-b-handover.md",
+    "docs/development/developer-storage-r01-producer-source-census.md",
     "scripts/dev/lite/r01_source_census.py",
     "tests/dev/test_r01_source_census.py"
   ],

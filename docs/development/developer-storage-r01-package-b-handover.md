@@ -1,0 +1,59 @@
+# R01-001-B — Preparatory handover (blocked)
+
+**Do not begin Package B as though Package A were complete.** This is a continuation aid, not the exhaustive handover required by A-G28. A remains open; all subsequent packages remain pending.
+
+Reviewed source: `bbcc79c460cbcfb6bad2297a0aad4500321fe9e4` / tree `e54403fc36d0d4628fedaa7624e7a4fc3859abba`. Use [the current source census checkpoint](developer-storage-r01-producer-source-census.md) and `contracts/dev-storage/audit/r01-001-a/ledger.json`; re-resolve feature HEAD and reconcile any intervening edits before continuation. All 14 producer identities, 31 namespaces, 71 declared relationships and 9 real class/profile combinations are indexed. No authority matrix is claimed complete.
+
+## Mandatory A continuation
+
+1. Close the 297 initial candidate-file universe and expand it for transitive and reverse discovery; all 241 pending and 56 in-review files require explicit disposition. Retrieve unread semantic ranges, not just metadata. Seven discovery shards preserve 52 exact-size retrievals.
+2. Resolve every remaining producer/file association, all lexical candidates, source region exclusions, internal dynamic dispatch, consumer and external boundaries. Complete every applicable positive and negative branch, including failure propagation.
+3. Review all 85 developer-storage contracts and generated/legacy context against current source, including qualification case catalog and consumer census. Historical reports cannot certify the pinned revision.
+4. Reconcile all source graph shards and source-contract omissions. Census-001: exact managed runtime root identity vs legacy declaration, qualification fingerprint impact. Census-002: four observed docs dependencies. Census-003: actual historical archive writer unestablished. No new runtime authority is granted by these items.
+5. Complete test fixture/Taskfile census, exact internal/external edge resolution, gate tooling and manual final reinspection. Recalculate denominators; do not convert pending to reconciled without evidence.
+
+### Still-pending declared relationships
+
+All other declared relationships are in review, not closed. Exact target blob identities are pinned.
+
+| Producer | Pending source target | Blob |
+|---|---|---|
+| browser-tests | `playwright.config.ts` | `42c66c7268d95e9dd4c11255811d278b036fa652` |
+| browser-tests | `playwright.docs.config.ts` | `0fe8f95871906bd855827bc4163770b89c62cdcb` |
+| browser-tests | `playwright.managed.config.ts` | `75ad33f9f21aebb9ae13fde3560d6a0dc0f4e32f` |
+| browser-tests | `scripts/dev/lite/dev_storage_anchor_service.py` | `6b3b431a9360462f24abd09d5a144b2ff7a168fe` |
+| browser-tests | `scripts/dev/lite/dev_storage_case_evidence.py` | `6b30cac3d9199f6258c9796eddd474f4856cb123` |
+| browser-tests | `scripts/dev/lite/dev_storage_case_runner.py` | `31ce52f97b16e8e699e9151ad3d2eadb6270f20c` |
+| browser-tests | `scripts/dev/lite/dev_storage_child_session.py` | `7c25e93bf220572590fd85b2cc7e4d98c21165f0` |
+| browser-tests | `scripts/dev/lite/dev_storage_trust_anchor.py` | `03dae4756afce183e2b316a908ef3d5e20ba6398` |
+| developer-tool-cache | `scripts/dev/lite/dev_storage_cache_authority.py` | `b9a9c754062ea301c9a56cbcf81ab45b783ea695` |
+| developer-tool-cache | `scripts/dev/lite/dev_storage_cache_coordination.py` | `31e9c1a53cf782a91f5076a1628da299abc09332` |
+| developer-tool-cache | `scripts/dev/lite/dev_storage_cache_payload.py` | `40498532832aec2cf67b7ccee81bb629011abac7` |
+| developer-tool-cache | `scripts/dev/lite/dev_storage_pypi_generation.py` | `5d48c35f4a668f6fdc7504b210b33a68985d9ce6` |
+| developer-tool-cache | `scripts/dev/lite/dev-scratch.sh` | `12bd615ff0c98d184233302ccedc8d7b0087fce9` |
+| developer-tool-cache | `scripts/dev/lite/documentation_security_tools.py` | `d9c0865562d48817653011c92bc26b1175e05e37` |
+| p3-qualification-fixture | `scripts/dev/lite/dev_storage_tree.py` | `bb3ed5bd220e4f5b8e83d92b44ccd6e0025eab6e` |
+| pocketlab-lite.docs-playwright | `scripts/dev/lite/dev_storage_anchor_service.py` | `6b3b431a9360462f24abd09d5a144b2ff7a168fe` |
+| pocketlab-lite.docs-playwright | `scripts/dev/lite/dev_storage_case_evidence.py` | `6b30cac3d9199f6258c9796eddd474f4856cb123` |
+| pocketlab-lite.docs-playwright | `scripts/dev/lite/dev_storage_case_runner.py` | `31ce52f97b16e8e699e9151ad3d2eadb6270f20c` |
+| pocketlab-lite.docs-playwright | `scripts/dev/lite/dev_storage_trust_anchor.py` | `03dae4756afce183e2b316a908ef3d5e20ba6398` |
+| pocketlab-lite.docs-playwright | `scripts/dev/lite/docs_mkdocs_server.py` | `6353fcb7c473ee99246a46b028016224345bdff7` |
+| security-assurance | `scripts/dev/lite/security_assurance_report.py` | `4f652c4be42bc22e58885e8393ad81b02a4df178` |
+| security-assurance | `scripts/dev/lite/security_assurance.py` | `3e37e103d50608f1b99726d7a4195ff0091c0744` |
+| source-packaging | `scripts/dev/lite/dev_storage_package_integrity.py` | `a8d9da23328543342c01f128bda0d61587f71a4b` |
+| source-packaging | `scripts/dev/lite/release_source_package.py` | `0fee581503363cfdad2f5014e56b7a660bdbc725` |
+| source-packaging | `scripts/dev/lite/release_source_sbom.py` | `896b982a08e5e6652ed0a6071be6a9b28eec85df` |
+| source-packaging | `scripts/dev/release-dry-run.sh` | `faf6ad5c6c8966229f6cf95a033c963457b8d81f` |
+
+The complete pending file list, line-range progress and entrypoint/branch evidence remain in the ledger and its referenced shards. This includes accounting trust/transport/service/client/journal/enforcement, allocation/fs/tree, provider/capacity, anchor, case/resource/qualification, dependency consumers, recovery, observation, archive and all remaining tests. Do not interpret a retrieved file as semantically closed.
+
+## Subsequent package acceptance constraints
+
+- **B:** after A closes, construct the exhaustive authority interaction matrix across each exact real producer/class/profile and unsupported/synthetic cases. Start from F001–F005 and the pinned policy/Manager/maintenance/dependency/reference/accounting seams. Cover exact owner, workspace, run, metadata, class/profile, reference/hold, terminal/current proof and P2 decision; wrong/absent combinations must remain conservative. Ensure no accounting proof grants approval, qualification, activation or lifecycle authority. Reconcile actual missing guards from complete A evidence before corrections.
+- **C:** actual producer/coordinator integration regression source (not just derivative fixtures), docs/browser/controller/runtime/security, managed package, both cache generation lanes and negative operational paths. Preserve failure/interrupt original evidence, nonauthorizing projection and source-bound identity.
+- **D:** external trust, anchor freshness, migration/repair read-only fence, signed package review, retention and persistent evidence, unknown consumer/replacement boundaries. Preserve historical evidence and exact scope; no operational trust provisioning.
+- **E:** native filesystem identity/allocation, overlap, hardlinks, unsupported/incomplete coverage, bounded convergence and pressure. Preserve 32 GiB and integer 90/70 hysteresis; unknown is not zero.
+- **F:** reconcile canonical traceability, remaining parent requirement gaps and independent qualification handover.
+- **Q:** independently qualify the exact final source revision using authorized runtime/native filesystem procedures. Not executed here.
+
+P2 classification/protection, P3 lifecycle plans/approvals/receipts/recovery, P4 producer execution and qualification, P5 bounded accounting/coordination and SQLite derived-state boundaries remain intact. Package B cannot be marked ready before every A gate is satisfied and the complete handover is populated from that census.

@@ -247,3 +247,8 @@ If rollback is required, use an ordinary reviewed revert of the specific
 continuation commits on the feature branch; preserve previous C1–C13
 history and all authoritative producer artifacts and receipts. Do not
 delete the SQLite ledger or protected evidence as an implementation rollback.
+
+
+## R01-001-A source census checkpoint
+
+See the [producer source census](developer-storage-r01-producer-source-census.md) and [Package B preparatory handover](developer-storage-r01-package-b-handover.md). The pinned ledger and graph/discovery shards record partial source evidence only. R01-001-A remains open; overall R01-001 remains Partial, and Package B is not ready. Earlier audit history and F001–F005 remain preserved. No independent validation or operational activation occurred.

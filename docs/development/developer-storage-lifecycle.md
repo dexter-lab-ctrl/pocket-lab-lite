@@ -2469,3 +2469,8 @@ must remain within the existing P5/P3/P4 rules; R02–R05 remain deferred.
 ### R01-001 authority-audit continuation
 
 See the [producer and authority reconciliation ledger](developer-storage-r01-authority-audit.md) for the updated source-only findings, exact producer/class/profile matrix, direct authority fixture lanes and independent qualification handover. This continuation remains **Partial**; it supersedes the earlier statement that only browser-summary direct authority coverage was authored, not the historical qualification limitations. No test, build, benchmark, actual producer operation or CI action was executed.
+
+
+## R01-001-A source census checkpoint
+
+See the [producer source census](developer-storage-r01-producer-source-census.md) and [Package B preparatory handover](developer-storage-r01-package-b-handover.md). The pinned ledger and graph/discovery shards record partial source evidence only. R01-001-A remains open; overall R01-001 remains Partial, and Package B is not ready. Earlier audit history and F001–F005 remain preserved. No independent validation or operational activation occurred.
