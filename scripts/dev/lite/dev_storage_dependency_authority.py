@@ -8,6 +8,7 @@ unknown records, partial records and ambiguous endpoints fail closed.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 import re
 import secrets
@@ -989,12 +990,43 @@ def require_publication(root, owner):
     return rows[0]
 
 
-def target_status(root, owner):
+_ACCOUNTING_VIEW = ContextVar("p5_dependency_accounting_view", default=None)
+
+
+@contextmanager
+def accounting_scope(root, deadline):
+    """Invocation-local shared read only; never used for effect admission."""
+    token = _ACCOUNTING_VIEW.set({"root": Path(root), "deadline": deadline, "view": None})
+    try:
+        yield
+    finally:
+        _ACCOUNTING_VIEW.reset(token)
+
+
+def _accounting_registry(root):
+    context = _ACCOUNTING_VIEW.get()
+    if context is None or context["root"] != Path(root):
+        raise p.PolicyError("P5_ACCOUNTING_DEPENDENCY_SCOPE_INVALID")
+    if context["view"] is None:
+        with observation.capture(root, context["deadline"]) as trace:
+            with _registry(root, create=False, shared=True) as (_, fd):
+                rows = _relations(fd)
+                transaction_records = _transaction_records(fd)
+        context["view"] = (rows, transaction_records, trace)
+    rows, transaction_records, trace = context["view"]
+    observation.include(trace)
+    return rows, transaction_records
+
+
+def target_status(root, owner, *, accounting=False):
     """Return one coherent, fail-closed projection for an exact target."""
     target = endpoint_for_owner(owner)
-    with _registry(root, create=False, shared=True) as (_, fd):
-        rows = _relations(fd)
-        transaction_records = _transaction_records(fd)
+    if accounting and _ACCOUNTING_VIEW.get() is not None:
+        rows, transaction_records = _accounting_registry(root)
+    else:
+        with _registry(root, create=False, shared=True) as (_, fd):
+            rows = _relations(fd)
+            transaction_records = _transaction_records(fd)
     direct = [row for row in rows if row["target"] == target]
     reverse = [row for row in rows if row["source"] == target]
     projection = _reference_projection(rows, target, transaction_records)

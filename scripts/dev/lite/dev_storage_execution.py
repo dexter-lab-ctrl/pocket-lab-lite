@@ -76,12 +76,13 @@ class Manager:
         return (nullcontext() if self.authority.producer_id == PRODUCER
                 else self.authority.operation(action))
 
-    def _dependency_snapshot(self, owner):
+    def _dependency_snapshot(self, owner, *, accounting=False):
         """Return the exact dependency projection bound to an admission."""
         if self.authority.producer_id == PRODUCER:
             return None
         try:
-            status = dependencies.target_status(self.root, owner)
+            status = (dependencies.target_status(self.root, owner, accounting=True) if accounting
+                      else dependencies.target_status(self.root, owner))
         except p.PolicyError:
             return {"snapshot_digest": p.digest(["unavailable", p.digest(owner)]),
                     "reference_complete": False, "mutation_blocked": True,
@@ -382,7 +383,7 @@ class Manager:
             raw, references = self.authority.facts(owner, source, at)
             # A missing/unavailable dependency graph can never turn partial
             # reference evidence into managed working storage.
-            dependency = self._dependency_snapshot(owner)
+            dependency = self._dependency_snapshot(owner, accounting=True)
             if not dependency["reference_complete"]:
                 raw["reference_complete"] = False
                 raw["signals"]["reference_incomplete"] = True

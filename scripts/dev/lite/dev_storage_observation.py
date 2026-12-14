@@ -120,6 +120,22 @@ def active():
     return _ACTIVE.get() is not None
 
 
+def include(trace):
+    """Associate one shared read-only evidence snapshot with the active proof."""
+    current = _ACTIVE.get()
+    if current is None:
+        return
+    if current.root != trace.root or not trace.complete:
+        current.complete = False
+    for path, stamp in trace.paths.items():
+        tick()
+        old = current.paths.get(path)
+        if (old is not None and old != stamp) or (old is None and len(current.paths) >= MAX_PATHS):
+            current.complete = False
+        else:
+            current.paths[path] = stamp
+
+
 def probe_evidence(repo, relative):
     """Reopen exact relative path without following links, crossing mounts or
     reading payload content. Directory stat covers membership, not descendants;

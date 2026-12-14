@@ -17,6 +17,7 @@ import dev_storage_accounting as accounting
 import dev_storage_accounting_sqlite as accounting_db
 import dev_storage_observation as observation
 import dev_storage_capacity as capacity
+import dev_storage_dependency_authority as dependencies
 import dev_storage_inventory as inv
 import dev_storage_pagination as pagination
 import dev_storage_policy as p
@@ -592,9 +593,12 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             if ident in specs:
                 measurement_attempts += 1
                 try:
-                    with observation.capture(root, deadline) as trace:
+                    # Leave time for cursor verification even if one
+                    # expensive artifact consumes its exact read budget.
+                    exact_deadline = deadline - min(0.25, max(0.0, (deadline - time.monotonic()) * 0.10))
+                    with observation.capture(root, exact_deadline) as trace:
                         manager = Manager(root, producer_id=raw["producer_id"], artifact_class=specs[ident])
-                        decision, allocations = manager.accounting_observation(raw["producer_run_id"], at=at, deadline=deadline)
+                        decision, allocations = manager.accounting_observation(raw["producer_run_id"], at=at, deadline=exact_deadline)
                     same_path = decision["logical_path"] == raw["logical_path"]
                     # The cache adapter projects an owner-bound generation root;
                     # the exact cache authority narrows it to its payload.
@@ -804,9 +808,10 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     collection_deadline = deadline - reserve
     with observation.budget(deadline):
         hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs = observe(
-        root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
-        workspace=workspace, ledger=ledger, review=mode != "observe")
+    with dependencies.accounting_scope(root, collection_deadline):
+        decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs = observe(
+            root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
+            workspace=workspace, ledger=ledger, review=mode != "observe")
     if ledger.recovered:
         notes.append("P5_ACCOUNTING_LEDGER_REBUILT")
     elif storage_reason == "P5_LEGACY_ACCOUNTING_STATE":
@@ -860,7 +865,9 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         summary["counts"][disposition] = summary["counts"].get(disposition, 0) + 1
     unavailable = {note.split(":", 1)[0] for note in notes
                    if note.endswith(":P5_NAMESPACE_UNAVAILABLE")}
-    final_hints = read_dirty(fd, workspace)
+    with observation.budget(deadline):
+        with observation.budget(deadline):
+        final_hints = read_dirty(fd, workspace)
     scopes = accounting.current_scopes(repo, enumeration, final_hints, now_utc(),
                                        policy["evidence_max_age_seconds"], deadline=deadline,
                                        unavailable=unavailable, renew=True)
