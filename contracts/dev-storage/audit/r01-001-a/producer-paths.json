@@ -1,0 +1,1202 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-a-producer-paths/v1",
+  "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+  "status": "in_review",
+  "regions": [
+    {
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "line_count": 257,
+      "reviewed_ranges": [
+        [
+          1,
+          257
+        ]
+      ],
+      "notes": "Docs wrapper; admission before scratch, child process setup/containment, actual npx command, startup and signal failure, finalization, conditional derivatives, exact drain-based reservation release.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "line_count": 203,
+      "reviewed_ranges": [
+        [
+          1,
+          203
+        ]
+      ],
+      "notes": "Managed mocked browser; fresh private owner, terminal, success/verified child gate; failed/interrupted preserve originals; reservation release only verified drainage.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
+      "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+      "line_count": 54,
+      "reviewed_ranges": [
+        [
+          1,
+          54
+        ]
+      ],
+      "notes": "Reporter hooks; bounded project/status/retry keys; successful projection only; exclusive write, no raw titles/output.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "line_count": 111,
+      "reviewed_ranges": [
+        [
+          1,
+          111
+        ]
+      ],
+      "notes": "Metadata-only retained report classifier and descriptor-bound traversal; failures yield incomplete; protected originals remain distinct.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+      "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+      "line_count": 891,
+      "reviewed_ranges": [
+        [
+          725,
+          891
+        ]
+      ],
+      "notes": "Finalization checks repository, owner, tracked paths, leases and processes; only verified success scratch removal; receipt and manifest persisted.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "line_count": 630,
+      "reviewed_ranges": [
+        [
+          62,
+          179
+        ],
+        [
+          487,
+          509
+        ]
+      ],
+      "notes": "Successful terminal readback and owner/reference/dependency publication; accounting shared locks/readback without activation.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "line_count": 208,
+      "reviewed_ranges": [
+        [
+          44,
+          147
+        ]
+      ],
+      "notes": "Projection input bound to successful original terminal; deterministic derivative and payload validation; owner, reference and dependency publication.",
+      "status": "in_review"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "line_count": 972,
+      "reviewed_ranges": [
+        [
+          23,
+          65
+        ],
+        [
+          581,
+          625
+        ],
+        [
+          680,
+          812
+        ],
+        [
+          831,
+          972
+        ]
+      ],
+      "notes": "Actual source for six direct fixture definitions; fixture scope not full workloads or external trust. F005 isolates setup admission, not Manager accounting.",
+      "status": "in_review"
+    },
+    {
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "line_count": 541,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of storage task declarations and invocation lines only; not full semantic inspection.",
+      "status": "in_review"
+    },
+    {
+      "path": "tasks/Taskfile.docs.yml",
+      "blob": "52cbee9e704790d33b954c99a1bdf8f9875ff4a6",
+      "line_count": 556,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of docs wrapper invocation line 550.",
+      "status": "in_review"
+    },
+    {
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "line_count": 888,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of controller/runtime/security task invocations.",
+      "status": "in_review"
+    },
+    {
+      "path": "tasks/Taskfile.release.yml",
+      "blob": "f2a74f8c2143f737dca265be19d5b0b8e3007335",
+      "line_count": 13,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of release dry-run invocation.",
+      "status": "in_review"
+    },
+    {
+      "path": "package.json",
+      "blob": "a999c5cccd2069f95a97b794740d9d7f54ac3e5b",
+      "line_count": 219,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of test:docs script.",
+      "status": "in_review"
+    },
+    {
+      "path": "playwright.docs.config.ts",
+      "blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
+      "line_count": 101,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of reporter, output and docs server invocation.",
+      "status": "in_review"
+    },
+    {
+      "path": "playwright.managed.config.ts",
+      "blob": "75ad33f9f21aebb9ae13fde3560d6a0dc0f4e32f",
+      "line_count": 53,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of managed reporter and output paths.",
+      "status": "in_review"
+    },
+    {
+      "path": "playwright.config.ts",
+      "blob": "42c66c7268d95e9dd4c11255811d278b036fa652",
+      "line_count": 100,
+      "reviewed_ranges": [],
+      "notes": "Static discovery of direct browser report/HAR locations.",
+      "status": "in_review"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "browser.main",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 171,
+      "end": 199,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "description": "Fixed mocked desktop/mobile command; no caller live URL.",
+      "status": "in_review"
+    },
+    {
+      "id": "browser.managed",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 74,
+      "end": 168,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "description": "Fresh owner and terminal; conditional publication and drain.",
+      "status": "in_review"
+    },
+    {
+      "id": "docs.finalize",
+      "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+      "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 725,
+      "end": 880,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Owned scratch lifecycle, terminal cleanup and receipt.",
+      "status": "in_review"
+    },
+    {
+      "id": "docs.main",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 66,
+      "end": 249,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Admission, child, finalization, optional derivatives, reservation and dirty notifications.",
+      "status": "in_review"
+    },
+    {
+      "id": "report.owner",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 93,
+      "end": 100,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Bind workspace/root and payload digest.",
+      "status": "in_review"
+    },
+    {
+      "id": "report.projection",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 53,
+      "end": 90,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Read/re-read bounded projection and terminal, validate rows, derive files.",
+      "status": "in_review"
+    },
+    {
+      "id": "report.publish",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 103,
+      "end": 147,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Exclusive run and tree, verified terminal, projection and owner publication.",
+      "status": "in_review"
+    },
+    {
+      "id": "reporter.onEnd",
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
+      "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 34,
+      "end": 53,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Passed-only sanitized projection exclusive write.",
+      "status": "in_review"
+    },
+    {
+      "id": "reporter.onTestEnd",
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
+      "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 17,
+      "end": 32,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Bounded rows, duplicate/invalid marks uncertain.",
+      "status": "in_review"
+    },
+    {
+      "id": "retained.observe",
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 50,
+      "end": 91,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Bounded descriptor traversal, metadata only.",
+      "status": "in_review"
+    },
+    {
+      "id": "retained.publish",
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 94,
+      "end": 111,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Protected metadata and false reference completeness.",
+      "status": "in_review"
+    },
+    {
+      "id": "summary.accounting_owner",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 502,
+      "end": 509,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Exact shared coordinate, verified owner and reference closure.",
+      "status": "in_review"
+    },
+    {
+      "id": "summary.publish",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 142,
+      "end": 178,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Immutable summary payload and owner/reference/publication.",
+      "status": "in_review"
+    },
+    {
+      "id": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 62,
+      "end": 127,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "description": "Original terminal and child evidence verification.",
+      "status": "in_review"
+    }
+  ],
+  "edges": [
+    {
+      "id": "browser.main->browser.managed@175",
+      "from": "browser.main",
+      "to": "browser.managed",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 175,
+      "end": 175,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "condition": "Fixed mocked CLI",
+      "failure": "Blocked exit 2",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "browser.managed->report.publish@155",
+      "from": "browser.managed",
+      "to": "report.publish",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 155,
+      "end": 156,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "condition": "Successful verified child terminal and canonical repo",
+      "failure": "Warn; original preserved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "browser.managed->retained.publish@144",
+      "from": "browser.managed",
+      "to": "retained.publish",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 144,
+      "end": 145,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "condition": "Canonical repository, terminal receipt",
+      "failure": "Warn; original protected",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "browser.managed->summary.publish@150",
+      "from": "browser.managed",
+      "to": "summary.publish",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 150,
+      "end": 151,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "condition": "Successful verified child terminal and canonical repo",
+      "failure": "Warn; original preserved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "docs.main->docs.finalize@161",
+      "from": "docs.main",
+      "to": "docs.finalize",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 161,
+      "end": 161,
+      "type": "direct_call",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Startup exception",
+      "failure": "Retain on cleanup error; rethrow original",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "docs.main->docs.finalize@189",
+      "from": "docs.main",
+      "to": "docs.finalize",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 189,
+      "end": 194,
+      "type": "direct_call",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Child returns",
+      "failure": "Cleanup error does not replace test status",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "docs.main->report.publish@211",
+      "from": "docs.main",
+      "to": "report.publish",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 211,
+      "end": 212,
+      "type": "direct_call",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Completed receipt and owned scratch removed",
+      "failure": "Warn; preserve evidence",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "docs.main->retained.publish@198",
+      "from": "docs.main",
+      "to": "retained.publish",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 198,
+      "end": 201,
+      "type": "direct_call",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Finalized run",
+      "failure": "Observation unavailable warning; no original deletion",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "docs.main->summary.publish@206",
+      "from": "docs.main",
+      "to": "summary.publish",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 206,
+      "end": 207,
+      "type": "direct_call",
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Completed receipt and owned scratch removed",
+      "failure": "Warn; preserve evidence",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.owner->report.projection@94",
+      "from": "report.owner",
+      "to": "report.projection",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 94,
+      "end": 94,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Expected owner computed",
+      "failure": "Reject source/projection mismatch",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.projection->summary.source_record@54",
+      "from": "report.projection",
+      "to": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 54,
+      "end": 54,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Initial terminal read",
+      "failure": "Reject failed/uncertain source",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.projection->summary.source_record@64",
+      "from": "report.projection",
+      "to": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 64,
+      "end": 64,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Re-read terminal",
+      "failure": "Reject changed source",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.publish->report.owner@120",
+      "from": "report.publish",
+      "to": "report.owner",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 120,
+      "end": 120,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Fresh run",
+      "failure": "Reject invalid input",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.publish->report.owner@131",
+      "from": "report.publish",
+      "to": "report.owner",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 131,
+      "end": 131,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Before owner publication",
+      "failure": "Reject changed source",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "report.publish->report.projection@116",
+      "from": "report.publish",
+      "to": "report.projection",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 116,
+      "end": 116,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Before new run allocation",
+      "failure": "Reject invalid or changed projection",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "retained.publish->retained.observe@103",
+      "from": "retained.publish",
+      "to": "retained.observe",
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 103,
+      "end": 103,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Exact run descriptor",
+      "failure": "Incomplete empty observation",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "summary.publish->summary.source_record@155",
+      "from": "summary.publish",
+      "to": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 155,
+      "end": 155,
+      "type": "direct_call",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "condition": "Before fresh derivative allocation",
+      "failure": "Reject failed/unowned terminal",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    }
+  ],
+  "branches": [
+    {
+      "id": "docs-browser-branch-01",
+      "node": "docs.finalize",
+      "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+      "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 782,
+      "end": 820,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Active lease/process/unknown containment or unsuccessful exit",
+      "result": "Protect or preserve; only success enters removal",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-02",
+      "node": "docs.finalize",
+      "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+      "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 822,
+      "end": 845,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Tracked/path/symlink/cleanup error",
+      "result": "Protected cleanup blocked, not successful disposable cleanup",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-03",
+      "node": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 69,
+      "end": 106,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Wrong manifest/receipt/outcome/server ownership/child proof",
+      "result": "P4_SUMMARY_SOURCE_* or P4_CHILD_SESSION_NOT_QUIESCENT",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-04",
+      "node": "summary.source_record",
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 109,
+      "end": 126,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "predicate": "Wrong owner/terminal/digest/workspace/root or chronology",
+      "result": "Reject summary",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-05",
+      "node": "browser.managed",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 117,
+      "end": 141,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "predicate": "Exception/nonzero/missing verified child terminal",
+      "result": "Interrupted/failed terminal; no successful derivative",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-06",
+      "node": "reporter.onEnd",
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
+      "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 35,
+      "end": 42,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Uncertain, failed, empty, invalid identity, oversized",
+      "result": "No sanitized projection",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-07",
+      "node": "report.projection",
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 60,
+      "end": 72,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Changed projection/source or invalid rows",
+      "result": "Reject before derivative publication",
+      "status": "in_review"
+    },
+    {
+      "id": "docs-browser-branch-08",
+      "node": "retained.publish",
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 99,
+      "end": 109,
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "predicate": "Unsupported producer/root or observation error",
+      "result": "Reject or incomplete, no reference completeness",
+      "status": "in_review"
+    }
+  ],
+  "entrypoints": [
+    {
+      "id": "pocketlab-lite.docs-playwright@package.json:42",
+      "producer": "pocketlab-lite.docs-playwright",
+      "path": "package.json",
+      "blob": "a999c5cccd2069f95a97b794740d9d7f54ac3e5b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 42,
+      "end": 42,
+      "description": "test:docs -> run-docs-tests.py --config playwright.docs.config.ts",
+      "status": "in_review"
+    },
+    {
+      "id": "pocketlab-lite.docs-playwright@tasks/Taskfile.docs.yml:550",
+      "producer": "pocketlab-lite.docs-playwright",
+      "path": "tasks/Taskfile.docs.yml",
+      "blob": "52cbee9e704790d33b954c99a1bdf8f9875ff4a6",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 550,
+      "end": 550,
+      "description": "Taskfile -> run-docs-tests.py",
+      "status": "in_review"
+    },
+    {
+      "id": "pocketlab-lite.docs-playwright@scripts/dev/lite/run-docs-tests.py:252",
+      "producer": "pocketlab-lite.docs-playwright",
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 252,
+      "end": 252,
+      "description": "__main__ -> main",
+      "status": "in_review"
+    },
+    {
+      "id": "browser-tests@Taskfile.yml:292",
+      "producer": "browser-tests",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 292,
+      "end": 292,
+      "description": "lite:dev:storage:p4:browser:managed -> dev_storage_browser.py",
+      "status": "in_review"
+    },
+    {
+      "id": "browser-tests@scripts/dev/lite/dev_storage_browser.py:202",
+      "producer": "browser-tests",
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 202,
+      "end": 202,
+      "description": "__main__ -> main",
+      "status": "in_review"
+    },
+    {
+      "id": "source-packaging@Taskfile.yml:297",
+      "producer": "source-packaging",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 297,
+      "end": 297,
+      "description": "lite:dev:storage:p4:source:managed -> dev_storage_package_producer.py",
+      "status": "in_review"
+    },
+    {
+      "id": "source-packaging@tasks/Taskfile.release.yml:7",
+      "producer": "source-packaging",
+      "path": "tasks/Taskfile.release.yml",
+      "blob": "f2a74f8c2143f737dca265be19d5b0b8e3007335",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 7,
+      "end": 7,
+      "description": "release dry-run shell",
+      "status": "in_review"
+    },
+    {
+      "id": "developer-tool-cache@Taskfile.yml:302",
+      "producer": "developer-tool-cache",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 302,
+      "end": 302,
+      "description": "lite:dev:storage:p4:cache:regenerate -> dev_storage_cache_generation.py",
+      "status": "in_review"
+    },
+    {
+      "id": "qualification-controller@tasks/Taskfile.lite.yml:866",
+      "producer": "qualification-controller",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 866,
+      "end": 866,
+      "description": "Taskfile -> qualification_controller.py",
+      "status": "in_review"
+    },
+    {
+      "id": "coordinated-runtime@tasks/Taskfile.lite.yml:853",
+      "producer": "coordinated-runtime",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 853,
+      "end": 853,
+      "description": "Taskfile -> run-coordinated-runtime-qualification.py",
+      "status": "in_review"
+    },
+    {
+      "id": "security-assurance@tasks/Taskfile.lite.yml:540",
+      "producer": "security-assurance",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 540,
+      "end": 540,
+      "description": "security_assurance.py run smoke",
+      "status": "in_review"
+    },
+    {
+      "id": "security-assurance@tasks/Taskfile.lite.yml:545",
+      "producer": "security-assurance",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 545,
+      "end": 545,
+      "description": "security_assurance.py run standard",
+      "status": "in_review"
+    },
+    {
+      "id": "security-assurance@tasks/Taskfile.lite.yml:550",
+      "producer": "security-assurance",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 550,
+      "end": 550,
+      "description": "security_assurance.py run deep",
+      "status": "in_review"
+    },
+    {
+      "id": "security-assurance@tasks/Taskfile.lite.yml:555",
+      "producer": "security-assurance",
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 555,
+      "end": 555,
+      "description": "security_assurance.py run adversarial",
+      "status": "in_review"
+    },
+    {
+      "id": "developer-storage-maintenance@Taskfile.yml:154",
+      "producer": "developer-storage-maintenance",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 154,
+      "end": 154,
+      "description": "maintenance run --mode observe",
+      "status": "in_review"
+    },
+    {
+      "id": "developer-storage-maintenance@Taskfile.yml:159",
+      "producer": "developer-storage-maintenance",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 159,
+      "end": 159,
+      "description": "maintenance run --mode assisted",
+      "status": "in_review"
+    },
+    {
+      "id": "developer-storage-maintenance@Taskfile.yml:164",
+      "producer": "developer-storage-maintenance",
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 164,
+      "end": 164,
+      "description": "maintenance run --mode automatic",
+      "status": "in_review"
+    }
+  ],
+  "tests": [
+    {
+      "id": "test_r01_real_summary_accounting_without_activation",
+      "symbol": "test_r01_real_summary_accounting_without_activation",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 581,
+      "end": 625,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "classes": [
+        "deterministic-completion-summary"
+      ],
+      "description": "Managed producer wrapper plus harmless Python child; synthetic repository; observed assertions on no mutation, exact allocation, protected without coverage, activation absent. Remaining body and full fixture chain pending.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    },
+    {
+      "id": "test_r01_real_browser_report_accounting",
+      "symbol": "test_r01_real_browser_report_accounting",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 714,
+      "end": 722,
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "classes": [
+        "sanitized-test-report-tree"
+      ],
+      "description": "Fixture-injected report projection, harmless child, real managed publication; helper asserts references, hold, payload mutation.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    },
+    {
+      "id": "test_r01_real_docs_derivative_accounting",
+      "symbol": "test_r01_real_docs_derivative_accounting",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 725,
+      "end": 754,
+      "producer_ids": [
+        "pocketlab-lite.docs-playwright"
+      ],
+      "classes": [
+        "deterministic-completion-summary",
+        "sanitized-test-report-tree"
+      ],
+      "description": "Parameterized both classes; synthetic Git, injected projection, harmless contained child; real finalization/publication; no actual docs suite.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    },
+    {
+      "id": "test_r01_real_component_derivative_accounting",
+      "symbol": "test_r01_real_component_derivative_accounting",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 757,
+      "end": 803,
+      "producer_ids": [
+        "security-assurance",
+        "qualification-controller",
+        "coordinated-runtime"
+      ],
+      "classes": [
+        "sanitized-validation-summary",
+        "controller-cleanup-summary",
+        "runtime-cleanup-summary"
+      ],
+      "description": "Parameterized sorted(profiles.COMPONENTS); synthetic upstream records, actual derivative publication; no actual runtime/controller/security workload.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    },
+    {
+      "id": "test_r01_real_cache_payload_accounting",
+      "symbol": "test_r01_real_cache_payload_accounting",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 831,
+      "end": 893,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "classes": [
+        "managed-cache-generation-payload"
+      ],
+      "description": "Real Git fixture; mocked github_release download; actual generation/replacement binding; no operational PyPI integration. Asserts unbound rejects, protected unknown readers, unique allocation and changed payload rejection.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    },
+    {
+      "id": "test_r01_real_reviewed_package_accounting",
+      "symbol": "test_r01_real_reviewed_package_accounting",
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 896,
+      "end": 972,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "classes": [
+        "developer-source-package"
+      ],
+      "description": "Actual archive/SBOM from disposable Git; skips if Syft absent; signed test-only classification, no operational anchor. Asserts read-only, protected/managed with coverage, active consumer, no activation, invalid signature rejects.",
+      "fixture": "repository",
+      "invocation": {
+        "path": "Taskfile.yml",
+        "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+        "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+        "start": 125,
+        "end": 129,
+        "task": "lite:dev:storage:p5:r01:authority"
+      },
+      "status": "in_review",
+      "validation": "not_executed",
+      "remaining": "Complete fixture/helper and reverse call trace pending; actual integration Package C; negative authority interactions Package B; external trust Package D."
+    }
+  ],
+  "fixture_notes": [
+    {
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 23,
+      "end": 39,
+      "finding": "R01-001-F005",
+      "description": "Synthetic ROOT and Git/path mocks; require_if_selected returns no reservation/authorization; Manager accounting is not replaced."
+    }
+  ],
+  "limitations": "Direct publication routes and selected test source only; no producer, symbol, or reverse graph closure."
+}
