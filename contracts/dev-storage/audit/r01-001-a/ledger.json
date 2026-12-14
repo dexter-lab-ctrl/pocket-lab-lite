@@ -1,0 +1,2981 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-a-ledger/v1",
+  "baseline": {
+    "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+    "tree": "e54403fc36d0d4628fedaa7624e7a4fc3859abba",
+    "main": "d6815700eaad9ea829b48c7b60a762659264aabd",
+    "main_tree": "edbe75e36f6ac44e06076d951e537c8e0d3c72a2",
+    "tree_entries": 6381,
+    "tree_truncated": false
+  },
+  "disposition": "in_review",
+  "scope": "Initial candidate universe; discovery is not closed. All candidate rows remain pending semantic reconciliation, including shared files. Additional reverse/transitive dependencies must be added; no exclusions inferred from absence.",
+  "status_definitions": {
+    "pending": "Discovered, not semantically reconciled",
+    "in_review": "Partial semantic review",
+    "source_reconciled": "Full source and relationships reconciled",
+    "reconciled_with_finding": "Full source reconciled with evidenced finding",
+    "source_boundary_external": "Repository invocation and external contract reconciled",
+    "excluded_with_evidence": "Identifiable region with source-derived exclusion",
+    "missing_contract_target": "Declared target absent; blocks closure",
+    "unresolved_dynamic_edge": "Internal dispatch not resolved; blocks closure"
+  },
+  "registry": {
+    "path": "contracts/dev-storage/producer-registry.json",
+    "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50"
+  },
+  "producers": [
+    {
+      "id": "browser-tests",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/browser-report-trees",
+        ".pocketlab-dev/browser-runs",
+        ".pocketlab-dev/browser-summaries",
+        ".pocketlab-dev/playwright-report",
+        ".pocketlab-dev/raw-har",
+        ".pocketlab-dev/test-results",
+        ".pocketlab-dev/validation/docs-scratch/unmanaged"
+      ],
+      "artifact_types": [
+        "failed_diagnostics",
+        "lifecycle_metadata",
+        "regenerable_scratch",
+        "routine_report",
+        "unmanaged"
+      ],
+      "source_contract": [
+        {
+          "path": "playwright.config.ts",
+          "blob": "42c66c7268d95e9dd4c11255811d278b036fa652",
+          "status": "pending"
+        },
+        {
+          "path": "playwright.docs.config.ts",
+          "blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
+          "status": "pending"
+        },
+        {
+          "path": "playwright.managed.config.ts",
+          "blob": "75ad33f9f21aebb9ae13fde3560d6a0dc0f4e32f",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_activation.py",
+          "blob": "84444588df057b6441650d445d7aad8d1229363f",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_anchor_service.py",
+          "blob": "6b3b431a9360462f24abd09d5a144b2ff7a168fe",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_browser.py",
+          "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_case_evidence.py",
+          "blob": "6b30cac3d9199f6258c9796eddd474f4856cb123",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_case_runner.py",
+          "blob": "31ce52f97b16e8e699e9151ad3d2eadb6270f20c",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_child_session.py",
+          "blob": "7c25e93bf220572590fd85b2cc7e4d98c21165f0",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_references.py",
+          "blob": "57550e7a02e6304c6814e85183ad91feda91bded",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_report_authority.py",
+          "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+          "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+          "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_trust_anchor.py",
+          "blob": "03dae4756afce183e2b316a908ef3d5e20ba6398",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/p4-playwright-report.ts",
+          "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "coordinated-runtime",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/validation/coordinated-runtime",
+        "scratch/coordinated-runtime"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "qualification_environment",
+        "recovery_state",
+        "regenerable_scratch",
+        "routine_report"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_component_authority.py",
+          "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_protected.py",
+          "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+          "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+          "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "developer-storage-maintenance",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/storage-p5"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "recovery_state"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_admission.py",
+          "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_maintenance.py",
+          "blob": "f5f3a9bf4273119bbb86479da3ed1732f13d7d3a",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_pressure.py",
+          "blob": "915b8974a03b6dc37afd9a0ba9ff15e5a9256962",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_reservation.py",
+          "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_schedule.py",
+          "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "developer-tool-cache",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/tmp",
+        ".pocketlab-dev/tools",
+        ".venv",
+        "node_modules"
+      ],
+      "artifact_types": [
+        "abandoned_scratch",
+        "lifecycle_metadata",
+        "regenerable_scratch",
+        "reusable_cache"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+          "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+          "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+          "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+          "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_protected.py",
+          "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
+          "blob": "5d48c35f4a668f6fdc7504b210b33a68985d9ce6",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev-scratch.sh",
+          "blob": "12bd615ff0c98d184233302ccedc8d7b0087fce9",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/documentation_security_tools.py",
+          "blob": "d9c0865562d48817653011c92bc26b1175e05e37",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "historical-archive",
+      "status": "pending",
+      "namespaces": [
+        "historical/archive"
+      ],
+      "artifact_types": [
+        "historical_archive"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p3-lifecycle-evidence",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/storage-p3"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "recovery_state"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_execution.py",
+          "blob": "871228a8bedabe9b4fd4419c82f0155f3efe2912",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_receipts.py",
+          "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p3-qualification-fixture",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/storage-p3/fixtures",
+        ".pocketlab-dev/storage-p3/quarantine",
+        ".pocketlab-dev/storage-p3/restores"
+      ],
+      "artifact_types": [
+        "regenerable_scratch"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_authority.py",
+          "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_execution.py",
+          "blob": "871228a8bedabe9b4fd4419c82f0155f3efe2912",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_receipts.py",
+          "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_tree.py",
+          "blob": "bb3ed5bd220e4f5b8e83d92b44ccd6e0025eab6e",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "pocketlab-lite.docs-playwright",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/tmp/playwright",
+        ".pocketlab-dev/validation/docs-scratch"
+      ],
+      "artifact_types": [
+        "abandoned_scratch",
+        "failed_diagnostics",
+        "interrupted",
+        "lifecycle_metadata",
+        "regenerable_scratch",
+        "routine_report",
+        "successful_managed_scratch"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_activation.py",
+          "blob": "84444588df057b6441650d445d7aad8d1229363f",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_anchor_service.py",
+          "blob": "6b3b431a9360462f24abd09d5a144b2ff7a168fe",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_case_evidence.py",
+          "blob": "6b30cac3d9199f6258c9796eddd474f4856cb123",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_case_runner.py",
+          "blob": "31ce52f97b16e8e699e9151ad3d2eadb6270f20c",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_references.py",
+          "blob": "57550e7a02e6304c6814e85183ad91feda91bded",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_report_authority.py",
+          "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+          "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+          "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_trust_anchor.py",
+          "blob": "03dae4756afce183e2b316a908ef3d5e20ba6398",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/docs_mkdocs_server.py",
+          "blob": "6353fcb7c473ee99246a46b028016224345bdff7",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+          "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/p4-playwright-report.ts",
+          "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/run-docs-tests.py",
+          "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "production-release",
+      "status": "pending",
+      "namespaces": [
+        "checksums.txt",
+        "dist.zip",
+        "pocketlab-lite-release.json",
+        "pocketlab-lite-source.zip"
+      ],
+      "artifact_types": [
+        "promoted_evidence"
+      ],
+      "source_contract": [
+        {
+          "path": ".github/workflows/release-dist.yml",
+          "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/publish_trusted_release.py",
+          "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "qualification-controller",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/qualification-components",
+        ".pocketlab-dev/qualification-runs"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "qualification_environment",
+        "recovery_state",
+        "regenerable_scratch"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_component_authority.py",
+          "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_protected.py",
+          "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/qualification_controller.py",
+          "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "release-evidence",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/release-evidence",
+        "contracts/generated/releases"
+      ],
+      "artifact_types": [
+        "promoted_evidence",
+        "recovery_state"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/backend_runtime_promotion.py",
+          "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+          "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/publish_trusted_release.py",
+          "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "security-assurance",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/validation"
+      ],
+      "artifact_types": [
+        "failed_diagnostics",
+        "regenerable_scratch",
+        "security_evidence"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_component_authority.py",
+          "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_protected.py",
+          "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/security_assurance_report.py",
+          "blob": "4f652c4be42bc22e58885e8393ad81b02a4df178",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/security_assurance.py",
+          "blob": "3e37e103d50608f1b99726d7a4195ff0091c0744",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/validation_evidence.py",
+          "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "source-packaging",
+      "status": "pending",
+      "namespaces": [
+        ".pocketlab-dev/releases"
+      ],
+      "artifact_types": [
+        "historical_archive",
+        "lifecycle_metadata",
+        "regenerable_scratch",
+        "routine_report"
+      ],
+      "source_contract": [
+        {
+          "path": "scripts/dev/lite/dev_storage_package_authority.py",
+          "blob": "411a479bd2615544701b10a732a19c671c86162c",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_package_integrity.py",
+          "blob": "a8d9da23328543342c01f128bda0d61587f71a4b",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/dev_storage_package_producer.py",
+          "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/release_source_package.py",
+          "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/lite/release_source_sbom.py",
+          "blob": "896b982a08e5e6652ed0a6071be6a9b28eec85df",
+          "status": "pending"
+        },
+        {
+          "path": "scripts/dev/release-dry-run.sh",
+          "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "status": "pending",
+      "namespaces": [],
+      "artifact_types": [
+        "unknown"
+      ],
+      "source_contract": []
+    }
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/docs-security-supply-chain.yml",
+      "blob": "02895f7bd756ff93f0db265d7003bd489ceb7ab4",
+      "bytes": 7775,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": ".github/workflows/lite-quality.yml",
+      "blob": "5a53436d3b8d38fe042ee35ec4d47d82ba216382",
+      "bytes": 9500,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": ".github/workflows/release-dist.yml",
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "bytes": 23210,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "contracts/dev-storage/decision.schema.json",
+      "blob": "1a05ed7e56cfe9ee81db350e6136548e71d052f9",
+      "bytes": 12614,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/facts.schema.json",
+      "blob": "f9daee8e6dddd3c37738b4ff56fa645cd749a8b4",
+      "bytes": 26753,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-approval.schema.json",
+      "blob": "70fc91620473d685bb574a2bc3525e1a0d9fbc1b",
+      "bytes": 5171,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-archive.schema.json",
+      "blob": "0de66d21ae5f2e2c5f1c3186847a8b4ae1dc3c98",
+      "bytes": 12836,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-capacity-observation.schema.json",
+      "blob": "22dda9c7e97851ea4fbe3ef7f19b607b03314965",
+      "bytes": 17138,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-inventory.schema.json",
+      "blob": "27c5c659972170eed14615cc908c05d75b566310",
+      "bytes": 9953,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-nas-activation.schema.json",
+      "blob": "fa3c18c75b77fcc33d01379396d18dd80cb0dab7",
+      "bytes": 1672,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-nas-qualification.schema.json",
+      "blob": "12a1dec35fae07f50953294844f82057e33db452",
+      "bytes": 1209,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-nas-revocation.schema.json",
+      "blob": "2d2075ed16fc945f02ff51cc666d5b5cec0ef0b5",
+      "bytes": 1369,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-operation.schema.json",
+      "blob": "2c7807ca37569da4f494d6d53af3b6af3d92ac4f",
+      "bytes": 1743,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-plan.schema.json",
+      "blob": "3f64c7066bb3b9239aac1b77304d1afc05e36054",
+      "bytes": 46639,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-receipt.schema.json",
+      "blob": "09c719919d3d5bca3eed9465ca327b491fa8eb62",
+      "bytes": 3936,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p3-recovery.schema.json",
+      "blob": "f20ac63ab0a753508fb6764ee58311b10fc49fb4",
+      "bytes": 5056,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-accounting-authority.schema.json",
+      "blob": "4eabcb235337faf703e6a18d284dcb3f8fe9810e",
+      "bytes": 710,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-accounting-client.schema.json",
+      "blob": "1e34123f51f1f3f0595a01c95d2a9a807656e649",
+      "bytes": 2101,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-accounting-transaction.schema.json",
+      "blob": "e38414d135565cfe2c2bf2bd526a542023082012",
+      "bytes": 14479,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-accounting-trust-policy.schema.json",
+      "blob": "c4fbb29b0c79987f05a3200e62caacfb5acc6778",
+      "bytes": 2636,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-activation-event.schema.json",
+      "blob": "931ca1429d7b45bdc904690c105e1ec8044eff79",
+      "bytes": 14833,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-allocation-proof.schema.json",
+      "blob": "f3a701b78cc75b2835673acf9464355cb1b88f83",
+      "bytes": 46594,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-anchor-migration-review.schema.json",
+      "blob": "1fa333821f62f574e656c625ebda2c5c0ac617f4",
+      "bytes": 10448,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-anchor-rotation-review.schema.json",
+      "blob": "dadd3ad8a0ff52bf90bd625f35ed87387a7de413",
+      "bytes": 3046,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-browser-run.schema.json",
+      "blob": "38f5e2f9239a9507412119d745a7102ea9ccd960",
+      "bytes": 3550,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c2-c3-handoff.schema.json",
+      "blob": "c7d43f877a6e5e3abff03f35b430817a406738e8",
+      "bytes": 3855,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-authority-report.schema.json",
+      "blob": "597d29021c2e15c065f7ec98dc24cde070532559",
+      "bytes": 3094,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-custody-manifest.schema.json",
+      "blob": "1a30788c1dbb34fa404353a36acd34a022be5daa",
+      "bytes": 4260,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-independent-review.schema.json",
+      "blob": "37c6edea9b2dc453c3561eb2691ec3a526f68c44",
+      "bytes": 2816,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-journal-quiescence.schema.json",
+      "blob": "0fa6ba751193665cbe77cd19c6de34b50d826d26",
+      "bytes": 1251,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-reconciliation.schema.json",
+      "blob": "f26fb7766a133ff59255bf3387cf85edcf9ea854",
+      "bytes": 3119,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-ten-boundary-matrix.schema.json",
+      "blob": "d2a57354daeb3bc6c38cb8bf208977145b628aaf",
+      "bytes": 5168,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-c3-trust-transport.schema.json",
+      "blob": "943755e60f7c3625d22da544c7a2e9a623b92c3e",
+      "bytes": 5087,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-cache-generation.schema.json",
+      "blob": "ae9b15bb97ace3062a75acc11fde65c6b40a8281",
+      "bytes": 7228,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-cache-payload-owner.schema.json",
+      "blob": "322a692847a45a1cc725bf942c625c119e01bd31",
+      "bytes": 3105,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-child-session.schema.json",
+      "blob": "4e6d947d131d640429f5bcfb85dd01115477e624",
+      "bytes": 4343,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-component-owner.schema.json",
+      "blob": "92ca0e23cb91b3c7160382fc642c8e2782b9fecc",
+      "bytes": 3297,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-component-terminal.schema.json",
+      "blob": "d14fcf2792741a8f3253b5fcafd0de64a3f8b9c2",
+      "bytes": 1946,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-consumer-census.json",
+      "blob": "5d3f4929afcdf77797a62191c282c610a2806bfb",
+      "bytes": 13734,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-consumer-census.schema.json",
+      "blob": "6504a20d4cb73382dc3ddc374d6c24e3cfb9ae35",
+      "bytes": 2761,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-controller-cleanup-source.schema.json",
+      "blob": "226fd67b32f430fb469181cea4ea3d8c40bf79bf",
+      "bytes": 1314,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-coordinated-run.schema.json",
+      "blob": "fb305045f4e37f058e27466914f010e24391fe9d",
+      "bytes": 3543,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-developer-package.schema.json",
+      "blob": "c1791dc3aadcb393a5102079dad4610c673276ca",
+      "bytes": 4220,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-generation-reservation.schema.json",
+      "blob": "acfbdead999108eac17f0bc666adfb27365c7e72",
+      "bytes": 2875,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-historical-source-association.schema.json",
+      "blob": "7905b9f5245ae7b5f06c6f192f4ffc93de0969bf",
+      "bytes": 5417,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-historical-source-associations.schema.json",
+      "blob": "25372e184d6841069109a92f299b49d7a0afe8e3",
+      "bytes": 6955,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-independent-accounting-proof.schema.json",
+      "blob": "dda4b8b420ed84e787aeeb450177e3c3106419cf",
+      "bytes": 6108,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-lifecycle-effect-observation.schema.json",
+      "blob": "a1e184fefe187c14b872b536a59e7ebbb1971b08",
+      "bytes": 6842,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-migration-history.schema.json",
+      "blob": "f61427a47296a2277a6669457bddc2bf9c0eee5c",
+      "bytes": 5270,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-migration-intent.schema.json",
+      "blob": "b0171a2d7af1bd9dd58d0b60ff3c24931a3ba010",
+      "bytes": 1450,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-migration-lineage.schema.json",
+      "blob": "640c12d7a5d6110540b7086c6e05b039bb128af9",
+      "bytes": 2346,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-migration-reconciliation.schema.json",
+      "blob": "69ad3c6fe8c0ef58a95d744cbab65b9df1fe6970",
+      "bytes": 2196,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-package-classification.schema.json",
+      "blob": "a2309c8021fb3d3d854a567fa65536e8406ade88",
+      "bytes": 2146,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-playwright-projection.schema.json",
+      "blob": "1a7a3c26e434b2bf14b5da7459a44fdc4f44ecea",
+      "bytes": 1517,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-pypi-wheelhouse.schema.json",
+      "blob": "61c8a4c461464eb5b3dfb3d6c543c381141ba0f5",
+      "bytes": 2710,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-case-bundle.schema.json",
+      "blob": "3266a2cf4442491611fc009f1c8e8428427b0221",
+      "bytes": 48431,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-case-catalog.schema.json",
+      "blob": "9c7370f0c7d77c1efd285402ce292c511e6ce66d",
+      "bytes": 7814,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-case-receipt.schema.json",
+      "blob": "6d8478a2bb28fd96bcb6ba0ccf2d94fb18853cff",
+      "bytes": 51548,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-cases.json",
+      "blob": "5cbdee1f5bf4bc85af36c477250ef5f431819b88",
+      "bytes": 95120,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-catalog.schema.json",
+      "blob": "0d6a89879f78b9c432e50372135d17bd8e7573bb",
+      "bytes": 3271,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-evidence.schema.json",
+      "blob": "7aa95a64950da9fee2e84736d6382cf5b4993094",
+      "bytes": 13212,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-execution.schema.json",
+      "blob": "c3ddd35743ad17bfb04d3e9e2ecb2c5df26fb3a9",
+      "bytes": 3908,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualification-scenarios.json",
+      "blob": "9aeff27b0077816a406c2da205fafbdfbbb4bf45",
+      "bytes": 15722,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-qualifier-rotation.schema.json",
+      "blob": "c60e237712d77a3d8368ca09f87762bcdf4668c3",
+      "bytes": 1490,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-reference-dependency.schema.json",
+      "blob": "56212b72ea406d729685ce06a6f921a4f4f0e748",
+      "bytes": 5620,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-reference-transaction.schema.json",
+      "blob": "7bc37cecedcd566ad4eec1fe8ddd3784932a2726",
+      "bytes": 2240,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-report-owner.schema.json",
+      "blob": "006a177555a36833781b954ff492223002c70615",
+      "bytes": 2080,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-retained-report-observation.schema.json",
+      "blob": "7e5bbf9728c35c54497815b2ee8fb5968b3a29e0",
+      "bytes": 2463,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-shared-reference-view.schema.json",
+      "blob": "089582c48793f2248738c37f6c0794b263355c16",
+      "bytes": 4273,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-source-reconciliation.json",
+      "blob": "d92100b7d9e1b26fc5e7226e87b9f129c08253d1",
+      "bytes": 732469,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-stage2c-selection.schema.json",
+      "blob": "21a30ea51527e8b6a139b194b9127fc3a4f2f6d1",
+      "bytes": 4481,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-stage2c-standard-result.schema.json",
+      "blob": "265b0b2700f4c8c9ad241865dd51a5cc9aa1147c",
+      "bytes": 5488,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-summary-owner.schema.json",
+      "blob": "fdbd2b3157b67fa1afb1778efbace5a794c76d51",
+      "bytes": 1119,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-summary-reference-closure.schema.json",
+      "blob": "29a56e21f4b7b35dca57d50afa2c22e48e053acf",
+      "bytes": 3839,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-synthetic-copy-observation.schema.json",
+      "blob": "2787ce55f476e5c66b5f59b3c5c8055793953441",
+      "bytes": 3894,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json",
+      "blob": "43a4065286a19ccbb8941367e687730aca71dded",
+      "bytes": 7326,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p4-validation-receipt.schema.json",
+      "blob": "98cbd59f381798cd2954bdc547728aab101e8cc2",
+      "bytes": 1150,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-maintenance-dirty.schema.json",
+      "blob": "e295193d1d18359d0cd1d20a283c49ac20e2c503",
+      "bytes": 1216,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-maintenance-result.schema.json",
+      "blob": "3dae91e1378ec517c507983cc1f4c15bdf68360e",
+      "bytes": 19892,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-maintenance-state.schema.json",
+      "blob": "f62a520efafc9ca137e74ea64f157ee90927d2d2",
+      "bytes": 9926,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-maintenance.json",
+      "blob": "5bb539209cee0d8dfd6c7a890403249a10af09b8",
+      "bytes": 358,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-maintenance.schema.json",
+      "blob": "f1b8ed71649706d78f1a77fc0816b842e5974805",
+      "bytes": 1301,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-producer-reservation.schema.json",
+      "blob": "fd3c1b344fcf7aad212acee041d9b15109b84f13",
+      "bytes": 2227,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/p5-r01-benchmark-result.schema.json",
+      "blob": "56ee981ee32916de5853c1cfcd47380195ef876d",
+      "bytes": 9988,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/policy.json",
+      "blob": "02b99668ffd42fb9aea63b55db176ce8c3a38889",
+      "bytes": 1843,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/policy.schema.json",
+      "blob": "06b633e1bbddeae0eb3972aaa1ff67c588602df9",
+      "bytes": 7615,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/producer-registry.json",
+      "blob": "6aa866e218f5037b09412cdb7b4df312f9924b50",
+      "bytes": 29650,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "contracts/dev-storage/producer-registry.schema.json",
+      "blob": "2dc27d95bcefee6eb0d9d59056d75a0c431a078a",
+      "bytes": 6351,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "docs/development/developer-storage-lifecycle.md",
+      "blob": "2c39e51a021bb811894a84ad46f96f605138d250",
+      "bytes": 243089,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "docs/development/developer-storage-r01-authority-audit.md",
+      "blob": "1ef55e4869d31db2e98ae5fbcd95876251d7358b",
+      "bytes": 24894,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "package.json",
+      "blob": "a999c5cccd2069f95a97b794740d9d7f54ac3e5b",
+      "bytes": 27411,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "playwright.config.ts",
+      "blob": "42c66c7268d95e9dd4c11255811d278b036fa652",
+      "bytes": 6555,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "playwright.docs.config.ts",
+      "blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
+      "bytes": 4406,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "playwright.managed.config.ts",
+      "blob": "75ad33f9f21aebb9ae13fde3560d6a0dc0f4e32f",
+      "bytes": 2667,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "playwright.security.config.ts",
+      "blob": "dbf51ff15d25b6e650e318540758128a18a0f192",
+      "bytes": 1123,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/backend_runtime_promotion.py",
+      "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+      "bytes": 135531,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "bytes": 88019,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_authority.py",
+      "blob": "c2fe57f41ea1325fab0554b64053f9059756fee6",
+      "bytes": 6613,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_client.py",
+      "blob": "d1c2d63fec7132cc6036bb8736e62632b7f8ab7a",
+      "bytes": 20099,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_enforcement.py",
+      "blob": "72e6c21e3fd96338504acd5a56183f63223955bf",
+      "bytes": 22852,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_journal.py",
+      "blob": "b56c9cf2591d3756a7868d2dc4a8bc36285a20b3",
+      "bytes": 34016,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_protocol.py",
+      "blob": "16fc0a58ad400f05d5e73a6aa8867b1789c614df",
+      "bytes": 14943,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_service.py",
+      "blob": "39005327858ba8c91f94ec9b4d15371197ed2892",
+      "bytes": 23575,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_sqlite.py",
+      "blob": "fc6ae132623ec13b30d8191bb32ddf3139ce5e05",
+      "bytes": 47616,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_transport.py",
+      "blob": "977c17bb04a8826580b08aafcbcf972c84ffffbb",
+      "bytes": 14302,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting_trust.py",
+      "blob": "2039872a0b0aa3f6c9dcd9421642f24fd3e1272c",
+      "bytes": 4241,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_accounting.py",
+      "blob": "1ee45e5437bc7d0695be541d461b88ff09064770",
+      "bytes": 13644,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_activation.py",
+      "blob": "84444588df057b6441650d445d7aad8d1229363f",
+      "bytes": 64705,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_actual_accounting.py",
+      "blob": "b30c69209342fc7caba5556a30e323d8b3a1517f",
+      "bytes": 30386,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_adapters.py",
+      "blob": "552a591b7102f44284fbf1bebe80f2ea98b74d63",
+      "bytes": 40685,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "bytes": 11227,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_allocation_fs.py",
+      "blob": "dfb4332406f5e130ab0b9e12cd835c2588acc9af",
+      "bytes": 26282,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_allocation.py",
+      "blob": "f24d5bcb32f0d566414bcc39ed5ff96df1a0c225",
+      "bytes": 14621,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_anchor_service.py",
+      "blob": "6b3b431a9360462f24abd09d5a144b2ff7a168fe",
+      "bytes": 26500,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_archive.py",
+      "blob": "29971d772ae344d604f83b6c4f86adffbd21704c",
+      "bytes": 25820,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_assurance.py",
+      "blob": "7ca0a0539558b0a4721dfce78f9a1ca4c29faff0",
+      "bytes": 4264,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_authority.py",
+      "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+      "bytes": 20260,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_browser.py",
+      "blob": "6e7ecd8abf27df1fd23a892fe9d92591e43c5216",
+      "bytes": 10388,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c2_c3_handoff.py",
+      "blob": "3d5c8beeb9f756f3e70ab97c6e36e7ed88a61589",
+      "bytes": 60173,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_admin.py",
+      "blob": "babadf237b9033743e9a4ba0ace3d32f91f98cc6",
+      "bytes": 31150,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_authority.py",
+      "blob": "1380b5b0ef7e0d719c6dbec6e8ab22caaaddd06e",
+      "bytes": 25449,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_custodian.py",
+      "blob": "eff9147c4f7a154221ce6326800ef1a3924d4dc7",
+      "bytes": 23125,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_qualify.py",
+      "blob": "89dbc1b8eeec95419b2629ed9da500819c9363f7",
+      "bytes": 86440,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_retained.py",
+      "blob": "05b5b54deb1007c58156ae8dc052496a3ac2356e",
+      "bytes": 16603,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_c3_reviewer.py",
+      "blob": "597ac54548c34b7d7957e29f7bcf551b627eb4e0",
+      "bytes": 5499,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+      "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+      "bytes": 18927,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_coordination.py",
+      "blob": "31e9c1a53cf782a91f5076a1628da299abc09332",
+      "bytes": 8899,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "bytes": 9863,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_payload.py",
+      "blob": "40498532832aec2cf67b7ccee81bb629011abac7",
+      "bytes": 13869,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_capacity.py",
+      "blob": "711293fd80503d70d912f421aea57be369c39ff2",
+      "bytes": 23314,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_case_evidence.py",
+      "blob": "6b30cac3d9199f6258c9796eddd474f4856cb123",
+      "bytes": 66341,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_case_resources.py",
+      "blob": "475a2a5eace55b4523f815cc5366ac6b469ac863",
+      "bytes": 25654,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_case_runner.py",
+      "blob": "31ce52f97b16e8e699e9151ad3d2eadb6270f20c",
+      "bytes": 78011,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_child_session.py",
+      "blob": "7c25e93bf220572590fd85b2cc7e4d98c21165f0",
+      "bytes": 8378,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "bytes": 21299,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_consumer_census.py",
+      "blob": "633598d56180c768bc960968418869600868b398",
+      "bytes": 4464,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_controller_case.py",
+      "blob": "023591698966b212f34f06f9eb3bbab6188b5af7",
+      "bytes": 2863,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_dependency_authority.py",
+      "blob": "bfd2b5e45e971dcd6c19de72fca8504d5a2e6466",
+      "bytes": 59448,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_execution.py",
+      "blob": "871228a8bedabe9b4fd4419c82f0155f3efe2912",
+      "bytes": 60498,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_fs.py",
+      "blob": "32ca0d088481fec8bceebfb00c65536228082d28",
+      "bytes": 14437,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_inventory.py",
+      "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+      "bytes": 8150,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_lifecycle_effects.py",
+      "blob": "78ec04cf9c2b825824dd6e4c53baef5bc6b58334",
+      "bytes": 27479,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_maintenance.py",
+      "blob": "f5f3a9bf4273119bbb86479da3ed1732f13d7d3a",
+      "bytes": 67084,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_manager.py",
+      "blob": "0a67f2749954313abee668938ca87f75274f6da5",
+      "bytes": 29570,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_observation.py",
+      "blob": "f38438b633d4cf8419584df2be6e0285c8e7e134",
+      "bytes": 8568,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_p4_allocation_admin.py",
+      "blob": "8378ae8225526c83d85b27e821dd46482473dc8e",
+      "bytes": 27248,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_p4_qualification.py",
+      "blob": "82a57963cc06ad439efdde33c97dac45c3af867e",
+      "bytes": 6822,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
+      "blob": "2362cb15ccf0e11964090622c84b6d5a80295c78",
+      "bytes": 52696,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_package_authority.py",
+      "blob": "411a479bd2615544701b10a732a19c671c86162c",
+      "bytes": 18028,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_package_integrity.py",
+      "blob": "a8d9da23328543342c01f128bda0d61587f71a4b",
+      "bytes": 8273,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "bytes": 9154,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_pagination.py",
+      "blob": "b163a7d4cbdb49647f3c86ebeb62466106f64df0",
+      "bytes": 17342,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_planning.py",
+      "blob": "e3657d3a0745f5490bd406ca7eda5759f4bf3c23",
+      "bytes": 7431,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_policy.py",
+      "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+      "bytes": 29833,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_pressure.py",
+      "blob": "915b8974a03b6dc37afd9a0ba9ff15e5a9256962",
+      "bytes": 4236,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_producers.py",
+      "blob": "cf18ad606ffa846c2c13729f4059201d1b319098",
+      "bytes": 5769,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_profiles.py",
+      "blob": "594203187e34ab9bed2ec17698f7eca14920652c",
+      "bytes": 11175,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "bytes": 5501,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_provider.py",
+      "blob": "7c198c49df3a9014c5026efe8a9ca412b62258d6",
+      "bytes": 20130,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
+      "blob": "5d48c35f4a668f6fdc7504b210b33a68985d9ce6",
+      "bytes": 12761,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_qualification_authority.py",
+      "blob": "10229404d4309cd9e8cb675845d66d607193ca7f",
+      "bytes": 15169,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_qualification_preflight.py",
+      "blob": "e347c51c33879657fc2aaa5be83bb6b1cc97e01e",
+      "bytes": 6398,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_real_case.py",
+      "blob": "6314feb3f2836852aaa86fab1d95e6dc88bb993b",
+      "bytes": 33302,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+      "blob": "77c43b6096a826fc1e944c0a48dcf4a6e42ed877",
+      "bytes": 20363,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_receipts.py",
+      "blob": "34defc539b8729c933e05011b2b1ab7fd5ed6256",
+      "bytes": 32944,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_recovery.py",
+      "blob": "0c7a114cc7d6e5ff1d27175750d8f3a3fef7175e",
+      "bytes": 35568,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_references.py",
+      "blob": "57550e7a02e6304c6814e85183ad91feda91bded",
+      "bytes": 12472,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_report_authority.py",
+      "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+      "bytes": 10232,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "bytes": 19278,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_retained_reports.py",
+      "blob": "65aee81f0041c606bc44905c061697f2e40c3db3",
+      "bytes": 4770,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_run_quiescence.py",
+      "blob": "83dbe697d6c05ff5896b4778fe6a294a3487b2e3",
+      "bytes": 4785,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "bytes": 6662,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "bytes": 5263,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+      "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+      "bytes": 35556,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_synthetic_case.py",
+      "blob": "d884fe3a79213d143c50fa9f406fb0e84961dd44",
+      "bytes": 9667,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_tree.py",
+      "blob": "bb3ed5bd220e4f5b8e83d92b44ccd6e0025eab6e",
+      "bytes": 13516,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_trust_anchor.py",
+      "blob": "03dae4756afce183e2b316a908ef3d5e20ba6398",
+      "bytes": 15898,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/dev-scratch.sh",
+      "blob": "12bd615ff0c98d184233302ccedc8d7b0087fce9",
+      "bytes": 3766,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/docs_mkdocs_server.py",
+      "blob": "6353fcb7c473ee99246a46b028016224345bdff7",
+      "bytes": 7035,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/docs_scratch_lifecycle.py",
+      "blob": "0b651c58a388a941a1db0ae9bae67dbd0a799c6d",
+      "bytes": 38063,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/documentation_security_tools.py",
+      "blob": "d9c0865562d48817653011c92bc26b1175e05e37",
+      "bytes": 36177,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/p4-playwright-report.ts",
+      "blob": "74ef6ead825f3d476ffd54f1179047394844fcdb",
+      "bytes": 2525,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/publish_trusted_release.py",
+      "blob": "1d1153727145ccebe8728ec39704b48e54f262fd",
+      "bytes": 6174,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "bytes": 201369,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_https_bridge.ps1",
+      "blob": "a15546bbf7e1e369ac106f3b4f0952cbfff15054",
+      "bytes": 7884,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_pm2.py",
+      "blob": "bf79dccbf10dbbc03f7a829024959446d5da9b87",
+      "bytes": 17017,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_rclone.py",
+      "blob": "d58b76699edbb5746a268cfc9506ef6e25fac09e",
+      "bytes": 10804,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_trust_bootstrap.py",
+      "blob": "23c69ae70e702338b5ce19714fc57b6eee59dd2a",
+      "bytes": 33439,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/qualification_webdav.py",
+      "blob": "71380e668c9aa1874d33af7eb4188e8c703058a6",
+      "bytes": 14048,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/release_source_package.py",
+      "blob": "0fee581503363cfdad2f5014e56b7a660bdbc725",
+      "bytes": 40063,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/release_source_sbom.py",
+      "blob": "896b982a08e5e6652ed0a6071be6a9b28eec85df",
+      "bytes": 15429,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "bytes": 51493,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/run-docs-tests.py",
+      "blob": "2942f9dd28676cba526261052a874367acf6e1d5",
+      "bytes": 12142,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_360.py",
+      "blob": "e2cf64f426d3dc97575740780a643709a847aac6",
+      "bytes": 26252,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_browser.mjs",
+      "blob": "e3b03cdfc971bf5e1e9f9305d6b56a0e8a8c489c",
+      "bytes": 13568,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_report_core.py",
+      "blob": "fa5a68aca162f3d32aa95b2cd5afa5fa3a57d0a2",
+      "bytes": 44463,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_report.py",
+      "blob": "4f652c4be42bc22e58885e8393ad81b02a4df178",
+      "bytes": 8949,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_runtime_probe.py",
+      "blob": "c6df03f1fd642b6a6124521e5f0d107a7387ff74",
+      "bytes": 7057,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_runtime_tunnel.py",
+      "blob": "02383a6fbf4b092dbfa90f67725b8bf3817f26bf",
+      "bytes": 20220,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance_toolchain.py",
+      "blob": "a3f2d7306a63327a7bd920d47b0399ae7d5facd9",
+      "bytes": 125002,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "scripts/dev/lite/security_assurance.py",
+      "blob": "3e37e103d50608f1b99726d7a4195ff0091c0744",
+      "bytes": 51733,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "bytes": 16238,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "scripts/dev/release-dry-run.sh",
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "bytes": 6051,
+      "status": "pending",
+      "discovery": "registry"
+    },
+    {
+      "path": "Taskfile.yml",
+      "blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "bytes": 35217,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.docs.yml",
+      "blob": "52cbee9e704790d33b954c99a1bdf8f9875ff4a6",
+      "bytes": 28212,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.lite.yml",
+      "blob": "0269f19c09304fa9e86eeb7528b043c99d98ba9f",
+      "bytes": 37243,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.parity.yml",
+      "blob": "21317e35e1e868f094e6504ca4b0934577379323",
+      "bytes": 9705,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.readme.yml",
+      "blob": "aa9e1df242315b59cb3646b169cf676e308271a5",
+      "bytes": 862,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.release.yml",
+      "blob": "f2a74f8c2143f737dca265be19d5b0b8e3007335",
+      "bytes": 472,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.ui.yml",
+      "blob": "08f08064d4d8fd892096d81e89e83bb1beda8401",
+      "bytes": 19624,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tasks/Taskfile.windows.yml",
+      "blob": "e03cbdd309ff75e131aa4230b73f3fda0474fa36",
+      "bytes": 649,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_backend_runtime_promotion.py",
+      "blob": "dfe18b0d8ef5f4328e5f02132e05d6dc90a3f89a",
+      "bytes": 23116,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_coordinated_runtime_promotion.py",
+      "blob": "696ff9b209e373b7e98e4e935c40079f56d3af0c",
+      "bytes": 25073,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_coordinated_runtime_qualification.py",
+      "blob": "bb70879f0061ce3f6ccdde481f1a831d8540f609",
+      "bytes": 12168,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_isolated_qualification_lane.py",
+      "blob": "d882f0fe49df59649e0886cb607c7d2ed722e2de",
+      "bytes": 19783,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_nats_qualification_ports.py",
+      "blob": "70dec3bed7c58de34c57bc62bf490b2d61a85e2d",
+      "bytes": 971,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_photo_backup_candidate_qualification.py",
+      "blob": "1a5014c82b6a617b2f46906276de8dc61331e9cd",
+      "bytes": 7852,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_qualification_controller.py",
+      "blob": "99c123d243ee335547ddf55b61892bf4ed00500c",
+      "bytes": 54648,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_qualification_https_bridge.py",
+      "blob": "7a068b484cf08b54e787856ea55e849db00f5c99",
+      "bytes": 1249,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_qualification_owner.py",
+      "blob": "c34da160d4d8a497942156c34d2f2ce30cb5eec7",
+      "bytes": 17011,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_qualification_pm2.py",
+      "blob": "7d4840c3694e02aa1da196e799a37ee14b6864ed",
+      "bytes": 2851,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_runtime_phone_qualification.py",
+      "blob": "4c40882162c852b2b83e1067e602cf86ac004abc",
+      "bytes": 10875,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance_360.py",
+      "blob": "875b6eb3dad2d058ac0a811cecbbbb2bdc71360c",
+      "bytes": 9398,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance_controls.py",
+      "blob": "64520c4163def9d60e9b7299f2b49e710e554484",
+      "bytes": 20585,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance_portability.py",
+      "blob": "a74ee48e26dd1aa16499e2a54463d7a58b85fb30",
+      "bytes": 5931,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance_scenario_contracts.py",
+      "blob": "27189e7a24f4a6106f344faccde7b7fb4bb73389",
+      "bytes": 11818,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance_toolchain.py",
+      "blob": "f60efef3ba5fcdc41a67560b226e0e6ddbe4d4fe",
+      "bytes": 30767,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_security_assurance.py",
+      "blob": "16197ac70c7a7fc6cbec100fabcf0d112cc7126b",
+      "bytes": 39622,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_system_health_android_qualification.py",
+      "blob": "94ff59ac4e29cb312dc493c2c43852fd25602f3d",
+      "bytes": 11813,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/backend/test_lite_windows_adb_qualification_tools.py",
+      "blob": "7199dfba08456f03201cbb3d9bb7d2fbf92f2308",
+      "bytes": 6940,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/browser-resolver.test.mjs",
+      "blob": "773196863b76334d5a94450fcd11f571f5dfb645",
+      "bytes": 628,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/dev_storage_r01_benchmark.py",
+      "blob": "9406169cd026d0c224d1e9c71b95b97152a45744",
+      "bytes": 14823,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/fixtures/p2-storage-facts.json",
+      "blob": "523a83b1b7786bae97706a0bc11aa49a864868dc",
+      "bytes": 3018,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/p3_storage_fixture.py",
+      "blob": "092aac4e70326fbaaa592ebb0304d206681e8805",
+      "bytes": 2706,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/runtime-evidence-sanitizer.test.mjs",
+      "blob": "9f952e46a1ed1c67b57da4e5c7160a0dda302923",
+      "bytes": 1567,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_scratch_policy.py",
+      "blob": "4b48d6bed15ed42c1c05edbf3f32bc7bdefd5501",
+      "bytes": 5593,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_adapters.py",
+      "blob": "da8979983eea376db51a837ce003a70fd77c61db",
+      "bytes": 6131,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_archive.py",
+      "blob": "86be00d8d57012584cddb2bd8fbcb525695650d6",
+      "bytes": 10465,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_capacity.py",
+      "blob": "250d7629426d490801291130780229e3af060c89",
+      "bytes": 10652,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_execution.py",
+      "blob": "461b2a66eba4bd2bc77a6807ee9f6cccd13513f3",
+      "bytes": 11302,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_general.py",
+      "blob": "dff73c959ad334e561235e8b629db49b2f46219b",
+      "bytes": 14078,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_inventory.py",
+      "blob": "bfc3cebb11a5ef65a51ef1078a23e3f1a9b09e51",
+      "bytes": 9709,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_provider_evidence.py",
+      "blob": "b52b60b87937c3119edc5209da7dc7486659c75f",
+      "bytes": 19594,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p3_recovery.py",
+      "blob": "d8f896638463482b6e1d1f2732a59015e887a8ae",
+      "bytes": 10569,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_allocation_admin.py",
+      "blob": "c6773eaff4e123923bd80cd65fb5b9a005530094",
+      "bytes": 2507,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_allocation_fs.py",
+      "blob": "0afdf6a8e544fdac486391e2be0cc42d4730e3b9",
+      "bytes": 5691,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_authority.py",
+      "blob": "5c414f3401e7506886d98df5130904993ec6f8b8",
+      "bytes": 58149,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_browser.py",
+      "blob": "cdcf47c6298bd3efd248cf92b652a6823010d38e",
+      "bytes": 4548,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c1b.py",
+      "blob": "dbd5adb13307a29936f7b1ff6e7729756c8ea104",
+      "bytes": 7897,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_authority.py",
+      "blob": "933e290607017ef650a8e6cf36bd13686351f1fb",
+      "bytes": 8252,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_c3_handoff.py",
+      "blob": "8231684746dd7f4e6bb547942a4654e19662f8c8",
+      "bytes": 3226,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_enforcement.py",
+      "blob": "b17ab22f86ab2ad2f6d60e2a3299b93448edaa68",
+      "bytes": 3284,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_standard.py",
+      "blob": "3cc65dfd9ad6460a5cd192fa2f7b8f72439db715",
+      "bytes": 10325,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_transport.py",
+      "blob": "095cdf004d56851ca53380f5fe076db1c99798d6",
+      "bytes": 13435,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2_trust.py",
+      "blob": "d0438b0338281f1d6c1b99329edc52f6302e3403",
+      "bytes": 2919,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2a.py",
+      "blob": "5a0691be8c9c1547057ab8684d74f905b6e6e09b",
+      "bytes": 13603,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c2b.py",
+      "blob": "9c3b7c02ce05f5c7aa90e55df44822207a89dd77",
+      "bytes": 15869,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c3_authority.py",
+      "blob": "e6c69b29d8ddad5c2f497b25bdc0d449fa218bf3",
+      "bytes": 24160,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c3_current_source.py",
+      "blob": "b5cbd38ef8963ee47180a3654478ac90956b3b5c",
+      "bytes": 7887,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c3_custodian.py",
+      "blob": "f6f9c5896cc0f97621348a34e9e98b7862538a88",
+      "bytes": 3617,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c3_historical.py",
+      "blob": "0df5086db23843e1330a0b33b3e431d73bdda6c3",
+      "bytes": 10600,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_c3_qualify.py",
+      "blob": "f409fa0a7a65e825e9e00f954c61ee7110488d15",
+      "bytes": 1761,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_cache_coordination.py",
+      "blob": "2e6f7ca3de512019a512780ef7a38e133fdeb470",
+      "bytes": 17103,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_case_runner.py",
+      "blob": "d6c3681acc3666d454bacf40fe8382dae8c27a85",
+      "bytes": 11116,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_components.py",
+      "blob": "dd83659673d869719f3bd2bbe872dd3142654c2b",
+      "bytes": 8416,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_dependencies.py",
+      "blob": "44b24cac8fe1d20c9471e3a4613f0bed713e12af",
+      "bytes": 15645,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_lifecycle_effects.py",
+      "blob": "def7af05afad5eae425c2b25a963b096bdfa00af",
+      "bytes": 2812,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_migration_continuity.py",
+      "blob": "f30bb129f32ab8cf4be7650d790eb303d1c2610f",
+      "bytes": 4152,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_package_integrity.py",
+      "blob": "d344a61fca8f9700a604a3e35c0a4a476702ab65",
+      "bytes": 6453,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_producers.py",
+      "blob": "26b944a5287897de33d0e29697707359535eed06",
+      "bytes": 3213,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_profiles.py",
+      "blob": "dd4a90019a77c235ae4ed01ec67819b59c4a98d7",
+      "bytes": 2530,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_protected.py",
+      "blob": "049c3f5a2dc9d3aafab1bf594443b42897cf7d78",
+      "bytes": 10838,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_pypi_generation.py",
+      "blob": "9b322f0eff23d9d9586062b91e659dbe69d1df13",
+      "bytes": 1665,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_qualification.py",
+      "blob": "d9de98f15acacb47bedf484f3cc3e35ca33f3856",
+      "bytes": 6141,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_real_case.py",
+      "blob": "8fefc3f43e236275ea93d188d9fc696358b984ec",
+      "bytes": 10604,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_retained_reports.py",
+      "blob": "a08cc294e5c28600a27873ba29d3d95e3cb9a6c3",
+      "bytes": 5246,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_standard_qualification.py",
+      "blob": "57256286fc2999743379833f7deba47284c191a8",
+      "bytes": 15169,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_synthetic_case.py",
+      "blob": "b94569f3101c2d620e157705f756b0def1572a0e",
+      "bytes": 2001,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p4_trust_anchor.py",
+      "blob": "3501b82f403f949e3827d9e2d48b49d69b303c41",
+      "bytes": 24234,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_accounting.py",
+      "blob": "9a30bfdc5eca27b5cc27a6bb711a923d6ff532d5",
+      "bytes": 18724,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_admission.py",
+      "blob": "6f8b441e40fe3cf653fcb49864982e01df7ece2b",
+      "bytes": 6539,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_orchestration.py",
+      "blob": "6c0977e1bd96b7109fd2c2158801a44ab1692b4e",
+      "bytes": 15770,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_policy.py",
+      "blob": "a2203f8879abe8a5a965fe51c6b4e870fd70769c",
+      "bytes": 10984,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_scheduler.py",
+      "blob": "559053b12863dec36f22372763514a01770edf45",
+      "bytes": 3463,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_p5_sqlite.py",
+      "blob": "c269fc52c175525c5b123d9bca3a84d340cb3dbd",
+      "bytes": 24799,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_policy.py",
+      "blob": "be5cf0a7430d660cdcf7a4c01055f8b34e708051",
+      "bytes": 14045,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_dev_storage_r01_benchmark_contract.py",
+      "blob": "bb55b74625754d6e726b89308a90df66bd047c07",
+      "bytes": 1031,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_docs_scratch_lifecycle.py",
+      "blob": "247c0cbc4875b0e7ef41180373cad2e6ebebc268",
+      "bytes": 17607,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_frontend_resource_policy.py",
+      "blob": "ddcfbabeb7dcdeb13e38866152de04d58065fe9a",
+      "bytes": 2573,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_p2_release_contracts.py",
+      "blob": "81308ca83a99734d9128f29b7fc9e3bfcbfa27b7",
+      "bytes": 28701,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_pytest_temp_policy.py",
+      "blob": "f27dedd162aa42e47dd56c8ae08aec885e518fc5",
+      "bytes": 413,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_redaction_check.py",
+      "blob": "8bd7d849c9f0c40f7335470d36c4a1e7411de6dd",
+      "bytes": 5114,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/dev/test_release_source_package.py",
+      "blob": "13cc2ed7ea059b6524aa54b562f20e0bc712114f",
+      "bytes": 15956,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/docs/test_security_assurance_correlation.py",
+      "blob": "0edf8b952ba0bbbb804c13a4938b53f2693a816b",
+      "bytes": 9499,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/docs/test_security_assurance_playbooks.py",
+      "blob": "6576fd5cf1b6a9ea4df1e421d278d2a2abc3634c",
+      "bytes": 3659,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/docs/test_security_assurance_report_readability.py",
+      "blob": "f93ea36dfe1f6fbb06975463043c9f6b029c6a99",
+      "bytes": 6941,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    },
+    {
+      "path": "tests/docs/test_security_assurance_report.py",
+      "blob": "acb62dee861d7d3bc10b3df4bd4df06d835ef40d",
+      "bytes": 8633,
+      "status": "pending",
+      "discovery": "initial-tree-selector"
+    }
+  ],
+  "selectors_source": {
+    "path": "scripts/dev/lite/dev_storage_inventory.py",
+    "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84"
+  },
+  "selectors": [
+    {
+      "id": "browser",
+      "declaration": "\".pocketlab-dev/browser-runs\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 23,
+      "status": "pending"
+    },
+    {
+      "id": "browser-report-trees",
+      "declaration": "\".pocketlab-dev/browser-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 17,
+      "status": "pending"
+    },
+    {
+      "id": "browser-summaries",
+      "declaration": "\".pocketlab-dev/browser-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 19,
+      "status": "pending"
+    },
+    {
+      "id": "cache-generations",
+      "declaration": "\".pocketlab-dev/tools/p4-cache-generations\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 21,
+      "status": "pending"
+    },
+    {
+      "id": "controller-summaries",
+      "declaration": "\".pocketlab-dev/qualification-components/summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 14,
+      "status": "pending"
+    },
+    {
+      "id": "coordinated",
+      "declaration": "\".pocketlab-dev/validation\", r\"coordinated-runtime-[a-f0-9]{40,64}\", \"/coordinated-runtime-preflight.json\"",
+      "line": 27,
+      "status": "pending"
+    },
+    {
+      "id": "coordinated-runs",
+      "declaration": "\".pocketlab-dev/validation/coordinated-runtime/runs\", r\"[a-f0-9]{24}\", \"/owner.json\"",
+      "line": 26,
+      "status": "pending"
+    },
+    {
+      "id": "developer-packages",
+      "declaration": "adapters.RELEASES + \"/p4-developer-packages\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 28,
+      "status": "pending"
+    },
+    {
+      "id": "docs",
+      "declaration": "adapters.DOCS + \"/manifests\", r\"[a-f0-9]{32}\\.json\", \"\"",
+      "line": 24,
+      "status": "pending"
+    },
+    {
+      "id": "docs-report-trees",
+      "declaration": "adapters.DOCS + \"/p4-report-trees\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 16,
+      "status": "pending"
+    },
+    {
+      "id": "docs-summaries",
+      "declaration": "adapters.DOCS + \"/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 18,
+      "status": "pending"
+    },
+    {
+      "id": "qualification",
+      "declaration": "adapters.QUAL, r\"[A-Za-z0-9_.-]+\", \"/qualification-run.json\"",
+      "line": 25,
+      "status": "pending"
+    },
+    {
+      "id": "releases",
+      "declaration": "adapters.RELEASES, r\"[A-Za-z0-9_.-]+\", \"/pocketlab-source-provenance.json\"",
+      "line": 29,
+      "status": "pending"
+    },
+    {
+      "id": "runtime-summaries",
+      "declaration": "\".pocketlab-dev/validation/coordinated-runtime/p4-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 15,
+      "status": "pending"
+    },
+    {
+      "id": "tool-receipts",
+      "declaration": "\".pocketlab-dev/tools/documentation-security/receipts\", r\"[A-Za-z0-9_.-]+\\.json\", \"\"",
+      "line": 22,
+      "status": "pending"
+    },
+    {
+      "id": "validation-receipts",
+      "declaration": "\".pocketlab-dev/validation/p4-receipts\", r\"[a-f0-9]{32}\\.json\", \"\"",
+      "line": 20,
+      "status": "pending"
+    },
+    {
+      "id": "validation-summaries",
+      "declaration": "\".pocketlab-dev/validation/p4-validation-summaries\", r\"[a-f0-9]{32}\", \"/owner.json\"",
+      "line": 13,
+      "status": "pending"
+    }
+  ],
+  "profiles_source": {
+    "path": "scripts/dev/lite/dev_storage_profiles.py",
+    "blob": "594203187e34ab9bed2ec17698f7eca14920652c"
+  },
+  "profiles": [
+    {
+      "producer": "browser-tests",
+      "artifact_class": "deterministic-completion-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "browser-tests",
+      "artifact_class": "sanitized-test-report-tree",
+      "profile": "p4-generated-tree/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "coordinated-runtime",
+      "artifact_class": "runtime-cleanup-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "developer-tool-cache",
+      "artifact_class": "managed-cache-generation-payload",
+      "profile": "p4-managed-cache-payload/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "pocketlab-lite.docs-playwright",
+      "artifact_class": "deterministic-completion-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "pocketlab-lite.docs-playwright",
+      "artifact_class": "sanitized-test-report-tree",
+      "profile": "p4-generated-tree/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "qualification-controller",
+      "artifact_class": "controller-cleanup-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "security-assurance",
+      "artifact_class": "sanitized-validation-summary",
+      "profile": "p4-small-completion-summary/v1",
+      "status": "pending"
+    },
+    {
+      "producer": "source-packaging",
+      "artifact_class": "developer-source-package",
+      "profile": "p4-managed-compressed-package/v1",
+      "status": "pending"
+    }
+  ],
+  "synthetic_profiles": [
+    {
+      "id": "p4-large-compressed-file/v1",
+      "status": "pending"
+    },
+    {
+      "id": "p4-generated-tree/v1",
+      "status": "pending"
+    }
+  ],
+  "entrypoints": [],
+  "edges": [],
+  "findings": [],
+  "external_boundaries": [],
+  "unresolved_internal_edge_count": null,
+  "closure_gates": [
+    {
+      "id": "A-G01",
+      "status": "pending"
+    },
+    {
+      "id": "A-G02",
+      "status": "pending"
+    },
+    {
+      "id": "A-G03",
+      "status": "pending"
+    },
+    {
+      "id": "A-G04",
+      "status": "pending"
+    },
+    {
+      "id": "A-G05",
+      "status": "pending"
+    },
+    {
+      "id": "A-G06",
+      "status": "pending"
+    },
+    {
+      "id": "A-G07",
+      "status": "pending"
+    },
+    {
+      "id": "A-G08",
+      "status": "pending"
+    },
+    {
+      "id": "A-G09",
+      "status": "pending"
+    },
+    {
+      "id": "A-G10",
+      "status": "pending"
+    },
+    {
+      "id": "A-G11",
+      "status": "pending"
+    },
+    {
+      "id": "A-G12",
+      "status": "pending"
+    },
+    {
+      "id": "A-G13",
+      "status": "pending"
+    },
+    {
+      "id": "A-G14",
+      "status": "pending"
+    },
+    {
+      "id": "A-G15",
+      "status": "pending"
+    },
+    {
+      "id": "A-G16",
+      "status": "pending"
+    },
+    {
+      "id": "A-G17",
+      "status": "pending"
+    },
+    {
+      "id": "A-G18",
+      "status": "pending"
+    },
+    {
+      "id": "A-G19",
+      "status": "pending"
+    },
+    {
+      "id": "A-G20",
+      "status": "pending"
+    },
+    {
+      "id": "A-G21",
+      "status": "pending"
+    },
+    {
+      "id": "A-G22",
+      "status": "pending"
+    },
+    {
+      "id": "A-G23",
+      "status": "pending"
+    },
+    {
+      "id": "A-G24",
+      "status": "pending"
+    },
+    {
+      "id": "A-G25",
+      "status": "pending"
+    },
+    {
+      "id": "A-G26",
+      "status": "pending"
+    },
+    {
+      "id": "A-G27",
+      "status": "pending"
+    },
+    {
+      "id": "A-G28",
+      "status": "pending"
+    },
+    {
+      "id": "A-G29",
+      "status": "pending"
+    },
+    {
+      "id": "A-G30",
+      "status": "pending"
+    }
+  ]
+}
