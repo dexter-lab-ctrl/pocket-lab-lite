@@ -809,7 +809,7 @@ def main(argv: list[str] | None = None) -> int:
     candidate = _exact_candidate(repo, args.candidate_sha)
     evidence_dir = (args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}").expanduser().resolve()
     from dev_storage_admission import require_if_selected, notify_many
-    scratch = Path(os.environ.get("TMPDIR", str(repo / ".pocketlab-dev/tmp"))).absolute()
+    scratch = Path(os.environ.get("TMPDIR", "/tmp")).absolute()
     require_if_selected(repo, "coordinated-runtime", [scratch, evidence_dir])
     root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=os.environ.get("TMPDIR", "/tmp"))).resolve()
     run_id = secrets.token_hex(12)
