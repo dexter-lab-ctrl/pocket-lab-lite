@@ -2126,3 +2126,341 @@ understand the SQLite publication. Do not delete P5 state blindly, active
 reservations or authoritative evidence. R02 (peak/remaining allocation),
 R03 (interrupted producer terminal replay), R04 (cross-workspace/external
 writers) and R05 (comprehensive qualification) remain deferred.
+
+
+## P5 Stage 1C R01 — Stage 2 C9–C13 source continuation
+
+**Source disposition: R01 SOURCE IMPLEMENTATION PARTIAL — SPECIFIC IMPLEMENTATION GAPS REMAIN.**
+The C1–C8 record above is historical. This section supersedes its description
+of the ext4 fallback and updates the source/fixture ledger. No test, compiler,
+linter, schema validator, benchmark, documentation generator, operational
+producer, maintenance/scheduler action or CI intervention was executed in
+this continuation. The checked-in files are source, not qualification receipts.
+PR #668 remains draft; the final feature HEAD/tree are recorded in its
+continuation report rather than embedded in a self-referential Git tree.
+
+### C9 — Supported filesystem and reconciliation
+
+On local ext4, native cookies are positions, not entry counts. A native page
+uses continuous lookahead, a fresh-descriptor anchor comparison, the namespace
+stamp and its dirty revision. Nonprogressing/colliding/nonmonotonic cookies,
+duplicate names across adjacent buffers, or mismatched resume anchors are not
+accepted as verified progress. Stable ext4 ambiguity can restart a distinct
+lexical generation; discarded native page observations are not committed.
+The fallback reopens the namespace and keeps only the smallest bounded page
+after the last name, scanning at most 8192 directory entries per census. It
+does not load the entire namespace into memory or repeatedly admit only the
+first 256 entries. The cap counts directory entries, not just managed artifacts.
+On exhaustion the coordinator independently checks matching membership against
+the same-generation SQLite observations or staged transaction; a missing
+member causes a fresh lexical generation. A deadline leaves the earlier
+verified position or a partial retry. Membership does not establish P2
+classification, ownership, allocation or nested immutability.
+
+Non-ext4 filesystems retain the earlier native allowlist and small lexical
+fallback contract; native portability is not qualified. Unsupported, changed,
+oversized beyond the census bound, or ambiguous namespaces remain incomplete.
+The census itself may not finish under an extreme deadline; no universal
+filesystem snapshot or arbitrary external-writer guarantee is supplied.
+
+~~~mermaid
+flowchart TD
+  A[Fixed producer namespace] --> B[Native page and continuous anchor]
+  B --> C{Reopened position verified?}
+  C -->|Yes| D[Stage bounded metadata and exact observations]
+  C -->|Stable ext4 ambiguity| E[New lexical generation]
+  C -->|Changed or unsupported| F[Incomplete]
+  E --> D
+  D --> G{Exhaustion claimed?}
+  G -->|Yes| H[Bounded ext4 census against staged or durable membership]
+  H -->|Mismatch| E
+  H -->|Verified| I[Commit observations and cursor together]
+  G -->|No| I
+  H -->|Deadline or cap| F
+~~~
+
+Logical path, producer/run, selected metadata membership, physical allocation
+identity and full stat proof remain distinct. SQLite retirement compares
+independently verified absence of payload and metadata, or exact current
+replacement evidence and full member stamp signatures. Missing metadata with
+an extant payload is unresolved. A conflicting replacement is retained rather
+than silently overwriting a different independently observed allocation.
+Inode equality alone is not replacement authority. Reconciliation uses a
+persisted bounded keyset; discovery reserves part of its budget for queued
+refreshes when possible. The full fairness and rename/inode-reuse matrix
+(including a bounded native reuse scenario) remains open. Only derived
+accounting rows are eligible for retirement.
+
+### C10 — SQLite and proof resource hardening
+
+The C6 data model and private path are unchanged. No schema-table migration,
+external DB, daemon or execution authority was introduced. New optional
+state/result fields retain resume anchor, membership verification, proof cursor
+and instrumentation. Source binding still isolates incompatible implementations.
+Exact unchanged renewable rows can retain the historical observation time
+when semantic fields, proof-group digests and allocation signatures agree;
+the current publication still needs actual proof reopens. Namespace coverage
+uses change-only UPSERT. Cursor, proof, allocation and publication changes
+remain in the existing outer P5 lease and SQLite transaction.
+
+The reducer streams bounded artifact rows, retaining only a minimal global
+conflict index, uses indexed physical-identity conflict lookup, and caches at
+most 4096 paths and 4096 proof groups per invocation. Evicted allocation proofs
+are reopened; no cache persists as current evidence across invocations.
+On supported Linux x86-64/aarch64, ProofReader probes openat2 availability
+and uses kernel BENEATH, NO_SYMLINKS, NO_MAGICLINKS and NO_XDEV containment
+with two read-only O_PATH reopens and descriptor stat comparison. If the
+feature probe fails, the existing safe descriptor walker is used. An unsafe
+individual resolution is not retried using a weaker path. The backend is
+reported for independent comparison.
+
+The main DB remains 4096-byte pages, 16384 pages (64 MiB), 8192 artifact
+records, 131072 allocation/proof members, 16384 paths per proof, 4 KiB
+normalized row, 4 MiB publication and 2 MiB SQLite cache target. The four
+allowed derived DB/journal/quarantine files have individual safe-open size
+checks, not a hard aggregate disk quota. One fixed quarantine slot is
+retained; temp memory, journal growth, Python collections and kernel buffers
+must be measured. SQLITE_FULL, SQLITE_BUSY/LOCKED, deadline interruption
+and known accounting capacity/deadline errors produce a deferred unknown
+result after rollback where necessary. Existing publication remains usable
+as historical evidence. An unsafe DB or unknown failure is not silently
+adopted. No producer file or authority receipt is changed during recovery.
+
+The 30-second cooperative default and combined 10 exact attempts/100
+metadata rows remain. The coordinator reserves 60% of the observation
+window for reduction/publication; the projection deadline leaves up to
+3 seconds (15% for smaller windows) for publication. These are scheduling
+choices, not measured performance guarantees. An individual blocked I/O or
+fsync is not preemptible by the cooperative timer.
+
+~~~mermaid
+flowchart LR
+  A[Producer metadata] --> B[Bounded discovery]
+  B --> C[P2 classification and read-only P4 authority]
+  C --> D[Descendant identities and proof stamps]
+  D --> E[(Private SQLite)]
+  E --> F[Generation-fenced reconciliation]
+  F --> G[Bounded proof reopen and conflict exclusion]
+  G --> H{All current proofs and coverage?}
+  H -->|Yes| I[Complete managed allocation]
+  H -->|No| J[Verified partial lower bound or unknown]
+  I --> K[Existing pressure policy]
+  J --> K
+  K --> L[P5 coordinator result]
+~~~
+
+**Current-observation boundary:** a durable proof cursor schedules the
+next verification attempt; it is not a persisted freshness attestation.
+A record contributes current bytes only when compatible with the current
+scope generation and source binding, within applicable freshness limits,
+and its evidence and physical allocation reopen agree in the current
+observation. Shared proof reuse is invocation-local. A complete total still
+requires one full current sweep. If that sweep exceeds the observation
+window, only that invocation's verified subset may establish a lower bound,
+and the next invocation rotates the pending keyset. This prevents starvation
+of proof checking but **does not guarantee maximum-scale complete
+cross-invocation convergence**. A genuine observation-window/epoch mechanism
+or sufficiently bounded full-sweep strategy is still required for R01-008
+and R01-022 closure. Arbitrary external writers and global snapshots remain
+R04. Unknown is never zero; a partial high may establish high but a partial
+low may not clear high pressure. The 32 GiB budget and 90/70 watermarks are
+unchanged. Historical samples, protected/evidence allocation and independent
+capacity dimensions are not a reclamation promise.
+
+### C11 — Source regression inventory
+
+- Native/fault-model: ext4 cookie ambiguity, 255/256/257/544-entry fallback,
+  interrupted cursor replay, generation change, cap refusal and missing
+  membership; prior native multi-namespace, sparse/hardlink and overlap tests.
+- Derived reconciliation: extant payload with missing metadata, confirmed
+  absence, physical replacement ambiguity, rotating keyset, cache eviction,
+  unsafe symlink/special/mount resolution and proof parity.
+- Actual authority: browser summary producer publication and exact P4
+  accounting read with synthetic Git identity but real private receipt,
+  ownership, reference census, active dependency and authenticated hold
+  mechanisms. Asserts no activation, no execution authorization, independent
+  bytes and unchanged evidence during accounting; payload tamper is rejected.
+  Test-owned holds are created/removed only in disposable fixture. This is
+  not a full actual-P4 integration matrix for reports, components, cache or
+  packages, and does not grant operational trust.
+- Coordinator: synthetic 544 single-file records across browser/docs summary
+  namespaces, Observe/Assisted, independently computed allocation, actual
+  SQLite and filesystem, with fixture-only mocked producer facts.
+- Durability/concurrency: previous rollback/quarantine, unsafe DB links,
+  abrupt process exit; separate-process SQLite reader during an uncommitted
+  writer; real P5 lease contention for Observe/Observe, Observe/Assisted,
+  Observe/Status and Assisted/Status; dirty notification during publication;
+  deterministic SQLITE_FULL/INTERRUPT/BUSY/LOCKED fault injection.
+  No actual ENOSPC filesystem or independent SQLite competing-writer
+  qualification has been executed or fully authored.
+- Missing: full actual-P4 producer and authority-negative matrix, native
+  inode reuse/rename/recreation and nested membership matrix, actual disk
+  exhaustion, exhaustive publication interruption/migration/logical
+  corruption and real external writer race scenarios, plus complete
+  authority-state/pressure transition and fairness matrices. Existing
+  fixtures are not weakened or treated as passing.
+
+### C12 — Synthetic qualification harness and acceptance contract
+
+The new tests/dev/dev_storage_r01_benchmark.py supports 100, 256, 544, 1000,
+2500, 5000 and 8192 single-file artifacts and the 8193 capacity case. It
+splits runs across two namespaces; its deliberately simple fixture has
+one run, selected owner member and physical payload per target record.
+It reports these separately; proof-member count is unavailable rather than
+inferred from artifact count. Its independent oracle sums distinct physical
+payload st_blocks × 512, excluding synthetic held payloads. It does not
+reuse the reducer. Stable and mixed profiles cover cold initialization,
+repeated discovery/reopen/convergence, warm observation, cached Status,
+Preview, Assisted, file/metadata mutation, synthetic hold/release, dirty
+revision, replacement and absence. The fixture's time/Git/capacity/producer
+facts are synthetic. It is not an actual-P4 benchmark or a nested subtree
+oracle. The fixed clock also does not qualify real elapsed freshness expiry.
+
+Output is stdout JSON, versioned by
+contracts/dev-storage/p5-r01-benchmark-result.schema.json; source HEAD/tree,
+platform/filesystem, configured scale, independent expectation, per-call
+samples, wall/CPU/RSS, proc I/O when available, DB/journal/quarantine/derived
+bytes, convergence and individual gates are recorded. Missing child RSS
+and other unsupported metrics remain null. Before/after fixture hashes
+support stable-profile preservation; the mixed profile intentionally changes
+fixture data. The over-capacity case requires explicit capacity evidence
+rather than merely timing out. The full nested proof, sparse/hardlink/overlap
+performance shape, actual P4 workload, interrupted publication profile,
+complete peak journal/temporary storage, proof-member cardinality, child
+RSS and authoritative-state preservation across all mixed workloads remain
+unimplemented. Do not interpret an unavailable measurement as zero or pass.
+
+The harness accepts no mutable user-specified workspace: it allocates a
+fresh private temporary directory under /tmp, checks local ext4 and at least
+512 MiB available, bounds scale and run duration, and removes only its
+own fixture. Taskfile adds an outer process timeout. This is a WSL2 developer
+harness, not a Termux or operational-server task. Results should be retained
+outside the checkout. The temporary fixture is not retained by default.
+
+| Gate | Required independent evidence |
+|---|---|
+| Correctness (strict) | Independent allocation match, no duplicate identities, no false complete or low pressure, no unauthorized effects, convergence of stable supported inventory |
+| Status objective | Median approximately 1 second, separate cached samples |
+| Routine objective | Median approximately 5 seconds, separate warm samples |
+| Cooperative budget | 30 seconds per observation; not a kernel I/O hard guarantee |
+| Memory objective | Process peak RSS below 100 MiB, distinguish child memory availability |
+| Recovery | Prior committed publication/coverage intact or truthful deferral; derived-state-only quarantine |
+
+### C13 — Updated traceability and gap ledger
+
+Status is source-level only. All qualification entries below are **Not executed**.
+A source-authored row is not proof that it passes. Where a prior C8 entry is
+now Partial, that reflects the newly inspected boundary rather than a
+redefinition of the requirement.
+
+Source aliases (all under scripts/dev/lite/): M = dev_storage_maintenance.py,
+S = dev_storage_accounting_sqlite.py, A = dev_storage_accounting.py,
+P = dev_storage_pagination.py, O = dev_storage_observation.py,
+E = dev_storage_execution.py. Test symbols below are in the P5 accounting,
+SQLite or orchestration modules, or the P4 authority/benchmark contract
+modules identified in C11. Command abbreviations expand to:
+
+| Alias | Future qualification command |
+|---|---|
+| D | task lite:dev:storage:p5:r01:deterministic |
+| N | task lite:dev:storage:p5:r01:native |
+| A | task lite:dev:storage:p5:r01:authority |
+| U | task lite:dev:storage:p5:r01:durability |
+| B | task lite:dev:storage:p5:r01:performance |
+| S | task lite:dev:storage:p5:r01:stress |
+| V | task lite:dev:storage:p5:r01:validate-result -- /path/to/result.json |
+| R | task lite:dev:storage:p5:regression |
+| P | task lite:dev:storage:p5:policy and task lite:dev:storage:p5:admission |
+
+| ID | Original requirement | Source status | Source evidence | Regression evidence | Future command | Qualification | Expected behavior and limitation |
+|---|---|---|---|---|---|---|---|
+| R01-001 | Coordinator, P2/P4, profiles and state authority audit | Partial | M.run_observation; E.Manager.accounting_observation | test_r01_real_summary_accounting_without_activation | A | Not executed | No authority grant; full producer-by-producer audit remains open. |
+| R01-002 | Generation-bound persistent managed reducer | Authored | S.Ledger.bind/project | test_nonempty_cross_invocation_complete_replay_and_cached_read | D | Not executed | Compatible retained observations; independent totals match. |
+| R01-003 | Workspace/source/index/policy/config/integration binding | Authored | A.binding; M.run; M.dispatch | test_rollback_binding_reset_and_capacity_savepoint; test_forged_local_binding_is_not_permissive | D/R | Not executed | Changed binding cannot inherit prior current total. |
+| R01-004 | Descendant relative path, identity, blocks and proof | Authored | E.Manager.accounting_observation; S.Ledger.merge/project; O.ProofReader | test_descendant_alias_conflict_and_stat_mismatch; test_r01_proof_reader_parity_and_unsafe_members | D | Not executed | Measured disjoint st_blocks × 512; no mount escape. |
+| R01-005 | Bounded native continuation and ambiguous-cookie fallback | Authored | P.batch/finalize/verify_exhaustion | test_ext4_lexical_fallback_converges_after_cookie_ambiguity; test_ext4_exhaustion_rejects_skipped_native_member | D/N | Not executed | Stable ext4 within 8192 directory entries; unsupported behavior explicit. Deadline can prevent census completion. |
+| R01-006 | Oversized native and multiple namespace fixtures | Authored | P.batch; M.observe | test_native_cookie_pages_above_old_enumeration_cap; test_oversized_multiple_namespaces_persistent_completion | N | Not executed | Eventual native enumeration of bounded stable fixtures. |
+| R01-007 | Transactional durable cross-invocation observations | Authored | S.Ledger.merge/publish | test_process_exit_rolls_back_unpublished_page; test_r01_sqlite_reader_cannot_see_uncommitted_publication | U | Not executed | Only committed coverage visible after interruption. |
+| R01-008 | Current cross-cycle reduction after proof revalidation | Partial | S.Ledger.project/_proof_order; O.ProofReader | test_proof_order_wraps_without_promoting_previous_evidence; test_r01_coordinator_nonempty_cross_cycle | N/S | Not executed | No stale proof promotion; full sweep must fit; maximum-scale convergence still open. |
+| R01-009 | Descendant identity and ancestor/path conflict exclusion | Authored | A.conflicts; S.Ledger.project | test_same_inode_and_parent_child_across_pages_and_namespaces; test_descendant_alias_conflict_and_stat_mismatch | D | Not executed | No duplicate physical allocation. |
+| R01-010 | Conservative ambiguity exclusion | Authored | S.Ledger.reconcile_absent/project | test_reused_logical_path_different_physical_stamp_is_unresolved | D | Not executed | Ambiguous replacement remains unresolved, not zero. |
+| R01-011 | Nested proof and dirty generation invalidation | Authored | A.current_scopes; M.run_observation; O.ProofReader | test_nested_change_reference_change_and_protected_reclassification; test_r01_dirty_notification_during_publication | D/U | Not executed | Changed descendant excluded; later hint not overwritten. |
+| R01-012 | Stat verification, temporal refresh, historical Status | Authored | S.Ledger.project; M.dispatch | test_bounded_probe_cache_reopens_evicted_allocations; test_nonempty_cross_invocation_complete_replay_and_cached_read | D | Not executed | Current proof reopened; historical Status not current. |
+| R01-013 | Exact replacement, verified absence and uncertain rename/reuse | Partial | S.Ledger.reconcile_absent/_allocation_signature/_reconciliation_page | test_current_generation_missing_metadata_retains_existing_payload; test_reused_logical_path_different_physical_stamp_is_unresolved | D | Not executed | Retire only derived records; full metadata/payload rename and native inode reuse matrix missing. |
+| R01-014 | Nonempty complete managed aggregate | Authored | M.run_observation; S.Ledger.project | test_r01_coordinator_nonempty_cross_cycle | N | Not executed | Observe and Assisted 544 synthetic records match independent nonzero oracle; maximum scale not established. |
+| R01-015 | P2 protection and bucket policy | Preserved | dev_storage_policy.py:accounting_bucket; E.Manager.accounting_observation | test_exact_replacement_preserves_p2_protection_and_no_duplicate; test_r01_real_summary_accounting_without_activation | D/A | Not executed | Reference uncertainty/holds remain protected. |
+| R01-016 | Read-only exact P4 independent of archive eligibility | Partial | E.Manager.accounting_observation; dev_storage_summary_authority.py:accounting_owner | test_r01_real_summary_accounting_without_activation | A | Not executed | Real browser-summary authority fixture; remaining producer classes and negative authority combinations open. |
+| R01-017 | Complete total or partial high/unknown pressure | Preserved | M.pressure_memory/hysteresis; S.Ledger.project | test_unobserved_empty_is_unknown_but_observed_empty_is_zero; test_partial_high_and_low_boundary_use_existing_policy | D/P | Not executed | 32 GiB and integer 90/70 hysteresis; never false low. |
+| R01-018 | Independent capacity and reserve dimensions | Preserved | M.run_observation; dev_storage_pressure.py | Existing P5 policy/admission fixtures | P | Not executed | Physical, guest, inode, destination and managed pressures remain separate. |
+| R01-019 | Private bounded SQLite and indexed proof storage | Authored | S._configure/_verify_schema; S.Ledger._bounds | test_rollback_binding_reset_and_capacity_savepoint | D/U | Not executed | 64 MiB main DB; not total disk or RSS. |
+| R01-020 | Legacy isolation, schema binding and derived quarantine | Authored | S.session/_quarantine; M.read_latest_detail | test_corruption_quarantine_and_read_only_preview; test_unsafe_ledger_link_never_opened_or_removed | U | Not executed | No authoritative data overwritten; one quarantine slot. |
+| R01-021 | Atomic publication, lease and savepoint recovery | Authored | S.Ledger.publish; M.domain | test_process_exit_rolls_back_unpublished_page; test_r01_coordinator_real_process_lease | U | Not executed | No competing or partial publication; other recovery timing cases remain open under 026. |
+| R01-022 | Cooperative deadlines, resource limits and convergence | Partial | S.Ledger.project/diagnostics/merge; O.ProofReader; M.observe | test_r01_sqlite_resource_deferral_preserves_prior_publication; test_bounded_probe_cache_reopens_evicted_allocations | D/U/S | Not executed | Bounded caches and failure deferral; complete sweep and total RSS/journal peak guarantees remain open. |
+| R01-023 | Existing coordinator modes | Preserved | M.dispatch/run_observation | test_all_modes_no_automatic_effect_and_pause; test_r01_coordinator_nonempty_cross_cycle | R/N | Not executed | Automatic remains blocked; no new execution authority. |
+| R01-024 | Read-only Status and nonpersistent Preview | Preserved | M.dispatch; S.read_publication/session | test_status_and_preview_do_not_create_state; test_corruption_quarantine_and_read_only_preview | R/U | Not executed | No persistent preview writes; Status historical. |
+| R01-025 | State/result binding and diagnostics | Authored | S.Ledger.reference/publish; p5-maintenance-state/result schemas | test_nonempty_cross_invocation_complete_replay_and_cached_read; test_r01_benchmark_result_contract_unsupported_is_not_passed | D | Not executed | Cursor and observations atomic; new diagnostics optional. |
+| R01-026 | Comprehensive regression infrastructure | Partial | tests/dev/test_dev_storage_p4_authority.py; test_dev_storage_p5_orchestration.py; test_dev_storage_p5_sqlite.py; test_dev_storage_p5_accounting.py | test_r01_real_summary_accounting_without_activation; test_r01_coordinator_real_process_lease; test_r01_dirty_notification_during_publication | A/U/N | Not executed | Actual producer class matrix, native inode reuse, real disk-full/lock contention and complete crash/authority matrix remain open. |
+| R01-027 | Full performance qualification matrix | Partial | tests/dev/dev_storage_r01_benchmark.py; p5-r01-benchmark-result.schema.json | test_r01_benchmark_result_contract_unsupported_is_not_passed | B/S/V | Not executed | Seven scales plus overflow; synthetic single-file workloads only; full tree/authority/crash/metrics matrix missing. |
+| R01-028 | Taskfile regression and qualification integration | Authored | Taskfile.yml:lite:dev:storage:p5:r01:* | Focused deterministic/native/authority/durability/benchmark tasks | D/N/A/U/B/S/V | Not executed | No heavy benchmark added to fast CI; task execution pending. |
+| R01-029 | Canonical documentation and source integration | Authored | docs/development/developer-storage-lifecycle.md | Manual source review; documentation generation outside session | R | Not executed | Historical C1–C8 record preserved; current limitations supersede earlier wording. |
+| R01-030 | Independent qualification and rollback handover | Authored | This section; draft PR #668 | Exact-head handover and all future tasks | D/N/A/U/B/S/V/R/P | Not executed | No runtime qualification; complete missing source gates before acceptance. |
+
+### Independent qualification handover (future, not executed)
+
+Use a fresh disposable WSL2 Ubuntu checkout on local ext4 (not /mnt/c, NAS,
+live producer state or Server Phone). Pin the exact PR continuation HEAD
+and tree, verify a clean checkout, install the existing dev dependencies and
+Task/pytest, ensure Python/SQLite, Linux procfs, filesystem and inode capacity,
+and preserve source identity in every result. Use a disposable fixture-only
+test root and never reuse operational state. No activation, production
+qualification grant, scheduler operation or archive destination is needed
+for the newly authored accounting fixtures. Review the pre-existing P5
+scheduler and validation tasks before running in the disposable environment.
+
+~~~bash
+task lite:dev:storage:p5:r01:deterministic
+task lite:dev:storage:p5:r01:native
+task lite:dev:storage:p5:r01:authority
+task lite:dev:storage:p5:r01:durability
+task lite:dev:storage:p5:accounting
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p5:policy
+task lite:dev:storage:p5:admission
+task lite:dev:storage:p5:scheduler
+task lite:dev:storage:p5:validate
+~~~
+
+For a bounded small and stress sample, capture stdout JSON to a private
+evidence directory outside the checkout. The harness exit code is not
+a substitute for inspecting gates. A full stable matrix uses a fresh
+fixture for every scale, including the overflow case; run one at a time.
+
+~~~bash
+EVIDENCE="$(mktemp -d "$HOME/pocketlab-r01-evidence.XXXXXX")"
+task lite:dev:storage:p5:r01:performance > "$EVIDENCE/small-task.log"
+task lite:dev:storage:p5:r01:stress > "$EVIDENCE/stress-task.log"
+for scale in 100 256 544 1000 2500 5000 8192 8193; do
+  timeout --kill-after=5s 3660s .venv/bin/python tests/dev/dev_storage_r01_benchmark.py \
+    --disposable --scale "$scale" --profile stable --seconds 3600 \
+    > "$EVIDENCE/stable-$scale.json"
+  # Record nonzero exits/timeout; do not transform failures into success.
+  task lite:dev:storage:p5:r01:validate-result -- "$EVIDENCE/stable-$scale.json"
+done
+~~~
+
+Capture per-task logs, result JSON, exit codes, resource measurements and
+actual unsupported conditions; do not infer success from absent output.
+For mixed workload evidence use the same direct harness command with
+--profile mixed. Record the source identity, separately distinguish
+synthetic and actual authority fixture evidence, and preserve no-effect,
+allocation-discrepancy and nonconvergence findings. Complete the missing
+source/fixture matrix and requalify the exact remediation SHA/tree before
+merge readiness can be assessed.
+
+Rollback: reviewed non-force revert of the continuation commits on this
+feature branch; do not reset main or rewrite PR history. Preserve derived DB,
+journal and quarantine for diagnosis, and all authoritative evidence,
+reservations and producer data. Older source may refuse newer publication
+bindings. Do not delete the private accounting domain blindly. Recovery
+must remain within the existing P5/P3/P4 rules; R02–R05 remain deferred.
+
