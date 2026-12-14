@@ -13,8 +13,7 @@ import dev_storage_policy as p
 AT = "2026-12-05T10:00:00Z"
 
 
-@pytest.fixture
-def workspace(tmp_path, monkeypatch):
+def configure_workspace(root, monkeypatch):
     monkeypatch.setattr(m, "workspace_identity", lambda *args: "a" * 64)
     import dev_storage_reservation as reservation
     monkeypatch.setattr(reservation, "workspace_identity", lambda *args: "a" * 64)
@@ -29,7 +28,13 @@ def workspace(tmp_path, monkeypatch):
                    "confidence": "verified", "origin": "fstatvfs", "scope": "fixture",
                    "inode_total": 100, "inode_free": 90},
         "guest": None, "physical_host": None})
-    return tmp_path
+    monkeypatch.delenv("POCKETLAB_DEV_ARCHIVE_ROOT", raising=False)
+    return root
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    return configure_workspace(tmp_path, monkeypatch)
 
 
 def dispatch(root, command, mode="observe", trigger="manual"):
@@ -116,9 +121,8 @@ def test_scheduled_cadence_survives_manual_observation(workspace, monkeypatch):
     assert not result["effects"]
 
 
-@pytest.mark.parametrize("mode", ["observe", "assisted"])
-def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
-    """Real coordinator and SQLite; synthetic producer facts, never P4 authority."""
+def build_r01_fixture(workspace, monkeypatch, count=544):
+    """Fixture-only synthetic authority; real coordinator, policy, filesystem and ledger."""
     import os
     from dev_storage_fs import absolute_dir, parent_dir, open_member, identity
     import dev_storage_adapters as adapters
@@ -126,35 +130,40 @@ def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
     import dev_storage_summary_authority as summary
     import dev_storage_pagination as pagination
     namespaces = ("browser-summaries", "docs-summaries")
-    expected = 0
-    paths = {}
-    for namespace, producer in zip(namespaces, ("browser-tests", "pocketlab-lite.docs-playwright")):
-        for index in range(272):
+    if not 1 <= count <= 8193:
+        raise ValueError("R01 fixture scale limit")
+    paths, lookup = {}, {}
+    policy, registry, _ = m.policy_context()
+    owners = p.validate_policy(policy, registry)
+    for lane, (namespace, producer) in enumerate(zip(namespaces, ("browser-tests", "pocketlab-lite.docs-playwright"))):
+        for index in range((count + 1 - lane) // 2):
             run = f"{index:032x}"
             path = workspace / inv.NAMESPACES[namespace][0] / run / "summary.json"
             path.parent.mkdir(parents=True, mode=0o700)
             path.write_bytes(b"x" * 4096)
             owner = path.parent / "owner.json"
             owner.write_text("synthetic fixture, not producer authority")
-            expected += path.stat().st_blocks * 512
-            paths[str(owner.relative_to(workspace))] = (producer, run, path)
-    with absolute_dir(workspace) as fd:
-        if pagination.mount_details(fd)["filesystem"] != "ext4":
-            pytest.skip("R01 oversized native coordinator requires ext4")
+            relative = str(owner.relative_to(workspace))
+            paths[relative] = (producer, run, path)
+            lookup[(producer, run)] = relative
 
     def selected(root, relatives, at):
         rows = []
         for relative in relatives:
+            if relative not in paths or not (root / relative).is_file():
+                rows.append(adapters.unknown(relative, at, "missing"))
+                continue
             producer, run, path = paths[relative]
             with absolute_dir(root) as repo, parent_dir(repo, relative) as (parent, leaf):
-                with open_member(parent, leaf, metadata_only=True):
-                    pass
+                with open_member(parent, leaf) as fd:
+                    marker = os.read(fd, 128)
+            present = path.is_file()
             row = adapters.facts_row(producer, run, str(path.relative_to(root)),
                 "regenerable_scratch", at, schema=summary.VERSION, source="a" * 64,
                 state="completed", outcome="success", original="completed",
-                existence="present", ownership="verified", containment="verified",
+                existence="present" if present else "absent", ownership="verified", containment="verified",
                 sensitivity="routine", anchor=at, evidence=["b" * 64],
-                signals=dict.fromkeys(p.SIGNAL_REASONS, False))
+                signals={**dict.fromkeys(p.SIGNAL_REASONS, False), "audit_hold": marker == b"hold"})
             row.update(reference_complete=True, regeneration_verified=True, storage_tier="local_working")
             rows.append(row)
         return {"artifacts": rows, "references": []}
@@ -164,8 +173,7 @@ def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
             self.root, self.producer = root, producer_id
 
         def accounting_observation(self, run, *, at, deadline):
-            relative = next(key for key, value in paths.items()
-                            if value[:2] == (self.producer, run))
+            relative = lookup[(self.producer, run)]
             row = selected(self.root, [relative], at)["artifacts"][0]
             logical = row["logical_path"]
             with absolute_dir(self.root) as repo, parent_dir(repo, logical) as (parent, leaf):
@@ -174,12 +182,39 @@ def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
             row["measurement"].update(apparent_bytes=st.st_size, allocated_bytes=st.st_blocks * 512,
                 measured_scope="exact", measurement_status="current",
                 allocation_identity=inode, disjoint=True, reason=None)
-            policy, registry, _ = m.policy_context()
-            decision = p.decide(row, policy, *p.validate_policy(policy, registry), [], p.instant(at))
+            decision = p.decide(row, policy, *owners, [], p.instant(at))
             return decision, [[inode, st.st_blocks * 512, logical]]
 
     monkeypatch.setattr(adapters, "observe_selected", selected)
     monkeypatch.setattr(m, "Manager", SyntheticManager)
+    return paths
+
+
+def independent_fixture_bytes(workspace, paths):
+    """Independent stat oracle; scope is payload files only, not metadata dirs."""
+    seen, total = set(), 0
+    for relative, (_, _, path) in paths.items():
+        if not path.is_file() or not (workspace / relative).is_file():
+            continue
+        if (workspace / relative).read_bytes() == b"hold":
+            continue
+        st = path.stat()
+        key = (st.st_dev, st.st_ino)
+        if key not in seen:
+            seen.add(key)
+            total += st.st_blocks * 512
+    return total
+
+
+@pytest.mark.parametrize("mode", ["observe", "assisted"])
+def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
+    from dev_storage_fs import absolute_dir
+    import dev_storage_pagination as pagination
+    with absolute_dir(workspace) as fd:
+        if pagination.mount_details(fd)["filesystem"] != "ext4":
+            pytest.skip("R01 oversized native coordinator requires ext4")
+    paths = build_r01_fixture(workspace, monkeypatch)
+    expected = independent_fixture_bytes(workspace, paths)
     first = dispatch(workspace, "run", mode=mode)
     assert first["managed_allocated_bytes"] is None
     assert first["managed_pressure"] == "unknown"

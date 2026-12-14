@@ -112,6 +112,36 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py'
 
+  lite:dev:storage:p5:r01:deterministic:
+    desc: Run focused R01 accounting regression and publication fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py -k "not oversized"'
+
+  lite:dev:storage:p5:r01:native:
+    desc: Run disposable ext4 native continuation and synthetic coordinator convergence fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "oversized or r01_coordinator"'
+
+  lite:dev:storage:p5:r01:authority:
+    desc: Run the isolated real summary authority accounting fixture (not production activation)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_authority.py -k r01_real_summary'
+
+  lite:dev:storage:p5:r01:durability:
+    desc: Run disposable SQLite rollback, quarantine, contention and publication fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py -k "rollback or corruption or unsafe or reader or process_exit"'
+
+  lite:dev:storage:p5:r01:performance:
+    desc: Measure synthetic R01 coordinator at the small scale; output JSON to stdout
+    cmds:
+      - 'timeout --kill-after=5s 1860s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 100 --profile mixed'
+
+  lite:dev:storage:p5:r01:stress:
+    desc: Measure synthetic R01 coordinator at the record ceiling; output JSON to stdout
+    cmds:
+      - 'timeout --kill-after=5s 3660s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 8192 --seconds 3600'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
     cmds:
