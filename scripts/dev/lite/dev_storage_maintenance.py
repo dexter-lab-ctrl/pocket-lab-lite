@@ -971,7 +971,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
             with observation.budget(ledger.deadline):
                 prior = (previous or {}).get("summary", {}).get("accounting") or {}
                 after = prior.get("proof_cursor") if ledger.reused and prior.get("generation") == ledger.generation else None
-                projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"], after=after)
+                projection = ledger.project(repo, enumeration, scopes, now_utc(), policy["evidence_max_age_seconds"],
+                                            after=after, current_run_id=summary["run_id"])
     except p.PolicyError as exc:
         if str(exc) != "P5_ACCOUNTING_DEADLINE":
             raise

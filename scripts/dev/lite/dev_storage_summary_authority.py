@@ -499,7 +499,7 @@ class SummaryAuthority:
         self.coordinate_artifacts(stack, store, fd, run, shared=True)
         self._namespace_stable(store)
 
-    def accounting_owner(self, stack, store, run):
+    def accounting_owner(self, stack, store, run, *, at=None):
         """Exact provenance/reference read without creating an activation."""
         self.accounting_coordinate(stack, store, run)
         owner = self._verified_owner(store, run)

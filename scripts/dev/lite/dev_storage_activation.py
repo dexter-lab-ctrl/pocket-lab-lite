@@ -649,7 +649,7 @@ def _require_migration_intent(store, state, checkpoint, key):
     return value
 
 
-def _require_migration_receipt(store, state, checkpoint, key, *, origin):
+def _require_migration_receipt(store, state, checkpoint, key, *, origin, read_only=False):
     # The external nonce-bound view distinguishes a never-migrated workspace
     # from one whose local receipt or entire lineage was deleted.
     local_records = any(exists(store.domain, name) for name in
@@ -705,6 +705,8 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
                 or lineage["pending_state_digest"] != checkpoint["state_digest"]
                 or lineage["pending_previous"] != checkpoint["previous"]):
             raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        if read_only:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
         _write_migration_lineage(store, checkpoint)
         lineage = _read_migration_lineage(store)
     if (lineage["current_checkpoint_digest"] != digest
@@ -715,11 +717,11 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
     return receipt
 
 
-def _current_anchor(store, root, at):
+def _current_anchor(store, root, at, *, read_only=False):
     state = _anchor_state(store, root)
     client = anchor.client_for(root)
     checkpoint, origin = client.current(state, at, with_origin=True)
-    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin)
+    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin, read_only=read_only)
     return checkpoint
 
 

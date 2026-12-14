@@ -375,7 +375,7 @@ class Manager:
         with budget(deadline), open_store(self.root) as store, ExitStack() as stack:
             stack.enter_context(lock(store.domain, shared=True))
             store.require_clear()
-            owner = self.authority.accounting_owner(stack, store, run)
+            owner = self.authority.accounting_owner(stack, store, run, at=at)
             profile = profiles.owner_profile(self.authority.producer_id, owner)
             if (owner["producer_id"] != self.authority.producer_id
                     or owner["run_id"] != run or profile != self.authority.profile

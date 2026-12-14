@@ -219,7 +219,7 @@ class CacheAuthority(SummaryAuthority):
         self._namespace_stable(store)
         return {**owner, "activation": activation}
 
-    def accounting_owner(self, stack, store, run):
+    def accounting_owner(self, stack, store, run, *, at=None):
         # Cache observations remain P2-protected where reader closure is
         # incomplete; this is not cache lifecycle activation.
         self.accounting_coordinate(stack, store, run)

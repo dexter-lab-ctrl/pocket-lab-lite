@@ -742,7 +742,7 @@ class Ledger:
                 "main_database_bytes": size(NAME), "journal_bytes": size(NAME + "-journal"),
                 "quarantine_bytes": (invalid + invalid_journal if invalid is not None else None)}
 
-    def project(self, repo, enumeration, scopes, at, age, *, after=None):
+    def project(self, repo, enumeration, scopes, at, age, *, after=None, current_run_id=None):
         """Only proof reopens in this invocation can contribute current bytes.
 
         A bounded rotating keyset prevents repeated deadline deferrals from
@@ -803,6 +803,9 @@ class Ledger:
                 compatible = (scopes.get(ns) in {"enumerated", "partial"}
                               and row["scope"] == enumeration[ns]["generation"]
                               and p.instant(row["observed_at"]) <= now
+                              # Local stat stamps cannot renew an external trust checkpoint.
+                              and (ns != "developer-packages" or not row["exact"]
+                                   or (current_run_id is not None and row["run_id"] == current_run_id))
                               and (row.get("renewable", False) or p.fresh(row["observed_at"], now, age)))
                 conflict = (ns, key) in bad_keys
                 current = compatible and proof_complete and not conflict

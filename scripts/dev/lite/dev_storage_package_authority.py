@@ -208,12 +208,22 @@ class PackageAuthority(SummaryAuthority):
             value["review_digest"] = verify_classification(store, self.root, base, review, at)
         return value
 
-    def accounting_owner(self, stack, store, run):
-        value = super().accounting_owner(stack, store, run)
+    def accounting_owner(self, stack, store, run, *, at=None):
+        # Independent classification remains anchored even without lifecycle
+        # activation. This path must never repair migration lineage.
+        from dev_storage_observation import tick
+        value = super().accounting_owner(stack, store, run, at=at)
         base = {k: v for k, v in value.items() if k != "reference_closure"}
+        checked_at = now_utc()
+        tick()
+        checkpoint = activation._current_anchor(store, self.root, checked_at, read_only=True)
+        tick()
         with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
             review = record(fd, REVIEW, "p4-package-classification")
-            value["review_digest"] = verify_classification(store, self.root, base, review, now_utc())
+            if at is not None and p.instant(review["body"]["reviewed_at"]) > p.instant(at):
+                raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHRONOLOGY")
+            value["review_digest"] = verify_classification(store, self.root, base, review, checked_at)
+        value["accounting_anchor_digest"] = p.digest(checkpoint)
         return value
 
     def publish_classification(self, store, run, review, intent):
@@ -294,5 +304,8 @@ class PackageAuthority(SummaryAuthority):
     def facts(self, owner, source, at):
         row, refs = super().facts(owner, source, at)
         row["manifest_schema"] = VERSION
-        row["evidence_refs"] = sorted(set(row["evidence_refs"] + [owner["review_digest"]]))
+        evidence = [owner["review_digest"]]
+        if "accounting_anchor_digest" in owner:
+            evidence.append(owner["accounting_anchor_digest"])
+        row["evidence_refs"] = sorted(set(row["evidence_refs"] + evidence))
         return row, refs

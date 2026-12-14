@@ -514,3 +514,23 @@ def test_r01_openat2_never_falls_back_on_mount_rejection(isolated, monkeypatch):
             pytest.fail("unsafe openat2 path retried using fallback")
         monkeypatch.setattr(obs, "probe_evidence", forbidden)
         assert reader.probe("payload") is None
+
+
+def test_r01_reviewed_package_requires_current_external_observation(isolated):
+    # Synthetic ledger proof: no package review or qualification is minted.
+    root, state = isolated
+    namespace = "developer-packages"
+    path = inv.NAMESPACES[namespace][0] + "/00000000000000000000000000000001/developer-source.tar.gz"
+    row, proof = fixture_row(root, 1, namespace=namespace, path=path)
+    row["producer_id"] = proof["decision"]["producer_id"] = "source-packaging"
+    states = enumeration()
+    run = uuid.uuid4().hex
+    expected = (root / path).stat().st_blocks * 512
+    with ledger_at(state) as ledger, absolute_dir(root) as repo:
+        merge(ledger, states, [(namespace, row, proof)], run=run)
+        current = ledger.project(repo, states, coverage(), AT, AGE, current_run_id=run)
+        assert current["complete"] and current["managed_allocated_bytes"] == expected
+        stale = ledger.project(repo, states, coverage(), LATER, AGE, current_run_id=uuid.uuid4().hex)
+        assert not stale["complete"]
+        assert stale["managed_lower_bound"] is None and stale["managed_allocated_bytes"] is None
+        assert ledger.pending(10)
