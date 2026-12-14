@@ -1,0 +1,1144 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-a-component-package-paths/v1",
+  "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+  "status": "in_review",
+  "regions": [
+    {
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "line_count": 3521,
+      "reviewed_ranges": [
+        [
+          1451,
+          1494
+        ],
+        [
+          3266,
+          3375
+        ]
+      ],
+      "notes": "Exact clean candidate, fresh root/admission, protected marker; cleanup and terminal observations separate from qualification.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "line_count": 1038,
+      "reviewed_ranges": [
+        [
+          797,
+          852
+        ],
+        [
+          940,
+          1038
+        ]
+      ],
+      "notes": "Admission before temp root; owner, protected cleanup, terminal and reservation completion.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "line_count": 347,
+      "reviewed_ranges": [
+        [
+          65,
+          190
+        ]
+      ],
+      "notes": "Managed command receipt, successful stable source derivative, bounded reader lease.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "line_count": 416,
+      "reviewed_ranges": [
+        [
+          30,
+          136
+        ],
+        [
+          299,
+          416
+        ]
+      ],
+      "notes": "Component source gates, fixed owner/payload, reference and dependency publication, controller cleanup source.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "line_count": 115,
+      "reviewed_ranges": [
+        [
+          1,
+          115
+        ]
+      ],
+      "notes": "Private no-clobber producer marker; exact root readback; closed validation receipt.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "line_count": 123,
+      "reviewed_ranges": [
+        [
+          1,
+          123
+        ]
+      ],
+      "notes": "Exact nonnested root, immutable owner and terminal, cleanup-only derivative.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "line_count": 153,
+      "reviewed_ranges": [
+        [
+          1,
+          153
+        ]
+      ],
+      "notes": "Intent, clean source, reservation, archive and SBOM verification, terminal and references.",
+      "status": "in_review"
+    },
+    {
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "line_count": 170,
+      "reviewed_ranges": [
+        [
+          1,
+          170
+        ]
+      ],
+      "notes": "Separate GitHub and PyPI branches, offline check, payload and terminal, completion only verified.",
+      "status": "in_review"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cache.github_payload",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 32,
+      "end": 62,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Offline bounded exact asset and manifest readback.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.main",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 145,
+      "end": 170,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Compare-only or regenerate CLI.",
+      "status": "in_review"
+    },
+    {
+      "id": "cache.regenerate",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 65,
+      "end": 142,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "description": "Explicit fresh generation; distinct methods and terminal.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.controller",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 351,
+      "end": 376,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "description": "Cleanup predicates and original root/terminal binding.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.controller_source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 299,
+      "end": 348,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "description": "Immutable cleanup record, matching idempotent reuse.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.expected",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 89,
+      "end": 98,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "description": "Owner derived from current source and exact workspace/root.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.owner",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 388,
+      "end": 399,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "description": "Exact owner comparison with expected.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.publish",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 101,
+      "end": 133,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "description": "Fresh derivative, ownership, references, dependency and notification.",
+      "status": "in_review"
+    },
+    {
+      "id": "component.source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 43,
+      "end": 78,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "description": "Per-producer original evidence readback; cleanup not qualification.",
+      "status": "in_review"
+    },
+    {
+      "id": "controller.cleanup",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 3266,
+      "end": 3374,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "description": "Service stop, quiescence, inventory, root removal, terminal reconciliation, summary publication and reservation completion.",
+      "status": "in_review"
+    },
+    {
+      "id": "controller.prepare",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 1451,
+      "end": 1494,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "description": "Exact candidate and source admission; fresh root marker optional only for legacy observation.",
+      "status": "in_review"
+    },
+    {
+      "id": "package.create",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 35,
+      "end": 136,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "description": "Package producer, not lifecycle authority.",
+      "status": "in_review"
+    },
+    {
+      "id": "package.main",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 139,
+      "end": 153,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "description": "Intent CLI, failure exit 2.",
+      "status": "in_review"
+    },
+    {
+      "id": "protected.publish",
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 35,
+      "end": 62,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime"
+      ],
+      "description": "Exclusive root-local owner marker, nonauthorizing.",
+      "status": "in_review"
+    },
+    {
+      "id": "protected.require",
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 78,
+      "end": 115,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime"
+      ],
+      "description": "Exact root, marker and identity readback.",
+      "status": "in_review"
+    },
+    {
+      "id": "protected.validation_receipt",
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 65,
+      "end": 75,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "description": "Closed validation outcome projection.",
+      "status": "in_review"
+    },
+    {
+      "id": "runtime.main",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 797,
+      "end": 1038,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "description": "Only entry/cleanup slices reviewed; middle workload remains open.",
+      "status": "in_review"
+    },
+    {
+      "id": "runtime.require",
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 78,
+      "end": 83,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "description": "Owner and protected root check.",
+      "status": "in_review"
+    },
+    {
+      "id": "runtime.start",
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 46,
+      "end": 66,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "description": "Fresh run record, exact nonnested root and marker.",
+      "status": "in_review"
+    },
+    {
+      "id": "runtime.terminal",
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 86,
+      "end": 123,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "description": "Terminal binding and conditional cleanup derivative.",
+      "status": "in_review"
+    },
+    {
+      "id": "validation.identity",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 70,
+      "end": 82,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "description": "Git commit, tree and tracked clean state.",
+      "status": "in_review"
+    },
+    {
+      "id": "validation.reader",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 156,
+      "end": 188,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "description": "Consumer lease and exact component owner readback.",
+      "status": "in_review"
+    },
+    {
+      "id": "validation.record",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 85,
+      "end": 144,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "description": "Command result; stable source identity gate for managed derivative.",
+      "status": "in_review"
+    }
+  ],
+  "edges": [
+    {
+      "id": "cache.main->cache.regenerate@161",
+      "from": "cache.main",
+      "to": "cache.regenerate",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 161,
+      "end": 161,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "Explicit tool and intent",
+      "failure": "Blocked exit 2",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->cache.github_payload@116",
+      "from": "cache.regenerate",
+      "to": "cache.github_payload",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 116,
+      "end": 118,
+      "type": "direct_call",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "condition": "GitHub online/offline paths and digests match",
+      "failure": "P4_CACHE_REGENERATION_CHANGED",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->component.controller_source@375",
+      "from": "component.controller",
+      "to": "component.controller_source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 375,
+      "end": 375,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "All cleanup and provenance guards passed",
+      "failure": "Source changed rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->component.publish@376",
+      "from": "component.controller",
+      "to": "component.publish",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 376,
+      "end": 376,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "Immutable cleanup source available",
+      "failure": "Publication failure propagates",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->protected.require@373",
+      "from": "component.controller",
+      "to": "protected.require",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 373,
+      "end": 374,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "Root retained",
+      "failure": "Marker mismatch rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.expected->component.source@90",
+      "from": "component.expected",
+      "to": "component.source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 90,
+      "end": 90,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "condition": "Derive owner",
+      "failure": "Unsuccessful/changed source rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.owner->component.expected@396",
+      "from": "component.owner",
+      "to": "component.expected",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 396,
+      "end": 398,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "condition": "Exact owner readback",
+      "failure": "P4_COMPONENT_PROVENANCE_CHANGED",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.publish->component.expected@115",
+      "from": "component.publish",
+      "to": "component.expected",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 115,
+      "end": 115,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "condition": "Fresh run",
+      "failure": "Invalid original source rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.publish->component.source@111",
+      "from": "component.publish",
+      "to": "component.source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 111,
+      "end": 111,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "condition": "Before allocation",
+      "failure": "Invalid original source rejects",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.cleanup->component.controller@3357",
+      "from": "controller.cleanup",
+      "to": "component.controller",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 3357,
+      "end": 3360,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "Cleanup OK and marker",
+      "failure": "Warning; original cleanup preserved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.cleanup->protected.require@3318",
+      "from": "controller.cleanup",
+      "to": "protected.require",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 3318,
+      "end": 3324,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "Explicit root removal and marker",
+      "failure": "Retain; cleanup provenance changed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.prepare->protected.publish@1482",
+      "from": "controller.prepare",
+      "to": "protected.publish",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 1482,
+      "end": 1486,
+      "type": "direct_call",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "condition": "Fresh canonical root",
+      "failure": "Legacy observation only",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "package.main->package.create@144",
+      "from": "package.main",
+      "to": "package.create",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 144,
+      "end": 144,
+      "type": "direct_call",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "condition": "Explicit intent",
+      "failure": "Blocked exit 2",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->protected.publish@833",
+      "from": "runtime.main",
+      "to": "protected.publish",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 833,
+      "end": 839,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Fresh scratch root",
+      "failure": "Marker unavailable",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@1006",
+      "from": "runtime.main",
+      "to": "runtime.require",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 1006,
+      "end": 1006,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Retained root terminal reconciliation",
+      "failure": "Unresolved terminal observation",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@961",
+      "from": "runtime.main",
+      "to": "runtime.require",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 961,
+      "end": 961,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Protected inventory",
+      "failure": "Unresolved inventory",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@978",
+      "from": "runtime.main",
+      "to": "runtime.require",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 978,
+      "end": 983,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Root removal requested",
+      "failure": "Cleanup blocked",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.start@841",
+      "from": "runtime.main",
+      "to": "runtime.start",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 841,
+      "end": 848,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Marker present",
+      "failure": "Provenance unresolved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.terminal@1022",
+      "from": "runtime.main",
+      "to": "runtime.terminal",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 1022,
+      "end": 1025,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Run owner digest present",
+      "failure": "Warning; no lifecycle authority",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.terminal->component.publish@117",
+      "from": "runtime.terminal",
+      "to": "component.publish",
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 117,
+      "end": 122,
+      "type": "direct_call",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "condition": "Cleanup PASS, services stopped",
+      "failure": "Protected terminal retained",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.reader->component.expected@182",
+      "from": "validation.reader",
+      "to": "component.expected",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 182,
+      "end": 183,
+      "type": "direct_call",
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "condition": "Read lease active",
+      "failure": "Provenance changed",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->component.publish@135",
+      "from": "validation.record",
+      "to": "component.publish",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 135,
+      "end": 141,
+      "type": "direct_call",
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "condition": "Successful exit, stable source rechecked",
+      "failure": "Warning; original evidence preserved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->protected.validation_receipt@128",
+      "from": "validation.record",
+      "to": "protected.validation_receipt",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 128,
+      "end": 134,
+      "type": "direct_call",
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "condition": "Managed validation",
+      "failure": "Warning; original evidence preserved",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->validation.identity@118",
+      "from": "validation.record",
+      "to": "validation.identity",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 118,
+      "end": 120,
+      "type": "direct_call",
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "condition": "After subprocess",
+      "failure": "No stable exact identity",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->validation.identity@96",
+      "from": "validation.record",
+      "to": "validation.identity",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 96,
+      "end": 96,
+      "type": "direct_call",
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "condition": "Canonical managed path",
+      "failure": "No exact identity",
+      "evidence": "observed_source_callsite",
+      "status": "source_reconciled"
+    }
+  ],
+  "branches": [
+    {
+      "id": "cache-branch-01",
+      "node": "cache.regenerate",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 67,
+      "end": 79,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Wrong intent, Termux, unsupported/ambiguous tool or identity",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-02",
+      "node": "cache.regenerate",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 104,
+      "end": 128,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "PyPI wheelhouse or GitHub verification/payload/root failure",
+      "result": "Failed; terminal not verified",
+      "status": "in_review"
+    },
+    {
+      "id": "cache-branch-03",
+      "node": "cache.github_payload",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 35,
+      "end": 61,
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "predicate": "Wrong asset/tag/membership/hash or changed manifest",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-01",
+      "node": "controller.prepare",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 1454,
+      "end": 1467,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "predicate": "Same baseline/candidate, dirty or mismatching HEAD, existing nonempty root",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-02",
+      "node": "controller.cleanup",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 3271,
+      "end": 3290,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "predicate": "Service/key cleanup or quiescence fails",
+      "result": "BLOCKED; original qualification status not promoted",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-03",
+      "node": "controller.cleanup",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 3312,
+      "end": 3328,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "predicate": "Unsafe removal or changed marker/process state",
+      "result": "Reject removal",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-04",
+      "node": "runtime.main",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 974,
+      "end": 989,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "predicate": "No owner or unresolved quiescence",
+      "result": "Ownership-unresolved, BLOCKED, no removal",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-05",
+      "node": "runtime.terminal",
+      "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
+      "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 93,
+      "end": 98,
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "predicate": "Terminal owner/run/commit/keep/removal conflict",
+      "result": "P4_RUNTIME_TERMINAL_CONFLICT",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-06",
+      "node": "validation.record",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 118,
+      "end": 141,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "predicate": "Failure, unstable or absent source",
+      "result": "No successful component derivative; original command evidence retained",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-07",
+      "node": "component.source",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 47,
+      "end": 77,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime",
+        "security-assurance"
+      ],
+      "predicate": "Original failure/changed source/chronology or invalid commit",
+      "result": "Reject derivative",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-08",
+      "node": "component.controller",
+      "path": "scripts/dev/lite/dev_storage_component_authority.py",
+      "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 354,
+      "end": 374,
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "predicate": "Production, incomplete cleanup or unconfirmed removal",
+      "result": "Reject",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-09",
+      "node": "protected.require",
+      "path": "scripts/dev/lite/dev_storage_protected.py",
+      "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 85,
+      "end": 112,
+      "producer_ids": [
+        "qualification-controller",
+        "coordinated-runtime"
+      ],
+      "predicate": "Invalid private root, marker type/link/identity/digest changed",
+      "result": "Reject cleanup",
+      "status": "in_review"
+    },
+    {
+      "id": "component-branch-10",
+      "node": "validation.reader",
+      "path": "scripts/dev/lite/validation_evidence.py",
+      "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 165,
+      "end": 187,
+      "producer_ids": [
+        "security-assurance"
+      ],
+      "predicate": "Wrong scope or changed owner/namespace",
+      "result": "Reject consumer read",
+      "status": "in_review"
+    },
+    {
+      "id": "package-branch-01",
+      "node": "package.create",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 37,
+      "end": 45,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "predicate": "Wrong intent/root/dirty checkout",
+      "result": "Reject before reservation",
+      "status": "in_review"
+    },
+    {
+      "id": "package-branch-02",
+      "node": "package.create",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 73,
+      "end": 109,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "predicate": "Changed source/provenance/archive/SBOM/root",
+      "result": "Failed or protected_incomplete; no successful publication",
+      "status": "in_review"
+    },
+    {
+      "id": "package-branch-03",
+      "node": "package.create",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "start": 110,
+      "end": 134,
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "predicate": "Terminal outcome not completed",
+      "result": "No reference publication or reservation completion",
+      "status": "in_review"
+    }
+  ],
+  "open": [
+    "Controller/runtime full workload and recovery; security tool entrypoint reverse trace; component inventory and dependency closure.",
+    "Package archive/SBOM implementation and external trust; GitHub and PyPI producer implementations, payload, replacement and reader closure.",
+    "No full producer or external interface closure asserted."
+  ]
+}

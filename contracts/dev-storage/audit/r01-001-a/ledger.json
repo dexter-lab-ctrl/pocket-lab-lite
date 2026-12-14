@@ -125,7 +125,7 @@
     },
     {
       "id": "coordinated-runtime",
-      "status": "pending",
+      "status": "in_review",
       "namespaces": [
         ".pocketlab-dev/validation/coordinated-runtime",
         "scratch/coordinated-runtime"
@@ -141,24 +141,25 @@
         {
           "path": "scripts/dev/lite/dev_storage_component_authority.py",
           "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_protected.py",
           "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
           "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
-          "status": "pending"
+          "status": "in_review"
         }
-      ]
+      ],
+      "open": "Producer publication slices inspected; full producer, transitive authority, external boundaries, negative branches and reverse consumers remain open."
     },
     {
       "id": "developer-storage-maintenance",
@@ -200,7 +201,7 @@
     },
     {
       "id": "developer-tool-cache",
-      "status": "pending",
+      "status": "in_review",
       "namespaces": [
         ".pocketlab-dev/tmp",
         ".pocketlab-dev/tools",
@@ -227,7 +228,7 @@
         {
           "path": "scripts/dev/lite/dev_storage_cache_generation.py",
           "blob": "1e976378556706cededcfa603392bd398a4d48b8",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_cache_payload.py",
@@ -237,7 +238,7 @@
         {
           "path": "scripts/dev/lite/dev_storage_protected.py",
           "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_pypi_generation.py",
@@ -254,7 +255,8 @@
           "blob": "d9c0865562d48817653011c92bc26b1175e05e37",
           "status": "pending"
         }
-      ]
+      ],
+      "open": "Producer publication slices inspected; full producer, transitive authority, external boundaries, negative branches and reverse consumers remain open."
     },
     {
       "id": "historical-archive",
@@ -442,7 +444,7 @@
     },
     {
       "id": "qualification-controller",
-      "status": "pending",
+      "status": "in_review",
       "namespaces": [
         ".pocketlab-dev/qualification-components",
         ".pocketlab-dev/qualification-runs"
@@ -457,19 +459,20 @@
         {
           "path": "scripts/dev/lite/dev_storage_component_authority.py",
           "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_protected.py",
           "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/qualification_controller.py",
           "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
-          "status": "pending"
+          "status": "in_review"
         }
-      ]
+      ],
+      "open": "Producer publication slices inspected; full producer, transitive authority, external boundaries, negative branches and reverse consumers remain open."
     },
     {
       "id": "release-evidence",
@@ -502,7 +505,7 @@
     },
     {
       "id": "security-assurance",
-      "status": "pending",
+      "status": "in_review",
       "namespaces": [
         ".pocketlab-dev/validation"
       ],
@@ -515,12 +518,12 @@
         {
           "path": "scripts/dev/lite/dev_storage_component_authority.py",
           "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_protected.py",
           "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/security_assurance_report.py",
@@ -535,13 +538,14 @@
         {
           "path": "scripts/dev/lite/validation_evidence.py",
           "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
-          "status": "pending"
+          "status": "in_review"
         }
-      ]
+      ],
+      "open": "Producer publication slices inspected; full producer, transitive authority, external boundaries, negative branches and reverse consumers remain open."
     },
     {
       "id": "source-packaging",
-      "status": "pending",
+      "status": "in_review",
       "namespaces": [
         ".pocketlab-dev/releases"
       ],
@@ -555,7 +559,7 @@
         {
           "path": "scripts/dev/lite/dev_storage_package_authority.py",
           "blob": "411a479bd2615544701b10a732a19c671c86162c",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/dev_storage_package_integrity.py",
@@ -565,7 +569,7 @@
         {
           "path": "scripts/dev/lite/dev_storage_package_producer.py",
           "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
-          "status": "pending"
+          "status": "in_review"
         },
         {
           "path": "scripts/dev/lite/release_source_package.py",
@@ -582,7 +586,8 @@
           "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
           "status": "pending"
         }
-      ]
+      ],
+      "open": "Producer publication slices inspected; full producer, transitive authority, external boundaries, negative branches and reverse consumers remain open."
     },
     {
       "id": "unknown",
@@ -1560,8 +1565,16 @@
       "path": "scripts/dev/lite/dev_storage_cache_generation.py",
       "blob": "1e976378556706cededcfa603392bd398a4d48b8",
       "bytes": 9863,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 170,
+      "reviewed_ranges": [
+        [
+          1,
+          170
+        ]
+      ],
+      "notes": "Separate GitHub and PyPI branches, offline check, payload and terminal, completion only verified."
     },
     {
       "path": "scripts/dev/lite/dev_storage_cache_payload.py",
@@ -1609,8 +1622,20 @@
       "path": "scripts/dev/lite/dev_storage_component_authority.py",
       "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
       "bytes": 21299,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 416,
+      "reviewed_ranges": [
+        [
+          30,
+          136
+        ],
+        [
+          299,
+          416
+        ]
+      ],
+      "notes": "Component source gates, fixed owner/payload, reference and dependency publication, controller cleanup source."
     },
     {
       "path": "scripts/dev/lite/dev_storage_consumer_census.py",
@@ -1777,8 +1802,16 @@
       "path": "scripts/dev/lite/dev_storage_package_producer.py",
       "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
       "bytes": 9154,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 153,
+      "reviewed_ranges": [
+        [
+          1,
+          153
+        ]
+      ],
+      "notes": "Intent, clean source, reservation, archive and SBOM verification, terminal and references."
     },
     {
       "path": "scripts/dev/lite/dev_storage_pagination.py",
@@ -1862,8 +1895,16 @@
       "path": "scripts/dev/lite/dev_storage_protected.py",
       "blob": "cbdb754c1d5769f85f5f0a647abbec7669fb4089",
       "bytes": 5501,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 115,
+      "reviewed_ranges": [
+        [
+          1,
+          115
+        ]
+      ],
+      "notes": "Private no-clobber producer marker; exact root readback; closed validation receipt."
     },
     {
       "path": "scripts/dev/lite/dev_storage_provider.py",
@@ -1984,8 +2025,16 @@
       "path": "scripts/dev/lite/dev_storage_runtime_provenance.py",
       "blob": "b48e57633b3852771bbb33f63ed1b9a3fb65a825",
       "bytes": 6662,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 123,
+      "reviewed_ranges": [
+        [
+          1,
+          123
+        ]
+      ],
+      "notes": "Exact nonnested root, immutable owner and terminal, cleanup-only derivative."
     },
     {
       "path": "scripts/dev/lite/dev_storage_schedule.py",
@@ -2096,8 +2145,20 @@
       "path": "scripts/dev/lite/qualification_controller.py",
       "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
       "bytes": 201369,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 3521,
+      "reviewed_ranges": [
+        [
+          1451,
+          1494
+        ],
+        [
+          3266,
+          3375
+        ]
+      ],
+      "notes": "Exact clean candidate, fresh root/admission, protected marker; cleanup and terminal observations separate from qualification."
     },
     {
       "path": "scripts/dev/lite/qualification_https_bridge.ps1",
@@ -2152,8 +2213,20 @@
       "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
       "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
       "bytes": 51493,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 1038,
+      "reviewed_ranges": [
+        [
+          797,
+          852
+        ],
+        [
+          940,
+          1038
+        ]
+      ],
+      "notes": "Admission before temp root; owner, protected cleanup, terminal and reservation completion."
     },
     {
       "path": "scripts/dev/lite/run-docs-tests.py",
@@ -2230,8 +2303,16 @@
       "path": "scripts/dev/lite/validation_evidence.py",
       "blob": "87fa71800b8aa34fc13357532e0bbc2c90b2df62",
       "bytes": 16238,
-      "status": "pending",
-      "discovery": "registry"
+      "status": "in_review",
+      "discovery": "registry",
+      "line_count": 347,
+      "reviewed_ranges": [
+        [
+          65,
+          190
+        ]
+      ],
+      "notes": "Managed command receipt, successful stable source derivative, bounded reader lease."
     },
     {
       "path": "scripts/dev/release-dry-run.sh",
@@ -3623,6 +3704,54 @@
       "status": "source_reconciled"
     },
     {
+      "id": "cache.main->cache.regenerate@161",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "cache.regenerate->cache.github_payload@116",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->component.controller_source@375",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->component.publish@376",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.controller->protected.require@373",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.expected->component.source@90",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.owner->component.expected@396",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.publish->component.expected@115",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "component.publish->component.source@111",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.cleanup->component.controller@3357",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.cleanup->protected.require@3318",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "controller.prepare->protected.publish@1482",
+      "status": "source_reconciled"
+    },
+    {
       "id": "dependencies.check->profiles.profile_for_class@141",
       "status": "source_reconciled"
     },
@@ -3727,6 +3856,10 @@
       "status": "source_reconciled"
     },
     {
+      "id": "package.main->package.create@144",
+      "status": "source_reconciled"
+    },
+    {
       "id": "pressure.reduce->pressure.disjoint@85",
       "status": "source_reconciled"
     },
@@ -3771,7 +3904,55 @@
       "status": "source_reconciled"
     },
     {
+      "id": "runtime.main->protected.publish@833",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@1006",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@961",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.require@978",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.start@841",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.main->runtime.terminal@1022",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "runtime.terminal->component.publish@117",
+      "status": "source_reconciled"
+    },
+    {
       "id": "summary.publish->summary.source_record@155",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.reader->component.expected@182",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->component.publish@135",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->protected.validation_receipt@128",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->validation.identity@118",
+      "status": "source_reconciled"
+    },
+    {
+      "id": "validation.record->validation.identity@96",
       "status": "source_reconciled"
     }
   ],
@@ -3906,5 +4087,6 @@
     "The 297 initial candidates are an overinclusive discovery set, not a final denominator.",
     "No unresolved-edge total is asserted until discovery is closed."
   ],
-  "producer_paths_file": "contracts/dev-storage/audit/r01-001-a/producer-paths.json"
+  "producer_paths_file": "contracts/dev-storage/audit/r01-001-a/producer-paths.json",
+  "component_package_paths_file": "contracts/dev-storage/audit/r01-001-a/component-package-paths.json"
 }
