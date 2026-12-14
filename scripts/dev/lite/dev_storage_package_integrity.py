@@ -15,6 +15,7 @@ import tarfile
 import time
 
 import dev_storage_policy as p
+import dev_storage_observation as observation
 from dev_storage_fs import hash_fd, open_member, stat_key
 import release_source_package as package
 
@@ -29,7 +30,7 @@ def _git(repo, *args, limit=MAX_TREE_METADATA):
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
     # Bound retained metadata during collection, not after an unbounded
     # subprocess.run(..., stdout=PIPE) allocation.
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + observation.remaining(30)
     result = bytearray()
     with subprocess.Popen(["git", "-C", str(repo), *args], env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -68,6 +69,7 @@ def expected_members(repo, commit, tree):
     files, directories, folded = {}, set(), set()
     excluded = 0
     for item in raw.split(b"\0"):
+        observation.tick()
         if not item:
             continue
         header, sep, name = item.partition(b"\t")
@@ -96,7 +98,7 @@ def expected_members(repo, commit, tree):
 def verify_archive(repo, directory_fd, filename, provenance):
     commit, tree = provenance["source_commit"], provenance["source_tree"]
     files, directories, excluded = expected_members(repo, commit, tree)
-    deadline = time.monotonic() + SECONDS
+    deadline = time.monotonic() + observation.remaining(SECONDS)
     digests, seen_dirs = {}, set()
     total = 0
     with open_member(directory_fd, filename) as fd:

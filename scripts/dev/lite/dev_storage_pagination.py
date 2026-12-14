@@ -1,6 +1,6 @@
 """P5 advisory namespace continuation; no lifecycle or producer authority.
 
-Linux ext4 64-bit directory cookies are opaque continuation positions, not
+Linux 64-bit directory cookies are opaque continuation positions, not
 lexicographic names or entry counts. Bind them to the exact unchanged directory.
 Other supported local filesystems retain the small-directory bounded fallback.
 """
@@ -18,6 +18,11 @@ import dev_storage_policy as p
 from dev_storage_archive import mount_details
 from dev_storage_fs import identity, relative_dir, stat_key
 
+# Native continuation is confined to local Linux filesystems with supported
+# directory seek semantics. Unknown/remote filesystems retain the fail-closed
+# bounded fallback. Exact native behavior is independently qualified later.
+COOKIE_FILESYSTEMS = frozenset({"ext2", "ext3", "ext4", "xfs", "btrfs", "tmpfs", "f2fs"})
+
 BUFFER_BYTES = 4096
 MAX_COOKIE = (1 << 63) - 1
 VERSION = "p5-namespace-continuation/v1"
@@ -28,10 +33,46 @@ def stamp(fd):
     return p.digest([identity(fd), details["mount_identity"], stat_key(os.fstat(fd))])
 
 
+def _absence_stamp(repo, relative):
+    """Prove an absent namespace through its nearest existing ancestor.
+
+    A missing directory is different from an inaccessible/symlinked/mounted
+    directory. Reopen the prefix no-follow; never create a namespace merely
+    to report empty coverage.
+    """
+    parts = relative.split("/")
+    for length in range(len(parts) - 1, -1, -1):
+        try:
+            if length == 0:
+                fd = os.dup(repo)
+                try:
+                    try:
+                        os.stat(parts[0], dir_fd=fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        return p.digest(["absent", stamp(fd), relative])
+                finally:
+                    os.close(fd)
+                return None
+            with relative_dir(repo, "/".join(parts[:length])) as fd:
+                try:
+                    os.stat(parts[length], dir_fd=fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    return p.digest(["absent", stamp(fd), relative])
+                return None
+        except FileNotFoundError:
+            continue
+        except (OSError, p.PolicyError):
+            return None
+    return None
+
+
 def scope_stamp(repo, namespace):
+    relative = inv.NAMESPACES[namespace][0]
     try:
-        with relative_dir(repo, inv.NAMESPACES[namespace][0]) as fd:
+        with relative_dir(repo, relative) as fd:
             return stamp(fd)
+    except FileNotFoundError:
+        return _absence_stamp(repo, relative)
     except (OSError, p.PolicyError):
         return None
 
@@ -39,7 +80,7 @@ def scope_stamp(repo, namespace):
 def _kernel_entries(fd, cursor, deadline):
     """One bounded getdents64 buffer; never skip a non-increasing cookie.
 
-    Reopening ext4 at a cookie is supported only on the stable-directory
+    Reopening a supported directory at a cookie is supported only on the stable-directory
     contract. Ambiguous/colliding offsets fail closed rather than guessing.
     """
     if time.monotonic() >= deadline:
@@ -101,7 +142,7 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
     try:
         with relative_dir(repo, parent) as fd:
             before = stamp(fd)
-            kind = "cookie" if mount_details(fd)["filesystem"] == "ext4" else "lexical"
+            kind = "cookie" if mount_details(fd)["filesystem"] in COOKIE_FILESYSTEMS else "lexical"
             old = previous or {}
             current = (old.get("version") == VERSION and old.get("stamp") == before
                        and old.get("revision") == revision and old.get("kind") == kind
@@ -132,6 +173,13 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                 if time.monotonic() >= deadline:
                     raise p.PolicyError("P5_ENUMERATION_DEADLINE")
                 match = re.fullmatch(pattern, name) and p.safe_path(name)
+                if match and suffix:
+                    # A matching non-directory or symlink is an unresolved
+                    # metadata candidate, not silently skipped coverage.
+                    try:
+                        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        raise p.PolicyError("P5_NAMESPACE_CHANGED")
                 if match and len(candidates) >= limit:
                     eof = False
                     break
@@ -142,6 +190,19 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
             if stamp(fd) != before or scope_stamp(repo, namespace) != before:
                 raise p.PolicyError("P5_NAMESPACE_CHANGED")
             return candidates, state, end, eof, None
+    except FileNotFoundError:
+        missing = _absence_stamp(repo, parent)
+        if missing is None or time.monotonic() >= deadline:
+            return [], None, None, False, "P5_NAMESPACE_UNAVAILABLE"
+        old = previous or {}
+        unchanged = (old.get("version") == VERSION and old.get("kind") == "absent"
+                     and old.get("stamp") == missing and old.get("revision") == revision
+                     and p.fresh(old.get("started_at"), p.instant(at), max_age))
+        state = {"version": VERSION, "stamp": missing, "revision": revision,
+                 "kind": "absent", "cursor": None, "exhausted": True,
+                 "generation": old["generation"] if unchanged else uuid.uuid4().hex,
+                 "started_at": old["started_at"] if unchanged else at, "observed_at": at}
+        return [], state, None, True, None
     except (OSError, p.PolicyError, KeyError, TypeError, ValueError) as exc:
         code = str(exc) if isinstance(exc, p.PolicyError) else "P5_NAMESPACE_UNAVAILABLE"
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,159}", code):

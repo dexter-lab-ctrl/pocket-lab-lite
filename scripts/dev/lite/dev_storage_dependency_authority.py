@@ -14,6 +14,7 @@ import secrets
 from pathlib import Path
 
 import dev_storage_policy as p
+import dev_storage_observation as observation
 import dev_storage_profiles as profiles
 from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
 from dev_storage_receipts import atomic_record, lock, record
@@ -383,6 +384,7 @@ def _relations(fd):
     rows = []
     with os.scandir(fd) as entries:
         for entry in entries:
+            observation.tick()
             if len(rows) >= MAX_RELATIONS:
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_LIMIT")
             if entry.name == TRANSACTIONS and entry.is_dir(follow_symlinks=False):
@@ -413,6 +415,9 @@ def _transaction_records(fd):
         rows = []
         with os.scandir(transaction_fd) as entries:
             for entry in entries:
+                observation.tick()
+                if len(rows) >= MAX_RELATIONS:
+                    raise p.PolicyError("P4_REFERENCE_DEPENDENCY_LIMIT")
                 match = _TRANSACTION_FILE.fullmatch(entry.name)
                 if not match or not entry.is_file(follow_symlinks=False):
                     raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_UNCERTAIN")

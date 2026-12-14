@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import dev_storage_policy as p
+import dev_storage_observation as observation_budget
 from dev_storage_fs import identity
 
 
@@ -167,7 +168,7 @@ def observe_windows_physical(path=None, *, distro=None, runner=subprocess.run,
     try:
         completed = runner([WINDOWS_INTEROP, "-NoLogo", "-NoProfile", "-NonInteractive",
                             "-Command", script], stdout=subprocess.PIPE,
-                           stderr=subprocess.PIPE, timeout=timeout, check=False,
+                           stderr=subprocess.PIPE, timeout=observation_budget.remaining(timeout), check=False,
                            text=True, encoding="utf-8", errors="strict")
     except FileNotFoundError as exc:
         raise p.PolicyError("P3_PHYSICAL_HOST_INTEROP_UNAVAILABLE") from exc

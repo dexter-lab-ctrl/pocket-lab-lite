@@ -17,6 +17,7 @@ import uuid
 import dev_storage_adapters as a
 import dev_storage_archive as archive
 import dev_storage_policy as p
+import dev_storage_observation as observation
 from dev_storage_fs import (absolute_dir, hash_fd, identity, open_member, relative_dir,
                             rename_noreplace, require_private, same_mount, stat_key)
 from dev_storage_planning import MUTATIONS, admit_plan, check_id, make_plan, now_utc
@@ -61,7 +62,7 @@ def reject_tracked(path):
     try:
         result = subprocess.run(["git", "-C", str(probe), "rev-parse", "--show-toplevel"],
                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                timeout=5, check=False)
+                                timeout=observation.remaining(5), check=False)
         if result.returncode or len(result.stdout) > 4096:
             raise p.PolicyError("P3_GIT_AUTHORITY_UNAVAILABLE")
         top = Path(os.fsdecode(result.stdout.rstrip(b"\n")))
@@ -70,7 +71,7 @@ def reject_tracked(path):
         query = subprocess.run(["git", "--literal-pathspecs", "-C", str(top), "ls-files",
                                 "--cached", "--error-unmatch", "--", str(path.relative_to(top))],
                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               timeout=5, check=False)
+                               timeout=observation.remaining(5), check=False)
         if query.returncode == 0:
             raise p.PolicyError("P3_TRACKED_SOURCE")
         if query.returncode != 1:

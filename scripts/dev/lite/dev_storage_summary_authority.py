@@ -483,13 +483,9 @@ class SummaryAuthority:
             self.coordinate_artifacts(stack, store, fd, run, shared=shared)
         self.admit(store)
 
-    def accounting_owner(self, stack, store, run):
-        """Read-only P4 provenance and reference observation, not activation.
+    def accounting_coordinate(self, stack, store, run):
+        """Advisory read coordination; never an operation admission."""
 
-        This separate path can never produce a plan, invoke an effect, or
-        supply an activation identity. Existing operation admission is
-        unchanged. Hold the same namespace/artifact leases as operation reads.
-        """
         if qualification.current() is not None:
             raise p.PolicyError("P5_TEST_AUTHORITY_FORBIDDEN")
         _repository(self.root, store)
@@ -500,6 +496,11 @@ class SummaryAuthority:
         stack.callback(_NAMESPACE.reset, token)
         self._namespace_stable(store)
         self.coordinate_artifacts(stack, store, fd, run, shared=True)
+        self._namespace_stable(store)
+
+    def accounting_owner(self, stack, store, run):
+        """Exact provenance/reference read without creating an activation."""
+        self.accounting_coordinate(stack, store, run)
         owner = self._verified_owner(store, run)
         with relative_dir(store.root, self.base + "/" + run, private=True) as owned:
             closure = references.inspect(store, owned, owner)
