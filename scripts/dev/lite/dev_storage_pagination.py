@@ -1,0 +1,145 @@
+"""P5 advisory namespace continuation; no lifecycle or producer authority.
+
+Linux ext4 64-bit directory cookies are opaque continuation positions, not
+lexicographic names or entry counts. Bind them to the exact unchanged directory.
+Other supported local filesystems retain the small-directory bounded fallback.
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import re
+import struct
+import time
+
+import dev_storage_inventory as inv
+import dev_storage_policy as p
+from dev_storage_archive import mount_details
+from dev_storage_fs import identity, relative_dir, stat_key
+
+BUFFER_BYTES = 4096
+MAX_COOKIE = (1 << 63) - 1
+VERSION = "p5-namespace-continuation/v1"
+
+
+def stamp(fd):
+    details = mount_details(fd)
+    return p.digest([identity(fd), details["mount_identity"], stat_key(os.fstat(fd))])
+
+
+def scope_stamp(repo, namespace):
+    try:
+        with relative_dir(repo, inv.NAMESPACES[namespace][0]) as fd:
+            return stamp(fd)
+    except (OSError, p.PolicyError):
+        return None
+
+
+def _kernel_entries(fd, cursor, deadline):
+    """One bounded getdents64 buffer; never skip a non-increasing cookie.
+
+    Reopening ext4 at a cookie is supported only on the stable-directory
+    contract. Ambiguous/colliding offsets fail closed rather than guessing.
+    """
+    if time.monotonic() >= deadline:
+        raise p.PolicyError("P5_ENUMERATION_DEADLINE")
+    if ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_UNSUPPORTED")
+    call = getattr(ctypes.CDLL(None, use_errno=True), "getdents64", None)
+    if call is None:
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_UNSUPPORTED")
+    call.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
+    call.restype = ctypes.c_ssize_t
+    start = int(cursor or "0")
+    if os.lseek(fd, start, os.SEEK_SET) != start:
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_INVALID")
+    buf = ctypes.create_string_buffer(BUFFER_BYTES)
+    size = call(fd, buf, BUFFER_BYTES)
+    if size < 0:
+        raise OSError(ctypes.get_errno(), "directory enumeration failed")
+    if size == 0:
+        return [], True
+    result = []
+    pos, last = 0, start
+    while pos < size:
+        if time.monotonic() >= deadline:
+            raise p.PolicyError("P5_ENUMERATION_DEADLINE")
+        if size - pos < 20:
+            raise p.PolicyError("P5_DIRECTORY_COOKIE_INVALID")
+        _, cookie, length, _ = struct.unpack_from("=QqHB", buf, pos)
+        if length < 20 or pos + length > size or not last < cookie <= MAX_COOKIE:
+            raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
+        name = buf.raw[pos + 19:pos + length].split(b"\0", 1)[0]
+        if not name:
+            raise p.PolicyError("P5_DIRECTORY_COOKIE_INVALID")
+        result.append((os.fsdecode(name), str(cookie)))
+        pos += length
+        last = cookie
+    return result, False
+
+
+def _small_entries(fd, cursor, deadline):
+    """Compatibility fallback: never claim exhaustion beyond the old cap."""
+    names = []
+    with os.scandir(fd) as entries:
+        for index, entry in enumerate(entries):
+            if index >= inv.MAX_ENUM or time.monotonic() >= deadline:
+                raise p.PolicyError("P5_ENUMERATION_INCOMPLETE")
+            if cursor is None or entry.name > cursor:
+                names.append(entry.name)
+    return [(name, name) for name in sorted(names)], True
+
+
+def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
+    """Return candidates, initial state, terminal cursor and EOF indication.
+
+    Caller commits only the cursor of the last processed member (or terminal
+    cursor after all candidates), after rechecking the directory stamp.
+    """
+    parent, pattern, suffix = inv.NAMESPACES[namespace]
+    try:
+        with relative_dir(repo, parent) as fd:
+            before = stamp(fd)
+            kind = "cookie" if mount_details(fd)["filesystem"] == "ext4" else "lexical"
+            old = previous or {}
+            current = (old.get("version") == VERSION and old.get("stamp") == before
+                       and old.get("revision") == revision and old.get("kind") == kind
+                       and not old.get("exhausted")
+                       and p.fresh(old.get("started_at"), p.instant(at), max_age))
+            cursor = old["cursor"] if current else None
+            if cursor is not None:
+                valid = (re.fullmatch(r"0|[1-9][0-9]{0,18}", cursor)
+                         and int(cursor) <= MAX_COOKIE) if kind == "cookie" else (
+                             p.safe_path(cursor) and "/" not in cursor)
+                if not valid:
+                    raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
+            state = {"version": VERSION, "stamp": before, "revision": revision,
+                     "kind": kind, "cursor": cursor, "exhausted": False,
+                     "started_at": old["started_at"] if current else at, "observed_at": at}
+            # Small fallback must filter before cursor publication: unrelated
+            # filenames may not fit the safe relative-name contract.
+            if kind == "cookie":
+                entries, eof = _kernel_entries(fd, cursor, deadline)
+            else:
+                entries, eof = _small_entries(fd, cursor, deadline)
+            candidates = []
+            end = cursor
+            for name, token in entries:
+                if time.monotonic() >= deadline:
+                    raise p.PolicyError("P5_ENUMERATION_DEADLINE")
+                match = re.fullmatch(pattern, name) and p.safe_path(name)
+                if match and len(candidates) >= limit:
+                    eof = False
+                    break
+                if match:
+                    candidates.append((token, parent + "/" + name + suffix))
+                if kind == "cookie" or match:
+                    end = token
+            if stamp(fd) != before or scope_stamp(repo, namespace) != before:
+                raise p.PolicyError("P5_NAMESPACE_CHANGED")
+            return candidates, state, end, eof, None
+    except (OSError, p.PolicyError, KeyError, TypeError, ValueError) as exc:
+        code = str(exc) if isinstance(exc, p.PolicyError) else "P5_NAMESPACE_UNAVAILABLE"
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,159}", code):
+            code = "P5_NAMESPACE_UNAVAILABLE"
+        return [], None, None, False, code

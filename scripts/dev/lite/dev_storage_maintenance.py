@@ -14,6 +14,7 @@ import uuid
 import dev_storage_adapters as adapters
 import dev_storage_capacity as capacity
 import dev_storage_inventory as inv
+import dev_storage_pagination as pagination
 import dev_storage_policy as p
 import dev_storage_profiles as profiles
 import dev_storage_pressure as pressure
@@ -130,7 +131,7 @@ def read_latest(fd, workspace, policy_digest):
     if fd is None or not exists(fd, LATEST):
         return None
     value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
-    if (value["schema_version"] != VERSION or set(value) != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
+    if (value["schema_version"] != VERSION or set(value) - {"enumeration"} != {"schema_version", "workspace", "policy_digest", "summary", "cursor", "pressure_memory",
                        "extended_at", "dirty_seen", "plans", "last_scheduled_at", "cursor_revision"}
             or value["workspace"] != workspace):
         raise p.PolicyError("P5_STATE_BINDING_INVALID")
@@ -388,6 +389,7 @@ def exact_plan(root, row, artifact_class, archive_root):
 
 def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace):
     cursor = tuple(previous["cursor"]) if previous else (NAMES[0], None)
+    enumeration = dict((previous or {}).get("enumeration", {}))
     seen = dict(previous["dirty_seen"]) if previous else {}
     extended_at = previous["extended_at"] if previous else None
     extended = not extended_at or not p.fresh(extended_at, p.instant(at), config["weekly_seconds"])
@@ -402,27 +404,29 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     measurement_attempts = 0
     if not extended:
         order += [n for n in dirty_order if n not in order][:2]
-    next_cursor = cursor
-    cursor_revision = (previous or {}).get("cursor_revision")
-    next_revision = cursor_revision
-    forward_done = True
-    for pos, name in enumerate(order):
+    next_cursor = (cursor[0], None)
+    next_revision = None
+    for name in order:
         if time.monotonic() >= deadline or len(rows) >= config["metadata_limit"]:
-            forward_done = False
             break
-        after = cursor[1] if pos == 0 else None
         revision = hints.get(name, {}).get("revision")
-        # If publication changed between pages, do not acknowledge the
-        # newer revision using a cursor from the older observation.
-        if after is not None and revision != cursor_revision:
-            after = None
-        page, complete, note = metadata_page(repo, name, after, adapters.MAX_SELECTED, deadline)
-        last = after
+        page, state, end, eof, note = pagination.batch(
+            repo, name, enumeration.get(name), revision, at,
+            policy["evidence_max_age_seconds"], adapters.MAX_SELECTED, deadline)
+        # Advance the round-robin pointer even if a namespace is large or
+        # unavailable. Each namespace has its own durable continuation.
+        next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
         if note:
             notes.append(name + ":" + note)
+            enumeration.pop(name, None)
+            seen.pop(name, None)
+            continue
+        row_start, measurement_start = len(rows), len(measurements)
+        last = state["cursor"]
+        consumed = True
         for member, relative in page:
             if time.monotonic() >= deadline:
-                complete = False
+                consumed = False
                 break
             facts = adapters.observe_selected(root, [relative], at)
             new_rows = facts["artifacts"]
@@ -430,7 +434,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 # A smaller local limit may not fit a multi-row producer.
                 # Report rather than silently discard some of its observations.
                 notes.append(name + ":P5_METADATA_LIMIT")
-                complete = False
+                consumed = False
                 break
             for row in new_rows:
                 ident = p.artifact_id(row)
@@ -453,20 +457,26 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                         pass
             rows.extend(new_rows)
             last = member
-        if complete and not note and name in hints and (after is None or revision == cursor_revision):
+        if pagination.scope_stamp(repo, name) != state["stamp"]:
+            # Neither the page nor its cursor describes a stable namespace.
+            for row in rows[row_start:]:
+                ident = p.artifact_id(row)
+                namespaces.pop(ident, None)
+                reviewed_packages.discard(ident)
+            del rows[row_start:]
+            del measurements[measurement_start:]
+            enumeration.pop(name, None)
+            seen.pop(name, None)
+            notes.append(name + ":P5_NAMESPACE_CHANGED")
+            continue
+        state["cursor"] = end if consumed else last
+        state["exhausted"] = consumed and eof
+        enumeration[name] = state
+        if state["exhausted"] and revision is not None:
             seen[name] = revision
-        if pos < max_names:
-            if not complete and (last != after or (page and not note)):
-                next_cursor = (name, last)
-                next_revision = revision
-                forward_done = False
-                break
-            if not complete:
-                notes.append(name + ":P5_SCOPE_UNRESOLVED")
-            next_cursor = (NAMES[(NAMES.index(name) + 1) % len(NAMES)], None)
-            next_revision = None
-        if note or not complete:
-            forward_done = False
+        else:
+            notes.append(name + ":P5_SCOPE_UNRESOLVED")
+            seen.pop(name, None)
     if extended:
         # Record the attempt, not a claim of completed inventory. Cursor continues.
         extended_at = at
@@ -500,7 +510,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 measurement_status="current", allocation_identity=item["identity"],
                 disjoint=True, reason=None)
     decision = p.evaluate(policy, registry, facts, at)
-    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages, next_revision
+    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}, pressure.reduce_allocations(measurements), reviewed_packages, next_revision, enumeration
 
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
@@ -514,6 +524,9 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
     if previous and previous["summary"]["source"] != source:
         previous = None  # current source never inherits an old cursor or pressure observation
+    if previous and previous["summary"]["config_digest"] != p.digest(config):
+        previous = {**previous, "enumeration": {}, "pressure_memory": None,
+                    "dirty_seen": {}, "cursor": [NAMES[0], None], "cursor_revision": None}
     summary = {"schema_version": RESULT, "run_id": uuid.uuid4().hex, "mode": mode,
                "trigger": trigger, "workspace": workspace, "source": source,
                "policy_digest": policy_digest, "config_digest": p.digest(config),
@@ -538,7 +551,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             return summary
     deadline = time.monotonic() + config["observation_seconds"]
     hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision = observe(
+    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration = observe(
         root, repo, config, previous, hints, policy, registry, at, deadline=deadline, workspace=workspace)
     managed = decision["budget"]["managed"]
     used = managed["allocated_bytes"]
@@ -618,7 +631,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
                  "dirty_seen": seen, "plans": plans,
                  "last_scheduled_at": at if trigger == "scheduled" else (previous or {}).get("last_scheduled_at"),
-                 "cursor_revision": cursor_revision}
+                 "cursor_revision": cursor_revision, "enumeration": enumeration}
         p.validate_schema("p5-maintenance-state", value)
         replace_record(fd, LATEST, value)
     return summary
