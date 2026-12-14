@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private bounded P5 convenience state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workspace",
+    "policy_digest",
+    "summary",
+    "cursor",
+    "pressure_memory",
+    "extended_at",
+    "dirty_seen",
+    "plans"
+  ],
+  "properties": {
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "summary": {
+      "type": "object"
+    },
+    "cursor": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,50}$"
+        },
+        {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        }
+      ]
+    },
+    "pressure_memory": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "state",
+            "observed_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "enum": [
+                "high",
+                "low",
+                "between"
+              ]
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time",
+              "maxLength": 40
+            }
+          }
+        }
+      ]
+    },
+    "extended_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dirty_seen": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{1,50}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{32}$"
+      }
+    },
+    "plans": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

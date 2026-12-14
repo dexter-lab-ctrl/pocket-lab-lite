@@ -128,7 +128,7 @@ def domain(root, *, create=False, shared=False):
 def read_latest(fd, workspace, policy_digest):
     if fd is None or not exists(fd, LATEST):
         return None
-    value = record(fd, LATEST, limit=LIMIT)
+    value = record(fd, LATEST, "p5-maintenance-state", limit=LIMIT)
     if (set(value) != {"workspace", "policy_digest", "summary", "cursor", "pressure_memory",
                        "extended_at", "dirty_seen", "plans"}
             or value["workspace"] != workspace):
@@ -234,7 +234,7 @@ def read_dirty(fd, workspace):
         with relative_dir(fd, "dirty", private=True) as dirty, lock(dirty, shared=True):
             if not exists(dirty, "hints.json"):
                 return {}
-            body = record(dirty, "hints.json", limit=16384)
+            body = record(dirty, "hints.json", "p5-maintenance-dirty", limit=16384)
             if body.get("workspace") != workspace or set(body) != {"workspace", "hints"}:
                 raise p.PolicyError("P5_DIRTY_BINDING_INVALID")
             hints = body["hints"]
@@ -264,13 +264,14 @@ def notify(root, namespace):
             require_private(fd)
             workspace = workspace_identity(root, repo)
             with relative_dir(fd, "dirty", private=True) as dirty, lock(dirty, timeout=0):
-                body = record(dirty, "hints.json", limit=16384) if exists(dirty, "hints.json") else {"workspace": workspace, "hints": {}}
+                body = record(dirty, "hints.json", "p5-maintenance-dirty", limit=16384) if exists(dirty, "hints.json") else {"workspace": workspace, "hints": {}}
                 if body.get("workspace") != workspace or set(body) != {"workspace", "hints"}:
                     return False
                 old = body["hints"].get(namespace)
                 at = now_utc()
                 first = old["first_at"] if old and p.fresh(old["last_at"], p.instant(at), 60) else at
                 body["hints"][namespace] = {"revision": uuid.uuid4().hex, "first_at": first, "last_at": at}
+                p.validate_schema("p5-maintenance-dirty", body)
                 replace_record(dirty, "hints.json", body, limit=16384)
                 return True
     except (OSError, p.PolicyError, ValueError, TypeError, KeyError):
@@ -287,17 +288,24 @@ def rank(row):
             -overdue, size is None, -(size or 0), row["artifact_id"])
 
 
-def candidate(row, namespace):
+def candidate(row, namespace, raw=None):
     if row["record_type"] != "exact" or row["existence"] != "present":
         return "protected", None
     if namespace in ENHANCED:
         return "deferred_enhanced", None
     spec = PLAN_CLASSES.get(namespace)
-    if (spec and row["producer_id"] == spec[0] and row["logical_path"].endswith(spec[2])
+    # P2 deliberately projects these fixed derivatives as partially owned.
+    # Unknown signals may be re-observed by exact P4 authority for a proposal,
+    # but explicit holds, active state and unknown containment cannot be waived.
+    unknown = {p.SIGNAL_REASONS[k] for k, v in (raw or {}).get("signals", {}).items() if v is None}
+    explicit = {k for k, v in (raw or {}).get("signals", {}).items() if v is True}
+    if (spec and raw and raw["containment"] == "verified"
+            and explicit <= {"reference_incomplete", "process_identity_uncertain"}
+            and row["producer_id"] == spec[0] and row["logical_path"].endswith(spec[2])
             and row["artifact_type"] == "regenerable_scratch"
             and row["lifecycle_state"] == "completed" and row["sensitivity"] == "routine"
             and row["retention"]["review_due"] is True
-            and set(row["reason_codes"]) <= PROTECTION_OVERRIDES):
+            and set(row["reason_codes"]) <= PROTECTION_OVERRIDES | unknown | {"PROTECTED_STORAGE_TIER"}):
         # This is a request for exact authority re-evaluation, not a P2
         # override. Manager.plan must independently prove the entire contract.
         return "exact_review_required", spec[1]
@@ -327,7 +335,8 @@ def exact_plan(root, row, artifact_class, archive_root):
     # Use P3's code-owned authority, not the partial inventory identity.
     manager = Manager(root, archive_root=Path(archive_root), provider="local",
                       producer_id=row["producer_id"], artifact_class=artifact_class)
-    plan = manager.plan(row["producer_run_id"], "archive")
+    at = now_utc()
+    plan = manager.plan(row["producer_run_id"], "archive", at=at)
     if (plan.get("producer_id") != row["producer_id"] or plan.get("producer_run_id") != row["producer_run_id"]
             or plan.get("logical_path") != row["logical_path"]):
         raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
@@ -336,7 +345,9 @@ def exact_plan(root, row, artifact_class, archive_root):
     checked = manager.preview(plan, digest=plan["plan_id"])
     if checked["status"] != "review_only":
         return None, checked.get("reason_codes", ["P5_PLAN_NOT_ADMITTED"])
-    explanation = manager.capacity_explanation(row["producer_run_id"], "archive")
+    explanation = manager.capacity_explanation(row["producer_run_id"], "archive", at=at)
+    if explanation["plan_id"] != plan["plan_id"]:
+        raise p.PolicyError("P5_EXACT_SELECTION_CHANGED")
     capacity.admit(explanation["capacity"], at=now_utc())
     # Capacity observations do not grant authority. P3 rechecks at actual apply.
     return plan, []
@@ -414,7 +425,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                           "guest": project(raw["guest"], "wsl-guest"), "nas": None},
              "operation": {"kind": "routine", "estimated_peak_bytes": None}}
     decision = p.evaluate(policy, registry, facts, at)
-    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen
+    return decision, safe_capacity(raw, policy, at), namespaces, notes, list(next_cursor), extended_at, seen, {p.artifact_id(row): row for row in rows}
 
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
@@ -430,7 +441,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                "trigger": trigger, "workspace": workspace, "source": source,
                "policy_digest": policy_digest, "config_digest": p.digest(config),
                "observed_at": at, "freshness": "current", "managed_pressure": "unknown",
-               "capacity": None, "inventory_complete": False, "candidates": [],
+               "capacity": None, "inventory_complete": False, "managed_observed_bytes": None, "candidates": [],
                "counts": {}, "reason_codes": [], "status": "no_work",
                "execution_authorization": False, "operational_trust": False,
                "qualification_granted": False, "effects": [], "operation_ids": [], "receipt_ids": [],
@@ -442,11 +453,17 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         return summary
     deadline = time.monotonic() + config["observation_seconds"]
     hints = read_dirty(fd, workspace)
-    decision, dimensions, namespaces, notes, cursor, extended_at, seen = observe(
+    decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows = observe(
         root, repo, config, previous, hints, policy, registry, at, deadline=deadline)
-    managed = decision["budget"]["managed"]["allocated_bytes"]
-    pressure, memory = pressure_memory(previous, at, policy, managed)
-    summary.update(managed_pressure=pressure, capacity=dimensions, reason_codes=sorted(set(notes)))
+    managed = decision["budget"]["managed"]
+    used = managed["allocated_bytes"]
+    lower_bound = managed["measured_bytes"] if managed["measured_records"] else None
+    # A verified lower bound can prove high pressure, never low pressure.
+    if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
+        used = lower_bound
+    pressure, memory = pressure_memory(previous, at, policy, used)
+    summary.update(managed_pressure=pressure, managed_observed_bytes=lower_bound,
+                   capacity=dimensions, reason_codes=sorted(set(notes)))
     lifecycle_fence = fence(root) if mode != "observe" else None
     if lifecycle_fence:
         summary["reason_codes"].append(lifecycle_fence)
@@ -454,7 +471,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     attempted = 0
     for row in sorted(decision["decisions"], key=rank):
         namespace = namespaces[row["artifact_id"]]
-        disposition, artifact_class = candidate(row, namespace)
+        disposition, artifact_class = candidate(row, namespace, raw_rows[row["artifact_id"]])
         reasons = list(row["reason_codes"])
         plan_id = None
         if disposition == "exact_review_required" and mode != "observe":
@@ -494,6 +511,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
         value = {"workspace": workspace, "policy_digest": policy_digest, "summary": summary,
                  "cursor": cursor, "pressure_memory": memory, "extended_at": extended_at,
                  "dirty_seen": seen, "plans": plans}
+        p.validate_schema("p5-maintenance-state", value)
         replace_record(fd, LATEST, value)
     return summary
 
@@ -570,8 +588,10 @@ def main(argv=None):
             print(p.canonical(result).decode())
         return 3 if result.get("status") == "recovery_required" else 2 if result.get("status") == "blocked" else 0
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
-        print(p.canonical({"status": "error", "reason_codes": [reason(exc)], "execution_authorization": False}).decode())
-        return 2
+        code = reason(exc)
+        busy = code == "P3_LOCK_BUSY"
+        print(p.canonical({"status": "deferred" if busy else "error", "reason_codes": [code], "execution_authorization": False}).decode())
+        return 0 if busy else 2
 
 
 if __name__ == "__main__":

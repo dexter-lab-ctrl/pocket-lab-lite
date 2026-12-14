@@ -1465,6 +1465,11 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
+    sibling = str(Path(__file__).resolve().parent)
+    if sibling not in sys.path:
+        sys.path.insert(0, sibling)
+    from dev_storage_admission import require_if_selected
+    require_if_selected(repo, "qualification-controller", [root, evidence_dir or root / "evidence"])
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
@@ -3327,6 +3332,14 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
     _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
+    try:
+        sibling = str(Path(__file__).resolve().parent)
+        if sibling not in sys.path:
+            sys.path.insert(0, sibling)
+        from dev_storage_admission import notify_many
+        notify_many(ROOT, "qualification", "controller-summaries")
+    except ImportError:
+        pass
     return updated
 
 

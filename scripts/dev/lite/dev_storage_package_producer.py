@@ -38,6 +38,8 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
     if repo != p.ROOT:
         raise p.PolicyError("P4_REPOSITORY_REQUIRED")
+    from dev_storage_admission import require_if_selected, notify_many
+    require_if_selected(repo, "source-package", [repo / NAMESPACE])
     reject_tracked(repo / NAMESPACE)
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
@@ -113,6 +115,7 @@ def create(repo, *, intent):
                                 "promotion_supported": False, "reference_complete": False,
                                 "execution_authorization": False}
                     atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
+                    notify_many(repo, "developer-packages")
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
                     import dev_storage_dependency_authority as dependencies

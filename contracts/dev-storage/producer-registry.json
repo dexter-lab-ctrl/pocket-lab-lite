@@ -716,6 +716,51 @@
       "limitations": "Synthetic isolated fixture only; never registers/imports existing developer or historical artifacts."
     },
     {
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/dev_storage_maintenance.py",
+        "scripts/dev/lite/dev_storage_schedule.py",
+        "scripts/dev/lite/dev_storage_admission.py"
+      ],
+      "schema_versions": [
+        "1"
+      ],
+      "manifest_types": [
+        "P5 workspace-bound local configuration",
+        "P5 bounded observation cursor"
+      ],
+      "receipt_types": [
+        "P5 non-authoritative latest review summary"
+      ],
+      "consumer_reference_sources": [],
+      "promotion_reference_sources": [],
+      "lease_process_sources": [
+        "P5 private directory lease"
+      ],
+      "checkpoint_recovery_sources": [],
+      "dependencies": [],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+      "producer_id": "developer-storage-maintenance",
+      "display_name": "P5 maintenance convenience state",
+      "namespaces": [
+        ".pocketlab-dev/storage-p5"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "recovery_state"
+      ],
+      "sensitivity": "restricted",
+      "capability": "partial",
+      "lifecycle_authority": "No lifecycle execution authority; preserve unresolved publication",
+      "state_normalization": "Bounded non-authoritative observation and hints",
+      "regeneration_cost": "irreplaceable",
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "limitations": "No inventory adoption, automatic retirement or qualification grant."
+    },
+    {
       "producer_id": "unknown",
       "display_name": "Unknown artifact",
       "owner": "Pocket Lab Lite repository maintainers",

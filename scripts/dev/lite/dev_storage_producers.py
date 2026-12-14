@@ -12,7 +12,7 @@ from dev_storage_planning import MUTATIONS
 SYNTHETIC = "p3-qualification-fixture"
 PROTECTED = frozenset({
     "production-release", "release-evidence", "historical-archive",
-    "p3-lifecycle-evidence", "unknown",
+    "p3-lifecycle-evidence", "developer-storage-maintenance", "unknown",
 })
 BLOCKERS = {
     "pocketlab-lite.docs-playwright": "P4_RAW_RETAINED_REPORT_AUTHORITY_INCOMPLETE",
@@ -26,6 +26,7 @@ BLOCKERS = {
     "release-evidence": "P4_PROMOTED_EVIDENCE_PROTECTED",
     "historical-archive": "P4_HISTORICAL_ARCHIVE_PROTECTED",
     "p3-lifecycle-evidence": "P4_LIFECYCLE_EVIDENCE_PROTECTED",
+    "developer-storage-maintenance": "P5_MAINTENANCE_STATE_PROTECTED",
     "unknown": "P4_UNKNOWN_PRODUCER_PROTECTED",
     SYNTHETIC: "P4_SYNTHETIC_WORKSPACE_REQUIRED",
 }

@@ -79,6 +79,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # it first; a symlinked override must fail closed rather than silently
     # becoming an external scratch root.
     configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
+    from dev_storage_admission import require_if_selected, notify_many
+    require_if_selected(REPO_ROOT, "docs", [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch"])
     manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
@@ -153,6 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # containment leaves both scratch and persistent evidence protected.
         try:
             receipt = lifecycle.finalize_run(manifest_path, outcome="startup-failure", exit_code=2)
+            notify_many(REPO_ROOT, "docs")
             print("DOCS_TEST_CLEANUP " + json.dumps({
                 "run_id": receipt.get("run_id"),
                 "test_status": receipt.get("test_outcome", {}).get("status"),
@@ -225,6 +228,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # Cleanup is a distinct outcome.  Never replace the original
         # Playwright exit status with a cleanup result.
         print(f"WARNING documentation scratch retained: {exc}", file=sys.stderr)
+    notify_many(REPO_ROOT, "docs", "docs-summaries", "docs-report-trees")
     return status
 
 

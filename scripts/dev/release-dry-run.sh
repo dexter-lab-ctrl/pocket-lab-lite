@@ -29,6 +29,7 @@ if [[ ! -x "$PYTHON" ]]; then PYTHON=python3; fi
 
 version="${1:-dev-$(date '+%Y%m%d-%H%M%S')}"
 repo_root="$(pwd -P)"
+"$PYTHON" scripts/dev/lite/dev_storage_admission.py guard --producer release-dry-run >&2
 out="$($PYTHON scripts/dev/lite/release_source_package.py validate-output \
   --repo-root "$repo_root" --version "$version" \
   | "$PYTHON" -c 'import json, sys; print(json.load(sys.stdin)["output_directory"])')"
@@ -115,5 +116,6 @@ rm -f dist.zip checksums.txt pocketlab-lite-release.json
 (cd dist && zip -q -r ../dist.zip .)
 sha256sum dist.zip > checksums.txt
 
+"$PYTHON" scripts/dev/lite/dev_storage_admission.py notify-release || true
 echo "Release dry-run artifacts: $out"
 echo "Canonical Lite PWA artifacts: dist.zip checksums.txt"

@@ -429,6 +429,13 @@
     "next_action": {
       "type": "string",
       "maxLength": 200
+    },
+    "managed_observed_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
     }
   },
   "required": [
@@ -455,7 +462,8 @@
     "effects",
     "operation_ids",
     "receipt_ids",
-    "next_action"
+    "next_action",
+    "managed_observed_bytes"
   ],
   "additionalProperties": false
 }
