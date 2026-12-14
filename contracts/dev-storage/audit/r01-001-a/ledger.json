@@ -4710,7 +4710,8 @@
     },
     {
       "id": "A-G25",
-      "status": "pending"
+      "status": "in_review",
+      "evidence": "Future checker, pure regression source and Taskfile target authored; not executed; full semantic gate schema still open."
     },
     {
       "id": "A-G26",
@@ -4751,5 +4752,18 @@
     "contracts/dev-storage/audit/r01-001-a/discovery-05.json",
     "contracts/dev-storage/audit/r01-001-a/discovery-06.json"
   ],
-  "admission_paths_file": "contracts/dev-storage/audit/r01-001-a/admission-paths.json"
+  "admission_paths_file": "contracts/dev-storage/audit/r01-001-a/admission-paths.json",
+  "publication_changes": [
+    {
+      "path": "Taskfile.yml",
+      "baseline_blob": "8a8d81169d869dc5fc02a5df8ca089126853219b",
+      "publication_blob": "3155a388118f1ea2756fd78fa70705f893222c17",
+      "reason": "Append only future static census task; original line evidence unchanged.",
+      "status": "in_review"
+    }
+  ],
+  "audit_tool_paths": [
+    "scripts/dev/lite/r01_source_census.py",
+    "tests/dev/test_r01_source_census.py"
+  ]
 }

@@ -539,3 +539,8 @@ tasks:
     cmds:
       - 'test -n "$POCKETLAB_P2_REAL_SYFT"'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft'
+
+  lite:dev:storage:p5:r01:source-census:
+    desc: Read-only tracked source census consistency and closure gate (not runtime qualification)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_source_census.py --ref HEAD'
