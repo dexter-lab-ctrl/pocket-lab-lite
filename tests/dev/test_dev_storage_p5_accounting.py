@@ -313,3 +313,70 @@ def test_bounded_synthetic_ledger_instrumentation():
     assert len(p.canonical(ledger)) <= a.MAX_BYTES
     assert len(list(a.records(ledger))) <= a.MAX_RECORDS
     assert report["complete"] is False
+
+
+@pytest.mark.parametrize("count", [255, 256, 257, 544])
+def test_ext4_lexical_fallback_converges_after_cookie_ambiguity(tmp_path, monkeypatch, count):
+    """Fault model: a stable ext4 namespace cannot resume native cookies."""
+    parent = tmp_path / inv.NAMESPACES[NS][0]
+    parent.mkdir(parents=True)
+    for i in range(count):
+        (parent / f"{i:032x}").mkdir()
+    monkeypatch.setattr(page, "mount_details", lambda fd: {
+        "filesystem": "ext4", "mount_identity": "a" * 64})
+    def ambiguous(*args, **kwargs):
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
+    monkeypatch.setattr(page, "_kernel_entries", ambiguous)
+    state = None
+    observed = []
+    with absolute_dir(tmp_path) as repo:
+        for _ in range((count + 31) // 32 + 1):
+            rows, state, end, eof, note = page.batch(repo, NS, state, None, AT, AGE, 32, deadline())
+            assert note is None and state["kind"] == "lexical"
+            assert len(rows) <= 32
+            observed.extend(relative for _, relative in rows)
+            assert page.finalize(repo, NS, state, end, eof, deadline())
+            if eof:
+                break
+        assert state["exhausted"]
+        expected = [inv.NAMESPACES[NS][0] + f"/{i:032x}/owner.json" for i in range(count)]
+        assert observed == expected
+
+
+def test_lexical_interrupted_page_replays_only_unprocessed_members(tmp_path, monkeypatch):
+    parent = tmp_path / inv.NAMESPACES[NS][0]
+    parent.mkdir(parents=True)
+    for i in range(40):
+        (parent / f"{i:032x}").mkdir()
+    monkeypatch.setattr(page, "mount_details", lambda fd: {
+        "filesystem": "ext4", "mount_identity": "a" * 64})
+    def ambiguous(*args, **kwargs):
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
+    monkeypatch.setattr(page, "_kernel_entries", ambiguous)
+    with absolute_dir(tmp_path) as repo:
+        rows, state, end, eof, note = page.batch(repo, NS, None, None, AT, AGE, 32, deadline())
+        assert note is None and not eof
+        assert page.finalize(repo, NS, state, rows[2][0], False, deadline())
+        resumed, resumed_state, _, _, note = page.batch(repo, NS, state, None, AT, AGE, 32, deadline())
+        assert note is None and resumed[0] == rows[3]
+        assert resumed_state["generation"] == state["generation"]
+        (parent / ("f" * 32)).mkdir()
+        assert not page.finalize(repo, NS, resumed_state, resumed[-1][0], False, deadline())
+        _, revised, _, _, note = page.batch(repo, NS, state, None, LATER, AGE, 32, deadline())
+        assert note is None and revised["generation"] != state["generation"]
+
+
+def test_ext4_lexical_fallback_cap_is_explicit(tmp_path, monkeypatch):
+    parent = tmp_path / inv.NAMESPACES[NS][0]
+    parent.mkdir(parents=True)
+    for i in range(9):
+        (parent / f"{i:032x}").mkdir()
+    monkeypatch.setattr(page, "mount_details", lambda fd: {
+        "filesystem": "ext4", "mount_identity": "a" * 64})
+    monkeypatch.setattr(page, "MAX_LEXICAL_ENUM", 8)
+    def ambiguous(*args, **kwargs):
+        raise p.PolicyError("P5_DIRECTORY_COOKIE_AMBIGUOUS")
+    monkeypatch.setattr(page, "_kernel_entries", ambiguous)
+    with absolute_dir(tmp_path) as repo:
+        rows, state, end, eof, note = page.batch(repo, NS, None, None, AT, AGE, 2, deadline())
+        assert (rows, state, end, eof, note) == ([], None, None, False, "P5_ENUMERATION_INCOMPLETE")

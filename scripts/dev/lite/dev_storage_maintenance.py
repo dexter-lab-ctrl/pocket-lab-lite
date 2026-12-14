@@ -670,7 +670,14 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                 reviewed_packages.discard(ident)
             del rows[row_start:]
             del measurements[measurement_start:]
-            enumeration.pop(name, None)
+            processed.difference_update((name, relative) for _, relative in page)
+            if state.pop("_restart", False):
+                # The old native generation is incompatible; no discarded
+                # candidate or native cursor may be carried forward.
+                enumeration[name] = state
+                notes.append(name + ":P5_DIRECTORY_LEXICAL_RESTART")
+            else:
+                enumeration.pop(name, None)
             seen.pop(name, None)
             notes.append(name + ":P5_NAMESPACE_CHANGED_OR_CURSOR_UNVERIFIED")
             continue

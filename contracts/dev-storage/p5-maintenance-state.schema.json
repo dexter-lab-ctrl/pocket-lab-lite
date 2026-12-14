@@ -181,6 +181,10 @@
             ],
             "maxLength": 128
           },
+          "resume_anchor": {
+            "type": ["string", "null"],
+            "pattern": "^[a-f0-9]{64}$"
+          },
           "exhausted": {
             "type": "boolean"
           },

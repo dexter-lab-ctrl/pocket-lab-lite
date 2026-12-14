@@ -7,6 +7,7 @@ Other supported local filesystems retain the small-directory bounded fallback.
 from __future__ import annotations
 
 import ctypes
+import heapq
 import os
 import re
 import struct
@@ -16,13 +17,17 @@ import uuid
 import dev_storage_inventory as inv
 import dev_storage_policy as p
 from dev_storage_archive import mount_details
-from dev_storage_fs import identity, relative_dir, stat_key
+from dev_storage_fs import DIR_FLAGS, identity, relative_dir, same_mount, stat_key
 
 # Native continuation is confined to local Linux filesystems with supported
 # directory seek semantics. Unknown/remote filesystems retain the fail-closed
 # bounded fallback. Exact native behavior is independently qualified later.
 COOKIE_FILESYSTEMS = frozenset({"ext2", "ext3", "ext4", "xfs", "btrfs", "tmpfs", "f2fs"})
 
+# Bounded ext4 membership census, retaining only limit+1 matching names.
+# Other filesystems retain the previous small-directory contract.
+LEXICAL_FILESYSTEMS = frozenset({"ext4"})
+MAX_LEXICAL_ENUM = 8192
 BUFFER_BYTES = 4096
 MAX_COOKIE = (1 << 63) - 1
 VERSION = "p5-namespace-continuation/v1"
@@ -120,31 +125,103 @@ def _kernel_entries(fd, cursor, deadline, *, seek=True):
     return result, False
 
 
-def _small_entries(fd, cursor, deadline):
-    """Compatibility fallback: never claim exhaustion beyond the old cap."""
-    names = []
-    with os.scandir(fd) as entries:
-        for index, entry in enumerate(entries):
-            if index >= inv.MAX_ENUM or time.monotonic() >= deadline:
-                raise p.PolicyError("P5_ENUMERATION_INCOMPLETE")
-            if cursor is None or entry.name > cursor:
-                names.append(entry.name)
-    return [(name, name) for name in sorted(names)], True
+def _matches(namespace, name):
+    parent, pattern, suffix = inv.NAMESPACES[namespace]
+    if name in {".", ".."} or not re.fullmatch(pattern, name):
+        return False
+    if not p.safe_path(name) or not p.safe_path(parent + "/" + name + suffix):
+        raise p.PolicyError("P5_NAMESPACE_MEMBER_UNSUPPORTED")
+    return not (namespace == "releases" and
+                parent + "/" + name == inv.NAMESPACES["developer-packages"][0])
+
+
+def _lexical_entries(fd, namespace, cursor, deadline, limit, maximum):
+    """Bounded membership census, with O(limit) retained names.
+
+    Reopen at offset zero rather than duplicate a positioned descriptor.
+    Only an actual EOF within the cap can certify the lexical page's
+    exhaustion. No producer metadata or payload is opened here.
+    """
+    fresh = os.open(".", DIR_FLAGS, dir_fd=fd)
+    try:
+        same_mount(fresh, fd)
+        if identity(fresh) != identity(fd):
+            raise p.PolicyError("P5_NAMESPACE_CHANGED")
+
+        def candidates():
+            with os.scandir(fresh) as entries:
+                for index, entry in enumerate(entries):
+                    if index >= maximum:
+                        raise p.PolicyError("P5_ENUMERATION_INCOMPLETE")
+                    if time.monotonic() >= deadline:
+                        raise p.PolicyError("P5_ENUMERATION_DEADLINE")
+                    name = entry.name
+                    if _matches(namespace, name) and (cursor is None or name > cursor):
+                        yield name
+
+        names = heapq.nsmallest(limit + 1, candidates())
+        return [(name, name) for name in names], len(names) <= limit
+    finally:
+        os.close(fresh)
+
+
+def _anchor(entry):
+    # Persist a digest, not the raw name of an unrelated directory member.
+    return p.digest(["p5-resume", entry])
+
+
+def _restart_lexical(state):
+    return {**state, "kind": "lexical", "cursor": None, "exhausted": False,
+            "generation": uuid.uuid4().hex, "started_at": state["observed_at"],
+            "resume_anchor": None}
+
+
+def _native_page(fd, cursor, previous_anchor, deadline):
+    entries, eof = _kernel_entries(fd, cursor, deadline)
+    if cursor is not None and previous_anchor != _anchor(entries[0] if entries else None):
+        raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
+    anchors = {}
+    if entries:
+        # Compare a fresh seek with the continuous stream, including the
+        # first entry across a buffer boundary.
+        tail, tail_eof = _kernel_entries(fd, entries[-1][1], deadline, seek=False)
+        next_entry = tail[0] if tail else None
+        anchors = {token: entries[i + 1] if i + 1 < len(entries) else next_entry
+                   for i, (_, token) in enumerate(entries)}
+        eof = tail_eof
+    return entries, eof, anchors
 
 
 def finalize(repo, namespace, state, cursor, exhausted, deadline):
-    """Commit only a verified continuation, without persisting raw names."""
+    """Publish only a verified position; discard a failed native page.
+
+    The coordinator may persist a fresh, empty lexical generation after
+    a stable-directory seek mismatch, never the failed page's observations.
+    """
     anchors = state.pop("_resume", {})
     try:
-        if state["kind"] == "cookie" and cursor in anchors:
+        if time.monotonic() >= deadline or scope_stamp(repo, namespace) != state["stamp"]:
+            return False
+        if state["kind"] == "cookie" and cursor != state["cursor"]:
             with relative_dir(repo, inv.NAMESPACES[namespace][0]) as fd:
                 if stamp(fd) != state["stamp"]:
                     return False
-                entries, eof = _kernel_entries(fd, cursor, deadline)
-                if (entries[0] if entries else None) != anchors[cursor]:
+                try:
+                    if cursor not in anchors:
+                        raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
+                    entries, eof = _kernel_entries(fd, cursor, deadline)
+                    if (entries[0] if entries else None) != anchors[cursor]:
+                        raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
+                    if exhausted and (entries or not eof):
+                        raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
+                except (OSError, p.PolicyError):
+                    if (time.monotonic() < deadline
+                            and mount_details(fd)["filesystem"] in LEXICAL_FILESYSTEMS
+                            and stamp(fd) == state["stamp"]
+                            and scope_stamp(repo, namespace) == state["stamp"]):
+                        state.update(_restart_lexical(state), _restart=True)
                     return False
-                if exhausted and (entries or not eof):
-                    return False
+                state["resume_anchor"] = _anchor(anchors[cursor])
         if time.monotonic() >= deadline or scope_stamp(repo, namespace) != state["stamp"]:
             return False
         state.update(cursor=cursor, exhausted=exhausted)
@@ -163,50 +240,54 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
     try:
         with relative_dir(repo, parent) as fd:
             before = stamp(fd)
-            kind = "cookie" if mount_details(fd)["filesystem"] in COOKIE_FILESYSTEMS else "lexical"
+            filesystem = mount_details(fd)["filesystem"]
+            lexical_large = filesystem in LEXICAL_FILESYSTEMS
             old = previous or {}
+            kind = "cookie" if filesystem in COOKIE_FILESYSTEMS else "lexical"
+            if lexical_large and old.get("kind") == "lexical" and old.get("stamp") == before:
+                kind = "lexical"
             current = (old.get("version") == VERSION and old.get("stamp") == before
                        and old.get("revision") == revision and old.get("kind") == kind
                        and old.get("generation") is not None
                        and old.get("observed_at") is not None
                        and p.instant(old["observed_at"]) <= p.instant(at))
-            if current and old["exhausted"]:
-                return [], {**old, "observed_at": at}, old["cursor"], True, None
             cursor = old["cursor"] if current else None
             if cursor is not None:
                 valid = (re.fullmatch(r"0|[1-9][0-9]{0,18}", cursor)
                          and int(cursor) <= MAX_COOKIE) if kind == "cookie" else (
-                             p.safe_path(cursor) and "/" not in cursor)
+                             p.safe_path(cursor) and "/" not in cursor and _matches(namespace, cursor))
                 if not valid:
                     raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
             state = {"version": VERSION, "stamp": before, "revision": revision,
                      "kind": kind, "cursor": cursor, "exhausted": False,
                      "generation": old["generation"] if current else uuid.uuid4().hex,
-                     "started_at": old["started_at"] if current else at, "observed_at": at}
-            # Small fallback must filter before cursor publication: unrelated
-            # filenames may not fit the safe relative-name contract.
+                     "started_at": old["started_at"] if current else at, "observed_at": at,
+                     "resume_anchor": old.get("resume_anchor") if current else None}
+            if current and old["exhausted"] and kind == "lexical":
+                return [], {**state, "exhausted": True}, cursor, True, None
             if kind == "cookie":
-                entries, eof = _kernel_entries(fd, cursor, deadline)
-                if entries:
-                    # Compare a subsequent fresh-descriptor seek with the
-                    # continuous kernel stream, including buffer boundaries.
-                    tail, tail_eof = _kernel_entries(fd, entries[-1][1], deadline, seek=False)
-                    next_entry = tail[0] if tail else None
-                    state["_resume"] = {token: entries[i + 1] if i + 1 < len(entries) else next_entry
-                                        for i, (_, token) in enumerate(entries)}
-                    eof = tail_eof
-            else:
-                entries, eof = _small_entries(fd, cursor, deadline)
+                try:
+                    entries, eof, anchors = _native_page(fd, cursor, state["resume_anchor"], deadline)
+                    if current and old["exhausted"] and (entries or not eof):
+                        raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
+                    state["_resume"] = anchors
+                except (OSError, p.PolicyError):
+                    # Never guess at a colliding/nonmonotonic opaque token.
+                    if not lexical_large or time.monotonic() >= deadline:
+                        raise
+                    if stamp(fd) != before or scope_stamp(repo, namespace) != before:
+                        raise p.PolicyError("P5_NAMESPACE_CHANGED")
+                    state = _restart_lexical(state)
+                    kind, cursor = "lexical", None
+            if kind == "lexical":
+                entries, eof = _lexical_entries(fd, namespace, cursor, deadline, limit,
+                    MAX_LEXICAL_ENUM if lexical_large else inv.MAX_ENUM)
             candidates = []
             end = cursor
             for name, token in entries:
                 if time.monotonic() >= deadline:
                     raise p.PolicyError("P5_ENUMERATION_DEADLINE")
-                match = re.fullmatch(pattern, name) and p.safe_path(name)
-                # The exact developer-copy namespace has its own owner
-                # adapter; never treat its container as a historical release.
-                if namespace == "releases" and parent + "/" + name == inv.NAMESPACES["developer-packages"][0]:
-                    match = False
+                match = _matches(namespace, name)
                 if match and suffix:
                     # A matching non-directory or symlink is an unresolved
                     # metadata candidate, not silently skipped coverage.
