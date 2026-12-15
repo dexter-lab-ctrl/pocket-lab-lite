@@ -268,7 +268,15 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                          and int(cursor) <= MAX_COOKIE) if kind == "cookie" else (
                              p.safe_path(cursor) and "/" not in cursor and _matches(namespace, cursor))
                 if not valid:
-                    raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
+                    if current:
+                        raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
+                    # A dirty revision is only an advisory nested-content
+                    # hint when the retained continuation is usable.  An
+                    # invalid retained cursor cannot be carried into the
+                    # new revision; reset the membership generation and
+                    # restart from a verified root instead.
+                    same_namespace = False
+                    cursor = None
             state = {"version": VERSION, "stamp": before, "revision": revision,
                      "kind": kind, "cursor": cursor, "exhausted": False,
                      "generation": old["generation"] if same_namespace else uuid.uuid4().hex,
@@ -345,8 +353,10 @@ def verify_exhaustion(repo, namespace, state, observed, deadline):
     observed(relative) requires a durably retained metadata observation in
     the same generation, or one staged in the transaction being published.
     It does not certify the classification or allocation of that member.
-    Prior membership verification can be retained only across a matching
-    stamp/revision/generation; nested authority proofs still reopen separately.
+    Prior membership verification can be retained across a matching
+    native stamp/generation even when the producer revision changes;
+    nested authority proofs still reopen separately.  An invalid retained
+    cursor forces a fresh generation.
     """
     if not state["exhausted"] or state.get("membership_verified"):
         return
