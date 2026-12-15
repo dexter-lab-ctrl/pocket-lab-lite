@@ -99,7 +99,7 @@ def require_classification_dependencies(root, owner):
         raise p.PolicyError("P4_PACKAGE_REFERENCE_PRESENT")
 
 
-def verify_classification(store, root, owner, review, at):
+def verify_classification(store, root, owner, review, at, *, current_proof=None):
     p.validate_schema("p4-package-classification", review)
     body = review["body"]
     expected = {"schema_version": REVIEW_VERSION, "producer_id": PRODUCER,
@@ -112,7 +112,7 @@ def verify_classification(store, root, owner, review, at):
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHANGED")
     if not p.instant(owner["completed_at"]) <= p.instant(body["reviewed_at"]) <= p.instant(at):
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHRONOLOGY")
-    key = _classification_key(store, root, owner, body, at)
+    key = _classification_key(store, root, owner, body, at, current_proof=current_proof)
     if body["key_id"] != key["key_id"]:
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
     activation._verify_signature(key["key"], review["signature"], body,
@@ -120,7 +120,7 @@ def verify_classification(store, root, owner, review, at):
     return p.digest(review)
 
 
-def _classification_key(store, root, owner, body, at):
+def _classification_key(store, root, owner, body, at, *, current_proof=None):
     """Resolve the exact key allowed to review this package.
 
     Standard actual-producer qualification is intentionally independent of
@@ -141,6 +141,12 @@ def _classification_key(store, root, owner, body, at):
         if hashlib.sha256(bytes.fromhex(body["public_key"])).hexdigest() != body["key_id"]:
             raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
         return {"key": body["public_key"], "key_id": body["key_id"]}
+    # A local trust record and a matching signature are historical evidence;
+    # the current external anchor must also be observed for this invocation.
+    if current_proof is None:
+        current_proof = activation.current_proof(store, root, at, read_only=True)
+    if current_proof["execution_authorization"] is not False:
+        raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
     trust = activation._trust(store, root, at)
     if body["public_key"] != trust["key"]:
         raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_UNTRUSTED")
@@ -216,14 +222,16 @@ class PackageAuthority(SummaryAuthority):
         base = {k: v for k, v in value.items() if k != "reference_closure"}
         checked_at = now_utc()
         tick()
-        checkpoint = activation._current_anchor(store, self.root, checked_at, read_only=True)
+        current_proof = activation.current_proof(store, self.root, checked_at, read_only=True)
         tick()
         with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
             review = record(fd, REVIEW, "p4-package-classification")
             if at is not None and p.instant(review["body"]["reviewed_at"]) > p.instant(at):
                 raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_CHRONOLOGY")
-            value["review_digest"] = verify_classification(store, self.root, base, review, checked_at)
-        value["accounting_anchor_digest"] = p.digest(checkpoint)
+            value["review_digest"] = verify_classification(
+                store, self.root, base, review, checked_at, current_proof=current_proof)
+        value["accounting_anchor_digest"] = current_proof["anchor_digest"]
+        value["accounting_current_proof_digest"] = p.digest(current_proof)
         return value
 
     def publish_classification(self, store, run, review, intent):
@@ -241,8 +249,9 @@ class PackageAuthority(SummaryAuthority):
                             and active.get("artifact_class") == profiles.PACKAGE_CLASS
                             and active.get("producer_run_id") == run
                             and active.get("action") in {"archive", "restore", "recover"})
+        current_proof = None
         if not standard_context:
-            activation.anchor.client_for(self.root).current(activation._anchor_state(store, self.root), at)
+            current_proof = activation.current_proof(store, self.root, at, read_only=True)
         with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace):
             owner = self._verified_owner(store, run)
             with relative_dir(namespace, run, private=True) as fd, lock(fd):
@@ -253,7 +262,8 @@ class PackageAuthority(SummaryAuthority):
                 if references.inspect(store, fd, owner)["state"] != "complete_empty":
                     raise p.PolicyError("P4_PACKAGE_REFERENCE_PRESENT")
                 require_classification_dependencies(self.root, owner)
-                digest = verify_classification(store, self.root, owner, review, at)
+                digest = verify_classification(
+                    store, self.root, owner, review, at, current_proof=current_proof)
                 if p.instant(at) - p.instant(review["body"]["reviewed_at"]) > timedelta(days=1):
                     raise p.PolicyError("P4_PACKAGE_CLASSIFICATION_STALE")
                 with relative_dir(namespace, run, private=True) as current:
