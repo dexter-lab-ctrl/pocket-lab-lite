@@ -61,6 +61,37 @@ def size_metrics(root):
             if domain.is_dir() else 0}
 
 
+def benchmark_gates(*, count, converged, capacity_seen, last, failures, samples,
+                    effects, preserved, rss, routine, status):
+    """Evaluate workload gates without treating intentional overflow as a timeout."""
+    overflow_unconverged = count > 8192 and not converged
+    return {
+        "stable_convergence": ("pass" if converged else "fail") if count <= 8192 else "not_applicable",
+        "capacity_fail_closed": ("pass" if capacity_seen and not converged and last
+                                  and last.get("managed_allocated_bytes") is None
+                                  and last.get("managed_pressure") != "low" else "fail")
+                                  if count > 8192 else "not_applicable",
+        "independent_oracle": "fail" if "R01_ALLOCATION_ORACLE_MISMATCH" in failures else
+                              "not_applicable" if overflow_unconverged else
+                              "pass" if converged else "unavailable",
+        "no_false_low": "fail" if "R01_FALSE_LOW_PRESSURE" in failures else "pass" if samples else "unavailable",
+        "no_unauthorized_effects": "pass" if samples and effects == 0 else "fail" if effects else "unavailable",
+        "fixture_preserved": "pass" if preserved else "fail" if preserved is False else "not_applicable",
+        "peak_rss": "pass" if rss < TARGETS["rss_bytes"] else "fail",
+        "routine_latency": "pass" if routine and statistics.median(routine) <= TARGETS["routine_seconds"] else
+                           "fail" if routine else "not_applicable" if overflow_unconverged else "unavailable",
+        "cached_status_latency": "pass" if status and statistics.median(status) <= TARGETS["status_seconds"] else
+                                 "fail" if status else "not_applicable" if overflow_unconverged else "unavailable",
+        "cooperative_latency": "pass" if samples and all(row["wall_seconds"] <= TARGETS["cooperative_seconds"]
+                                for row in samples) else "fail" if samples else "unavailable",
+    }
+
+
+def benchmark_disposition(failures, gates):
+    return "failed" if failures or any(value == "fail" for value in gates.values()) else (
+        "incomplete" if any(value == "unavailable" for value in gates.values()) else "passed")
+
+
 def file_snapshot(root, paths):
     import hashlib
     return {relative: [hashlib.sha256((root / relative).read_bytes()).hexdigest(),
@@ -184,24 +215,10 @@ def run_case(root, count, profile, seconds):
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
         capacity_seen = any("P5_ACCOUNTING_CAPACITY" in row["reason_codes"]
                             or row["accounting"].get("reason") == "P5_ACCOUNTING_CAPACITY" for row in samples)
-        gates = {
-            "stable_convergence": ("pass" if converged else "fail") if count <= 8192 else "not_applicable",
-            "capacity_fail_closed": ("pass" if capacity_seen and not converged and last and last.get("managed_allocated_bytes") is None
-                                      and last.get("managed_pressure") != "low" else "fail")
-                                      if count > 8192 else "not_applicable",
-            "independent_oracle": "fail" if "R01_ALLOCATION_ORACLE_MISMATCH" in failures else
-                                  "pass" if converged else "unavailable",
-            "no_false_low": "fail" if "R01_FALSE_LOW_PRESSURE" in failures else "pass" if samples else "unavailable",
-            "no_unauthorized_effects": "pass" if samples and effects == 0 else "fail" if effects else "unavailable",
-            "fixture_preserved": "pass" if preserved else "fail" if preserved is False else "not_applicable",
-            "peak_rss": "pass" if rss < TARGETS["rss_bytes"] else "fail",
-            "routine_latency": "pass" if routine and statistics.median(routine) <= TARGETS["routine_seconds"] else "fail" if routine else "unavailable",
-            "cached_status_latency": "pass" if status and statistics.median(status) <= TARGETS["status_seconds"] else "fail" if status else "unavailable",
-            "cooperative_latency": "pass" if samples and all(row["wall_seconds"] <= TARGETS["cooperative_seconds"]
-                                    for row in samples) else "fail" if samples else "unavailable",
-        }
-        disposition = "failed" if failures or any(value == "fail" for value in gates.values()) else (
-            "incomplete" if any(value == "unavailable" for value in gates.values()) else "passed")
+        gates = benchmark_gates(count=count, converged=converged, capacity_seen=capacity_seen,
+                               last=last, failures=failures, samples=samples, effects=effects,
+                               preserved=preserved, rss=rss, routine=routine, status=status)
+        disposition = benchmark_disposition(failures, gates)
         return {"inventory": {"artifact_records_target": count, "producer_runs": count,
                     "metadata_members": count, "physical_payload_identities": count,
                     "proof_members": None}, "configuration": config, "workload": profile,
