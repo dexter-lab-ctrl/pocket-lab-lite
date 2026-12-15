@@ -44,13 +44,27 @@
       "audit_evidence": "99M",
       "repo_scratch": "11G",
       "source": "measured after the Package F source commit; final publication readback remains separate"
+    },
+    {
+      "checkpoint": "session-final-after-c-f-regression-source-correction",
+      "filesystem": "/dev/sdd",
+      "capacity": "1007G",
+      "used": "104G",
+      "available": "853G",
+      "filesystem_use_percent": 11,
+      "available_inodes": 65497097,
+      "inode_use_percent": 3,
+      "git_metadata": "1.1G",
+      "audit_evidence": "99M",
+      "repo_scratch": "11G",
+      "source": "measured after the final C-F regression-source correction and ordinary remote publication"
     }
   ],
   "checkpoint_limitations": {
     "package_c_exact_measurement": "not separately captured before the D commit; no historical value reconstructed",
     "package_d_exact_measurement": "not separately captured before the E commit; no historical value reconstructed",
     "package_e": "captured by the post-E measurement above",
-    "package_f": "final value will be read back after the last F commit and recorded in the final report"
+    "package_f": "final value recorded at session-final-after-c-f-regression-source-correction"
   },
   "artifacts": [],
   "disposable_files_removed": [],
