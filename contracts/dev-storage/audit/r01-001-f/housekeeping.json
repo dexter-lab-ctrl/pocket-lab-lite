@@ -52,12 +52,12 @@
       "used": "104G",
       "available": "853G",
       "filesystem_use_percent": 11,
-      "available_inodes": 65497097,
+      "available_inodes": 65497079,
       "inode_use_percent": 3,
       "git_metadata": "1.1G",
       "audit_evidence": "99M",
       "repo_scratch": "11G",
-      "source": "measured after the final C-F regression-source correction and ordinary remote publication"
+      "source": "measured after the final C-F source-mapping correction and ordinary remote publication"
     }
   ],
   "checkpoint_limitations": {
