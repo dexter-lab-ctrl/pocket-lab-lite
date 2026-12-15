@@ -557,7 +557,11 @@ def _validate_graph_records(graph, files, errors, pending):
     for ident, row in sorted(dynamic.items(), key=lambda x: str(x[0])):
         _source_range(row, files, "dynamic:" + str(ident), errors)
         check_status(row, "dynamic:" + str(ident), errors, pending)
-        if "unresolved" in str(row.get("resolution", "")).lower() or "pending" in str(row.get("status", "")).lower():
+        resolution = str(row.get("resolution", "")).strip().lower()
+        resolution_status = str(row.get("resolution_status", "")).strip().lower()
+        if (resolution.startswith(("unresolved", "pending"))
+                or resolution_status in {"unresolved", "pending"}
+                or str(row.get("status", "")).strip().lower() in {"unresolved", "pending", "in_review"}):
             errors.append("unresolved dynamic dispatch: " + str(ident))
     if graph.get("coverage", {}).get("unresolved_internal_edges") != 0:
         pending.append("unresolved internal graph edge count")

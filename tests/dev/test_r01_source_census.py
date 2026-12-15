@@ -105,6 +105,22 @@ class SourceCensusTests(unittest.TestCase):
         self.assertTrue(any("producer association" in x for x in errors))
         self.assertTrue(any("unresolved dynamic dispatch" in x for x in errors))
 
+    def test_dynamic_reconciled_explanation_is_not_pending(self):
+        files = {"source.py": {"blob": "b" * 40, "commit": "c" * 40, "line_count": 2}}
+        graph = {
+            "nodes": [], "forward_edges": [], "reverse_edges": [],
+            "dynamic_dispatch": [{
+                "id": "dynamic:source.py:1:1", "path": "source.py",
+                "blob": "b" * 40, "commit": "c" * 40, "start": 1, "end": 1,
+                "resolution": "Dynamic relationship retained with source declaration/candidate set; no unresolved internal edge was relabeled as external.",
+                "status": "source_reconciled",
+            }],
+            "coverage": {"unresolved_internal_edges": 0},
+        }
+        errors, pending = [], []
+        census._validate_graph_records(graph, files, errors, pending)
+        self.assertFalse(any("unresolved dynamic dispatch" in x for x in errors))
+
     def test_profile_mismatch_and_synthetic_authority_promotion_fail_closed(self):
         errors, pending = [], []
         real, synthetic = census._validate_profile_sets(
