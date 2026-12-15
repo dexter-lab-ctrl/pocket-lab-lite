@@ -256,6 +256,40 @@ def test_r01_coordinator_nonempty_cross_cycle(workspace, monkeypatch, mode):
     assert all(path.is_file() for _, _, path in paths.values())
 
 
+def test_dirty_hint_revalidates_proof_without_restarting_membership_generation(workspace, monkeypatch):
+    """A nested dirty hint must not discard unchanged namespace membership."""
+    paths = build_r01_fixture(workspace, monkeypatch, 100)
+    expected = independent_fixture_bytes(workspace, paths)
+    base_manager = m.Manager
+    calls = []
+
+    class CountingManager(base_manager):
+        def accounting_observation(self, run, *, at, deadline):
+            calls.append(run)
+            return super().accounting_observation(run, at=at, deadline=deadline)
+
+    monkeypatch.setattr(m, "Manager", CountingManager)
+    for _ in range(100):
+        result = dispatch(workspace, "run")
+        if result["accounting"]["complete"]:
+            break
+    assert result["accounting"]["complete"]
+    before_hint = len(calls)
+    assert m.notify(workspace, "browser-summaries")
+    hinted = dispatch(workspace, "run")
+    assert hinted["accounting"]["complete"]
+    assert hinted["managed_allocated_bytes"] == expected
+    assert len(calls) == before_hint
+
+    changed = next(iter(paths.values()))[2]
+    changed.write_bytes(b"m" * 8192)
+    invalidated = dispatch(workspace, "run")
+    assert not invalidated["accounting"]["complete"]
+    repaired = dispatch(workspace, "run")
+    assert repaired["accounting"]["complete"]
+    assert len(calls) > before_hint
+
+
 @pytest.mark.parametrize("sqlite_code,expected", [
     (13, "P5_ACCOUNTING_CAPACITY"), (5, "P5_ACCOUNTING_LOCK_BUSY"),
     (6, "P5_ACCOUNTING_LOCK_BUSY"), (9, "P5_ACCOUNTING_DEADLINE"),

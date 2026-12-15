@@ -250,12 +250,19 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
             kind = "cookie" if filesystem in COOKIE_FILESYSTEMS else "lexical"
             if lexical_large and old.get("kind") == "lexical" and old.get("stamp") == before:
                 kind = "lexical"
-            current = (old.get("version") == VERSION and old.get("stamp") == before
-                       and old.get("revision") == revision and old.get("kind") == kind
-                       and old.get("generation") is not None
-                       and old.get("observed_at") is not None
-                       and p.instant(old["observed_at"]) <= p.instant(at))
-            cursor = old["cursor"] if current else None
+            # A producer revision is an advisory nested-content hint.  When
+            # the native namespace stamp is unchanged, retain the verified
+            # membership generation and cursor so the proof reducer can
+            # reopen retained descendants and queue only changed rows.  A
+            # changed directory/mount stamp still starts a fresh generation;
+            # membership and continuation must never cross that fence.
+            same_namespace = (old.get("version") == VERSION and old.get("stamp") == before
+                              and old.get("kind") == kind
+                              and old.get("generation") is not None
+                              and old.get("observed_at") is not None
+                              and p.instant(old["observed_at"]) <= p.instant(at))
+            current = same_namespace and old.get("revision") == revision
+            cursor = old["cursor"] if same_namespace else None
             if cursor is not None:
                 valid = (re.fullmatch(r"0|[1-9][0-9]{0,18}", cursor)
                          and int(cursor) <= MAX_COOKIE) if kind == "cookie" else (
@@ -264,16 +271,17 @@ def batch(repo, namespace, previous, revision, at, max_age, limit, deadline):
                     raise p.PolicyError("P5_DIRECTORY_CURSOR_INVALID")
             state = {"version": VERSION, "stamp": before, "revision": revision,
                      "kind": kind, "cursor": cursor, "exhausted": False,
-                     "generation": old["generation"] if current else uuid.uuid4().hex,
-                     "started_at": old["started_at"] if current else at, "observed_at": at,
-                     "resume_anchor": old.get("resume_anchor") if current else None,
-                     "membership_verified": bool(current and old.get("exhausted") and old.get("membership_verified"))}
-            if current and old["exhausted"] and kind == "lexical":
+                     "generation": old["generation"] if same_namespace else uuid.uuid4().hex,
+                     "started_at": old["started_at"] if same_namespace else at, "observed_at": at,
+                     "resume_anchor": old.get("resume_anchor") if same_namespace else None,
+                     "membership_verified": bool(same_namespace and old.get("exhausted")
+                                                  and old.get("membership_verified"))}
+            if same_namespace and old["exhausted"] and kind == "lexical":
                 return [], {**state, "exhausted": True}, cursor, True, None
             if kind == "cookie":
                 try:
                     entries, eof, anchors = _native_page(fd, cursor, state["resume_anchor"], deadline)
-                    if current and old["exhausted"] and (entries or not eof):
+                    if same_namespace and old["exhausted"] and (entries or not eof):
                         raise p.PolicyError("P5_DIRECTORY_RESUME_MISMATCH")
                     state["_resume"] = anchors
                 except (OSError, p.PolicyError):
