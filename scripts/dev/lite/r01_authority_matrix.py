@@ -398,11 +398,8 @@ def check(ref):
     git = Git(ROOT)
     checked = git.resolve(ref)
     document = git.json(checked, MATRIX)
-    errors = validate_structure(document, [])
     source_errors, producer_ids = validate_sources(document, git, checked)
-    errors = [item for item in errors if "producer disposition denominator" not in item
-              and "unsupported matrix does not cover" not in item]
-    errors.extend(source_errors)
+    errors = list(source_errors)
     errors.extend(validate_structure(document, producer_ids))
     if errors:
         return {"errors": sorted(set(errors)), "checked_commit": checked}
