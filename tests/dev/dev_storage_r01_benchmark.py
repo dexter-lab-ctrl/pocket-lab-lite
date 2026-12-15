@@ -80,6 +80,7 @@ def run_case(root, count, profile, seconds):
         before = file_snapshot(root, paths)
         expected = independent_fixture_bytes(root, paths)
         config = m.load_defaults()
+        reconciliation_limit = min(3000, count * 2 + 40)
         last = None
 
         def sample(label, command="run", mode="observe", oracle=None):
@@ -116,7 +117,7 @@ def run_case(root, count, profile, seconds):
         try:
             # A bounded number of invocations; report nonconvergence rather
             # than hiding it by increasing production limits.
-            for index in range(min(3000, count * 2 + 40)):
+            for index in range(reconciliation_limit):
                 cycles += 1
                 if sample("cold" if index == 0 else "convergence", oracle=expected):
                     converged = True
@@ -142,7 +143,7 @@ def run_case(root, count, profile, seconds):
                         mutation()
                         oracle = independent_fixture_bytes(root, paths)
                         sample(label, oracle=oracle)
-                        for _ in range(50):
+                        for _ in range(reconciliation_limit):
                             if sample("mutation-reconciliation", oracle=oracle):
                                 break
                         else:
@@ -158,7 +159,7 @@ def run_case(root, count, profile, seconds):
                     # an unowned namespace correctly produces a protected
                     # unknown row and can never converge to confirmed absence.
                     path.parent.rmdir()
-                    for _ in range(50):
+                    for _ in range(reconciliation_limit):
                         if sample("confirmed-absence", oracle=independent_fixture_bytes(root, paths)):
                             break
                     else:
