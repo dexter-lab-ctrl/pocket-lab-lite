@@ -220,3 +220,20 @@ Rollback is a reviewed ordinary revert of the two Package B implementation
 commits on the feature branch, preserving Package A history and evidence. Do
 not reset, rebase, force-push, merge, delete protected evidence or change
 `main`.
+
+## Superseding C–F continuation handover
+
+Package B remains the source-bound authority matrix with its historical checker
+identity preserved. The downstream source implementation is now separated by
+package: [C](developer-storage-r01-package-c-implementation.md) owns actual
+producer/coordinator regressions and F005; [D](developer-storage-r01-package-d-implementation.md)
+owns current external proof, package review, migration fencing, references,
+holds and preservation; [E](developer-storage-r01-package-e-implementation.md)
+owns native identity/allocation, overlap, pressure and convergence; and
+[F](developer-storage-r01-package-f-source-reconciliation.md) owns canonical
+requirements, findings, A/B continuity and the Package Q handover.
+
+The compact records under `contracts/dev-storage/audit/r01-001-c/` through
+`r01-001-f/` reference the existing A census and B matrix without duplicating
+them. The C–F source and regression records are not executed evidence, and
+parent requirements requiring independent qualification remain open.

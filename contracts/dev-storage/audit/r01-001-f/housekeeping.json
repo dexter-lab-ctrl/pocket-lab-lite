@@ -1,0 +1,49 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-f-housekeeping/v1",
+  "classification": "developer analysis record; not a P3 lifecycle receipt",
+  "cleanup_policy": "bounded and conservative; no deletion or archive was authorized or required",
+  "measurements": [
+    {
+      "checkpoint": "session-start",
+      "filesystem": "/dev/sdd",
+      "capacity": "1007G",
+      "used": "104G",
+      "available": "853G",
+      "filesystem_use_percent": 11,
+      "available_inodes": 65497233,
+      "inode_use_percent": 3,
+      "git_metadata": "1.1G",
+      "audit_evidence": "99M",
+      "repo_scratch": "11G",
+      "source": "measured before implementation"
+    },
+    {
+      "checkpoint": "after-package-e-and-f-source-authoring-before-f-publication",
+      "filesystem": "/dev/sdd",
+      "capacity": "1007G",
+      "used": "104G",
+      "available": "853G",
+      "filesystem_use_percent": 11,
+      "available_inodes": 65497152,
+      "inode_use_percent": 3,
+      "git_metadata": "1.1G",
+      "audit_evidence": "99M",
+      "repo_scratch": "11G",
+      "source": "measured after C, D and E source commits plus F source authoring and before F publication"
+    }
+  ],
+  "checkpoint_limitations": {
+    "package_c_exact_measurement": "not separately captured before the D commit; no historical value reconstructed",
+    "package_d_exact_measurement": "not separately captured before the E commit; no historical value reconstructed",
+    "package_e": "captured by the post-E measurement above",
+    "package_f": "final value will be read back after the last F commit and recorded in the final report"
+  },
+  "artifacts": [],
+  "disposable_files_removed": [],
+  "residual_files_removed": [],
+  "archives": [],
+  "protected_evidence_preserved": true,
+  "unknown_or_disputed_artifacts_preserved": true,
+  "nas": "not accessed; no archive was necessary or authorized",
+  "remaining_concern": "repo-local .pocketlab-dev usage is retained because ownership and evidence relevance were not sufficient for deletion"
+}

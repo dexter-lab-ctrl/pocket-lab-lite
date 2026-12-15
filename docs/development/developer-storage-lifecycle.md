@@ -2499,3 +2499,25 @@ The Package B checker and its eight pure regression tests were executed against
 the committed source checkpoint with no errors. This is source consistency
 evidence only; it is not runtime qualification. Packages C–F and Q remain
 deferred, and overall R01-001, R01-016 and R01-026 remain open.
+
+## P5 Stage 1C — R01-001-C through F source implementation continuation
+
+This is the current source-only continuation after the historical A/B
+sections. Package C authored actual producer/coordinator integration source
+and exact reservation identity binding; Package D authored current external
+proof, signed package review, read-only migration fencing and evidence
+preservation; Package E authored native identity/allocated-byte, overlap,
+pressure and bounded convergence source; and Package F reconciled the complete
+requirement/finding/source/regression graph.
+
+The canonical records are the C–F audit files under
+`contracts/dev-storage/audit/r01-001-c/` through `r01-001-f/`, with reports in
+the package C, D, E and F implementation documents. The Package Q handover is
+`docs/development/developer-storage-r01-package-q-qualification-handover.md`
+and remains `PREPARED — DEFERRED — NOT EXECUTED — SEPARATE USER AUTHORIZATION REQUIRED`.
+
+The parent requirement table retains Partial/Bounded semantics wherever
+independent qualification is required. C–F regression source is authored but
+not executed; no product test, producer workload, external trust provisioning,
+native filesystem qualification, maintenance operation, Server Phone access,
+operational database access, CI intervention, release or deployment occurred.

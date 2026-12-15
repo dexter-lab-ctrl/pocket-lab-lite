@@ -378,6 +378,25 @@ The [Package B handover](developer-storage-r01-package-b-handover.md) is updated
 
 Rollback is non-destructive: review and revert only the continuation commits on the feature branch if required. Do not reset, rebase, force-push, delete protected evidence, or alter `main`. Prior PR history and original source evidence remain preserved.
 
+## Superseding R01-001-C through F continuation
+
+The historical A census, counts and source identities remain preserved above.
+Current C–F source continuity is represented without copying the large A
+artifacts:
+
+- `contracts/dev-storage/audit/r01-001-c/producer-integration.json` records
+  actual route and coordinator regression source.
+- `contracts/dev-storage/audit/r01-001-d/trust-preservation.json` records
+  current-proof, package-review, migration, reference and preservation source.
+- `contracts/dev-storage/audit/r01-001-e/filesystem-accounting.json` records
+  native allocation, overlap, pressure and convergence source.
+- `contracts/dev-storage/audit/r01-001-f/requirement-traceability.json`
+  records requirements, findings, current blobs, regression associations and
+  the deferred Package Q handover.
+
+These current records do not extend the historical A/B validation results to
+the newer source. New tests and tasks remain unexecuted.
+
 ## Exact Package A validation and Package B transition
 
 Under explicit authorization, the narrow Package A checker was executed against
@@ -403,3 +422,11 @@ operation was executed.
 Package B source completion does not close overall R01-001, R01-016 or R01-026
 and does not begin Packages C–F or Q. Independent Package B qualification and
 later-package implementation remain separately authorized work.
+
+## Final current continuation pointer
+
+The preceding Package A/B transition language is historical. The current
+authorized continuation is the C–F source record linked above; Package C, D, E
+and F source implementation is now represented in their package reports and
+compact audit records, while Package Q remains prepared and deferred. No new
+regression or qualification command has been executed.

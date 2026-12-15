@@ -148,6 +148,56 @@ tasks:
     cmds:
       - '{{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --validate-result {{.CLI_ARGS}}'
 
+  lite:dev:storage:p5:r01:package-c:source:
+    desc: Inspect the source-bound R01-001-C producer/coordinator manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_c_integration.py --mode source'
+
+  lite:dev:storage:p5:r01:package-c:
+    desc: Execute the deferred R01-001-C producer/coordinator regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-c:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_c.py'
+
+  lite:dev:storage:p5:r01:package-d:source:
+    desc: Inspect the source-bound R01-001-D trust and preservation manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_d_trust.py --mode source'
+
+  lite:dev:storage:p5:r01:package-d:
+    desc: Execute the deferred R01-001-D trust/current-proof and preservation regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-d:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_d.py'
+
+  lite:dev:storage:p5:r01:package-e:source:
+    desc: Inspect the source-bound R01-001-E filesystem/accounting manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_e_filesystem.py --mode source'
+
+  lite:dev:storage:p5:r01:package-e:
+    desc: Execute the deferred R01-001-E native filesystem and convergence regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-e:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_e.py'
+
+  lite:dev:storage:p5:r01:package-f:source:
+    desc: Inspect the source-bound R01-001-F requirement reconciliation (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_source_reconciliation.py --mode source'
+
+  lite:dev:storage:p5:r01:package-f:
+    desc: Execute the deferred R01-001-F source traceability regressions
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-f:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_r01_source_reconciliation.py'
+
+  lite:dev:storage:p5:r01:package-q:handover:
+    desc: Display the prepared Package Q qualification handover without executing qualification
+    cmds:
+      - 'test -f docs/development/developer-storage-r01-package-q-qualification-handover.md'
+      - 'echo PACKAGE Q PREPARED — DEFERRED — NOT EXECUTED — SEPARATE USER AUTHORIZATION REQUIRED'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
     cmds:

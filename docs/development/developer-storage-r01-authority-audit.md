@@ -296,3 +296,31 @@ returned zero errors and the eight pure regression tests passed. These checks
 read Git blobs and JSON only; no producer, lifecycle, trust, filesystem,
 external-service or qualification workload was executed. Independent Package B
 qualification remains pending.
+
+## P5 Stage 1C — current C–F source continuation
+
+The preceding A/B sections remain historical source and validation evidence.
+The current continuation is recorded in separate compact artifacts and does
+not rewrite those identities:
+
+- [Package C implementation](developer-storage-r01-package-c-implementation.md)
+  and `contracts/dev-storage/audit/r01-001-c/producer-integration.json` bind
+  actual producer/coordinator regression source, exact routes, reservation
+  identity and synthetic F005 isolation.
+- [Package D implementation](developer-storage-r01-package-d-implementation.md)
+  and `contracts/dev-storage/audit/r01-001-d/trust-preservation.json` bind
+  current external proof, package review, read-only migration fencing,
+  references, replacement holds and protected evidence.
+- [Package E implementation](developer-storage-r01-package-e-implementation.md)
+  and `contracts/dev-storage/audit/r01-001-e/filesystem-accounting.json` bind
+  native identity, allocation/overlap, independent capacity, pressure and
+  bounded convergence source.
+- [Package F reconciliation](developer-storage-r01-package-f-source-reconciliation.md)
+  and `contracts/dev-storage/audit/r01-001-f/requirement-traceability.json`
+  bind requirements, findings, current source blobs, regressions and Q.
+
+All C–F regression source is `IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q
+QUALIFICATION PENDING`. Parent requirements that require independent
+qualification retain their Partial/Bounded semantics. Package Q is prepared
+and deferred; no producer, trust, native filesystem, maintenance or
+qualification workload was executed.
