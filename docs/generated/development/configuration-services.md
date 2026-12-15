@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 7471a6cf8d580a64e5206dbf4c74c0eb78a05b434fc22bb7c38cf3feb33450a7
+source_fingerprint: 37d83d8b241b6fdad57d18cbe4783dbb06bf35abb7424ceaf3aa1693f856eeb9
 schema_revision: 1
 validation_status: generated
 ---
@@ -50,15 +50,21 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `LITE_API_DIRECT_URL`
 - `LITE_BASE_URL`
 - `LITE_BIN`
+- `LITE_BUSY`
+- `LITE_CORRUPT`
 - `LITE_DOCS_URL`
 - `LITE_E2E_LIVE`
 - `LITE_E2E_MODE`
 - `LITE_FRONTEND_URL`
+- `LITE_FULL`
+- `LITE_INTERRUPT`
 - `LITE_INTERRUPTION_NOT_OBSERVED`
 - `LITE_JDBC_JAR`
 - `LITE_JDBC_SHA256`
 - `LITE_JDBC_URL`
 - `LITE_JDBC_VERSION`
+- `LITE_LOCKED`
+- `LITE_NOTADB`
 - `LITE_PARITY_API_URL`
 - `LITE_PARITY_ENVIRONMENT`
 - `LITE_PARITY_MAX_EVIDENCE_AGE_SECONDS`
@@ -267,12 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LITE_SECURE_ORIGIN`
 - `POCKETLAB_LITE_SECURITY_STORE_MODE`
 - `POCKETLAB_LITE_SOURCE_COMMIT`
-- `POCKETLAB_LITE_VERIFIED_ORIGIN`
-- `POCKETLAB_LOCAL_DIST_ZIP`
-- `POCKETLAB_LOCAL_RELEASE_CHECKSUMS`
-- `POCKETLAB_LOCAL_RELEASE_MANIFEST`
-- `POCKETLAB_LOCAL_RELEASE_TAG`
-- `POCKETLAB_LONG_GATE_ADAPTIVE_API_P95_MS`
 
 ## Process roles
 

@@ -1,0 +1,55 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-q-finding-qualification/v1",
+  "session_id": "r01-001-q-BFo83Q",
+  "qualified_commit": "ee6f6f67b325c484c8acfad46fe387fa7ed569d6",
+  "qualified_tree": "c8b14da813cae7a7f86aafd69efaeda90c5d0e37",
+  "findings": [
+    {
+      "finding_id": "R01-001-F001",
+      "title": "Canonical nested namespace ownership",
+      "source_correction": "Most-specific ownership and descriptor/conflict handling retained.",
+      "regression": "Package E 57 cases, native continuation and P4 authority regression.",
+      "result": "passed in executed bounded cases",
+      "remaining_risk": "Full 45-case E runtime coverage and safely reproducible inode reuse remain incomplete."
+    },
+    {
+      "finding_id": "R01-001-F002",
+      "title": "Exact producer/class/profile authority",
+      "source_correction": "Canonical producer identity is persisted alongside compatibility alias and exact profile binding is retained.",
+      "regression": "Package C 53 cases, P4 real fixture routes, cache generation and P4 regression.",
+      "result": "partial",
+      "remaining_risk": "Live producer execution and external GitHub/PyPI routes were not authorized."
+    },
+    {
+      "finding_id": "R01-001-F003",
+      "title": "Accounting dispatch and owner/measurement binding",
+      "source_correction": "Shared-parent handling, bounded review scheduling and benchmark reconciliation were corrected.",
+      "regression": "P5 full chain, native fixtures and benchmark matrix.",
+      "result": "partial",
+      "remaining_risk": "Mixed scale 5000 remained partial at the case budget with 500 unresolved records."
+    },
+    {
+      "finding_id": "R01-001-F004",
+      "title": "Current external package trust and observation boundary",
+      "source_correction": "Current proof remains invocation-bound and read-only migration fencing is preserved.",
+      "regression": "31 disposable local cryptographic/trust/transport/package/migration cases.",
+      "result": "partial",
+      "remaining_risk": "No live external anchor or production trust service was accessed."
+    },
+    {
+      "finding_id": "R01-001-F005",
+      "title": "Synthetic fixture producer admission isolation",
+      "source_correction": "Synthetic producer remains fixture-only and cannot substitute for real producer admission.",
+      "regression": "Package C synthetic cases and cumulative P4/P5 regression.",
+      "result": "passed within fixture boundary",
+      "remaining_risk": "No production activation was attempted or qualified."
+    }
+  ],
+  "census_findings": [
+    {"finding_id": "R01-001-A-CENSUS-001", "status": "preserved; current runtime closure not implied"},
+    {"finding_id": "R01-001-A-CENSUS-002", "status": "preserved; C route fixtures passed in bounded scope"},
+    {"finding_id": "R01-001-A-CENSUS-003", "status": "preserved; recognition-only behavior remains nonauthorizing"},
+    {"finding_id": "R01-001-A-CENSUS-004", "status": "preserved as historical source universe"},
+    {"finding_id": "R01-001-A-CENSUS-005", "status": "preserved as historical source universe"}
+  ]
+}

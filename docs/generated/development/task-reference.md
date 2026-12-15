@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 7471a6cf8d580a64e5206dbf4c74c0eb78a05b434fc22bb7c38cf3feb33450a7
+source_fingerprint: 37d83d8b241b6fdad57d18cbe4783dbb06bf35abb7424ceaf3aa1693f856eeb9
 schema_revision: 1
 validation_status: generated
 ---
@@ -53,6 +53,16 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:explain`
 - `lite:dev:storage:history`
 - `lite:dev:storage:inventory`
+- `lite:dev:storage:maintenance:assisted`
+- `lite:dev:storage:maintenance:automatic`
+- `lite:dev:storage:maintenance:observe`
+- `lite:dev:storage:maintenance:pause`
+- `lite:dev:storage:maintenance:preview`
+- `lite:dev:storage:maintenance:resume`
+- `lite:dev:storage:maintenance:schedule:disable`
+- `lite:dev:storage:maintenance:schedule:enable`
+- `lite:dev:storage:maintenance:schedule:status`
+- `lite:dev:storage:maintenance:status`
 - `lite:dev:storage:p2:regression`
 - `lite:dev:storage:p3:admission`
 - `lite:dev:storage:p3:archive`
@@ -101,6 +111,30 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p4:regression`
 - `lite:dev:storage:p4:source:managed`
 - `lite:dev:storage:p4:standard:preflight`
+- `lite:dev:storage:p5:accounting`
+- `lite:dev:storage:p5:admission`
+- `lite:dev:storage:p5:policy`
+- `lite:dev:storage:p5:r01:authority`
+- `lite:dev:storage:p5:r01:authority-matrix`
+- `lite:dev:storage:p5:r01:deterministic`
+- `lite:dev:storage:p5:r01:durability`
+- `lite:dev:storage:p5:r01:native`
+- `lite:dev:storage:p5:r01:package-c`
+- `lite:dev:storage:p5:r01:package-c:source`
+- `lite:dev:storage:p5:r01:package-d`
+- `lite:dev:storage:p5:r01:package-d:source`
+- `lite:dev:storage:p5:r01:package-e`
+- `lite:dev:storage:p5:r01:package-e:source`
+- `lite:dev:storage:p5:r01:package-f`
+- `lite:dev:storage:p5:r01:package-f:source`
+- `lite:dev:storage:p5:r01:package-q:handover`
+- `lite:dev:storage:p5:r01:performance`
+- `lite:dev:storage:p5:r01:source-census`
+- `lite:dev:storage:p5:r01:stress`
+- `lite:dev:storage:p5:r01:validate-result`
+- `lite:dev:storage:p5:regression`
+- `lite:dev:storage:p5:scheduler`
+- `lite:dev:storage:p5:validate`
 - `lite:dev:storage:plan`
 - `lite:dev:storage:policy:evaluate`
 - `lite:dev:storage:policy:explain`
@@ -467,6 +501,10 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p4:c3:reviewer` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:qualification:static` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:p4:regression` → `lite:dev:scratch:prepare`
+- `lite:dev:storage:p5:r01:package-c` → `lite:dev:storage:p5:r01:package-c:source`
+- `lite:dev:storage:p5:r01:package-d` → `lite:dev:storage:p5:r01:package-d:source`
+- `lite:dev:storage:p5:r01:package-e` → `lite:dev:storage:p5:r01:package-e:source`
+- `lite:dev:storage:p5:r01:package-f` → `lite:dev:storage:p5:r01:package-f:source`
 - `lite:dev:storage:policy:regression` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:release:syft` → `lite:dev:scratch:prepare`
 - `lite:dev:storage:release:syft:actual` → `lite:dev:scratch:prepare`

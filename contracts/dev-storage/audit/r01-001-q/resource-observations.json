@@ -1,0 +1,74 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-q-resource-observations/v1",
+  "session_id": "r01-001-q-BFo83Q",
+  "filesystem": {
+    "source": "/dev/sdd",
+    "type": "ext4",
+    "mount": "/",
+    "native": true,
+    "symlink_root": false,
+    "block_size": 4096,
+    "hardlinks": "available",
+    "sparse_files": "available",
+    "sqlite_journaling": "available",
+    "procfs": "available"
+  },
+  "storage_checkpoints": {
+    "q0": {
+      "used_capacity": "104G",
+      "available_capacity": "853G",
+      "available_inodes": 65497068,
+      "qualification_root": "approximately 526M",
+      "tracked_audit_evidence": "99M",
+      "repository_git": "1.1G",
+      "preexisting_repository_local_storage": "approximately 11G; protected or unknown and not modified"
+    },
+    "before_publication": {
+      "used_capacity": "104G",
+      "available_capacity": "853G",
+      "available_inodes": 65478329,
+      "qualification_root": "576M",
+      "qualification_worktree": "508M",
+      "qualification_evidence": "14M",
+      "qualification_tmp": "55M"
+    }
+  },
+  "dependencies": {
+    "python": "3.14.4",
+    "pytest": "9.1.0",
+    "sqlite": "3.46.1",
+    "cryptography": "49.0.0",
+    "task": "3.50.0",
+    "chrome": "149.0.7827.102",
+    "syft": "unavailable"
+  },
+  "limits": {
+    "managed_budget_bytes": 34359738368,
+    "managed_budget": "32 GiB",
+    "high_pressure_percent": 90,
+    "low_pressure_percent": 70,
+    "metadata_limit": 100,
+    "sqlite_page_limit": 16384,
+    "artifact_record_limit": 8192,
+    "member_limit": 131072,
+    "cached_status_target_seconds": 1,
+    "routine_target_seconds": 5,
+    "cooperative_target_seconds": 30,
+    "peak_rss_target_bytes": 104857600,
+    "benchmark_case_seconds": 1800,
+    "benchmark_outer_seconds": 1860,
+    "stress_outer_seconds": 3660
+  },
+  "process_containment": {
+    "owned_processes_remaining": false,
+    "operational_processes_touched": false,
+    "network_boundary": "loopback-only fixture endpoints",
+    "external_producer_downloads": false
+  },
+  "cleanup": {
+    "session_owned_disposable_worktree": "retained until publication and final readback",
+    "preexisting_residuals": "preserved; ownership/reference/retention not resolved",
+    "nas_archive": "not used; no trusted authorized destination discovered",
+    "private_keys": "ephemeral trust fixture material not retained in repository evidence"
+  }
+}
