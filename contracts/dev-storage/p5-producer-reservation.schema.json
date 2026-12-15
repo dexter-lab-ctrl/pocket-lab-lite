@@ -8,6 +8,7 @@
     "reservation_id",
     "workspace",
     "producer",
+    "producer_id",
     "scope",
     "paths",
     "source_head",
@@ -42,6 +43,17 @@
         "release-dry-run",
         "source-package",
         "cache-generation"
+      ]
+    },
+    "producer_id": {
+      "enum": [
+        "pocketlab-lite.docs-playwright",
+        "browser-tests",
+        "qualification-controller",
+        "coordinated-runtime",
+        "release-dry-run",
+        "source-packaging",
+        "developer-tool-cache"
       ]
     },
     "scope": {

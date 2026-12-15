@@ -42,6 +42,30 @@ PEAKS = {
     "cache-generation": (8 * GIB, 200_000),
 }
 
+# Entry points use short, stable admission aliases so that older wrappers do
+# not have to carry the full registry spelling.  The durable reservation must
+# nevertheless retain the exact registered identity (or the explicit
+# non-registry release-dry-run boundary) for owner readback.  Keeping this
+# mapping in one source location prevents a caller from substituting one
+# Playwright or cache route for another merely because their peak envelope is
+# shared.
+CANONICAL_PRODUCERS = {
+    "docs": "pocketlab-lite.docs-playwright",
+    "browser": "browser-tests",
+    "qualification-controller": "qualification-controller",
+    "coordinated-runtime": "coordinated-runtime",
+    "release-dry-run": "release-dry-run",
+    "source-package": "source-packaging",
+    "cache-generation": "developer-tool-cache",
+}
+
+
+def canonical_producer(producer):
+    try:
+        return CANONICAL_PRODUCERS[producer]
+    except (KeyError, TypeError) as exc:
+        raise p.PolicyError("P5_PRODUCER_ID_UNSUPPORTED") from exc
+
 
 @contextmanager
 def gate(root, *, create=False, shared=False):
@@ -74,6 +98,8 @@ def current(fd, workspace):
     value = record(fd, SLOT, "p5-producer-reservation", limit=32768)
     if value["workspace"] != workspace:
         raise p.PolicyError("P5_RESERVATION_WORKSPACE_CHANGED")
+    if value.get("producer_id") != canonical_producer(value.get("producer")):
+        raise p.PolicyError("P5_RESERVATION_PRODUCER_ID_INVALID")
     if (value["state"] == "active") != (value["terminal_digest"] is None):
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
     return value
@@ -97,7 +123,7 @@ def status(root):
         value = current(fd, workspace)
         if value is None:
             return {"state": "none", "execution_authorization": False}
-        return {k: value[k] for k in ("state", "reservation_id", "producer",
+        return {k: value[k] for k in ("state", "reservation_id", "producer", "producer_id",
             "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
 
 
@@ -229,7 +255,8 @@ def reserve(root, producer, paths, *, scope=None):
             raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
         token = uuid.uuid4().hex
         value = {"schema_version": VERSION, "reservation_id": token, "workspace": workspace,
-                 "producer": producer, "scope": p.digest(scope or token), "paths": path_scope(paths),
+                 "producer": producer, "producer_id": canonical_producer(producer),
+                 "scope": p.digest(scope or token), "paths": path_scope(paths),
                  "source_head": git(root, "rev-parse", "HEAD"),
                  "source_tree": git(root, "rev-parse", "HEAD^{tree}"),
                  "policy_digest": p.digest(p.load_json(p.CONTRACT / "policy.json")),
@@ -242,6 +269,7 @@ def reserve(root, producer, paths, *, scope=None):
 
 def exact(value, producer, token, scope):
     if (not value or value["state"] != "active" or value["producer"] != producer
+            or value.get("producer_id") != canonical_producer(producer)
             or value["reservation_id"] != token or value["scope"] != p.digest(scope or token)):
         raise p.PolicyError("P5_RESERVATION_BINDING_INVALID")
 

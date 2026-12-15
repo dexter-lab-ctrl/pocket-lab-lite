@@ -1,0 +1,78 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-c-producer-integration/v1",
+  "package": "R01-001-C",
+  "status": "source_reconciled",
+  "execution": "not_executed",
+  "qualification_boundary": "IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q QUALIFICATION PENDING",
+  "source_manifest": "scripts/dev/lite/r01_package_c_integration.py",
+  "regression_source": [
+    "tests/dev/test_dev_storage_r01_package_c.py"
+  ],
+  "real_combination_count": 9,
+  "real_route_variant_count": 10,
+  "real_route_ids": [
+    "C-L01-docs-summary", "C-L01-docs-report-tree",
+    "C-L02-browser-summary", "C-L02-browser-report-tree",
+    "C-L03-security-summary", "C-L04-controller-summary",
+    "C-L05-runtime-summary", "C-L06-source-package",
+    "C-L07-cache-github", "C-L08-cache-pypi"
+  ],
+  "synthetic_route_ids": ["C-L09-generated-tree", "C-L09-large-compressed"],
+  "recognition_only_producers": [
+    "production-release", "release-evidence", "historical-archive",
+    "p3-lifecycle-evidence", "developer-storage-maintenance", "unknown"
+  ],
+  "coordinator_transitions": [
+    "admission", "reservation", "owner-workspace-run-binding", "workload",
+    "terminal-outcome", "derivative-publication", "authority-readback",
+    "p2-protection", "p5-accounting-observation", "derived-projection",
+    "reservation-settlement"
+  ],
+  "negative_case_universe": [
+    "workload-failure", "cancelled", "timeout", "interrupted", "undrained-child",
+    "incomplete-report", "missing-terminal-proof", "owner-mismatch", "run-mismatch",
+    "admission-rejection", "derivative-publication-failure", "wrong-producer",
+    "wrong-selector", "wrong-class-profile", "report-path-mismatch", "root-replacement",
+    "workspace-mismatch", "contradictory-cleanup", "failed-cleanup", "missing-ownership",
+    "invalid-tool-result", "receipt-mismatch", "stale-evidence", "unexpected-payload",
+    "corrupt-metadata", "unknown-reader", "incomplete-settlement", "duplicate-settlement",
+    "accounting-unavailable", "partial-accounting", "source-identity-change",
+    "coordinator-interruption", "synthetic-real-substitution"
+  ],
+  "source_corrections": [
+    {
+      "id": "R01-001-C-F003",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "symbols": ["CANONICAL_PRODUCERS", "canonical_producer", "reserve", "exact"],
+      "disposition": "implemented",
+      "authority_grant": "none",
+      "reason": "Persist and verify exact producer identity alongside compatibility admission aliases."
+    }
+  ],
+  "finding_dispositions": {
+    "R01-001-F003": "current reservation owner binding extended; accounting remains read-only",
+    "R01-001-F005": "synthetic routes remain fixture-only and cannot select a real profile or repository reservation"
+  },
+  "acceptance_gates": {
+    "C-G01": "source_implemented_not_executed",
+    "C-G02": "source_implemented_not_executed",
+    "C-G03": "source_implemented_not_executed",
+    "C-G04": "source_implemented_not_executed",
+    "C-G05": "source_implemented_not_executed",
+    "C-G06": "source_implemented_not_executed",
+    "C-G07": "source_implemented_not_executed",
+    "C-G08": "source_implemented_not_executed",
+    "C-G09": "source_implemented_not_executed",
+    "C-G10": "source_implemented_not_executed",
+    "C-G11": "source_implemented_not_executed",
+    "C-G12": "source_implemented_not_executed",
+    "C-G13": "source_implemented_not_executed",
+    "C-G14": "source_implemented_not_executed",
+    "C-G15": "source_implemented_not_executed"
+  },
+  "future_qualification_cases": [
+    "C-Q-DOCS-SUMMARY", "C-Q-DOCS-REPORT", "C-Q-BROWSER-SUMMARY",
+    "C-Q-BROWSER-REPORT", "C-Q-SECURITY-SUMMARY", "C-Q-CONTROLLER-SUMMARY",
+    "C-Q-RUNTIME-SUMMARY", "C-Q-SOURCE-PACKAGE", "C-Q-CACHE-GITHUB", "C-Q-CACHE-PYPI"
+  ]
+}
