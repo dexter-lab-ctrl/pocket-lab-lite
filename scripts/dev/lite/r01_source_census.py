@@ -542,13 +542,12 @@ def _validate_graph_records(graph, files, errors, pending):
         if not row.get("edge_type") or not row.get("call_mechanism") or not row.get("read_write") or not row.get("failure_propagation"):
             errors.append("incomplete forward edge semantics: " + str(ident))
         check_status(row, "forward:" + str(ident), errors, pending)
-    expected_reverse = set()
+    expected_reverse = {"reverse:" + str(forward_id).removeprefix("edge:") for forward_id in forward}
     for ident, row in sorted(reverse.items(), key=lambda x: str(x[0])):
         forward_id = row.get("forward_edge_id")
         if forward_id not in forward:
             errors.append("reverse edge without forward edge: " + str(ident))
             continue
-        expected_reverse.add("reverse:" + str(forward_id).removeprefix("edge:"))
         source = forward[forward_id]
         if row.get("consumer") != source.get("destination") or row.get("caller") != source.get("source"):
             errors.append("reverse edge mismatch: " + str(ident))
