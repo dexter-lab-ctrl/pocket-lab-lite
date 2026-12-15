@@ -676,12 +676,11 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     if review:
         refresh += ledger.review_metadata(config["plan_limit"], tuple(PLAN_CLASSES) + ("developer-packages",))
     full_limit = measurement_limit
+    # Review rows are advisory exact re-reads. They must not consume the
+    # forward cursor's bounded page or leave it reopening the same prefix on
+    # every assisted invocation. Keep the cooperative collection budget for
+    # discovery and consume any remaining review work after the page.
     discovery_deadline = deadline
-    if refresh:
-        if full_limit > 1:
-            measurement_limit = max(1, full_limit // 2)
-        now = time.monotonic()
-        discovery_deadline = now + max(0.0, (deadline - now) * 0.70)
 
     for name in order:
         if time.monotonic() >= discovery_deadline or len(rows) >= config["metadata_limit"]:

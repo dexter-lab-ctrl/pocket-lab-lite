@@ -69,7 +69,7 @@ def test_hardlink_observation_is_incomplete_and_not_unique_reclaimable(tmp_path)
     except (AttributeError, OSError):
         pytest.skip("native hardlink capability unavailable")
     with absolute_dir(tmp_path) as root:
-        observed = measure(root, ".")
+        observed = measure(root, original.name)
     assert observed["complete"] is False
     assert observed["reason"] == "P3_HARDLINK_AMBIGUITY"
 
@@ -124,10 +124,11 @@ def test_capacity_projection_keeps_dimensions_separate():
     at = "2026-12-15T10:00:00Z"
     row = {"free_bytes": 100, "observed_at": at, "measurement_status": "current",
            "confidence": "verified", "inode_total": 1000, "inode_free": 500}
+    full_policy, _, _ = maintenance.policy_context()
     projected = maintenance.safe_capacity({
         "platform": "linux", "physical_host_status": "not_applicable",
         "source": row, "guest": row, "physical_host": None, "destination": None,
-    }, {"budgets": _budget()}, at)
+    }, full_policy, at)
     assert projected["source"]["free_bytes"] == 100
     assert projected["guest"]["free_bytes"] == 100
     assert projected["nas"]["pressure"] == "disabled"

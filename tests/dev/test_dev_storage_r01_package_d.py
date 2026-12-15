@@ -76,13 +76,21 @@ def test_package_classification_calls_current_proof_for_nonstandard_review(monke
 def test_read_only_activation_paths_pass_read_only_fence_in_source():
     source = (ROOT / "scripts/dev/lite/dev_storage_activation.py").read_text()
     tree = ast.parse(source)
-    for function_name in ("anchor_status", "trust_status", "admit", "historical_admission"):
+    for function_name in ("trust_status", "admit", "historical_admission"):
         function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == function_name)
         calls = [node for node in ast.walk(function)
                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                  and node.func.id == "_current_anchor"]
         assert calls and all(any(keyword.arg == "read_only" and isinstance(keyword.value, ast.Constant)
                                   and keyword.value.value is True for keyword in call.keywords) for call in calls)
+    anchor_status = next(node for node in tree.body
+                         if isinstance(node, ast.FunctionDef) and node.name == "anchor_status")
+    receipt_calls = [node for node in ast.walk(anchor_status)
+                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                     and node.func.id == "_require_migration_receipt"]
+    assert receipt_calls and all(any(keyword.arg == "read_only" and isinstance(keyword.value, ast.Constant)
+                                     and keyword.value.value is True for keyword in call.keywords)
+                                for call in receipt_calls)
 
 
 @pytest.mark.parametrize("case", coverage.TRUST_CASES)

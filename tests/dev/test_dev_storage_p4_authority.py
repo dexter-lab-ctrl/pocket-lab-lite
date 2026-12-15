@@ -589,7 +589,7 @@ def test_r01_real_summary_accounting_without_activation(repository, monkeypatch)
     import dev_storage_dependency_authority as dependencies
     import dev_storage_references as references
     from dev_storage_execution import Manager
-    from dev_storage_fs import relative_dir
+    from dev_storage_fs import relative_dir, require_private
     from dev_storage_activation import SUMMARY_CLASS
     monkeypatch.setattr(summary, "now_utc", lambda: AT)
     monkeypatch.setattr(browser, "now_utc", lambda: AT)
@@ -628,8 +628,8 @@ def test_r01_real_summary_accounting_without_activation(repository, monkeypatch)
         assert p.accounting_bucket(observe()) == "protected"
     assert p.accounting_bucket(observe()) == "managed"
     with open_store(repository) as store, lock(store.domain):
-        with relative_dir(store.root, manager.authority.base + "/" + run.name,
-                          private=True) as fd, lock(fd):
+        with relative_dir(store.root, manager.authority.base + "/" + run.name) as fd, lock(fd):
+            require_private(fd)
             references.hold(store, fd, raw_owner, "audit",
                             "hold:" + PID + ":" + run.name + ":audit", AT)
     assert p.accounting_bucket(observe()) == "protected"
@@ -650,7 +650,7 @@ def _r01_assert_derivative(repository, producer, artifact_class, run, payload):
     import dev_storage_dependency_authority as dependencies
     import dev_storage_references as references
     from dev_storage_execution import Manager
-    from dev_storage_fs import relative_dir
+    from dev_storage_fs import relative_dir, require_private
     from dev_storage_planning import now_utc
 
     manager = Manager(repository, producer_id=producer, artifact_class=artifact_class)
@@ -685,8 +685,8 @@ def _r01_assert_derivative(repository, producer, artifact_class, run, payload):
     assert p.accounting_bucket(observe()) == "managed"
     label = producer + (":" + artifact_class if artifact_class != "deterministic-completion-summary" else "")
     with open_store(repository) as store, lock(store.domain):
-        with relative_dir(store.root, manager.authority.base + "/" + run,
-                          private=True) as fd, lock(fd):
+        with relative_dir(store.root, manager.authority.base + "/" + run) as fd, lock(fd):
+            require_private(fd)
             references.hold(store, fd, raw_owner, "audit", "hold:" + label + ":" + run + ":audit", now_utc())
     assert p.accounting_bucket(observe()) == "protected"
     # Only disposable test data changes here; accounting never removes holds.

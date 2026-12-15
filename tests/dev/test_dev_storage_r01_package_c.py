@@ -9,6 +9,7 @@ qualification checkout are prerequisites of the future Package Q command.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -102,8 +103,13 @@ def test_legacy_reservation_without_canonical_owner_fails_closed(reservation_wor
     with reservation.gate(root) as (fd, workspace):
         value = reservation.current(fd, workspace)
         value.pop("producer_id")
-        reservation.atomic_record(fd, reservation.SLOT, value)
-    with pytest.raises(policy.PolicyError, match="P5_RESERVATION_PRODUCER_ID_INVALID"):
+        # Reproduce a legacy durable record without using atomic_record to
+        # clobber an existing slot: the production publisher is no-clobber.
+        reservation.atomic_record(fd, ".legacy-reservation", value)
+        os.replace(".legacy-reservation", reservation.SLOT, src_dir_fd=fd, dst_dir_fd=fd)
+    # The schema fence rejects a record missing the newly mandatory field
+    # before the semantic canonical-owner comparison; both are fail-closed.
+    with pytest.raises(policy.PolicyError, match="SCHEMA_INVALID_P5_PRODUCER_RESERVATION"):
         reservation.status(root)
 
 

@@ -153,6 +153,11 @@ def run_case(root, count, profile, seconds):
                     sample("targeted-replacement", oracle=independent_fixture_bytes(root, paths))
                     path.unlink()
                     owner.unlink()
+                    # The fixture owns this now-empty run namespace.  Remove
+                    # it so the native inventory can prove absence; leaving
+                    # an unowned namespace correctly produces a protected
+                    # unknown row and can never converge to confirmed absence.
+                    path.parent.rmdir()
                     for _ in range(50):
                         if sample("confirmed-absence", oracle=independent_fixture_bytes(root, paths)):
                             break
@@ -240,8 +245,9 @@ def main():
         return 0
     if not args.disposable or args.scale is None:
         parser.error("--disposable and --scale are required for fixture execution")
-    # No caller-selected mutable target. Ignore ambient TMPDIR and use only
-    # a fresh private Linux temporary directory, with ext4 verified first.
+    # Use the process-controlled temporary root established by the isolated
+    # qualification environment.  A hard-coded /tmp can be tmpfs on WSL2 and
+    # would misclassify a valid native ext4 fixture as unsupported.
     environment = {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                    "platform": ("wsl2" if any(x in platform.release().lower() for x in ("wsl2", "microsoft-standard"))
                                 else "wsl-unspecified" if "microsoft" in platform.release().lower() else "linux"),
@@ -249,7 +255,7 @@ def main():
     header = {"schema_version": VERSION, "run_id": uuid.uuid4().hex, "source": source_identity(),
               "fixture": "synthetic-coordinator-single-file-v1", "environment": environment,
               "scale": args.scale, "targets": TARGETS}
-    with tempfile.TemporaryDirectory(prefix="pocketlab-r01-benchmark-", dir="/tmp") as name:
+    with tempfile.TemporaryDirectory(prefix="pocketlab-r01-benchmark-") as name:
         root = Path(name)
         with absolute_dir(root) as fd:
             environment["filesystem"] = mount_details(fd)["filesystem"]

@@ -503,7 +503,10 @@ class SummaryAuthority:
         """Exact provenance/reference read without creating an activation."""
         self.accounting_coordinate(stack, store, run)
         owner = self._verified_owner(store, run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as owned:
+        # The producer namespace may have shared, non-private parents.  The
+        # exact run directory is the protected boundary and is checked below.
+        with relative_dir(store.root, self.base + "/" + run) as owned:
+            require_private(owned)
             closure = references.inspect(store, owned, owner)
         self._namespace_stable(store)
         return {**owner, "reference_closure": closure}
@@ -561,7 +564,8 @@ class SummaryAuthority:
         self._namespace_stable(store)
         activation = self.admit(store)
         owner = self._verified_owner(store, run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+        with relative_dir(store.root, self.base + "/" + run) as fd:
+            require_private(fd)
             closure = references.inspect(store, fd, owner)
         self._namespace_stable(store)
         return {**owner, "activation": activation, "reference_closure": closure}
