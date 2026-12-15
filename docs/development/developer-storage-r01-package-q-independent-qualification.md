@@ -348,6 +348,21 @@ repository-local temporary state. Before publication, the session root was
 the filesystem still measured approximately 853G available and 65,478,329
 free inodes.
 
+| Measurement | Initial | Peak where measured | Final |
+|---|---:|---:|---:|
+| WSL guest used capacity | 104G | 104G | 104G |
+| Available capacity | 853G | 853G | 853G |
+| Available inodes | 65,497,068 | 65,478,329 | 65,485,274 |
+| Git storage | 1.1G | 1.1G | 1.1G |
+| Tracked audit evidence | 99M | 99M | 99M |
+| Repository-local temporary usage | approximately 11G | approximately 11G | approximately 11G |
+| Qualification workspace | 526M | 576M | 68M |
+| Qualification evidence | not separately split | 14M | 14M |
+
+The detached qualification worktree was removed after publication and final
+readback. The 68M retained session root consists of raw evidence and bounded
+session state; no active fixture process remained.
+
 No pre-existing temporary collection was deleted. No broad cleanup, Git
 pruning, NAS configuration change, archive copy, secret archival or physical
 disk-reclamation claim was made. Ephemeral trust private keys were not

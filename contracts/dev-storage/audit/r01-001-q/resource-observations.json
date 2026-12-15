@@ -31,6 +31,17 @@
       "qualification_worktree": "508M",
       "qualification_evidence": "14M",
       "qualification_tmp": "55M"
+    },
+    "after_disposal": {
+      "used_capacity": "104G",
+      "available_capacity": "853G",
+      "available_inodes": 65485274,
+      "qualification_root": "68M",
+      "qualification_worktree": "removed after publication and final readback",
+      "qualification_evidence": "14M",
+      "qualification_tmp": "55M",
+      "qualification_state": "4.0K",
+      "qualification_xdg": "20K"
     }
   },
   "dependencies": {
@@ -66,7 +77,8 @@
     "external_producer_downloads": false
   },
   "cleanup": {
-    "session_owned_disposable_worktree": "retained until publication and final readback",
+    "session_owned_disposable_worktree": "removed after publication and final readback",
+    "short_trust_fixture_base": "removed after local trust requalification",
     "preexisting_residuals": "preserved; ownership/reference/retention not resolved",
     "nas_archive": "not used; no trusted authorized destination discovered",
     "private_keys": "ephemeral trust fixture material not retained in repository evidence"
