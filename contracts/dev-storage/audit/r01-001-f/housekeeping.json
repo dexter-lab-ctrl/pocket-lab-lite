@@ -30,6 +30,20 @@
       "audit_evidence": "99M",
       "repo_scratch": "11G",
       "source": "measured after C, D and E source commits plus F source authoring and before F publication"
+    },
+    {
+      "checkpoint": "after-package-f-source-commit",
+      "filesystem": "/dev/sdd",
+      "capacity": "1007G",
+      "used": "104G",
+      "available": "853G",
+      "filesystem_use_percent": 11,
+      "available_inodes": 65497126,
+      "inode_use_percent": 3,
+      "git_metadata": "1.1G",
+      "audit_evidence": "99M",
+      "repo_scratch": "11G",
+      "source": "measured after the Package F source commit; final publication readback remains separate"
     }
   ],
   "checkpoint_limitations": {
