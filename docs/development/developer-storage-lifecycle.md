@@ -2482,3 +2482,20 @@ The preceding lifecycle checkpoint is retained as historical evidence. The curre
 The source census also records 30,502 applicable branch predicates, 17 selectors, 9 real profiles, 2 synthetic profiles and 10 external boundaries. Unknown, incomplete, stale, active, protected, unsupported or externally unavailable evidence remains conservative; measurement is not lifecycle permission, and SQLite remains a derived projection. The historical-archive namespace has no established current writer; source-packaging dry-run output is not silently promoted to historical authority.
 
 This is source implementation closure for R01-001-A only. The checker, regression source, lifecycle map and documentation were not executed or independently qualified. Cleanup, archive publication, trust provisioning, activation, native filesystem identity/allocation, pressure convergence and overall R01 closure remain deferred to their separately authorized packages.
+
+## R01-001-B authority interaction handoff
+
+The Package A lifecycle source map is now complemented by the authoritative
+Package B source matrix at
+`contracts/dev-storage/audit/r01-001-b/authority-matrix.json`. It binds the
+exact nine real producer/class/profile routes, two synthetic fixture routes and
+all unsupported real combinations to namespace, producer, workspace, run,
+metadata, terminal, current-proof, reference/hold, dependency, P2, P3, P4, P5
+and SQLite source seams. Its conservative negative paths preserve unknown and
+incomplete evidence and prohibit accounting or SQLite from granting lifecycle,
+approval, activation, qualification, trust, deletion or filesystem authority.
+
+The Package B checker and its eight pure regression tests were executed against
+the committed source checkpoint with no errors. This is source consistency
+evidence only; it is not runtime qualification. Packages C–F and Q remain
+deferred, and overall R01-001, R01-016 and R01-026 remain open.

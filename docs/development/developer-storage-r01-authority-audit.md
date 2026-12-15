@@ -260,3 +260,39 @@ The preceding authority-audit checkpoint is historical. The complete Package A s
 This does not close the authority matrix. F001 nested ownership, F002 exact producer/class/profile authority and F003 accounting/owner/measurement binding are source-reconciled findings assigned to Package B. F004 current external trust/proof is assigned to Package D, and F005 synthetic producer admission isolation is assigned to Package C. CENSUS-001–005 are preserved with source corrections and downstream ownership. P2 protection, P3 lifecycle, P4 execution/qualification and P5 accounting/coordination remain separate; accounting and SQLite projection do not grant lifecycle, approval, activation, trust, qualification, deletion or filesystem authority.
 
 The v2 source census is source evidence only. The checker and its regression source are implemented but not executed; no producer, runtime, external trust, native filesystem, qualification, security, Server Phone or CI action was performed. Overall R01-001, R01-016 and R01-026 remain outside this Package A source closure.
+
+## R01-001-B authority interaction matrix — source implementation
+
+The preceding representative matrix and its partial-status language are
+historical. The authoritative Package B matrix is now committed at
+`contracts/dev-storage/audit/r01-001-b/authority-matrix.json`, reviewed against
+Package A's validated continuation source `676f9f348866cb468cc3e20a8460698928d00776`
+and tree `a2be3104c073ea843635c5926ebf1d9613a2d8e3`. It is a source-bound
+interaction record, not a lifecycle permission, qualification receipt or trust
+grant.
+
+The matrix closes 14 producer dispositions, 15 binding axes, all nine real
+producer/class/profile tuples, both synthetic fixture lanes, 481 unsupported
+real combinations, 36 negative authority paths, five carried findings and ten
+external boundaries. The axes explicitly bind namespace/producer, workspace,
+run, metadata, class/profile, terminal state, current proof,
+reference/hold/dependency closure, P2 decision, P3 lifecycle, P4 execution,
+P5 accounting and SQLite projection. Every matrix route has a conservative
+failure result and an explicit non-grant for approval, activation,
+qualification, deletion, lifecycle, trust and filesystem mutation.
+
+F001–F003 are source-reconciled findings whose existing corrections are
+confirmed by the matrix; they are not silently erased. F004 remains a Package D
+current external trust/proof boundary and F005 remains a Package C
+producer/coordinator integration boundary. No new runtime authority behavior
+was required or added in Package B. C, D, E, F and Q remain separately scoped.
+
+The deterministic read-only checker is
+`scripts/dev/lite/r01_authority_matrix.py`, with pure regression source in
+`tests/dev/test_r01_authority_matrix.py` and the narrow task
+`lite:dev:storage:p5:r01:authority-matrix`. On the committed validation
+checkpoint `ff1768229b60414576a42b1e416dc5e49d6eeddb`, the matrix checker
+returned zero errors and the eight pure regression tests passed. These checks
+read Git blobs and JSON only; no producer, lifecycle, trust, filesystem,
+external-service or qualification workload was executed. Independent Package B
+qualification remains pending.

@@ -377,3 +377,29 @@ No session-owned disposable product artifacts were created. No protected or unkn
 The [Package B handover](developer-storage-r01-package-b-handover.md) is updated for a separately authorized Package B session. It contains the exact source baseline, producer/source map, authority seams, selectors/profiles, negative paths, F001–F005, CENSUS-001–005, existing test source and explicit C–F/Q deferrals. Package B itself was not started.
 
 Rollback is non-destructive: review and revert only the continuation commits on the feature branch if required. Do not reset, rebase, force-push, delete protected evidence, or alter `main`. Prior PR history and original source evidence remain preserved.
+
+## Exact Package A validation and Package B transition
+
+Under explicit authorization, the narrow Package A checker was executed against
+the combined continuation checkpoint and returned zero errors, zero open items,
+`source_complete: true` and `unresolved_internal_edges: 0` with the established
+14/31/74/2,591/9,609/12,200/54/28,111/28,111/30,502/17/9/2/2,248/10
+denominators. The dedicated Package A checker regression source also passed
+14 tests with six subtests. These results validate source-census consistency;
+they do not qualify producer behavior or runtime operation.
+
+The user-authorized next scope is now Package B. Its source implementation is
+the exact authority interaction matrix at
+`contracts/dev-storage/audit/r01-001-b/authority-matrix.json`, with checker,
+pure regression source and narrow Taskfile integration. Package B closes 14
+producer dispositions, 15 authority axes, nine real tuples, two synthetic
+lanes, 481 unsupported real combinations, 36 negative paths and ten external
+boundaries. F001–F003 are confirmed source corrections carried into the matrix;
+F004 and F005 remain deferred to D and C. The eight pure B checker regressions
+passed and the B checker returned zero errors. No producer, coordinator,
+lifecycle, external trust, native filesystem, security, Server Phone or CI
+operation was executed.
+
+Package B source completion does not close overall R01-001, R01-016 or R01-026
+and does not begin Packages C–F or Q. Independent Package B qualification and
+later-package implementation remain separately authorized work.

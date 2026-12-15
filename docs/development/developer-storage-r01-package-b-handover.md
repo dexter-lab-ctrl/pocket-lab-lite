@@ -118,3 +118,105 @@ F001 canonical nested namespace ownership, F002 exact producer/class/profile aut
 ### Required independent verification
 
 Before accepting Package B, independently re-resolve the exact feature HEAD/tree, inspect `ledger.json.source_revision`, run the narrow source-census checker and pure checker regression under explicit user authorization, then preserve exact results separately from this source implementation report. No command from that validation sequence was executed in this session.
+
+## Superseding Package B implementation handover
+
+The preceding sections are retained as the preparatory and Package A historical
+handover. Package A was subsequently validated under explicit authorization,
+and Package B source implementation is now complete for its authorized scope.
+
+**Status: PACKAGE B SOURCE IMPLEMENTATION COMPLETE — INDEPENDENT QUALIFICATION PENDING.**
+
+### Exact implementation baseline
+
+- Package A validated source checkpoint: `676f9f348866cb468cc3e20a8460698928d00776` / `a2be3104c073ea843635c5926ebf1d9613a2d8e3`.
+- Package A reviewed source remains `de06a838b946648e28bab85ae10a62b4f645511b` / `4083a05113cd7dd13ef8cc15e269586a5f5dea85`.
+- Original audited baseline remains `bbcc79c460cbcfb6bad2297a0aad4500321fe9e4` / `e54403fc36d0d4628fedaa7624e7a4fc3859abba`.
+- Machine-readable matrix: `contracts/dev-storage/audit/r01-001-b/authority-matrix.json`.
+- Matrix checker: `scripts/dev/lite/r01_authority_matrix.py`.
+- Pure checker regression source: `tests/dev/test_r01_authority_matrix.py`.
+- Narrow Taskfile integration: `lite:dev:storage:p5:r01:authority-matrix`.
+
+The final publication SHA/tree is intentionally not embedded in the matrix;
+the publication readback and final report provide that external identity.
+
+### Matrix closure
+
+The matrix contains 14 registered producer dispositions, 15 authority binding
+axes, nine exact real producer/class/profile routes, two synthetic fixture-only
+routes, 481 unsupported combinations in the explicit 14 × 7 × 5 real candidate
+universe, 36 negative paths, five carried findings and ten source-dispositioned
+external boundaries. The exact routes are:
+
+| Producer | Class | Profile | Selector | Authority route |
+|---|---|---|---|---|
+| `pocketlab-lite.docs-playwright` | deterministic-completion-summary | `p4-small-completion-summary/v1` | `docs-summaries` | SummaryAuthority → Manager observation → P2 |
+| `pocketlab-lite.docs-playwright` | sanitized-test-report-tree | `p4-generated-tree/v1` | `docs-report-trees` | ReportAuthority → Manager observation → P2 |
+| `browser-tests` | deterministic-completion-summary | `p4-small-completion-summary/v1` | `browser-summaries` | SummaryAuthority → Manager observation → P2 |
+| `browser-tests` | sanitized-test-report-tree | `p4-generated-tree/v1` | `browser-report-trees` | ReportAuthority → Manager observation → P2 |
+| `security-assurance` | sanitized-validation-summary | `p4-small-completion-summary/v1` | `validation-summaries` | ComponentAuthority → Manager observation → P2 |
+| `qualification-controller` | controller-cleanup-summary | `p4-small-completion-summary/v1` | `controller-summaries` | ComponentAuthority → Manager observation → P2 |
+| `coordinated-runtime` | runtime-cleanup-summary | `p4-small-completion-summary/v1` | `runtime-summaries` | ComponentAuthority → Manager observation → P2 |
+| `source-packaging` | developer-source-package | `p4-managed-compressed-package/v1` | `developer-packages` | PackageAuthority/current-proof boundary → Manager observation → P2 |
+| `developer-tool-cache` | managed-cache-generation-payload | `p4-managed-cache-payload/v1` | `cache-generations` | CacheAuthority/replacement holds → Manager observation → P2 |
+
+The `p3-qualification-fixture` tree and compressed profiles are explicitly
+fixture-only. They have no real producer class route and cannot promote into
+one. All other producer/class/profile combinations, including `unknown`, are
+reject-or-protect dispositions. `production-release`, `release-evidence`,
+`historical-archive`, `p3-lifecycle-evidence` and
+`developer-storage-maintenance` remain recognized or derived source routes,
+not exact P5 producer authority.
+
+### Findings, corrections and boundaries
+
+F001 nested namespace ownership, F002 exact class/profile authority and F003
+accounting owner/measurement binding are carried as source-reconciled findings.
+Their existing source corrections are confirmed in the matrix; no additional
+runtime behavior change was needed. F004 current external package trust and
+F005 synthetic producer admission/integration remain downstream D and C work.
+Accounting and SQLite remain nonauthorizing projections. P2 classification and
+protection, P3 lifecycle, P4 producer/qualification authority and P5 bounded
+accounting/admission remain distinct.
+
+The matrix covers missing/wrong namespace, producer, workspace, run, metadata,
+class/profile and terminal evidence; stale or historical proof; active,
+failed, interrupted and cancelled routes; incomplete publication; active or
+retained consumers; holds; cache replacement mismatch; unknown readers;
+dependency unavailability; P2 protection; missing P3 approval; accounting or
+SQLite authority confusion; synthetic/real conflation; partial accounting and
+unavailable capacity/proof. Every result is reject, protect, defer or
+unsupported, with no authority grant.
+
+### Verification boundary
+
+The exact Package A checker was rerun on the combined B checkpoint and returned
+the original closed counts with zero errors and zero open items. The B matrix
+checker returned zero errors with 14 producers, 9 real combinations, 2
+synthetic combinations, 481 unsupported real combinations, 15 binding axes, 36
+negative paths and 10 external boundaries. The eight pure B checker regression
+tests passed. These are source/JSON consistency checks only. No product tests,
+producer entrypoints, lifecycle operation, external trust, native filesystem,
+Server Phone, operational service or CI workflow was executed.
+
+### Independent verification and downstream handoff
+
+For a later separately authorized independent check, re-resolve the exact
+published feature head/tree and run:
+
+```bash
+task lite:dev:storage:p5:r01:source-census
+task lite:dev:storage:p5:r01:authority-matrix
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q tests/dev/test_r01_source_census.py tests/dev/test_r01_authority_matrix.py
+```
+
+Those commands are not a substitute for actual P4/P5 qualification. Package C
+owns actual producer/coordinator integration regressions; Package D owns
+external trust/current-proof/preservation; Package E owns native filesystem and
+pressure convergence; Package F owns overall R01 traceability; Package Q owns
+independent qualification. None was started here.
+
+Rollback is a reviewed ordinary revert of the two Package B implementation
+commits on the feature branch, preserving Package A history and evidence. Do
+not reset, rebase, force-push, merge, delete protected evidence or change
+`main`.
