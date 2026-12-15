@@ -758,6 +758,37 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             seen.pop(name, None)
             notes.append(name + ":P5_NAMESPACE_CHANGED_OR_CURSOR_UNVERIFIED")
             continue
+        if (prior_state and prior_state.get("exhausted")
+                and prior_state.get("membership_verified")
+                and prior_state.get("kind") in {"cookie", "lexical"}
+                and state.get("kind") in {"cookie", "lexical"}
+                and prior_state.get("stamp") != state.get("stamp")):
+            # A changed ext4 namespace stamp normally invalidates the whole
+            # membership generation.  A complete lexical census can safely
+            # carry only metadata members that are still present into the new
+            # generation; the reducer still reopens every retained proof, and
+            # removed members remain on the old generation for exact absence
+            # reconciliation.  Unsupported or concurrently changing roots
+            # retain the ordinary conservative fresh-generation path.
+            try:
+                retained_members = pagination.membership_census(
+                    repo, name, discovery_deadline)
+            except (OSError, p.PolicyError):
+                retained_members = None
+            if retained_members is not None:
+                new_members = ledger.rebase_namespace(
+                    name, prior_state["generation"], state["generation"],
+                    retained_members)
+                if not new_members:
+                    # The census is complete and every current member already
+                    # has a retained observation.  No opaque cookie is needed
+                    # after that proof: lexical exhaustion records the census
+                    # itself, while removed members remain on the old scope.
+                    state["kind"] = "lexical"
+                    state["cursor"] = None
+                    state["exhausted"] = True
+                    state["membership_verified"] = True
+                    state.pop("resume_anchor", None)
         enumeration[name] = state
         if state["exhausted"]:
             if revision is not None:

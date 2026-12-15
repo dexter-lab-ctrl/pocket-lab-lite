@@ -371,3 +371,30 @@ def verify_exhaustion(repo, namespace, state, observed, deadline):
         if stamp(fd) != state["stamp"] or scope_stamp(repo, namespace) != state["stamp"]:
             raise p.PolicyError("P5_NAMESPACE_CHANGED")
         state["membership_verified"] = True
+
+
+def membership_census(repo, namespace, deadline):
+    """Return a bounded ext4 namespace membership census for safe rebasing.
+
+    A changed directory stamp normally starts a new generation.  On ext4, a
+    complete lexical census can additionally distinguish retained metadata
+    members from removed members without re-reading every retained producer
+    row.  The caller still reopens every retained proof before projection;
+    this helper only establishes the namespace membership set.  Unsupported,
+    oversized, or concurrently changing namespaces return no reusable census.
+    """
+    parent, pattern, suffix = inv.NAMESPACES[namespace]
+    with relative_dir(repo, parent) as fd:
+        if mount_details(fd)["filesystem"] not in LEXICAL_FILESYSTEMS:
+            return None
+        before = stamp(fd)
+        members = []
+        with os.scandir(fd) as entries:
+            for index, entry in enumerate(entries):
+                if index >= MAX_LEXICAL_ENUM or time.monotonic() >= deadline:
+                    raise p.PolicyError("P5_ENUMERATION_INCOMPLETE")
+                if re.fullmatch(pattern, entry.name) and p.safe_path(entry.name):
+                    members.append(parent + "/" + entry.name + suffix)
+        if stamp(fd) != before or scope_stamp(repo, namespace) != before:
+            raise p.PolicyError("P5_NAMESPACE_CHANGED")
+        return members

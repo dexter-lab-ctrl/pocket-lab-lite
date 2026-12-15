@@ -290,6 +290,42 @@ def test_dirty_hint_revalidates_proof_without_restarting_membership_generation(w
     assert len(calls) > before_hint
 
 
+def test_namespace_stamp_rebases_retained_members_before_absence_reconciliation(workspace, monkeypatch):
+    """A one-run replacement must not remeasure every unchanged sibling."""
+    import os
+
+    paths = build_r01_fixture(workspace, monkeypatch, 256)
+    for _ in range(100):
+        result = dispatch(workspace, "run")
+        if result["accounting"]["complete"]:
+            break
+    assert result["accounting"]["complete"]
+
+    _, (_, _, path) = next(iter(paths.items()))
+    replacement = path.with_name("fixture-replacement")
+    replacement.write_bytes(b"r" * 12288)
+    os.replace(replacement, path)
+    changed = dispatch(workspace, "run")
+    assert not changed["accounting"]["complete"]
+    path.unlink()
+    path.parent.joinpath("owner.json").unlink()
+    path.parent.rmdir()
+
+    for attempts in range(1, 6):
+        result = dispatch(workspace, "run")
+        if result["accounting"]["complete"]:
+            break
+    assert result["accounting"]["complete"], {
+        "attempts": attempts,
+        "accounting": {key: result["accounting"].get(key) for key in
+                        ("complete", "verified_records", "unresolved_records",
+                         "rows_updated", "rows_retired", "namespace_states")},
+        "reason_codes": result["reason_codes"],
+    }
+    assert result["managed_allocated_bytes"] == independent_fixture_bytes(workspace, paths)
+    assert attempts <= 2
+
+
 @pytest.mark.parametrize("sqlite_code,expected", [
     (13, "P5_ACCOUNTING_CAPACITY"), (5, "P5_ACCOUNTING_LOCK_BUSY"),
     (6, "P5_ACCOUNTING_LOCK_BUSY"), (9, "P5_ACCOUNTING_DEADLINE"),

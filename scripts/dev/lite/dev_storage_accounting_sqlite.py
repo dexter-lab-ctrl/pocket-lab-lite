@@ -441,6 +441,58 @@ class Ledger:
         args.append(limit)
         return list(self.db.execute(query, args))
 
+    def rebase_namespace(self, namespace, previous_generation, generation, members):
+        """Carry retained members across a verified native namespace change.
+
+        A complete ext4 membership census proves which metadata members still
+        exist, but it does not prove their contents or allocation.  Retained
+        rows therefore move into the new generation only as a membership
+        optimization; ``project`` must reopen every retained proof before any
+        value can contribute to the current aggregate.  Members absent from
+        the census remain in the old generation for exact absence
+        reconciliation instead of being deleted by inference.
+        """
+        self._tick()
+        if (namespace not in inv.NAMESPACES
+                or not isinstance(previous_generation, str)
+                or not GEN.fullmatch(previous_generation)
+                or not isinstance(generation, str)
+                or not GEN.fullmatch(generation)
+                or previous_generation == generation):
+            raise _invalid()
+        if (not isinstance(members, list) or len(members) > MAX_RECORDS
+                or len(set(members)) != len(members)
+                or any(not p.safe_path(member) for member in members)):
+            raise _invalid()
+        table = "_r01_membership_rebase"
+        self.db.execute("CREATE TEMP TABLE " + table + " (path TEXT PRIMARY KEY) WITHOUT ROWID")
+        try:
+            self.db.executemany("INSERT INTO " + table + "(path) VALUES(?)",
+                                ((member,) for member in members))
+            existing = {path for (path,) in self.db.execute(
+                "SELECT metadata_path FROM artifact_observation "
+                "WHERE namespace=? AND scope=?", (namespace, previous_generation))}
+            retained = self.db.execute(
+                "SELECT artifact_key,body FROM artifact_observation "
+                "WHERE namespace=? AND scope=? AND metadata_path IN (SELECT path FROM " + table + ")",
+                (namespace, previous_generation)).fetchall()
+            for key, raw in retained:
+                self._tick()
+                body = p.decode(raw)
+                if body.get("scope") != previous_generation:
+                    raise _invalid()
+                body["scope"] = generation
+                encoded = p.canonical(body)
+                if len(encoded) > MAX_ROW_BYTES:
+                    raise LedgerCapacity("P5_ACCOUNTING_CAPACITY")
+                self.db.execute("UPDATE artifact_observation SET scope=?,body=? "
+                                "WHERE namespace=? AND artifact_key=?",
+                                (generation, encoded, namespace, key))
+            self.rows_updated += len(retained)
+            return [member for member in members if member not in existing]
+        finally:
+            self.db.execute("DROP TABLE " + table)
+
     def merge(self, enumeration, decisions, namespaces, metadata, run_id, proofs):
         """One bounded page transaction; never append the same artifact twice."""
         self.db.execute("SAVEPOINT merge_page")
