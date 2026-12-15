@@ -263,6 +263,9 @@ def validate_latest(value, workspace, policy_digest):
     return value
 
 
+ACCOUNTING_COVERAGES = frozenset({"unknown", "partial", "complete", "invalidated", "stale"})
+
+
 def hysteresis(used, budget, previous=None):
     """Unknown never clears high pressure. Exact integer watermarks."""
     if type(used) is not int or used < 0:
@@ -274,14 +277,33 @@ def hysteresis(used, budget, previous=None):
     return "high" if previous == "high" else "between"
 
 
-def pressure_memory(previous, now, policy, used):
+def bounded_pressure(used, budget, previous=None, *, coverage="complete"):
+    """Convert an accounting projection into an advisory pressure state.
+
+    The accounting contract exposes ``partial`` as a verified lower-bound
+    projection, not a total.  Such a lower bound can establish high pressure
+    at the integer high watermark, but it can never establish low pressure.
+    ``unknown``, ``invalidated`` and ``stale`` remain unresolved.  These are
+    existing accounting states; this helper does not create lifecycle or
+    filesystem mutation authority.
+    """
+    if coverage not in ACCOUNTING_COVERAGES:
+        return "unknown"
+    if coverage == "complete":
+        return hysteresis(used, budget, previous)
+    if coverage == "partial" and type(used) is int and used >= 0:
+        return "high" if used * 100 >= budget["managed_bytes"] * budget["high_percent"] else "unknown"
+    return "unknown"
+
+
+def pressure_memory(previous, now, policy, used, *, coverage="complete"):
     prior = previous or {}
     old = prior.get("pressure_memory")
     remembered = None
     if isinstance(old, dict) and old.get("state") in {"low", "high", "between"}:
         if p.fresh(old.get("observed_at"), p.instant(now), policy["evidence_max_age_seconds"]):
             remembered = old["state"]
-    result = hysteresis(used, policy["budgets"], remembered)
+    result = bounded_pressure(used, policy["budgets"], remembered, coverage=coverage)
     return result, (old if result == "unknown" and remembered else
                     None if result == "unknown" else {"state": result, "observed_at": now})
 
@@ -1006,7 +1028,9 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         lower_bound = used = None
     if used is None and lower_bound is not None and hysteresis(lower_bound, policy["budgets"]) == "high":
         used = lower_bound
-    pressure_state, memory = pressure_memory(previous if ledger.reused else None, at, policy, used)
+    pressure_state, memory = pressure_memory(
+        previous if ledger.reused else None, at, policy, used,
+        coverage=projection.get("coverage", "unknown"))
     summary.update(accounting=projection, managed_allocated_bytes=(
         lower_bound if projection["complete"] else None), managed_pressure=pressure_state,
         managed_observed_bytes=lower_bound)

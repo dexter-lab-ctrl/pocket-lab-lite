@@ -273,14 +273,20 @@ def measure(root, relative, *, deadline=None):
         with open_member(parent, name, directory=directory, metadata_only=True) as fd:
             same_mount(fd, root)
             initial = os.fstat(fd)
-            key = (initial.st_dev, initial.st_ino)
+            # Device/inode pairs are scoped by the native mount identity.  The
+            # same descriptor-bound mount check already rejects a crossing,
+            # but retaining the mount in the allocation key prevents a future
+            # caller from treating an inode alias from another mount as
+            # verified shared allocation.
+            native_mount = mount_id(fd)
+            key = (initial.st_dev, initial.st_ino, native_mount)
             if not directory and initial.st_nlink != 1:
                 hardlinks = True
             if key not in seen:
                 seen.add(key)
                 apparent += initial.st_size
                 allocated += initial.st_blocks * 512
-            records.append([logical, mount_id(fd), stat_key(initial)])
+            records.append([logical, native_mount, stat_key(initial)])
             if directory:
                 # Enumerate at most the remaining budget before sorting.
                 names = []
