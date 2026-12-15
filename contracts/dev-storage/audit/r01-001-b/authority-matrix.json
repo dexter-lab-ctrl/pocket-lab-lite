@@ -1,0 +1,540 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-b-authority-matrix/v1",
+  "package": "R01-001-B",
+  "status": "source_reconciled",
+  "reviewed_source": {
+    "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+    "tree": "a2be3104c073ea843635c5926ebf1d9613a2d8e3",
+    "source_role": "Package A validated continuation head before Package B artifacts",
+    "package_a_source_revision": "de06a838b946648e28bab85ae10a62b4f645511b",
+    "package_a_source_tree": "4083a05113cd7dd13ef8cc15e269586a5f5dea85"
+  },
+  "authority_invariants": [
+    "P2 owns classification and protection only.",
+    "P3 owns lifecycle plans, approvals, receipts, execution and recovery.",
+    "P4 owns producer execution, exact producer authority and qualification.",
+    "P5 owns bounded observation, accounting, pressure, reservation, admission and coordination.",
+    "SQLite is a derived projection and is never lifecycle, trust, qualification or deletion authority.",
+    "Unknown, incomplete, stale, contradictory or unavailable evidence is not zero and is not complete.",
+    "Accounting proof never grants approval, activation, qualification, deletion, lifecycle, trust or filesystem mutation."
+  ],
+  "non_grants": [
+    "approval",
+    "activation",
+    "qualification",
+    "deletion",
+    "lifecycle",
+    "trust",
+    "filesystem_mutation"
+  ],
+  "source_evidence": [
+    {
+      "id": "E-B-POLICY",
+      "authority": "P2",
+      "role": "registry validation, longest canonical namespace ownership, conservative decision predicates",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_policy.py",
+        "blob": "fe58c4a6225ff267fc737307e0a0753b3795bc8d",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 165,
+        "end": 387
+      }
+    },
+    {
+      "id": "E-B-PROFILES",
+      "authority": "P4",
+      "role": "exact real and synthetic profile declarations, shape admission and owner binding",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_profiles.py",
+        "blob": "594203187e34ab9bed2ec17698f7eca14920652c",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 13,
+        "end": 215
+      }
+    },
+    {
+      "id": "E-B-INVENTORY",
+      "authority": "P5",
+      "role": "bounded selector declarations and candidate enumeration, not ownership proof",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_inventory.py",
+        "blob": "77e42ce9fac7f96387481585ea0a4ef24ab02f84",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 14,
+        "end": 126
+      }
+    },
+    {
+      "id": "E-B-MAINTENANCE",
+      "authority": "P5",
+      "role": "exact maintenance candidate and producer/class dispatch binding",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_maintenance.py",
+        "blob": "f5f3a9bf4273119bbb86479da3ed1732f13d7d3a",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 411,
+        "end": 516
+      }
+    },
+    {
+      "id": "E-B-MANAGER",
+      "authority": "P3/P5",
+      "role": "P3 manager boundary and exact read-only accounting observation",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_execution.py",
+        "blob": "871228a8bedabe9b4fd4419c82f0155f3efe2912",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 59,
+        "end": 421
+      }
+    },
+    {
+      "id": "E-B-FIXTURE-AUTHORITY",
+      "authority": "P4",
+      "role": "fixture-only qualification authority and explicit synthetic isolation",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_authority.py",
+        "blob": "d92cfcc39eb61b94c1b24893cc8df2f7ee230ee7",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 182,
+        "end": 356
+      }
+    },
+    {
+      "id": "E-B-SUMMARY",
+      "authority": "P4",
+      "role": "summary producer owner, activation, workspace, run, metadata and payload proof",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_summary_authority.py",
+        "blob": "6ac7116f161caa1a275be1662d6d32996a75aded",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 333,
+        "end": 630
+      }
+    },
+    {
+      "id": "E-B-REPORT",
+      "authority": "P4",
+      "role": "sanitized report-tree authority and TREE profile specialization",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_report_authority.py",
+        "blob": "baa5dbdc6b59414560ac3bf823f97300dea44eb6",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 150,
+        "end": 208
+      }
+    },
+    {
+      "id": "E-B-COMPONENT",
+      "authority": "P4",
+      "role": "controller, coordinated-runtime and security component authority",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_component_authority.py",
+        "blob": "46d4ce041268c24ad24609ddfb457b01ccdaf0b1",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 379,
+        "end": 416
+      }
+    },
+    {
+      "id": "E-B-CACHE",
+      "authority": "P4",
+      "role": "fresh cache owner, replacement binding, reverse holds and payload proof",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_cache_authority.py",
+        "blob": "b9a9c754062ea301c9a56cbcf81ab45b783ea695",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 171,
+        "end": 337
+      }
+    },
+    {
+      "id": "E-B-PACKAGE",
+      "authority": "P4/D boundary",
+      "role": "developer package owner, classification, anchor read and exact package payload",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_package_authority.py",
+        "blob": "411a479bd2615544701b10a732a19c671c86162c",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 185,
+        "end": 311
+      }
+    },
+    {
+      "id": "E-B-DEPENDENCY-ENDPOINT",
+      "authority": "P4",
+      "role": "exact dependency endpoint and producer/class/profile binding",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_dependency_authority.py",
+        "blob": "bfd2b5e45e971dcd6c19de72fca8504d5a2e6466",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 117,
+        "end": 354
+      }
+    },
+    {
+      "id": "E-B-DEPENDENCY-PROJECTION",
+      "authority": "P4/P5",
+      "role": "dependency, reverse-reference, coverage and mutation-blocking projection",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_dependency_authority.py",
+        "blob": "bfd2b5e45e971dcd6c19de72fca8504d5a2e6466",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 780,
+        "end": 1055
+      }
+    },
+    {
+      "id": "E-B-REFERENCES",
+      "authority": "P4",
+      "role": "profile-specific reference closure and explicit hold records",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_references.py",
+        "blob": "57550e7a02e6304c6814e85183ad91feda91bded",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 45,
+        "end": 155
+      }
+    },
+    {
+      "id": "E-B-ADMISSION",
+      "authority": "P5",
+      "role": "read-only capacity/admission explanation and nonauthorizing reservation boundary",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_admission.py",
+        "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 22,
+        "end": 107
+      }
+    },
+    {
+      "id": "E-B-ACCOUNTING",
+      "authority": "P5",
+      "role": "descriptor-bound measurement, conservative bucket and unknown projection",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_accounting.py",
+        "blob": "1ee45e5437bc7d0695be541d461b88ff09064770",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 66,
+        "end": 287
+      }
+    },
+    {
+      "id": "E-B-SQLITE",
+      "authority": "P5 derived state",
+      "role": "read-only publication and bounded derived ledger transaction",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_accounting_sqlite.py",
+        "blob": "fc6ae132623ec13b30d8191bb32ddf3139ce5e05",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 260,
+        "end": 345
+      }
+    },
+    {
+      "id": "E-B-QUALIFICATION",
+      "authority": "P4",
+      "role": "explicit qualification-context binding and no production authority substitution",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_qualification_authority.py",
+        "blob": "10229404d4309cd9e8cb675845d66d607193ca7f",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 276,
+        "end": 323
+      }
+    },
+    {
+      "id": "E-B-ACTIVATION",
+      "authority": "P4/D boundary",
+      "role": "signed activation and current external anchor boundary; not implemented as Package B",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_activation.py",
+        "blob": "84444588df057b6441650d445d7aad8d1229363f",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 254,
+        "end": 318
+      }
+    },
+    {
+      "id": "E-B-RESERVATION",
+      "authority": "P5",
+      "role": "durable serialized reservation and producer admission fence",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_reservation.py",
+        "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 1,
+        "end": 389
+      }
+    },
+    {
+      "id": "E-B-PLANNING",
+      "authority": "P3",
+      "role": "plan identity, action and approval boundary",
+      "ref": {
+        "path": "scripts/dev/lite/dev_storage_planning.py",
+        "blob": "e3657d3a0745f5490bd406ca7eda5759f4bf3c23",
+        "commit": "676f9f348866cb468cc3e20a8460698928d00776",
+        "start": 24,
+        "end": 133
+      }
+    }
+  ],
+  "binding_axes": [
+    {
+      "id": "namespace_owner",
+      "owner": "P2",
+      "required_state": "longest canonical namespace match followed by exact canonical spelling; lexical recognition is not ownership proof",
+      "conservative_failure": "wrong case, parent fallback or unsafe path is protected or unresolved",
+      "source_evidence": ["E-B-POLICY", "E-B-MAINTENANCE"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "producer_registration",
+      "owner": "P2/P4",
+      "required_state": "producer is registered and exact authority adapter is selected; unknown has no namespace or authority",
+      "conservative_failure": "unknown, unregistered or wrong producer is rejected and cannot inherit a parent identity",
+      "source_evidence": ["E-B-POLICY", "E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "workspace_identity",
+      "owner": "P4",
+      "required_state": "owner, namespace and operation bind the exact workspace identity",
+      "conservative_failure": "missing or changed workspace identity rejects owner, source and measurement",
+      "source_evidence": ["E-B-MANAGER", "E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "run_identity",
+      "owner": "P4/P3",
+      "required_state": "run is validated and equal across owner, source path, plan, receipt and observation",
+      "conservative_failure": "missing, malformed or substituted run is rejected; recovery requires original lineage",
+      "source_evidence": ["E-B-MANAGER", "E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "metadata_owner",
+      "owner": "P4",
+      "required_state": "owner metadata is immutable, exact and read back from the producer-owned namespace",
+      "conservative_failure": "missing, changed or contradictory metadata protects the artifact and blocks measurement authority",
+      "source_evidence": ["E-B-MAINTENANCE", "E-B-MANAGER", "E-B-SUMMARY", "E-B-CACHE", "E-B-PACKAGE"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "class_profile",
+      "owner": "P4",
+      "required_state": "class maps to the exact registered profile and payload shape; caller cannot select an unrelated profile",
+      "conservative_failure": "wrong or unsupported class/profile/shape raises a policy error and yields no exact route",
+      "source_evidence": ["E-B-PROFILES", "E-B-MANAGER", "E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY", "E-B-REPORT", "E-B-CACHE", "E-B-PACKAGE"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "terminal_outcome",
+      "owner": "P4/P3",
+      "required_state": "successful terminal producer outcome and exact terminal evidence precede derivative classification",
+      "conservative_failure": "active, failed, interrupted, cancelled or contradictory terminal state is protected or deferred",
+      "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY", "E-B-COMPONENT", "E-B-CACHE", "E-B-PACKAGE"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "current_proof",
+      "owner": "P4/D boundary",
+      "required_state": "current invocation observation and, for packages, current anchored classification evidence are required",
+      "conservative_failure": "historical, stale, missing or unavailable proof cannot be renewed by local measurement",
+      "source_evidence": ["E-B-MANAGER", "E-B-PACKAGE", "E-B-ACCOUNTING", "E-B-ACTIVATION"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "reference_closure",
+      "owner": "P4",
+      "required_state": "publication, bounded consumer coverage and dependency projection are exact and complete",
+      "conservative_failure": "missing publication, unknown reader, incomplete census or conflicting relation blocks managed classification",
+      "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY", "E-B-PACKAGE", "E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "holds_replacement",
+      "owner": "P4",
+      "required_state": "explicit holds and cache replacement/reverse references remain bound to the exact owner",
+      "conservative_failure": "hold, reverse reference, replacement mismatch or unknown reader keeps the artifact protected",
+      "source_evidence": ["E-B-CACHE", "E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "p2_decision",
+      "owner": "P2",
+      "required_state": "P2 classifies and protects from exact facts; execution_authorization remains false",
+      "conservative_failure": "P2 reason codes preserve unknown/protected state and never become a lifecycle command",
+      "source_evidence": ["E-B-POLICY", "E-B-ACCOUNTING"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "p3_lifecycle",
+      "owner": "P3",
+      "required_state": "plans, approvals, effects, receipts and recovery remain in Manager/planning authority",
+      "conservative_failure": "missing approval, changed plan, incomplete receipt or recovery conflict stops the operation",
+      "source_evidence": ["E-B-MANAGER", "E-B-PLANNING", "E-B-FIXTURE-AUTHORITY"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "p4_execution",
+      "owner": "P4",
+      "required_state": "registered producer adapter supplies owner/source/stability/members/facts under its own lock",
+      "conservative_failure": "unregistered, synthetic or incomplete producer authority cannot be substituted by P5 metadata",
+      "source_evidence": ["E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY", "E-B-REPORT", "E-B-COMPONENT", "E-B-CACHE", "E-B-PACKAGE", "E-B-QUALIFICATION"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "p5_accounting",
+      "owner": "P5",
+      "required_state": "bounded exact observation feeds conservative accounting, pressure and admission projections",
+      "conservative_failure": "partial, unavailable, stale or conflicting accounting remains unknown/partial and cannot authorize effects",
+      "source_evidence": ["E-B-MAINTENANCE", "E-B-MANAGER", "E-B-ADMISSION", "E-B-ACCOUNTING", "E-B-RESERVATION"],
+      "status": "source_reconciled"
+    },
+    {
+      "id": "sqlite_projection",
+      "owner": "P5 derived state",
+      "required_state": "SQLite is a bounded derived projection with read-only unavailable/corrupt handling",
+      "conservative_failure": "missing, corrupt or stale projection does not become lifecycle or ownership authority",
+      "source_evidence": ["E-B-SQLITE", "E-B-ACCOUNTING"],
+      "status": "source_reconciled"
+    }
+  ],
+  "producer_dispositions": [
+    {"producer_id": "pocketlab-lite.docs-playwright", "route": "real_exact", "real_combination_ids": ["real:docs:summary", "real:docs:tree"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-SUMMARY", "E-B-REPORT"], "status": "source_reconciled"},
+    {"producer_id": "qualification-controller", "route": "real_exact", "real_combination_ids": ["real:controller:summary"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-COMPONENT"], "status": "source_reconciled"},
+    {"producer_id": "coordinated-runtime", "route": "real_exact", "real_combination_ids": ["real:runtime:summary"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-COMPONENT"], "status": "source_reconciled"},
+    {"producer_id": "browser-tests", "route": "real_exact", "real_combination_ids": ["real:browser:summary", "real:browser:tree"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-SUMMARY", "E-B-REPORT"], "status": "source_reconciled"},
+    {"producer_id": "source-packaging", "route": "real_exact", "real_combination_ids": ["real:package"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-PACKAGE"], "status": "source_reconciled"},
+    {"producer_id": "production-release", "route": "recognized_no_exact_route", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES"], "status": "source_reconciled"},
+    {"producer_id": "release-evidence", "route": "recognized_no_exact_route", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES"], "status": "source_reconciled"},
+    {"producer_id": "security-assurance", "route": "real_exact", "real_combination_ids": ["real:security:summary"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-COMPONENT"], "status": "source_reconciled"},
+    {"producer_id": "developer-tool-cache", "route": "real_exact", "real_combination_ids": ["real:cache"], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES", "E-B-CACHE"], "status": "source_reconciled"},
+    {"producer_id": "historical-archive", "route": "recognized_no_exact_route", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-PROFILES"], "status": "source_reconciled"},
+    {"producer_id": "p3-lifecycle-evidence", "route": "recognized_no_exact_route", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MANAGER", "E-B-PLANNING"], "status": "source_reconciled"},
+    {"producer_id": "p3-qualification-fixture", "route": "synthetic_only", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-FIXTURE-AUTHORITY", "E-B-PROFILES", "E-B-QUALIFICATION"], "status": "source_reconciled"},
+    {"producer_id": "developer-storage-maintenance", "route": "derived_coordination_only", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-MAINTENANCE", "E-B-ACCOUNTING", "E-B-SQLITE", "E-B-RESERVATION"], "status": "source_reconciled"},
+    {"producer_id": "unknown", "route": "fail_closed", "real_combination_ids": [], "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MAINTENANCE"], "status": "source_reconciled"}
+  ],
+  "real_combinations": [
+    {"id": "real:docs:summary", "producer_id": "pocketlab-lite.docs-playwright", "artifact_class": "deterministic-completion-summary", "profile_id": "p4-small-completion-summary/v1", "selector": "docs-summaries", "authority_route": ["SummaryAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-SUMMARY", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:docs:tree", "producer_id": "pocketlab-lite.docs-playwright", "artifact_class": "sanitized-test-report-tree", "profile_id": "p4-generated-tree/v1", "selector": "docs-report-trees", "authority_route": ["ReportAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-REPORT", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:browser:summary", "producer_id": "browser-tests", "artifact_class": "deterministic-completion-summary", "profile_id": "p4-small-completion-summary/v1", "selector": "browser-summaries", "authority_route": ["SummaryAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-SUMMARY", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:browser:tree", "producer_id": "browser-tests", "artifact_class": "sanitized-test-report-tree", "profile_id": "p4-generated-tree/v1", "selector": "browser-report-trees", "authority_route": ["ReportAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-REPORT", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:security:summary", "producer_id": "security-assurance", "artifact_class": "sanitized-validation-summary", "profile_id": "p4-small-completion-summary/v1", "selector": "validation-summaries", "authority_route": ["ComponentAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-COMPONENT", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:controller:summary", "producer_id": "qualification-controller", "artifact_class": "controller-cleanup-summary", "profile_id": "p4-small-completion-summary/v1", "selector": "controller-summaries", "authority_route": ["ComponentAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-COMPONENT", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:runtime:summary", "producer_id": "coordinated-runtime", "artifact_class": "runtime-cleanup-summary", "profile_id": "p4-small-completion-summary/v1", "selector": "runtime-summaries", "authority_route": ["ComponentAuthority", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-COMPONENT", "E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION", "E-B-ACCOUNTING"], "status": "source_reconciled"},
+    {"id": "real:package", "producer_id": "source-packaging", "artifact_class": "developer-source-package", "profile_id": "p4-managed-compressed-package/v1", "selector": "developer-packages", "authority_route": ["PackageAuthority", "current_anchor_read", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-PACKAGE", "E-B-DEPENDENCY-ENDPOINT", "E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES", "E-B-ACCOUNTING", "E-B-ACTIVATION"], "status": "source_reconciled"},
+    {"id": "real:cache", "producer_id": "developer-tool-cache", "artifact_class": "managed-cache-generation-payload", "profile_id": "p4-managed-cache-payload/v1", "selector": "cache-generations", "authority_route": ["CacheAuthority", "replacement_and_reverse_hold", "Manager.accounting_observation", "P2.decide"], "required_binding_axes": ["class_profile", "current_proof", "holds_replacement", "metadata_owner", "namespace_owner", "p2_decision", "p3_lifecycle", "p4_execution", "p5_accounting", "producer_registration", "reference_closure", "run_identity", "sqlite_projection", "terminal_outcome", "workspace_identity"], "negative_case_group": "all", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE", "E-B-MANAGER", "E-B-CACHE", "E-B-DEPENDENCY-ENDPOINT", "E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES", "E-B-ACCOUNTING"], "status": "source_reconciled"}
+  ],
+  "synthetic_combinations": [
+    {"id": "synthetic:profile-tree", "producer_id": "p3-qualification-fixture", "fixture_kind": "profile-tree", "profile_id": "p4-generated-tree/v1", "artifact_class": null, "fixture_only": true, "real_authority": false, "authority_route": ["QualificationAuthority", "qualification context"], "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-FIXTURE-AUTHORITY", "E-B-QUALIFICATION"], "status": "source_reconciled"},
+    {"id": "synthetic:profile-compressed", "producer_id": "p3-qualification-fixture", "fixture_kind": "profile-compressed", "profile_id": "p4-large-compressed-file/v1", "artifact_class": null, "fixture_only": true, "real_authority": false, "authority_route": ["QualificationAuthority", "qualification context"], "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-FIXTURE-AUTHORITY", "E-B-QUALIFICATION"], "status": "source_reconciled"}
+  ],
+  "unsupported_matrix": {
+    "rule": "The exact nine real producer/class/profile tuples above are the only real combinations. Every other candidate from the explicit producer x real-class x profile universe is rejected or protected. Synthetic profiles require the fixture producer and fixture kind; they cannot be promoted into a real producer class.",
+    "candidate_classes": ["deterministic-completion-summary", "sanitized-test-report-tree", "sanitized-validation-summary", "controller-cleanup-summary", "runtime-cleanup-summary", "developer-source-package", "managed-cache-generation-payload"],
+    "candidate_profiles": ["p4-small-completion-summary/v1", "p4-generated-tree/v1", "p4-managed-compressed-package/v1", "p4-managed-cache-payload/v1", "p4-large-compressed-file/v1"],
+    "real_candidate_count": 490,
+    "supported_real_count": 9,
+    "unsupported_real_count": 481,
+    "synthetic_candidate_count": 28,
+    "synthetic_supported_count": 2,
+    "synthetic_cross_promotion_count": 26,
+    "producer_dispositions": [
+      {"producer_id": "pocketlab-lite.docs-playwright", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "qualification-controller", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "coordinated-runtime", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "browser-tests", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "source-packaging", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "production-release", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "release-evidence", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "security-assurance", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "developer-tool-cache", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "historical-archive", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "p3-lifecycle-evidence", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-POLICY"]},
+      {"producer_id": "p3-qualification-fixture", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-FIXTURE-AUTHORITY"]},
+      {"producer_id": "developer-storage-maintenance", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MAINTENANCE"]},
+      {"producer_id": "unknown", "outcome": "reject_or_protect", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MAINTENANCE"]}
+    ]
+  },
+  "negative_cases": [
+    {"id": "wrong_namespace_case", "predicate": "owner_for returns no owner after most-specific folded match fails canonical spelling", "result": "protect", "propagation": "P2 reason PATH_CONTAINMENT_UNCERTAIN; P5 exact dispatch returns no class", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MAINTENANCE"]},
+    {"id": "nested_namespace_parent_fallback", "predicate": "nested namespace must not fall through to its canonical parent", "result": "reject", "propagation": "P2 and P4 retain the mismatch; no producer inheritance", "authority_grant": "none", "source_evidence": ["E-B-POLICY"]},
+    {"id": "unknown_producer", "predicate": "producer_id is unknown or absent from registry", "result": "protect", "propagation": "P2 PRODUCER_UNKNOWN; no exact profile or authority adapter", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-FIXTURE-AUTHORITY"]},
+    {"id": "missing_owner", "predicate": "producer owner record is absent or cannot be read", "result": "protect", "propagation": "P4 owner/source failure; P5 exact observation is unavailable", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY"]},
+    {"id": "wrong_producer", "predicate": "owner, path, row and selected authority producer differ", "result": "reject", "propagation": "P4 exact binding error; P2 does not substitute a producer", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-POLICY"]},
+    {"id": "wrong_workspace", "predicate": "workspace identity differs between repository, owner, plan or endpoint", "result": "reject", "propagation": "P4 workspace binding failure; no accounting row", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY", "E-B-DEPENDENCY-ENDPOINT"]},
+    {"id": "missing_workspace", "predicate": "workspace binding is absent", "result": "protect", "propagation": "P4 endpoint/owner validation fails closed", "authority_grant": "none", "source_evidence": ["E-B-DEPENDENCY-ENDPOINT", "E-B-SUMMARY"]},
+    {"id": "wrong_run", "predicate": "run differs across path, owner, plan, receipt or observation", "result": "reject", "propagation": "P3/P4 original-run and exact-accounting binding errors", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY", "E-B-PLANNING"]},
+    {"id": "missing_run", "predicate": "run identifier is absent or malformed", "result": "reject", "propagation": "P4 run validation fails before source access", "authority_grant": "none", "source_evidence": ["E-B-FIXTURE-AUTHORITY", "E-B-SUMMARY"]},
+    {"id": "missing_metadata", "predicate": "required owner/terminal/reference metadata is absent", "result": "protect", "propagation": "selector may observe a candidate but exact authority is not established", "authority_grant": "none", "source_evidence": ["E-B-INVENTORY", "E-B-MAINTENANCE", "E-B-MANAGER"]},
+    {"id": "metadata_mismatch", "predicate": "owner metadata does not equal the immutable expected record", "result": "reject", "propagation": "P4 provenance/payload changed; P5 exact row is rejected", "authority_grant": "none", "source_evidence": ["E-B-SUMMARY", "E-B-CACHE", "E-B-PACKAGE"]},
+    {"id": "wrong_class", "predicate": "artifact class is not the registered class for the producer", "result": "unsupported", "propagation": "profile_for_class/owner_profile rejects; no Manager route", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-MANAGER"]},
+    {"id": "wrong_profile", "predicate": "profile does not equal the exact class profile", "result": "unsupported", "propagation": "P4_PROFILE_AUTHORITY_CHANGED or endpoint invalid", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-DEPENDENCY-ENDPOINT"]},
+    {"id": "unsupported_tuple", "predicate": "producer/class/profile is outside the nine real tuples", "result": "unsupported", "propagation": "no exact selector, adapter or authority admission", "authority_grant": "none", "source_evidence": ["E-B-PROFILES", "E-B-FIXTURE-AUTHORITY"]},
+    {"id": "malformed_shape", "predicate": "payload members violate the selected profile shape or limits", "result": "reject", "propagation": "profiles.select raises before classification", "authority_grant": "none", "source_evidence": ["E-B-PROFILES"]},
+    {"id": "missing_terminal", "predicate": "terminal proof or successful outcome is absent", "result": "protect", "propagation": "P2 remains unknown/protected; no derivative eligibility", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-SUMMARY", "E-B-PACKAGE"]},
+    {"id": "failed_terminal", "predicate": "producer outcome is failure", "result": "protect", "propagation": "failed diagnostics/original evidence remain protected", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MANAGER"]},
+    {"id": "interrupted_terminal", "predicate": "producer is interrupted or requires recovery", "result": "defer", "propagation": "P3 recovery/original plan required; P5 cannot retire or classify", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-PLANNING"]},
+    {"id": "active_run", "predicate": "lifecycle is running or prepared", "result": "protect", "propagation": "P2 ACTIVE_PRODUCER and P3 coordination fence", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MANAGER"]},
+    {"id": "stale_current_proof", "predicate": "observation or classification proof is outside its freshness window", "result": "protect", "propagation": "P2 EVIDENCE_STALE; no current managed claim", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-ACCOUNTING", "E-B-PACKAGE"]},
+    {"id": "historical_as_current", "predicate": "historical proof is presented as current invocation proof", "result": "protect", "propagation": "P4/P5 current observation gate rejects reuse", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-PACKAGE", "E-B-ACTIVATION"]},
+    {"id": "incomplete_publication", "predicate": "publication relation or bounded reader coverage is missing", "result": "protect", "propagation": "dependency snapshot reference_complete=false and mutation_blocked=true", "authority_grant": "none", "source_evidence": ["E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES"]},
+    {"id": "active_consumer", "predicate": "active consumer relation remains", "result": "protect", "propagation": "reference projection blocks mutation and P2 adds reference reason", "authority_grant": "none", "source_evidence": ["E-B-DEPENDENCY-PROJECTION"]},
+    {"id": "retained_reference", "predicate": "retained dependency or reference remains", "result": "protect", "propagation": "reverse dependency remains mutation-blocking", "authority_grant": "none", "source_evidence": ["E-B-DEPENDENCY-PROJECTION", "E-B-REFERENCES"]},
+    {"id": "hold_present", "predicate": "explicit operator/audit/investigation hold exists", "result": "protect", "propagation": "hold reason persists in P2 facts and shared view", "authority_grant": "none", "source_evidence": ["E-B-REFERENCES"]},
+    {"id": "replacement_mismatch", "predicate": "cache replacement digest or reverse binding does not match exact original", "result": "protect", "propagation": "CacheAuthority refuses exact owner/facts route", "authority_grant": "none", "source_evidence": ["E-B-CACHE", "E-B-DEPENDENCY-ENDPOINT"]},
+    {"id": "unknown_reader", "predicate": "external reader closure is not proven", "result": "protect", "propagation": "shared reference view remains incomplete and nonauthorizing", "authority_grant": "none", "source_evidence": ["E-B-REFERENCES", "E-B-DEPENDENCY-PROJECTION"]},
+    {"id": "dependency_unavailable", "predicate": "dependency registry cannot be read or validated", "result": "protect", "propagation": "Manager projects unavailable/mutation_blocked and P2 receives incomplete reference evidence", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-DEPENDENCY-PROJECTION"]},
+    {"id": "p2_protected", "predicate": "P2 protection or unknown reason remains after exact facts", "result": "protect", "propagation": "P3 eligible() is false; no plan effect follows", "authority_grant": "none", "source_evidence": ["E-B-POLICY", "E-B-MANAGER"]},
+    {"id": "p2_advisory_not_authority", "predicate": "P2 decision contains execution_authorization=true or is used as an effect grant", "result": "reject", "propagation": "Manager raises P3_P2_INVARIANT; source contract is violated", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-POLICY"]},
+    {"id": "p3_approval_missing", "predicate": "plan, approval, receipt or effect lineage is missing/changed", "result": "reject", "propagation": "P3 plan admission/recovery rejects; P5 observation remains read-only", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-PLANNING"]},
+    {"id": "accounting_as_lifecycle", "predicate": "measurement or accounting result is treated as archive/retire permission", "result": "reject", "propagation": "authority boundary violation; only P3 Manager may produce lifecycle effects", "authority_grant": "none", "source_evidence": ["E-B-MANAGER", "E-B-ACCOUNTING", "E-B-ADMISSION"]},
+    {"id": "sqlite_as_authority", "predicate": "SQLite row is treated as ownership, terminal proof or deletion permission", "result": "reject", "propagation": "derived projection is ignored for authority; exact source must be reread", "authority_grant": "none", "source_evidence": ["E-B-SQLITE", "E-B-MANAGER"]},
+    {"id": "synthetic_real_mismatch", "predicate": "fixture producer/profile is presented as a real producer/class route", "result": "unsupported", "propagation": "P5 exact accounting rejects synthetic context and real adapter is not selected", "authority_grant": "none", "source_evidence": ["E-B-FIXTURE-AUTHORITY", "E-B-PROFILES", "E-B-MANAGER"]},
+    {"id": "partial_accounting", "predicate": "enumeration, allocation, dependency or proof coverage is partial", "result": "protect", "propagation": "coverage remains partial/unknown; managed_allocated_bytes is withheld", "authority_grant": "none", "source_evidence": ["E-B-ACCOUNTING", "E-B-SQLITE", "E-B-MAINTENANCE"]},
+    {"id": "unavailable_accounting", "predicate": "SQLite, filesystem, capacity or external accounting observation is unavailable", "result": "defer", "propagation": "P5 emits conservative unavailable/unknown state; no producer lifecycle effect", "authority_grant": "none", "source_evidence": ["E-B-ADMISSION", "E-B-ACCOUNTING", "E-B-SQLITE"]}
+  ],
+  "findings": [
+    {"id": "R01-001-F001", "status": "source_reconciled_with_finding", "owner": "R01-001-B", "title": "Canonical nested namespace ownership", "disposition": "The existing most-specific folded match plus canonical spelling check is the required source correction. The matrix carries the residual qualification risk; no parent fallback or authority grant is permitted.", "source_evidence": ["E-B-POLICY", "E-B-MAINTENANCE"]},
+    {"id": "R01-001-F002", "status": "source_reconciled_with_finding", "owner": "R01-001-B", "title": "Exact producer/class/profile authority", "disposition": "The exact profile map, owner binding, endpoint validation and shared reference view are matrix-bound. Unsupported combinations remain rejected; synthetic profiles remain isolated.", "source_evidence": ["E-B-PROFILES", "E-B-DEPENDENCY-ENDPOINT", "E-B-REFERENCES"]},
+    {"id": "R01-001-F003", "status": "source_reconciled_with_finding", "owner": "R01-001-B", "title": "Accounting dispatch and owner/measurement binding", "disposition": "The exact namespace/run/owner dispatch and Manager readback identity checks are carried through every real tuple. Accounting remains read-only and nonauthorizing.", "source_evidence": ["E-B-MAINTENANCE", "E-B-MANAGER", "E-B-ACCOUNTING"]},
+    {"id": "R01-001-F004", "status": "deferred_downstream", "owner": "R01-001-D", "title": "Current external package trust and observation boundary", "disposition": "Mapped as a required current-proof boundary for packages; external trust/preservation implementation and independent anchor qualification remain Package D.", "source_evidence": ["E-B-PACKAGE", "E-B-ACTIVATION"]},
+    {"id": "R01-001-F005", "status": "deferred_downstream", "owner": "R01-001-C", "title": "Synthetic fixture producer admission isolation", "disposition": "Synthetic isolation is represented in the matrix; actual producer/coordinator integration regression remains Package C.", "source_evidence": ["E-B-FIXTURE-AUTHORITY", "E-B-QUALIFICATION"]}
+  ],
+  "external_boundaries": {
+    "count": 10,
+    "ids": ["boundary:external-release-services", "boundary:filesystem-process-os", "boundary:git-immutable-object-read", "boundary:javascript-package-import", "boundary:javascript-toolchain", "boundary:javascript-under-test-boundary", "boundary:python-package-environment", "boundary:python-package-import", "boundary:runtime-application-boundary", "boundary:runtime-or-application-source"],
+    "source_artifact": "contracts/dev-storage/audit/r01-001-a/external-boundaries.json",
+    "disposition": "source_boundary_external; source-only contract recorded; no external service was contacted",
+    "execution": "not_executed"
+  },
+  "corrections": {
+    "runtime_behavioral_changes": [],
+    "source_corrections_confirmed": ["R01-001-F001", "R01-001-F002", "R01-001-F003"],
+    "description": "The required authority corrections were already present in the validated Package A source revision and are now represented exhaustively in this matrix. Package B adds no trust, lifecycle, producer integration, filesystem or pressure behavior."
+  },
+  "coverage": {
+    "producer_dispositions": {"applicable": 14, "reconciled": 14},
+    "binding_axes": {"applicable": 15, "reconciled": 15},
+    "real_combinations": {"applicable": 9, "reconciled": 9},
+    "synthetic_combinations": {"applicable": 2, "reconciled": 2},
+    "unsupported_real_combinations": {"applicable": 481, "reconciled": 481},
+    "negative_cases": {"applicable": 36, "reconciled": 36},
+    "findings_carried": {"applicable": 5, "reconciled": 5},
+    "external_boundaries": {"applicable": 10, "reconciled": 10}
+  },
+  "matrix_complete": true,
+  "qualification_boundary": "source_matrix_only_independent_validation_pending",
+  "future_package_ownership": {
+    "R01-001-C": "actual producer/coordinator integration regressions and operational negative lanes",
+    "R01-001-D": "external trust, current proof, preservation, retention and package/archive authority",
+    "R01-001-E": "native filesystem identity/allocation and pressure convergence",
+    "R01-001-F": "canonical overall R01 traceability closure",
+    "R01-001-Q": "independent qualification of the exact final source revision"
+  }
+}

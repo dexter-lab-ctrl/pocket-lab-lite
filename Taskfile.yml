@@ -544,3 +544,8 @@ tasks:
     desc: Read-only tracked source census consistency and closure gate (not runtime qualification)
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/r01_source_census.py --ref HEAD'
+
+  lite:dev:storage:p5:r01:authority-matrix:
+    desc: Read-only R01-001-B authority interaction matrix consistency (not qualification)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_authority_matrix.py --ref HEAD'
