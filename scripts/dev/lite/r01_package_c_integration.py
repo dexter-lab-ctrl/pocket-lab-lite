@@ -183,7 +183,8 @@ NEGATIVE_CASES = (
 _NEGATIVE_SOURCE_GROUPS = (
     (("workload-failure", "cancelled", "timeout", "interrupted", "undrained-child",
       "incomplete-report", "missing-terminal-proof", "derivative-publication-failure",
-      "contradictory-cleanup", "failed-cleanup", "invalid-tool-result", "stale-evidence",
+      "contradictory-cleanup", "failed-cleanup", "invalid-tool-result", "receipt-mismatch",
+      "stale-evidence",
       "unexpected-payload", "corrupt-metadata", "source-identity-change",
       "coordinator-interruption"),
      ("scripts/dev/lite/dev_storage_maintenance.py:run_observation",)),
