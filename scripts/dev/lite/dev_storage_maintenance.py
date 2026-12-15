@@ -556,9 +556,21 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
     max_names = len(NAMES) if extended else 4
     notes, rows, namespaces, measurements, reviewed_packages = [], [], {}, [], set()
     metadata, proofs, processed = {}, {}, set()
+    prior_scopes = ((previous or {}).get("summary", {}).get("accounting") or {}).get("namespace_states", {})
     index = NAMES.index(cursor[0])
-    forward_order = [NAMES[(index + i) % len(NAMES)] for i in range(max_names)]
-    order = list(forward_order)
+    forward_order = [NAMES[(index + i) % len(NAMES)] for i in range(len(NAMES))]
+    # An exhausted, unchanged namespace needs no new discovery page.  The
+    # current_scopes fence below still rechecks every namespace stamp before
+    # projection/publication; a changed directory or dirty revision therefore
+    # makes the scope eligible again on the next invocation.  Skipping these
+    # stable empty scopes preserves the fixed page/attempt limits while
+    # preventing them from starving namespaces that still have members or
+    # queued invalidation work.
+    order = [name for name in forward_order
+             if (enumeration.get(name) is None
+                 or not enumeration[name].get("exhausted", False)
+                 or enumeration[name].get("revision") != hints.get(name, {}).get("revision")
+                 or prior_scopes.get(name) not in {None, "enumerated"})][:max_names]
     dirty_order = [n for n in NAMES if n in hints and seen.get(n) != hints[n]["revision"]
                    and (p.instant(at) - p.instant(hints[n]["first_at"])).total_seconds() >= config["dirty_coalesce_seconds"]]
     measurement_attempts = 0
@@ -672,9 +684,6 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
 
     # Reserve part of the invocation for queued nested refreshes. Discovery
     # comes first so observations are never staged into a superseded scope.
-    refresh = ledger.pending(config["plan_limit"])
-    if review:
-        refresh += ledger.review_metadata(config["plan_limit"], tuple(PLAN_CLASSES) + ("developer-packages",))
     full_limit = measurement_limit
     # Review rows are advisory exact re-reads. They must not consume the
     # forward cursor's bounded page or leave it reopening the same prefix on
@@ -756,6 +765,15 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
         else:
             notes.append(name + ":P5_SCOPE_UNRESOLVED")
             seen.pop(name, None)
+
+    # Refresh only rows bound to the current namespace generations. Rows from
+    # a superseded generation remain available to reconcile_absent(), but must
+    # not be reintroduced as unknown observations before that fence runs.
+    refresh = ledger.pending(config["plan_limit"], enumeration)
+    if review:
+        refresh += ledger.review_metadata(config["plan_limit"],
+                                          tuple(PLAN_CLASSES) + ("developer-packages",),
+                                          enumeration)
 
     # Restore the combined exact-attempt cap for the bounded refresh queue.
     measurement_limit = full_limit

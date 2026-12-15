@@ -404,17 +404,42 @@ class Ledger:
             "SELECT 1 FROM artifact_observation WHERE namespace=? AND metadata_path=? AND scope=? LIMIT 1",
             (namespace, relative, generation)).fetchone() is not None
 
-    def pending(self, limit):
-        return list(self.db.execute(
-            "SELECT namespace,metadata_path FROM artifact_observation WHERE refresh=1 "
-            "GROUP BY namespace,metadata_path ORDER BY min(sequence),namespace,metadata_path LIMIT ?", (limit,)))
+    def pending(self, limit, enumeration=None):
+        query = ("SELECT namespace,metadata_path FROM artifact_observation "
+                 "WHERE refresh=1")
+        args = []
+        if enumeration is not None:
+            current = [(name, state["generation"])
+                       for name, state in enumeration.items()
+                       if isinstance(state, dict) and state.get("generation")]
+            if not current:
+                return []
+            query += " AND (" + " OR ".join("(namespace=? AND scope=?)" for _ in current) + ")"
+            for name, generation in current:
+                args.extend((name, generation))
+        query += (" GROUP BY namespace,metadata_path "
+                  "ORDER BY min(sequence),namespace,metadata_path LIMIT ?")
+        args.append(limit)
+        return list(self.db.execute(query, args))
 
-    def review_metadata(self, limit, namespaces):
+    def review_metadata(self, limit, namespaces, enumeration=None):
         placeholders = ",".join("?" for _ in namespaces)
-        return list(self.db.execute(
-            "SELECT namespace,metadata_path FROM artifact_observation WHERE namespace IN (" +
-            placeholders + ") GROUP BY namespace,metadata_path ORDER BY min(sequence),namespace,metadata_path LIMIT ?",
-            (*namespaces, limit)))
+        query = ("SELECT namespace,metadata_path FROM artifact_observation WHERE namespace IN (" +
+                 placeholders + ")")
+        args = list(namespaces)
+        if enumeration is not None:
+            current = [(name, state["generation"])
+                       for name, state in enumeration.items()
+                       if name in namespaces and isinstance(state, dict) and state.get("generation")]
+            if not current:
+                return []
+            query += " AND (" + " OR ".join("(namespace=? AND scope=?)" for _ in current) + ")"
+            for name, generation in current:
+                args.extend((name, generation))
+        query += (" GROUP BY namespace,metadata_path "
+                  "ORDER BY min(sequence),namespace,metadata_path LIMIT ?")
+        args.append(limit)
+        return list(self.db.execute(query, args))
 
     def merge(self, enumeration, decisions, namespaces, metadata, run_id, proofs):
         """One bounded page transaction; never append the same artifact twice."""

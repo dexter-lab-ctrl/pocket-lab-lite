@@ -93,6 +93,29 @@ def test_dirty_revision_change_is_not_lost(workspace):
     assert not (workspace / ".pocketlab-dev/storage-p3").exists()
 
 
+def test_exhausted_empty_namespaces_do_not_starve_remaining_discovery(workspace, monkeypatch):
+    """Stable empty scopes cannot consume the bounded discovery turns."""
+    attempts = []
+    original = m.observe
+
+    def observed(*args, **kwargs):
+        result = original(*args, **kwargs)
+        attempts.append(result[-1])
+        return result
+
+    monkeypatch.setattr(m, "observe", observed)
+    paths = build_r01_fixture(workspace, monkeypatch, 544)
+    expected = independent_fixture_bytes(workspace, paths)
+    results = [dispatch(workspace, "run") for _ in range(4)]
+
+    assert attempts == [10, 10, 10, 10]
+    assert all(not result["effects"] and not result["execution_authorization"]
+               for result in results)
+    assert results[-1]["managed_allocated_bytes"] is None
+    assert results[-1]["accounting"]["verified_records"] == 40
+    assert expected > 0
+
+
 def test_forged_local_binding_is_not_permissive(workspace):
     dispatch(workspace, "pause")
     _, _, digest = m.policy_context()
