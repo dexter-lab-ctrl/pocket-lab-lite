@@ -5,6 +5,7 @@
   "execution": "not_executed",
   "qualification_boundary": "IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q QUALIFICATION PENDING",
   "source_manifest": "scripts/dev/lite/r01_package_c_integration.py",
+  "negative_case_source": "scripts/dev/lite/r01_package_c_integration.py:NEGATIVE_SOURCE",
   "regression_source": [
     "tests/dev/test_dev_storage_r01_package_c.py"
   ],

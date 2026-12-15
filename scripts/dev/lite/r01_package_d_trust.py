@@ -38,6 +38,35 @@ TRUST_CASES = (
     "cancelled-original", "historical-evidence-retention",
 )
 
+_TRUST_SOURCE_GROUPS = (
+    (("valid-current-proof", "missing-anchor", "unavailable-anchor", "invalid-signature",
+      "wrong-signer", "wrong-anchor", "wrong-workspace", "wrong-package", "stale-proof",
+      "future-proof", "contradictory-chronology", "replayed-historical-proof",
+      "malformed-evidence", "changed-package-digest", "missing-current-proof"),
+     ("scripts/dev/lite/dev_storage_activation.py:current_proof",)),
+    (("tampered-archive", "manifest-substitution", "review-substitution", "wrong-source-identity",
+      "incomplete-review"),
+     ("scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+      "scripts/dev/lite/dev_storage_package_authority.py:_classification_key")),
+    (("migration-receipt-missing", "inconsistent-lineage", "interrupted-migration",
+      "changed-trust-root", "read-only-repair-fence"),
+     ("scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt",)),
+    (("active-consumer", "retained-consumer", "unknown-reader", "incomplete-consumer-census",
+      "contradictory-dependency", "concurrent-reference-removal", "dependency-unavailable"),
+     ("scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+      "scripts/dev/lite/dev_storage_references.py:consumer_read_leases")),
+    (("audit-hold", "investigation-hold", "replacement-substitution", "active-reverse-hold",
+      "incomplete-replacement"),
+     ("scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+      "scripts/dev/lite/dev_storage_references.py:consumer_read_leases")),
+    (("failed-producer-original", "interrupted-original", "cancelled-original",
+      "historical-evidence-retention"),
+     ("scripts/dev/lite/dev_storage_component_authority.py:protected_component_inventory",)),
+)
+TRUST_CASE_SOURCE = {case: list(references)
+                     for cases, references in _TRUST_SOURCE_GROUPS
+                     for case in cases}
+
 SOURCE_REFERENCES = {
     "current_proof": "scripts/dev/lite/dev_storage_activation.py:current_proof",
     "migration_fence": "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt",
@@ -81,6 +110,8 @@ def validate_source():
         errors.append("external boundary inventory is not exact")
     if len(TRUST_CASES) != len(set(TRUST_CASES)):
         errors.append("trust/preservation case identifiers are duplicated")
+    if set(TRUST_CASE_SOURCE) != set(TRUST_CASES):
+        errors.append("trust/preservation cases do not have exact source guards")
     return errors
 
 
@@ -93,6 +124,7 @@ def manifest():
         "qualification_boundary": "IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q QUALIFICATION PENDING",
         "external_boundaries": list(BOUNDARIES),
         "trust_preservation_cases": list(TRUST_CASES),
+        "trust_case_source": TRUST_CASE_SOURCE,
         "source_references": dict(SOURCE_REFERENCES),
         "source_corrections": [
             {

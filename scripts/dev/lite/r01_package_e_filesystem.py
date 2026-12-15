@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 CASES = (
     "native-identity", "path-replacement", "directory-replacement", "root-replacement",
     "descriptor-recheck", "symlink", "dangling-symlink", "symlink-loop",
-    "mount-boundary", "fifo", "socket", "device-file", "permission-denied",
+    "mount-boundary", "fifo", "socket", "device-file", "permission-denied", "missing-entry",
     "concurrent-rename", "logical-versus-allocated", "sparse-file", "hardlink-shared",
     "protected-hardlink", "unknown-hardlink-coverage", "nested-overlap", "duplicate-selector",
     "unknown-overlap", "partial-enumeration", "complete-coverage", "unsupported-coverage",
@@ -68,6 +68,59 @@ SOURCE_REFERENCES = {
     ],
 }
 
+_CASE_SOURCE_GROUPS = (
+    (("native-identity", "path-replacement", "directory-replacement", "root-replacement",
+      "descriptor-recheck", "concurrent-rename"),
+     ("scripts/dev/lite/dev_storage_fs.py:identity",
+      "scripts/dev/lite/dev_storage_fs.py:same_mount",
+      "scripts/dev/lite/dev_storage_fs.py:open_member",
+      "scripts/dev/lite/dev_storage_fs.py:measure",
+      "scripts/dev/lite/dev_storage_tree.py:observe")),
+    (("symlink", "dangling-symlink", "symlink-loop", "mount-boundary", "fifo", "socket",
+      "device-file", "permission-denied", "missing-entry"),
+     ("scripts/dev/lite/dev_storage_fs.py:open_member",
+      "scripts/dev/lite/dev_storage_fs.py:measure",
+      "scripts/dev/lite/dev_storage_tree.py:observe")),
+    (("logical-versus-allocated", "sparse-file"),
+     ("scripts/dev/lite/dev_storage_fs.py:measure",)),
+    (("hardlink-shared", "protected-hardlink", "unknown-hardlink-coverage"),
+     ("scripts/dev/lite/dev_storage_fs.py:measure",
+      "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+      "scripts/dev/lite/dev_storage_accounting.py:conflicts")),
+    (("nested-overlap", "duplicate-selector", "unknown-overlap", "partial-enumeration"),
+     ("scripts/dev/lite/dev_storage_pressure.py:disjoint_allocations",
+      "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+      "scripts/dev/lite/dev_storage_accounting.py:conflicts")),
+    (("complete-coverage", "unsupported-coverage", "unavailable-coverage", "stale-coverage",
+      "conflicting-coverage"),
+     ("scripts/dev/lite/dev_storage_accounting.py:project",
+      "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+      "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project")),
+    (("capacity-dimensions",),
+     ("scripts/dev/lite/dev_storage_capacity.py:observe",
+      "scripts/dev/lite/dev_storage_maintenance.py:safe_capacity")),
+    (("low-boundary", "high-boundary", "partial-high-lower-bound", "partial-low-withheld",
+      "hysteresis-high", "hysteresis-low"),
+     ("scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+      "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+      "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory")),
+    (("pagination-continuation", "changed-source-invalidation", "restart-recovery", "bounded-memory"),
+     ("scripts/dev/lite/dev_storage_pagination.py:batch",
+      "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+      "scripts/dev/lite/dev_storage_maintenance.py:run_observation")),
+    (("sqlite-derived-projection", "sqlite-interrupted-write"),
+     ("scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+      "scripts/dev/lite/dev_storage_accounting.py:project")),
+    (("admission-unknown-capacity", "reservation-conflict", "concurrent-observation"),
+     ("scripts/dev/lite/dev_storage_admission.py:preflight",
+      "scripts/dev/lite/dev_storage_reservation.py:reserve",
+      "scripts/dev/lite/dev_storage_reservation.py:complete",
+      "scripts/dev/lite/dev_storage_accounting.py:project")),
+)
+CASE_SOURCE = {case: list(references)
+               for cases, references in _CASE_SOURCE_GROUPS
+               for case in cases}
+
 
 def symbol_exists(reference):
     path_text, _, symbol = reference.partition(":")
@@ -98,6 +151,8 @@ def validate_source():
                 errors.append(f"missing filesystem/convergence source for {group}: {reference}")
     if len(CASES) != len(set(CASES)):
         errors.append("filesystem/convergence case identifiers are duplicated")
+    if set(CASE_SOURCE) != set(CASES):
+        errors.append("filesystem/convergence cases do not have exact source guards")
     return errors
 
 
@@ -116,6 +171,7 @@ def manifest():
             "arithmetic": "integer cross multiplication",
         },
         "cases": list(CASES),
+        "case_source": CASE_SOURCE,
         "source_references": SOURCE_REFERENCES,
         "coverage_vocabulary": {
             "accounting": ["unknown", "partial", "complete", "invalidated", "stale"],

@@ -73,7 +73,8 @@
   "regression_source": {
     "manifest": "scripts/dev/lite/r01_package_e_filesystem.py",
     "tests": "tests/dev/test_dev_storage_r01_package_e.py",
-    "case_count": 43,
+    "case_count": 45,
+    "case_source": "scripts/dev/lite/r01_package_e_filesystem.py:CASE_SOURCE",
     "fixture_requirements": ["disposable temporary directory", "native Linux/WSL2 capability where applicable", "bounded files and time", "no operational state"],
     "execution": "not_executed"
   },

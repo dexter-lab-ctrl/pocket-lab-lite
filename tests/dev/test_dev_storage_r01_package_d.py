@@ -86,9 +86,13 @@ def test_read_only_activation_paths_pass_read_only_fence_in_source():
 
 
 @pytest.mark.parametrize("case", coverage.TRUST_CASES)
-def test_trust_case_has_conservative_source_mapping(case):
-    assert case in coverage.TRUST_CASES
-    assert case not in {"grant-deletion", "grant-activation", "grant-qualification"}
+def test_trust_case_binds_an_actual_conservative_source_guard(case):
+    assert case in coverage.TRUST_CASE_SOURCE
+    for reference in coverage.TRUST_CASE_SOURCE[case]:
+        path_text, separator, symbol = reference.partition(":")
+        path = ROOT / path_text
+        assert separator and path.is_file()
+        assert coverage.symbol_exists(reference)
 
 
 def test_unknown_external_readers_are_not_closed_by_shared_view():

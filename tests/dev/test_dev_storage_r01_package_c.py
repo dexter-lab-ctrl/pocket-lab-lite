@@ -119,9 +119,13 @@ def test_coordinator_admission_denial_is_non_authorizing(peak_bytes):
 
 
 @pytest.mark.parametrize("negative", coverage.NEGATIVE_CASES)
-def test_integration_negative_case_is_explicitly_mapped(negative):
-    assert negative in coverage.NEGATIVE_CASES
-    assert negative != "success"
+def test_integration_negative_case_binds_an_actual_source_guard(negative):
+    assert negative in coverage.NEGATIVE_SOURCE
+    for reference in coverage.NEGATIVE_SOURCE[negative]:
+        path_text, separator, symbol = reference.partition(":")
+        path = ROOT / path_text
+        assert separator and path.is_file()
+        assert coverage._symbol_exists(path, symbol)
 
 
 def test_recognition_only_producers_have_no_real_profile():

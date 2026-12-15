@@ -180,6 +180,35 @@ NEGATIVE_CASES = (
     "coordinator-interruption", "synthetic-real-substitution",
 )
 
+_NEGATIVE_SOURCE_GROUPS = (
+    (("workload-failure", "cancelled", "timeout", "interrupted", "undrained-child",
+      "incomplete-report", "missing-terminal-proof", "derivative-publication-failure",
+      "contradictory-cleanup", "failed-cleanup", "invalid-tool-result", "stale-evidence",
+      "unexpected-payload", "corrupt-metadata", "source-identity-change",
+      "coordinator-interruption"),
+     ("scripts/dev/lite/dev_storage_maintenance.py:run_observation",)),
+    (("owner-mismatch", "run-mismatch", "incomplete-settlement", "duplicate-settlement"),
+     ("scripts/dev/lite/dev_storage_reservation.py:exact",
+      "scripts/dev/lite/dev_storage_reservation.py:complete")),
+    (("admission-rejection", "accounting-unavailable", "partial-accounting"),
+     ("scripts/dev/lite/dev_storage_admission.py:boundary_decision",
+      "scripts/dev/lite/dev_storage_accounting.py:project")),
+    (("wrong-producer", "wrong-selector", "wrong-class-profile"),
+     ("scripts/dev/lite/dev_storage_profiles.py:profile_for_class",)),
+    (("report-path-mismatch",),
+     ("scripts/dev/lite/dev_storage_profiles.py:profile_for_class",
+      "scripts/dev/lite/dev_storage_maintenance.py:accounting_class")),
+    (("root-replacement", "workspace-mismatch", "missing-ownership"),
+     ("scripts/dev/lite/dev_storage_maintenance.py:run_observation",)),
+    (("unknown-reader",),
+     ("scripts/dev/lite/dev_storage_accounting.py:project",)),
+    (("synthetic-real-substitution",),
+     ("scripts/dev/lite/dev_storage_profiles.py:classes_for",)),
+)
+NEGATIVE_SOURCE = {case: list(references)
+                   for cases, references in _NEGATIVE_SOURCE_GROUPS
+                   for case in cases}
+
 
 def _symbol_exists(path: Path, symbol: str) -> bool:
     """Find a top-level symbol without importing or evaluating source."""
@@ -224,6 +253,8 @@ def validate_source():
         errors.append("recognition-only producer is not registered")
     if len(NEGATIVE_CASES) != len(set(NEGATIVE_CASES)):
         errors.append("negative integration case identifiers are duplicated")
+    if set(NEGATIVE_SOURCE) != set(NEGATIVE_CASES):
+        errors.append("negative integration cases do not have exact source guards")
     return errors
 
 
@@ -239,6 +270,7 @@ def manifest():
         "recognition_only_producers": list(RECOGNITION_ONLY),
         "coordinator_transitions": list(COORDINATOR_TRANSITIONS),
         "negative_cases": list(NEGATIVE_CASES),
+        "negative_case_source": NEGATIVE_SOURCE,
         "source_correction": {
             "id": "R01-001-C-F003",
             "file": "scripts/dev/lite/dev_storage_reservation.py",
