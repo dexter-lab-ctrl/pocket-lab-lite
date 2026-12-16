@@ -10,6 +10,8 @@
     "docs_correction_test_tree": "7b2ba60ea947790fc9f061d9b8bbb88b48104cdf",
     "published_docs_correction_commit": "7c3c8b4c5f3878c72f6593f35af9616d66cea230",
     "published_docs_correction_tree": "7b2ba60ea947790fc9f061d9b8bbb88b48104cdf",
+    "controller_attempt_commit": "01c347d98a30b878a17518e50c37fba833e06e14",
+    "controller_attempt_tree": "dba1756eeff673a04f7b79e93e2e2153b1e4c3e2",
     "docs_route_tree_equivalence": true,
     "qualification_note": "The docs/browser route was executed on the temporary commit whose tree is identical to the published docs-correction commit. Later evidence-only commits must not be represented as directly tested implementation commits."
   },
@@ -23,6 +25,7 @@
     "approved_node": "24.16.0",
     "approved_playwright": "1.60.0",
     "browser": "Google Chrome 149.0.7827.102",
+    "physical_host_capacity": "unavailable: source-owned P3 physical interoperability preflight",
     "process_cleanup": "owned producer processes drained after each attempted lane"
   },
   "cases": [
@@ -219,8 +222,8 @@
       "package": "QR-3/QR-4",
       "producer": "qualification-controller",
       "route": "controller cleanup/summary",
-      "qualified_commit": "15ad283fceaaff205c2d25e76e64f8171294c1d0",
-      "qualified_tree": "a862761ddf7c11fbfc4765d4ba197ba8fddd04c2",
+      "qualified_commit": "01c347d98a30b878a17518e50c37fba833e06e14",
+      "qualified_tree": "dba1756eeff673a04f7b79e93e2e2153b1e4c3e2",
       "test_node_or_task": "dev_storage_real_case.py controller",
       "command": "<QUAL_PYTHON> scripts/dev/lite/dev_storage_real_case.py controller",
       "working_directory_role": "detached native-ext4 qualification worktree",
@@ -233,12 +236,27 @@
       "elapsed_seconds": null,
       "exit_status": 2,
       "expected_result": "controller entrypoint establishes isolated service set and publishes a terminal summary",
-      "actual_result": "blocked before producer workload because nats-server was unavailable to the runner; no fallback or operational service was used",
-      "assertions": ["fail-closed prerequisite handling", "no operational service access"],
+      "actual_result": "blocked before producer workload by P3_PHYSICAL_HOST_INTEROP_UNAVAILABLE during source-owned capacity preflight; no fallback or operational service was used",
+      "assertions": ["fail-closed prerequisite handling", "native tool identity", "physical-capacity boundary", "no operational service access"],
       "resource_measurements": {"owned_processes_remaining": 0},
-      "evidence_artifacts": [{"path": "QR-R/controller-real-case.log", "sha256": "5f93ce0664eee64a8fe6968d4c625acd969baa356821f0620f9a188f5ec44f8f"}],
-      "failure_reason": "missing isolated controller service prerequisites; approved NATS binary exists outside the fixture, but no approved Caddy binary was found and the route was not bypassed",
-      "cleanup_disposition": "fixture worktree retained until final cleanup audit; active failed reservation remains explicit and is not silently released",
+      "evidence_artifacts": [
+        {"path": "QR-R/retained/controller-failure/logs/controller-real-case.log", "sha256": "5f93ce0664eee64a8fe6968d4c625acd969baa356821f0620f9a188f5ec44f8f"},
+        {"path": "QR-R/retained/controller-failure/logs/controller-real-case-v6.log", "sha256": "fb37ff1a51822b1ab81636d2d9ab2f759b41cfc0d1569466f7b59fd6664973ea"},
+        {"path": "QR-R/retained/controller-failure/logs/controller-case-runner-v2.log", "sha256": "ce8d6ab0553586e98bf097d79f4c9c732aea0fe8c6677502b98b8e64c28b4752"},
+        {"path": "QR-R/retained/controller-failure/Q4-007-v2.draft.json", "sha256": "509b8c72dec9b7d7a4a36706aceb1aa95c00182536080e8c81f2bb1fd903536b"}
+      ],
+      "failure_reason": "final clean-room attempt reached the source-owned physical-capacity preflight and failed closed with P3_PHYSICAL_HOST_INTEROP_UNAVAILABLE; earlier binary, ownership, worktree-cleanliness and stale-reservation setup failures are retained as separate attempt logs; no operational fallback was used",
+      "attempt_history": [
+        {"attempt": "direct-v1", "status": "blocked", "reason": "nats-server unavailable", "evidence_sha256": "5f93ce0664eee64a8fe6968d4c625acd969baa356821f0620f9a188f5ec44f8f"},
+        {"attempt": "direct-v2", "status": "blocked", "reason": "P3_PRIVATE_OWNERSHIP_REQUIRED", "evidence_sha256": "1bc502e9f78c57e9690cd1782574306f5778d6eaefd9310293579af1e5c8c2d6"},
+        {"attempt": "direct-v3", "status": "blocked", "reason": "P4_PREFLIGHT_IDENTITY_OR_CLEANLINESS_MISMATCH", "evidence_sha256": "79cbd26ac12596f19ed5f9d777643b3fed29505ceb097e55851e1abd44d1abba"},
+        {"attempt": "direct-v4", "status": "blocked", "reason": "repository node_modules unavailable for exact candidate build", "evidence_sha256": "d3a02e5f2454c2fd0fa3a0332b3b4f856893674a05c1ef46efd2c653a6d8ed00"},
+        {"attempt": "direct-v5", "status": "blocked", "reason": "P5_RESERVATION_UNRESOLVED from prior session-owned reservation", "evidence_sha256": "092876287789ba9190389eafe9edf83e27d98d690d61e468dcd2106fe6a24974"},
+        {"attempt": "case-runner-v1", "status": "failed", "reason": "bounded child failure; draft retained", "evidence_sha256": "f7ea8f8f96d054bf568a7c2fcdcd137e4b01ff89c0ca865925c9b6e8fc366538"},
+        {"attempt": "case-runner-v2", "status": "failed", "reason": "bounded child failure; fresh reservation state drained", "evidence_sha256": "ce8d6ab0553586e98bf097d79f4c9c732aea0fe8c6677502b98b8e64c28b4752"},
+        {"attempt": "direct-v6-clean-room", "status": "blocked", "reason": "P3_PHYSICAL_HOST_INTEROP_UNAVAILABLE", "evidence_sha256": "fb37ff1a51822b1ab81636d2d9ab2f759b41cfc0d1569466f7b59fd6664973ea"}
+      ],
+      "cleanup_disposition": "all owned producer processes drained; failed drafts and bounded logs retained outside the worktree; no active P5 reservation remained",
       "qualification_status": "Blocked"
     },
     {
@@ -290,6 +308,11 @@
     "external_routes_deferred": ["Q4-005", "Q4-006"],
     "external_service_qualification_established": false,
     "overall_route_disposition": "Partial local producer qualification; external and service-overlay boundaries remain open.",
-    "historical_source_only_manifests_modified": false
+    "historical_source_only_manifests_modified": false,
+    "preserved_failed_fixture_state": [
+      {"path": "QR-R/retained/controller-failure/stale-reservations/controller-first-worktree-reservation.json", "sha256": "f4487fa0f858851f26e14ac68a9f26325c5ca5f0793f1924bd6cced0a4e53d12"},
+      {"path": "QR-R/retained/controller-failure/stale-reservations/previous-real-worktree-reservation.json", "sha256": "3c7c05d7a642eb792598f6bae9b60c5e34f99f3a7ac3d55252ebb602f7f126bd"},
+      {"path": "QR-R/retained/controller-failure/stale-reservations/previous-package-worktree-reservation.json", "sha256": "994d24df7d5cb82114d96bd7ff6e0224b7d001a3938844522960ead5d945321e"}
+    ]
   }
 }
