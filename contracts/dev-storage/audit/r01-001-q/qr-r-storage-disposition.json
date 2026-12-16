@@ -2,54 +2,48 @@
   "schema_version": "pocketlab-lite.r01-001-qr-storage-disposition/v1",
   "session_id": "r01-001-qr-residual-20261216",
   "qualified_source": {
-    "commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161",
-    "tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d"
+    "commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873",
+    "tree": "a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29"
   },
   "final_measurement": {
     "filesystem": "/dev/sdd ext4",
     "measurement_command": "df -hP and df -iP; byte-exact df -B1P was not reliable in this WSL reporting context",
     "capacity_display": "1007G",
-    "used_display": "104G",
-    "available_display": "853G",
-    "use_percent": 11,
+    "used_display": "106G",
+    "available_display": "850G",
+    "use_percent": 12,
     "inodes_total": 67108864,
-    "inodes_used": 1625472,
-    "inodes_free": 65483392,
+    "inodes_used": 1665130,
+    "inodes_free": 65443734,
     "inode_use_percent": 3,
     "git_storage_display": "1024M",
     "tracked_audit_display": "99M",
-    "primary_checkout_display": "16G"
+    "primary_checkout_display": "16G",
+    "pre_cleanup_measurement": {"used_display": "116G", "available_display": "840G", "inodes_free": 65317438},
+    "post_cleanup_measurement": {"used_display": "106G", "available_display": "850G", "inodes_free": 65443734}
   },
   "known_session_roots_after_cleanup": {
     "real_producer_evidence_bytes": 11534336,
     "package_producer_evidence_bytes": 33554432,
     "controller_fixture_scratch_bytes": 32768,
     "controller_case_scratch_bytes": 40960,
+    "runtime_r9_retained_evidence_bytes": 1100000,
     "nas_archive": "not_archived; no trusted authorized destination was available"
   },
   "historical_reference": {
-    "prior_qr_report_peak_qualification_root": "approximately 724 MiB logical",
+      "prior_qr_report_peak_qualification_root": "approximately 724 MiB logical",
     "prior_qr_report_retained_evidence": "approximately 43 MiB",
     "pre_existing_developer_scratch": "approximately 11 GiB; not broadly deleted",
     "measurement_note": "The prior Q-R peak figures are reused historical evidence; this continuation did not claim a new peak measurement for every transient worktree."
   },
   "cleanup": {
-    "worktrees_removed": [
-      "controller-first disposable worktree",
-      "controller clean-room disposable worktree",
-      "package producer disposable worktree",
-      "real-producer validation disposable worktree"
-    ],
-    "temporary_branches_removed": [
-      "qr-controller-case-20261216",
-      "qr-controller-case-r2-20261216",
-      "qr-package-case-20261216",
-      "qr-real-case-20261216"
-    ],
+    "worktrees_removed": ["all nine session-owned detached controller/runtime qualification worktrees after clean-status and evidence-custody checks"],
+    "temporary_branches_removed": [],
+    "temporary_branch_refs_preserved": ["qr-controller-case-r4-20261216", "qr-runtime-case-r5-20261216", "qr-runtime-case-r6-20261216", "qr-runtime-case-r7-20261216", "qr-runtime-case-r8-20261216", "qr-runtime-case-r9-20261216", "qr-runtime-case-r10-20261216", "qr-runtime-case-r11-20261216", "qr-runtime-case-r12-20261216"],
     "active_processes_remaining": 0,
     "active_fixture_reservations_remaining": 0,
     "preserved_failed_reservation_records": 3,
-    "logical_bytes_removed": "not separately measured for this continuation worktree set",
+    "logical_bytes_removed": "2,104,566,648 exact bytes from the three external runtime roots plus 9,964 exact bytes from the private runtime home; worktree removal additionally reclaimed the controller/runtime fixture trees but was measured only with bounded du -sh before removal",
     "allocated_bytes_reclaimed": "not claimed from rounded df output",
     "unknown_or_disputed_artifacts": "preserved",
     "protected_originals": "preserved",
@@ -59,6 +53,7 @@
     "controller_failure_logs": "QR-R/retained/controller-failure/logs",
     "controller_failed_draft": "QR-R/retained/controller-failure/Q4-007-v2.draft.json",
     "reservation_records": "QR-R/retained/controller-failure/stale-reservations",
+    "runtime_r12": "QR-R/retained/runtime-r9; sanitized preflight, owner, terminal, summary, reference-closure, raw log and final-source check logs retained",
     "archive_digest": null,
     "recovery_reference": "session-owned local evidence root; no NAS recovery reference"
   },
