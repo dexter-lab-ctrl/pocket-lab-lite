@@ -204,10 +204,34 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_r01_live_status.py {{.CLI_ARGS}}'
 
+  lite:dev:storage:p5:r01:live:qualify:
+    desc: Independently pinned Enhanced producer collection and external anchor read (partial source)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py qualify {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:resume:
+    desc: Read back exact completed stages and continue only never-started stages
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py resume {{.CLI_ARGS}}'
+
+  lite:dev:qualification:setup:
+    desc: Read-only independent host policy and prerequisite discovery; no privilege escalation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:run-status:
+    desc: Read-only independently pinned live run status; no network or service start
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}'
+
   lite:dev:storage:p5:r01:live:regression:
     desc: Deferred QL-I source status and producer scope regression (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py'
 
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation

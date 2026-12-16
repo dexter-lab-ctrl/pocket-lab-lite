@@ -256,6 +256,14 @@ def readiness(root, policy):
     with absolute_dir(cgroup) as fd:
         if parent_binding(cgroup, fd) != policy["cgroup_identity"]:
             fail("QLI_CGROUP_PIN_CHANGED")
+    # The executor and subprocesses must not gain privileges or administer
+    # the independently configured network namespace.
+    with open("/proc/self/status", "r", encoding="ascii") as stream:
+        proc = dict(line.rstrip("\n").split(":\t", 1) for line in stream if ":\t" in line)
+    if (proc.get("NoNewPrivs") != "1" or any(
+            not re.fullmatch(r"0+", proc.get(name, "")) for name in
+            ("CapEff", "CapPrm", "CapInh", "CapAmb"))):
+        fail("QLI_UNPRIVILEGED_NAMESPACE_REQUIRED")
     net = os.stat("/proc/self/ns/net")
     init = os.stat("/proc/1/ns/net")
     if ((net.st_dev, net.st_ino) == (init.st_dev, init.st_ino)
