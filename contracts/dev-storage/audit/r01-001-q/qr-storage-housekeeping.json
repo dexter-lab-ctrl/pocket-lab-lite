@@ -21,8 +21,8 @@
     "unknown_or_disputed": "Preserved."
   },
   "cleanup": {
-    "session_owned_disposable_tmp": "eligible for removal after process-drain verification",
-    "session_owned_worktree": "eligible for normal git worktree removal after publication and evidence check",
+    "session_owned_disposable_tmp": "removed after process-drain verification",
+    "session_owned_worktree": "removed with normal git worktree removal after publication and evidence check",
     "raw_evidence": "retained locally; no destructive cleanup performed",
     "logical_bytes_removed": "approximately 681M (session worktree and temporary fixtures)",
     "allocated_bytes_reclaimed": "not separately measurable from rounded df output; no physical disk reclamation claim"
