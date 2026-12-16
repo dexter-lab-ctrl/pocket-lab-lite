@@ -1,4 +1,5 @@
 """Source-authored isolated real producer lane admission; no producer execution."""
+import importlib.util
 from pathlib import Path
 import sys
 
@@ -21,6 +22,26 @@ def test_real_lane_requires_explicit_isolation(tmp_path, monkeypatch):
 def test_unknown_lane_fails_closed():
     with pytest.raises(p.PolicyError, match="P4_REAL_CASE_EXPLICIT_ISOLATION_REQUIRED"):
         real.observe(p.ROOT, "runtime")
+
+
+def test_coordinated_runtime_keeps_approved_driver_python_for_detached_root(tmp_path, monkeypatch):
+    path = ROOT / "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+    spec = importlib.util.spec_from_file_location("pocketlab_coordinated_runtime_qualification", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module.sys, "executable", "/opt/qualification/bin/python3")
+
+    env = module._environment(
+        tmp_path / "detached-root",
+        "a" * 24,
+        "b" * 40,
+        {"api": 1, "caddy": 2, "nats": 3, "monitor": 4, "opa": 5},
+        {"nats": Path("/opt/nats/nats-server"), "caddy": Path("/opt/caddy/caddy"), "opa": Path("/opt/opa/opa")},
+        Path("/opt/node/bin/node"),
+    )
+
+    assert "/opt/qualification/bin" in env["PATH"].split(":")
 
 
 def test_qualification_scratch_override_requires_private_external_directory(tmp_path, monkeypatch):

@@ -526,11 +526,20 @@ def _environment(root: Path, run_id: str, commit: str, ports: dict[str, int], bi
     state = root / "state"
     runtime_root = root / "runtime"
     allow = ",".join(SERVICE_NAMES)
+    # The candidate is deliberately materialized into a disposable root and
+    # therefore does not contain the repository's development virtualenv.  A
+    # qualification driver may still be running from the approved repository
+    # interpreter, so retain that interpreter directory before falling back to
+    # the primary checkout's virtualenv.  Otherwise bootstrap scripts that
+    # invoke ``python3`` can silently resolve the system interpreter and fail
+    # on candidate-only imports such as FastAPI.
+    driver_python_dir = str(Path(sys.executable).resolve().parent)
     path_parts = [
         str(root / "bin"),
         str(binaries["nats"].parent),
         str(binaries["caddy"].parent),
         str(binaries["opa"].parent),
+        driver_python_dir,
         str(ROOT / ".venv" / "bin"),
     ]
     path_parts.extend(item for item in os.environ.get("PATH", "").split(os.pathsep) if item)
