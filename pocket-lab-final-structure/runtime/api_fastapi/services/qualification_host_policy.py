@@ -104,6 +104,79 @@ def approved():
                 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", scope["policy_revision"])
                 or scope["promotion_key_sha256"] == scope["recovery_key_sha256"]):
             _deny()
+        required_qli = {"policy_revision", "authority_epoch", "delegation_revision",
+                        "runtime_identity", "target_identity", "resource_scope",
+                        "trusted_key_pins", "authority", "egress", "c3", "credentials"}
+        if not required_qli.issubset(policy):
+            _deny()
+        authority = policy["authority"]
+        egress = policy["egress"]
+        c3 = policy["c3"]
+        credentials = policy["credentials"]
+        if (not _hex(policy["runtime_identity"], 64)
+                or not _hex(policy["target_identity"], 64)
+                or any(not isinstance(policy[key], str)
+                       or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,160}", policy[key])
+                       for key in ("policy_revision", "authority_epoch", "delegation_revision"))
+                or not isinstance(policy["resource_scope"], dict)
+                or set(policy["resource_scope"]) != {"github", "pypi", "anchor", "runtime"}
+                or not isinstance(policy["trusted_key_pins"], dict)
+                or not policy["trusted_key_pins"]
+                or any(not re.fullmatch(r"[A-Za-z0-9_.:-]{1,160}", str(key))
+                       or not _hex(value, 64) for key, value in policy["trusted_key_pins"].items())
+                or not isinstance(authority, dict)
+                or not isinstance(egress, dict)
+                or not isinstance(c3, dict)
+                or not isinstance(credentials, dict)):
+            _deny()
+        if (not _hex(authority.get("promotion_public_key"), 64)
+                or not _hex(authority.get("recovery_public_key"), 64)
+                or not _hex(authority.get("evidence_public_key"), 64)
+                or not _hex(authority.get("runtime_observer_public_key"), 64)
+                or not _hex(authority.get("runtime_observer_key_custody_digest"), 64)
+                or len({authority.get("promotion_public_key"), authority.get("recovery_public_key"),
+                        authority.get("evidence_public_key"), authority.get("runtime_observer_public_key")}) != 4
+                or not _hex(egress.get("launcher_sha256"), 64)
+                or not _hex(egress.get("policy_digest"), 64)
+                or not _hex(egress.get("attestation_sha256"), 64)
+                or not isinstance(egress.get("allowed_hosts"), list)
+                or not egress["allowed_hosts"]
+                or any(not isinstance(hostname, str) or not re.fullmatch(r"[a-z0-9.-]{1,253}", hostname)
+                       for hostname in egress["allowed_hosts"])
+                or egress.get("network_namespace") != policy.get("network_namespace")
+                or egress.get("cgroup_identity") != policy.get("cgroup_identity")
+                or not _hex(c3.get("public_key"), 64)
+                or not _hex(c3.get("reviewer_public_key"), 64)
+                or not _hex(c3.get("administrator_public_key"), 64)
+                or not _hex(c3.get("key_custody_digest"), 64)
+                or not _hex(credentials.get("reviewer_public_key"), 64)):
+            _deny()
+        if (type(authority.get("signer_service_uid")) is not int
+                or type(authority.get("client_uid")) is not int
+                or type(authority.get("runtime_observer_service_uid")) is not int
+                or type(c3.get("service_uid")) is not int
+                or type(c3.get("client_uid")) is not int
+                or type(credentials.get("service_uid")) is not int
+                or type(credentials.get("client_uid")) is not int
+                or authority.get("client_uid") != os.geteuid()
+                or authority.get("signer_service_uid") in {None, os.geteuid()}
+                or authority.get("signer_service_uid") <= 0
+                or authority.get("runtime_observer_service_uid") in {
+                    None, os.geteuid(), authority.get("signer_service_uid"),
+                    authority.get("client_uid")}
+                or authority.get("runtime_observer_service_uid") <= 0
+                or authority.get("policy_revision") != policy["policy_revision"]
+                or authority.get("authority_epoch") != policy["authority_epoch"]
+                or authority.get("delegation_revision") != policy["delegation_revision"]
+                or c3.get("socket") != policy["anchor"].get("socket")
+                or c3.get("public_key") != policy["anchor"].get("public_key")
+                or c3.get("client_uid") != os.geteuid()
+                or c3.get("service_uid") == os.geteuid()
+                or credentials.get("client_uid") != os.geteuid()
+                or credentials.get("service_uid") == os.geteuid()
+                or egress.get("network_namespace") != policy.get("network_namespace")
+                or egress.get("cgroup_identity") != policy.get("cgroup_identity")):
+            _deny()
         parent = Path(scope["root_parent"])
         root = q.root()
         if (not parent.is_absolute() or parent.resolve(strict=True) != parent

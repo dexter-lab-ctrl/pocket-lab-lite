@@ -29,6 +29,12 @@ CATALOG = "contracts/dev-storage/p4-qualification-cases.json"
 TOOLS = "contracts/metadata/documentation-security-tools.json"
 OPS = ("Q4-005", "Q4-006", "anchor-current-read")
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
+IDENTITY_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,160}$")
+POLICY_OPTIONAL = {
+    "policy_revision", "authority_epoch", "delegation_revision",
+    "runtime_identity", "target_identity", "resource_scope",
+    "trusted_key_pins", "authority", "egress", "c3", "credentials",
+}
 
 
 class PolicyError(ValueError):
@@ -54,6 +60,15 @@ def _hex(value):
 
 def _keys(value, expected):
     if not isinstance(value, dict) or set(value) != set(expected.split()):
+        fail("QLI_POLICY_FIELDS_INVALID")
+
+
+def _keys_with_optional(value, required, optional=()):
+    if not isinstance(value, dict):
+        fail("QLI_POLICY_FIELDS_INVALID")
+    required = set(required.split())
+    optional = set(optional)
+    if not required.issubset(value) or set(value) - required - optional:
         fail("QLI_POLICY_FIELDS_INVALID")
 
 
@@ -127,10 +142,14 @@ def parse(raw):
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise PolicyError("QLI_POLICY_INVALID") from exc
     has_runtime = isinstance(value, dict) and "runtime" in value
-    _keys(value, "schema_version repository branch source_head source_tree executor_uid "
-                 "workspace contracts_digest catalog_sha256 tools_sha256 checkout evidence_root "
-                 "reviewer_public_key cgroup_parent cgroup_identity network_namespace "
-                 "anchor operations environment production_access" + (" runtime" if has_runtime else ""))
+    _keys_with_optional(
+        value,
+        "schema_version repository branch source_head source_tree executor_uid "
+        "workspace contracts_digest catalog_sha256 tools_sha256 checkout evidence_root "
+        "reviewer_public_key cgroup_parent cgroup_identity network_namespace "
+        "anchor operations environment production_access",
+        POLICY_OPTIONAL | ({"runtime"} if has_runtime else set()),
+    )
     if has_runtime:
         runtime = value["runtime"]
         _keys(runtime, "root_parent baseline_sha policy_revision metadata_sha256 source_sha256 frontend_sha256 "
@@ -171,7 +190,162 @@ def parse(raw):
             or type(anchor["sequence"]) is not int or anchor["sequence"] <= 0
             or any(not _hex(anchor[k]) for k in ("public_key", "workspace", "checkpoint_digest"))):
         fail("QLI_POLICY_ANCHOR_INVALID")
+    for key in ("policy_revision", "authority_epoch", "delegation_revision"):
+        if key in value and (not isinstance(value[key], str) or not IDENTITY_RE.fullmatch(value[key])):
+            fail("QLI_POLICY_AUTHORITY_REVISION_INVALID")
+    for key in ("runtime_identity", "target_identity"):
+        if key in value and not _hex(value[key]):
+            fail("QLI_POLICY_IDENTITY_PIN_INVALID")
+    if "resource_scope" in value:
+        scope = value["resource_scope"]
+        _keys_with_optional(scope, "github pypi anchor runtime")
+        if any(not isinstance(scope[name], dict) for name in ("github", "pypi", "anchor", "runtime")):
+            fail("QLI_POLICY_RESOURCE_SCOPE_INVALID")
+    if "trusted_key_pins" in value:
+        pins = value["trusted_key_pins"]
+        if (not isinstance(pins, dict) or not pins
+                or any(not isinstance(name, str) or not IDENTITY_RE.fullmatch(name)
+                       or not _hex(pin) for name, pin in pins.items())):
+            fail("QLI_POLICY_TRUST_PINS_INVALID")
+    authority = value.get("authority")
+    if authority is not None:
+        legacy_keys = {"signer_socket", "signer_service_uid", "client_uid",
+                       "promotion_public_key", "recovery_public_key",
+                       "evidence_public_key", "policy_revision", "authority_epoch",
+                       "delegation_revision", "ledger_path", "key_custody_digest",
+                       "ledger_custody_digest"}
+        current_keys = legacy_keys | {
+            "runtime_observer_socket", "runtime_observer_service_uid",
+            "runtime_observer_public_key", "runtime_observer_key_custody_digest"}
+        if set(authority) not in {legacy_keys, current_keys}:
+            fail("QLI_POLICY_FIELDS_INVALID")
+        current_authority = set(authority) == current_keys
+        for key in ("signer_socket", "ledger_path") + (("runtime_observer_socket",) if current_authority else ()):
+            _absolute(authority[key])
+        if (type(authority["signer_service_uid"]) is not int
+                or type(authority["client_uid"]) is not int
+                or authority["signer_service_uid"] <= 0
+                or authority["client_uid"] <= 0
+                or authority["signer_service_uid"] == authority["client_uid"]
+                or authority["client_uid"] != value["executor_uid"]):
+            fail("QLI_POLICY_AUTHORITY_UID_INVALID")
+        for key in ("promotion_public_key", "recovery_public_key", "evidence_public_key",
+                    "key_custody_digest", "ledger_custody_digest") + ((
+                        "runtime_observer_public_key", "runtime_observer_key_custody_digest")
+                    if current_authority else ()):
+            if not _hex(authority[key]):
+                fail("QLI_POLICY_AUTHORITY_PIN_INVALID")
+        pins = {authority["promotion_public_key"], authority["recovery_public_key"],
+                authority["evidence_public_key"]}
+        if current_authority:
+            if (type(authority["runtime_observer_service_uid"]) is not int
+                    or authority["runtime_observer_service_uid"] <= 0
+                    or authority["runtime_observer_service_uid"] in {
+                        authority["signer_service_uid"], authority["client_uid"]}
+                    or authority["runtime_observer_public_key"] in pins):
+                fail("QLI_POLICY_AUTHORITY_UID_INVALID")
+            pins.add(authority["runtime_observer_public_key"])
+        if len(pins) != (4 if current_authority else 3):
+            fail("QLI_POLICY_AUTHORITY_KEYS_NOT_DISTINCT")
+        for key in ("policy_revision", "authority_epoch", "delegation_revision"):
+            if not isinstance(authority[key], str) or not IDENTITY_RE.fullmatch(authority[key]):
+                fail("QLI_POLICY_AUTHORITY_REVISION_INVALID")
+    egress = value.get("egress")
+    if egress is not None:
+        _keys(egress, "launcher launcher_sha256 policy_digest network_namespace cgroup_identity "
+              "allowed_hosts max_response_bytes max_retries total_seconds attestation_path "
+              "attestation_sha256")
+        for key in ("launcher", "attestation_path"):
+            _absolute(egress[key])
+        for key in ("launcher_sha256", "policy_digest", "cgroup_identity", "attestation_sha256"):
+            if not _hex(egress[key]):
+                fail("QLI_POLICY_EGRESS_PIN_INVALID")
+        if (not isinstance(egress["network_namespace"], dict)
+                or set(egress["network_namespace"]) != {"device", "inode"}
+                or any(type(egress["network_namespace"][key]) is not int
+                       or egress["network_namespace"][key] <= 0
+                       for key in ("device", "inode"))
+                or not isinstance(egress["allowed_hosts"], list)
+                or not egress["allowed_hosts"]
+                or any(not isinstance(host, str) or not re.fullmatch(r"[a-z0-9.-]{1,253}", host)
+                       for host in egress["allowed_hosts"])
+                or type(egress["max_response_bytes"]) is not int
+                or egress["max_response_bytes"] <= 0
+                or type(egress["max_retries"]) is not int
+                or not 0 <= egress["max_retries"] <= 5
+                or type(egress["total_seconds"]) is not int
+                or not 1 <= egress["total_seconds"] <= 3600):
+            fail("QLI_POLICY_EGRESS_INVALID")
+    c3 = value.get("c3")
+    if c3 is not None:
+        _keys(c3, "socket service_uid client_uid public_key workspace ledger_path "
+              "reviewer_public_key administrator_public_key key_custody_digest")
+        for key in ("socket", "ledger_path"):
+            _absolute(c3[key])
+        if (type(c3["service_uid"]) is not int or type(c3["client_uid"]) is not int
+                or c3["service_uid"] <= 0 or c3["client_uid"] <= 0
+                or c3["service_uid"] == c3["client_uid"]
+                or c3["client_uid"] != value["executor_uid"]):
+            fail("QLI_POLICY_C3_UID_INVALID")
+        for key in ("public_key", "workspace", "reviewer_public_key",
+                    "administrator_public_key", "key_custody_digest"):
+            if not _hex(c3[key]):
+                fail("QLI_POLICY_C3_PIN_INVALID")
+    credentials = value.get("credentials")
+    if credentials is not None:
+        _keys(credentials, "socket roles service_uid client_uid reviewer_public_key")
+        _absolute(credentials["socket"])
+        if (type(credentials["service_uid"]) is not int or type(credentials["client_uid"]) is not int
+                or credentials["service_uid"] <= 0 or credentials["client_uid"] <= 0
+                or credentials["service_uid"] == credentials["client_uid"]
+                or credentials["client_uid"] != value["executor_uid"]
+                or not _hex(credentials["reviewer_public_key"])
+                or not isinstance(credentials["roles"], list) or not credentials["roles"]
+                or any(not isinstance(role, str) or not IDENTITY_RE.fullmatch(role)
+                       for role in credentials["roles"])):
+            fail("QLI_POLICY_CREDENTIALS_INVALID")
     return value
+
+
+def require_complete_qli_policy(policy):
+    """Require the administrator-controlled additions used by the QL-I path.
+
+    The older parser remains able to read historical read-only policy fixtures.
+    This separate gate prevents those fixtures from being mistaken for the
+    independently administered policy required by the unattended workflow.
+    """
+    required = ("runtime", "policy_revision", "authority_epoch", "delegation_revision",
+                "runtime_identity", "target_identity", "resource_scope", "trusted_key_pins",
+                "authority", "egress", "c3", "credentials")
+    if any(key not in policy for key in required):
+        fail("QLI_ADMINISTRATOR_POLICY_INCOMPLETE")
+    runtime = policy["runtime"]
+    if runtime.get("promotion_key_sha256") != policy["authority"]["promotion_public_key"]:
+        fail("QLI_POLICY_PROMOTION_PIN_MISMATCH")
+    if runtime.get("recovery_key_sha256") != policy["authority"]["recovery_public_key"]:
+        fail("QLI_POLICY_RECOVERY_PIN_MISMATCH")
+    if policy["authority"]["policy_revision"] != policy["policy_revision"]:
+        fail("QLI_POLICY_REVISION_MISMATCH")
+    if policy["authority"]["authority_epoch"] != policy["authority_epoch"]:
+        fail("QLI_POLICY_AUTHORITY_EPOCH_MISMATCH")
+    if policy["authority"]["delegation_revision"] != policy["delegation_revision"]:
+        fail("QLI_POLICY_DELEGATION_REVISION_MISMATCH")
+    if (policy["c3"]["socket"] != policy["anchor"]["socket"]
+            or policy["c3"]["workspace"] != policy["anchor"]["workspace"]
+            or policy["c3"]["public_key"] != policy["anchor"]["public_key"]):
+        fail("QLI_POLICY_C3_ANCHOR_MISMATCH")
+    if (policy["egress"]["network_namespace"] != policy["network_namespace"]
+            or policy["egress"]["cgroup_identity"] != policy["cgroup_identity"]):
+        fail("QLI_POLICY_EGRESS_SCOPE_MISMATCH")
+    if policy["c3"]["client_uid"] != policy["executor_uid"] or policy["credentials"]["client_uid"] != policy["executor_uid"]:
+        fail("QLI_POLICY_CLIENT_SCOPE_MISMATCH")
+    authority = policy["authority"]
+    if (authority["runtime_observer_service_uid"] in {
+            authority["signer_service_uid"], authority["client_uid"], policy["executor_uid"]}
+            or len({authority["promotion_public_key"], authority["recovery_public_key"],
+                    authority["evidence_public_key"], authority["runtime_observer_public_key"]}) != 4):
+        fail("QLI_POLICY_RUNTIME_OBSERVER_SCOPE_INVALID")
+    return policy
 
 
 def load():

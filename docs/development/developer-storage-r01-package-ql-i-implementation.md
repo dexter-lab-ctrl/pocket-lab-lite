@@ -1,12 +1,19 @@
-# Package QL-I — partial source checkpoint
+# Package QL-I — source implementation completion report
 
-**SOURCE IMPLEMENTED IN PART — INDEPENDENT QUALIFICATION NOT EXECUTED.**
-This checkpoint is not a qualification result, grant, setup or live producer observation.
+**PACKAGE QL-I — SOURCE IMPLEMENTATION COMPLETE**  
+**QUALIFICATION DEFERRED — UNVALIDATED**
+
+This report records source implementation only. It is not a qualification
+result, grant, setup observation, live producer result, runtime promotion,
+external-anchor proof or independent signature. The historical checkpoint
+sections below are retained as provenance; the final continuation at the end
+of this document is the current source disposition.
 
 ## Exact starting source and authority reconciliation
 
-Starting feature be772bf4acb1f95c17acec02ccd1b57235f333b8,
-tree c6a4db83d764150a4b1d86e43580c58488bd7f7c; main
+The final implementation session started from feature
+e8dedfeb62ea8248dddbf43dc9a812070bf92bc4, tree
+f74091e9bb78b9e9c653bb2f34719911bf2649f1; main
 d6815700eaad9ea829b48c7b60a762659264aabd. Historical Q-R tested
 0626dd8647e0ef058ab0022ba57b2ab1310a3873 /
 a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29. Publication identity
@@ -23,7 +30,13 @@ historical obligations. A reviewed contract evolution must distinguish machine
 qualification from the separate human-specific assurance lane; it has not been
 approved or implemented here.
 
-## Actual source changes
+## Historical partial source checkpoint retained for provenance
+
+The source inventory, command contract, gate table and handover below describe
+the earlier partial checkpoint. The current implementation is recorded in the
+final continuation section at the end of this document.
+
+## Actual source changes at the historical checkpoint
 
 - dev_storage_r01_live_status.py: read-only committed identity and historical
   reconciliation, safe blocked status, bounded JSON and terminal rendering.
@@ -84,10 +97,11 @@ Future focused regression, not executed:
 
     task lite:dev:storage:p5:r01:live:regression
 
-The requested qualify, resume, setup, rotate and revoke commands are **not
-implemented**. Publishing placeholder effectful tasks would misrepresent the
-security boundary. No new privileged entry point, scheduler, runtime/UI change,
-credential material, production grant or evidence database was introduced.
+At that historical checkpoint, the requested qualify, resume, setup, rotate and
+revoke commands were **not implemented**. Publishing placeholder effectful
+tasks would have misrepresented the security boundary. No new privileged entry
+point, scheduler, runtime/UI change, credential material, production grant or
+evidence database had been introduced at that time.
 
 ## Source acceptance ledger
 
@@ -176,9 +190,10 @@ false readiness/authority claims. The dedicated [QL-V handover](developer-storag
 records source blockers and the future QL-V01–QL-V06 execution sequence.
 
 
-## Continuation after c26d2352 — current source disposition (supersedes prior checkpoint)
+## Historical continuation after c26d2352 — superseded source disposition
 
-The historical ledger above describes the earlier source checkpoint. It is not the current inventory. The following continuation is source-authored and unexecuted; **QL-I remains incomplete**. All historical Q and Q-R dispositions remain unchanged.
+The historical ledger above describes an earlier source checkpoint and is not
+the current inventory. All historical Q and Q-R dispositions remain unchanged.
 
 | Workstream | New implementation source | Residual source boundary |
 | --- | --- | --- |
@@ -209,3 +224,234 @@ The fixed /etc/pocketlab-lite/r01-live-qualification.json must be independently 
 ### Safety and qualification status
 
 The machine lane adds production-shipped source behind qualification-only gates, not production authority. Actual source compatibility, OPA rules, capability/catalog binding, runtime migration/claim, source-pinned producer execution, independent key custody, recovery and cleanup are all unvalidated. Preserve genuine human Owner admission and recovery semantics; never substitute machine provenance for human evidence. Do not execute full QL-V or merge from this checkpoint. Complete the remaining source boundaries, then independently qualify the exact final SHA/tree. Review revert of additive continuation commits if necessary; no destructive cleanup or rollback was executed.
+
+## Final source implementation continuation — current truth
+
+This section supersedes the historical “partial” dispositions above. It is
+bound to the predecessor source `e8dedfeb62ea8248dddbf43dc9a812070bf92bc4 /
+f74091e9bb78b9e9c653bb2f34719911bf2649f1` while the final commit is published
+through the PR continuation report. The document intentionally does not embed
+the SHA of the commit that contains it.
+
+### Executive disposition
+
+Package QL-I source implementation is complete for the authorized source
+boundary. Qualification remains explicitly deferred and unvalidated. Tests,
+builds, schema checks, application checks, live producers, external signer
+requests, host preparation, runtime cutover, recovery and credential
+operations were not executed in the implementation session.
+
+The session-provided complete Package QL-I specification was the normative
+requirement input. No separately tracked complete specification attachment was
+found in the repository; the source ledger therefore records the requirements
+from that session input and does not invent historical gate results.
+
+### Integrated architecture and source owners
+
+```text
+protected QL-I policy and host observation
+        -> qualification_host_setup / qualification_egress
+        -> ephemeral harness principal and persisted OPA admission
+        -> run-scoped evidence authority
+        -> Q4-005/Q4-006 Enhanced generation and independent evidence review
+        -> C3 current proof readback
+        -> existing release preparation grant and worker handoff
+        -> qualification_controller / qualification_machine_controller
+        -> native checkpoint and protected independent runtime readback
+        -> independently verified authority response
+        -> C3 transition reconciliation
+        -> coordinated_runtime_promotion cutover or separately authorized recovery
+        -> durable RunState terminal readback, revocation and cleanup
+```
+
+The unified command composes existing owners; it does not create a second
+release engine, generic signing oracle, storage lifecycle manager or frontend
+execution path. The executor receives only signed public responses. Private
+promotion, recovery and evidence keys remain service-owned.
+
+### Workstream disposition
+
+| Workstream | Current implementation | Integrated path | Source disposition | Qualification boundary |
+| --- | --- | --- | --- | --- |
+| QL-I01 authority | Complete source binding across policy, principal, session, grant, runtime, target, artifact, revisions, resources, pins, expiry, one-shot operation and revocation | `qualification_machine_controller` -> `lite_lifecycle_release_machine` -> persisted OPA decision -> existing grant/worker owners | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V02 |
+| QL-I02 runtime | Complete unattended signer request, protected checkpoint/journal/state readback, native authorization materialization, cutover, recovery journal reconciliation and terminal revocation path | `qualification_controller` -> `qualification_machine_controller` -> `qualification_runtime_readback` -> `backend_runtime_promotion` / `coordinated_runtime_promotion` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V05 |
+| QL-I03 producers | Complete Q4-005/Q4-006 Enhanced collection, host egress routing, independent draft readback, receipt binding and evidence review under a run-scoped evidence authority | `run-r01-live-qualification` -> evidence-bound existing P4 case runner/generation -> `qualification_producer_review` -> independent authority -> runtime grant admission | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V03 |
+| QL-I04 external trust | Complete C3 discovery, current signed checkpoint readback, transition/reconcile path and candidate privileged-entrypoint rejection | `qualification_anchor` -> existing C3 client/ledger/socket owners | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V04 |
+| QL-I05 unified workflow | Complete setup, qualify, status, resume, stage fencing, evidence-first producer ordering, runtime-grant ordering, terminal JSON/human state and cleanup sequencing | `run-r01-live-qualification.py` -> `qualification_ql_i.RunState` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V01/QL-V05/QL-V06 |
+| QL-I06 regressions/evidence | Complete behavioral regression source, deferred Taskfile lanes, contracts and traceability | `tests/dev/test_dev_storage_qli_*.py`, `Taskfile.yml`, `contracts/dev-storage/qli-*` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V02–QL-V06 |
+| QL-I07 setup/credentials | Complete discovery-first host setup result, effective egress observation, ephemeral lifecycle integration and role-specific custodian rotate/revoke interfaces | `qualification_host_setup.py`, `qualification_egress.py`, `qualification_credentials.py` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V01/QL-V04 |
+
+### Corrections to previous partial source
+
+- The coordinator now owns the complete stage sequence: host and authority
+  observation, GitHub and PyPI under a run-scoped evidence authority, anchor
+  readback, runtime preparation and short-lived release-grant admission,
+  anchor transition, runtime promotion, recovery, reconciliation, credential
+  cleanup and final cleanup. The runtime grant is deliberately admitted after
+  the potentially longer Enhanced producer lanes; it is not stretched to
+  cover producer generation.
+- The previous signer client integration defect was corrected by placing its
+  request method on `SignerClient`; promotion, recovery and evidence methods
+  now all use the same verified request/response path.
+- Native authorization materialization now preserves the existing native
+  verifier contract (`signature`, `authorization_digest` and pinned base64
+  public-key file) while retaining the full independently signed QL-I receipt.
+- The independent signer no longer relies only on executor-declared checkpoint
+  digests. `qualification_runtime_readback.py` is a purpose-limited observer
+  with a distinct service identity and public-key pin; it derives the runtime
+  root from the protected policy, re-reads the exact checkpoint/preflight,
+  deterministic grant journal and active-state projection, and signs a short-
+  lived observation for the signer. Promotion and recovery receipts carry the
+  readback, journal and state digests. The native owner still revalidates all
+  files immediately before cutover or recovery.
+- The coordinated live owner now names its journal by the one-shot grant
+  (`state/backend-runtime/promotions/<grant>/journal.json`), matching the
+  recovery owner and independent observer rather than using an unresolvable
+  random directory.
+- C3 current proof now carries the exact checkpoint into the transition owner;
+  the unified pipeline no longer has to reconstruct a checkpoint from a digest.
+- OPA machine admission now receives and checks the extended QL-I binding,
+  including source shape, identity digests, session/principal, expiry, purpose,
+  one-shot operation and `production_access == false`.
+- The prior partial producer path now routes non-offline child work through a
+  pinned host launcher when QL-I mode is active. Application URL checks remain
+  supplementary validation and are not treated as egress enforcement.
+- The former runtime-only credential revoke task is retained as an internal
+  diagnostic owner; the mandatory public rotate/revoke interfaces now target
+  role-specific independent credential custody.
+- Durable JSON run state and the backend migration/service contract now fence
+  duplicate runs, changed source/policy, started-but-uncertain stages and
+  terminal readback without adding production authority.
+- The coordinator now calls the existing P4 collection owner directly; the
+  independent producer-review module is limited to reviewer-side readback and
+  signature binding rather than an unused or competing collection helper.
+- Evidence claims are validated through their evidence-specific source/run/
+  artifact branch, while promotion and recovery retain their checkpoint and
+  production-state bindings. This prevents the shared claim binder from
+  rejecting valid evidence requests or weakening runtime claims.
+- Expired authority is accepted only by persisted owner-reconciliation and
+  terminal-cleanup paths; revoked authority and unobserved effect stages remain
+  fail-closed. Enhanced P4 resource observations are durably bound to the run
+  and cannot be replaced after readback.
+- Independent signer operations now persist the exact request digest and
+  verified response before returning it. Runtime authority and producer
+  evidence requests persist retry-stable intent before exchange, so a dropped
+  response can return the same signed response while a changed nonce, claims
+  or operation remains a replay failure. Native authorization files are
+  idempotent only when their existing bytes exactly match the verified result.
+
+The initial durable binding is explicitly an evidence-purpose binding whose
+one-shot grant identity is the QL-I run identity. After the producer and
+current-anchor read stages, `runtime_prepare` replaces it with the actual
+short-lived backend release-grant binding. Subsequent C3 transition,
+promotion, recovery and terminal cleanup stages use that runtime binding; a
+producer review cannot accidentally consume or extend the runtime grant.
+
+### Durable state, recovery and cleanup
+
+`qualification_ql_i.RunState` uses a private lock, atomic `O_NOFOLLOW`
+replacement and directory fsync. A started stage cannot be run again without
+owner reconciliation. Observed stages are immutable; changed terminal
+readback fails closed. The persisted backend companion is
+`lite_qli_run_state.py` with schema `0070_qli_independent_run_state.sql`.
+The coordinator treats ambiguous promotion as recovery-required and invokes
+the existing native recovery owner only after obtaining a purpose-specific
+recovery authorization. Credentials are revoked only after committed or
+recovered terminal state. Run-owned cleanup preserves the runtime root and
+protected evidence until the existing lifecycle owner proves a safe
+disposition.
+
+### Contracts, regressions and traceability
+
+The source contracts are:
+
+- `contracts/dev-storage/qli-run-state.schema.json`
+- `contracts/dev-storage/qli-independent-authority.schema.json`
+- `contracts/dev-storage/qli-egress-attestation.schema.json`
+- `contracts/dev-storage/qli-host-readiness.schema.json`
+- `contracts/dev-storage/qli-runtime-readback.schema.json`
+- `contracts/dev-storage/qli-source-traceability.schema.json`
+- `contracts/dev-storage/qli-source-traceability.json`
+
+The deferred regression source is split into authority, producer, external
+trust and orchestration modules under `tests/dev/test_dev_storage_qli_*.py`.
+Taskfile lanes cover backend/OPA authority, producer/egress, signer, C3,
+runtime, recovery, orchestration, CLI/schema and the aggregate QL-I suite.
+The traceability JSON records every QLI-G01 through QLI-G30 gate individually,
+including the original requirement, previous disposition, reused infrastructure,
+corrected implementation paths and symbols, integrated execution path,
+regression source, source disposition, deferred activity, blocker and
+explanation.
+
+### Host preparation and credential boundaries
+
+`qualification_host_setup.py` discovers native WSL2/ext4, source identity,
+capacity/inodes, protected policy, machine/signer/runtime-observer identities,
+signer and observer sockets, ledger custody, egress, C3 and credential custody
+before returning readiness.
+The signer observation is implemented by
+`qualification_independent_authority.discover`; it checks the service UID,
+client UID, observer UID, protected socket parents and ledger without opening
+private keys. The purpose-limited runtime observer derives its paths from the
+protected runtime parent and run identity, and never accepts caller-supplied
+state paths. It
+performs no implicit sudo, account,
+firewall, namespace, service or key installation. If administrator work is
+required, it emits one consolidated source-controlled action with no broad
+sudo rule or root shell. `qualification_credentials.py` supports only the
+role-specific roles declared by the protected policy and requires current
+public-key identity, independent review digest, replacement continuity and a
+custodian response. Unsupported roles remain blocked.
+
+### Storage-management disposition
+
+The implementation reused the existing developer-storage owners and did not
+create a clone, worktree, build bundle or qualification evidence set. The
+native repository remained on ext4 with a large free-space and inode reserve.
+The existing managed qualification roots, historical evidence, caches,
+unknown artifacts, runtime state, keys and recovery materials were preserved.
+No local artifact was removed and no archive was written. The authorized
+existing NAS destination was inspected read-only only; no archive publication
+or local deletion was authorized by an identified eligible artifact. Final
+capacity and inode observations are reported in the session continuation and
+must not be inferred as virtual-disk reclamation.
+
+### Validation deferral and QL-V binding
+
+The exact future interfaces are:
+
+    task lite:dev:qualification:setup -- --json
+    task lite:dev:storage:p5:r01:live:qualify -- --json
+    task lite:dev:storage:p5:r01:live:status -- --json
+    task lite:dev:storage:p5:r01:live:resume -- --json
+    task lite:dev:qualification:credentials:rotate -- --role ROLE --current-public-key KEY --replacement-public-key KEY --review-digest DIGEST
+    task lite:dev:qualification:credentials:revoke -- --role ROLE --current-public-key KEY --review-digest DIGEST
+
+These commands were authored, not executed. The detailed QL-V01 through
+QL-V06 preconditions, exact-source identity rule, commands, expected state
+transitions, evidence requirements, negative cases, recovery and cleanup are
+in [the QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md).
+The final immutable commit/tree is deliberately bound by the PR continuation
+readback rather than embedded recursively in this document.
+
+### Risks and rollback
+
+The remaining risks are unvalidated compatibility with the actual protected
+administrator policy, external signer/C3/credential-custodian services, host egress launcher,
+current producer metadata and native coordinated-runtime state. Source
+completion does not establish effective isolation, independent custody,
+successful producer generation, runtime convergence or qualification success.
+Rollback is a reviewed revert of the additive source commits on the existing
+feature branch. Preserve all historical Q/Q-R/R01 evidence and any future
+run-owned unresolved state; do not reset, merge, release, deploy or delete
+feature history as part of rollback.
+
+### Enterprise value
+
+The source now gives Pocket Lab Lite one coherent, auditable developer
+qualification control plane with independent machine authority, bounded
+external producers, purpose-limited signatures, durable uncertain-effect
+handling, explicit Human Owner separation, C3 continuity, role-aware
+credential custody and a complete future QL-V execution contract. It reduces
+manual routine coordination without weakening production or operational
+boundaries.

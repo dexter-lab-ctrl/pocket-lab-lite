@@ -1,0 +1,920 @@
+{
+  "schema_version": "pocketlab-lite.qli-source-traceability/v1",
+  "package": "QL-I",
+  "source_identity": {
+    "repository": "dexter-lab-ctrl/pocket-lab-lite",
+    "branch": "feat/dev-storage-p5-automated-maintenance",
+    "predecessor_commit": "e8dedfeb62ea8248dddbf43dc9a812070bf92bc4",
+    "predecessor_tree": "f74091e9bb78b9e9c653bb2f34719911bf2649f1",
+    "final_commit": null,
+    "final_tree": null
+  },
+  "qualification_execution": "DEFERRED_EXECUTION",
+  "gates": [
+    {
+      "gate_id": "QLI-G01",
+      "requirement": "The Package QL-I source is bound to the reviewed repository, branch, candidate commit, candidate tree and baseline.",
+      "workstream": "source-reconciliation",
+      "previous_disposition": "Partial source identity was present in R01 policy and controller records.",
+      "implementation_paths": [
+        "scripts/dev/lite/dev_storage_r01_live_policy.py",
+        "scripts/dev/lite/qualification_ql_i.py",
+        "scripts/dev/lite/run-r01-live-qualification.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V06 must read back the immutable published commit and tree.",
+      "remaining_blocker": "Independent qualification has not executed.",
+      "existing_infrastructure_reused": [
+        "R01 protected-policy parser",
+        "existing Git source identity and branch model",
+        "durable qualification run owner"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/dev_storage_r01_live_policy.py#require_complete_qli_policy",
+        "scripts/dev/lite/qualification_ql_i.py#binding_for",
+        "scripts/dev/lite/qualification_ql_i.py#require_policy_binding",
+        "scripts/dev/lite/run-r01-live-qualification.py#_fence_stage"
+      ],
+      "execution_path": "coordinator admission -> protected policy reload -> RunState source/tree/baseline fence -> every stage revalidation",
+      "explanation": "The source binds the candidate, baseline, workspace, runtime and policy identities before a run and revalidates them at stage boundaries; only the immutable publication identity remains for QL-V readback."
+    },
+    {
+      "gate_id": "QLI-G02",
+      "requirement": "The executor has a qualification-only machine authority distinct from Human Owner authority.",
+      "workstream": "machine-authority",
+      "previous_disposition": "Machine admission existed but was not connected to the unified workflow.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py",
+        "security/policies/opa/pocketlab/pocketlab.rego"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_r01_machine_controller.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 must execute positive and negative machine-admission cases.",
+      "remaining_blocker": "No live policy decision or grant was executed.",
+      "existing_infrastructure_reused": [
+        "key-bound harness bootstrap",
+        "persisted release grant store",
+        "existing worker claim and OPA admission"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_machine_controller.py#prepare",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py#binding_for",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py#admit_machine",
+        "security/policies/opa/pocketlab/pocketlab.rego#machine_qualification_admission"
+      ],
+      "execution_path": "machine bootstrap -> authenticated API admission -> persisted machine grant -> existing worker handoff",
+      "explanation": "Machine authority is a qualification-only profile with its own principal, session, purpose, capability and target bindings; the Human Owner path remains separate."
+    },
+    {
+      "gate_id": "QLI-G03",
+      "requirement": "Synthetic machine provenance cannot become Owner role, human consent or human step-up provenance.",
+      "workstream": "human-machine-separation",
+      "previous_disposition": "Existing Owner rules were preserved; machine rule was narrower than the QL-I binding.",
+      "implementation_paths": [
+        "security/policies/opa/pocketlab/pocketlab.rego",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py",
+        "scripts/dev/lite/qualification_machine_controller.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 must prove synthetic-to-human escalation denial.",
+      "remaining_blocker": "Independent OPA execution is deferred.",
+      "existing_infrastructure_reused": [
+        "Human Owner authorization rules",
+        "existing production and release denial policy",
+        "runtime machine profile"
+      ],
+      "source_symbols": [
+        "security/policies/opa/pocketlab/pocketlab.rego#machine_qualification_admission",
+        "scripts/dev/lite/qualification_machine_controller.py#machine_environment",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py#session_binding"
+      ],
+      "execution_path": "OPA machine rule -> non-production target checks -> machine grant/worker path without Owner or step-up fields",
+      "explanation": "The machine binding carries synthetic provenance explicitly and rejects production access, human role substitution and human step-up claims."
+    },
+    {
+      "gate_id": "QLI-G04",
+      "requirement": "The qualification policy is independently protected and revalidated at each authority boundary.",
+      "workstream": "protected-policy",
+      "previous_disposition": "Protected policy parsing and readiness existed without complete QL-I field reconciliation.",
+      "implementation_paths": [
+        "scripts/dev/lite/dev_storage_r01_live_policy.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py",
+        "scripts/dev/lite/qualification_host_setup.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_r01_live_policy.py",
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 must inspect custody and QL-V02 must mutate each pinned field in deferred fixtures.",
+      "remaining_blocker": "The protected administrator policy is not installed by this source-only session.",
+      "existing_infrastructure_reused": [
+        "protected host policy custody",
+        "R01 policy digest/revision checks",
+        "discovery-first host readiness"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/dev_storage_r01_live_policy.py#load",
+        "scripts/dev/lite/dev_storage_r01_live_policy.py#require_complete_qli_policy",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py#approved",
+        "scripts/dev/lite/qualification_host_setup.py#discover"
+      ],
+      "execution_path": "protected policy read -> schema/ownership/custody validation -> policy digest and revision bound into every authority request",
+      "explanation": "The source requires the independently protected policy shape and revalidates its digest, revision, epoch, pins, resources and identities instead of trusting executor-owned configuration."
+    },
+    {
+      "gate_id": "QLI-G05",
+      "requirement": "Effective Linux, process, filesystem, resource and egress isolation is observed rather than inferred from a namespace label.",
+      "workstream": "effective-isolation",
+      "previous_disposition": "Static resource and scope checks existed; host observation was incomplete.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_egress.py",
+        "scripts/dev/lite/qualification_host_setup.py",
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/dev_storage_r01_live_policy.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_producers.py",
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 must obtain fresh containment evidence and QL-V02 must exercise escape denials.",
+      "remaining_blocker": "Host-controlled cgroup/netns and attestation are not executed here.",
+      "existing_infrastructure_reused": [
+        "P4 resource admission",
+        "host namespace/cgroup observation contract",
+        "run-owned process and filesystem boundaries"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_egress.py#require_effective",
+        "scripts/dev/lite/qualification_egress.py#run_child",
+        "scripts/dev/lite/qualification_host_setup.py#discover",
+        "scripts/dev/lite/qualification_machine_controller.py#prepare"
+      ],
+      "execution_path": "host readiness -> effective egress attestation -> bounded child launcher -> producer/runtime process execution",
+      "explanation": "The source observes effective containment and routes QL-I child processes through the host launcher; namespace labels or application URL checks alone are not accepted."
+    },
+    {
+      "gate_id": "QLI-G06",
+      "requirement": "Each run uses a protected ephemeral Ed25519 bootstrap bound to the exact runtime.",
+      "workstream": "ephemeral-bootstrap",
+      "previous_disposition": "The key-bound harness bootstrap was available but the continuation was not durable end to end.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/harness.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_r01_machine_controller.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 must run bootstrap, challenge, expiry, revocation and interruption cases.",
+      "remaining_blocker": "No ephemeral principal was created in this session.",
+      "existing_infrastructure_reused": [
+        "Ed25519 harness bootstrap",
+        "synthetic principal/session lifecycle",
+        "single-use challenge verification"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_machine_controller.py#prepare",
+        "scripts/dev/lite/harness.py#bootstrap_with_key",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py#verify_challenge"
+      ],
+      "execution_path": "protected per-run key -> challenge signature -> synthetic principal/session -> exact runtime-bound machine environment",
+      "explanation": "The machine controller uses the existing key-bound harness lifecycle and terminally disposes the ephemeral material without persisting it as a permanent credential."
+    },
+    {
+      "gate_id": "QLI-G07",
+      "requirement": "Admission issues one short-lived, one-shot release grant with replay and concurrency protection.",
+      "workstream": "one-shot-grant",
+      "previous_disposition": "Existing persisted grant storage was reused but QL-I binding fields were incomplete.",
+      "implementation_paths": [
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py",
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 must execute duplicate claim, expiry, replay and concurrent-admission cases.",
+      "remaining_blocker": "No operational grant was issued.",
+      "existing_infrastructure_reused": [
+        "persisted release grant store",
+        "existing worker claim/concurrency fencing",
+        "SQLite migration owner"
+      ],
+      "source_symbols": [
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py#admit_machine",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py#claim_cutover",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py#binding_for"
+      ],
+      "execution_path": "OPA admission -> one-shot release grant insertion -> worker claim -> native handoff/terminal consumption",
+      "explanation": "The grant is short-lived, bound to the QL-I operation and persisted with concurrency and replay state; no grant was issued during this source-only session."
+    },
+    {
+      "gate_id": "QLI-G08",
+      "requirement": "Native coordinated-runtime preparation and cutover are owned by the existing runtime owners and preserve no-production semantics.",
+      "workstream": "runtime-cutover",
+      "previous_disposition": "Native checkpoint preparation existed; unattended signer handoff was absent.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/coordinated_runtime_promotion.py",
+        "scripts/dev/lite/qualification_independent_authority.py",
+        "scripts/dev/lite/qualification_runtime_readback.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V05 must execute the actual isolated coordinated-runtime path and verify checkpoint/journal/state readback.",
+      "remaining_blocker": "Cutover and production services were not started.",
+      "existing_infrastructure_reused": [
+        "qualification controller",
+        "native coordinated-runtime promotion",
+        "backend runtime promotion and convergence owners"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_controller.py#prepare",
+        "scripts/dev/lite/qualification_machine_controller.py#activate",
+        "scripts/dev/lite/coordinated_runtime_promotion.py#prepare",
+        "scripts/dev/lite/coordinated_runtime_promotion.py#activate"
+      ],
+      "execution_path": "run coordinator -> machine prepare/grant -> native checkpoint -> independent promotion receipt -> coordinated runtime activation",
+      "explanation": "The source continues through the real native owners and deterministic grant journal, while keeping the target explicitly non-production and the actual cutover deferred."
+    },
+    {
+      "gate_id": "QLI-G09",
+      "requirement": "Interrupted preparation, handoff, checkpoint, signing and cutover reconcile from persisted state without unsafe replay.",
+      "workstream": "runtime-recovery",
+      "previous_disposition": "Recovery journal ownership existed but QL-I continuation stopped before independent authority.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/qualification_independent_authority.py",
+        "scripts/dev/lite/qualification_runtime_readback.py",
+        "scripts/dev/lite/qualification_ql_i.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V05 must inject each interruption, verify observer readback and reconcile the deterministic native journal.",
+      "remaining_blocker": "No uncertain runtime effect was created.",
+      "existing_infrastructure_reused": [
+        "native recovery controller",
+        "promotion journal and newer-write fences",
+        "durable QL-I RunState"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_machine_controller.py#recover",
+        "scripts/dev/lite/run-r01-live-qualification.py#_recover_started",
+        "scripts/dev/lite/qualification_runtime_readback.py#observe",
+        "scripts/dev/lite/qualification_ql_i.py#reconcile"
+      ],
+      "execution_path": "started stage -> persisted owner reconciliation -> protected observer/journal readback -> separately authorized recovery or recovery-required terminal state",
+      "explanation": "The recovery path never treats process exit as rollback, never replays an uncertain cutover, and preserves recovery ownership until a committed or recovered terminal disposition."
+    },
+    {
+      "gate_id": "QLI-G10",
+      "requirement": "GitHub/Syft qualification uses reviewed current metadata, fresh generation, exact scope and protected artifact preservation.",
+      "workstream": "github-producer",
+      "previous_disposition": "P4 producer owners and case collection existed; QL-I orchestration did not run them.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_cache_generation.py",
+        "scripts/dev/lite/documentation_security_tools.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V03 must run Q4-005 with fresh upstream retrieval and independent readback.",
+      "remaining_blocker": "No upstream download or Syft run occurred.",
+      "existing_infrastructure_reused": [
+        "P4 Q4-005 case runner",
+        "Syft/cache generation owner",
+        "managed GitHub HTTP source owner"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#collect",
+        "scripts/dev/lite/dev_storage_case_runner.py#collect",
+        "scripts/dev/lite/dev_storage_cache_generation.py#regenerate",
+        "scripts/dev/lite/documentation_security_tools.py#download_file"
+      ],
+      "execution_path": "reviewed GitHub scope -> Enhanced P4 collection -> host-controlled retrieval -> fresh Syft generation -> independent draft readback",
+      "explanation": "The coordinator reuses the real Q4-005 producer path and binds freshness, scope, preservation, resources and receipt review; no live download or Syft execution occurred."
+    },
+    {
+      "gate_id": "QLI-G11",
+      "requirement": "PyPI/Semgrep qualification uses reviewed current metadata, fresh generation, exact package scope and protected artifact preservation.",
+      "workstream": "pypi-producer",
+      "previous_disposition": "PyPI generation existed with bounded local execution but not effective child egress.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/dev_storage_pypi_generation.py",
+        "scripts/dev/lite/documentation_security_tools.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V03 must run Q4-006 with fresh upstream retrieval and independent readback.",
+      "remaining_blocker": "No PyPI or Semgrep process was executed.",
+      "existing_infrastructure_reused": [
+        "P4 Q4-006 case runner",
+        "Semgrep/PyPI generation owner",
+        "managed PyPI HTTP source owner"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#collect",
+        "scripts/dev/lite/dev_storage_pypi_generation.py#regenerate",
+        "scripts/dev/lite/documentation_security_tools.py#request",
+        "scripts/dev/lite/qualification_egress.py#run_child"
+      ],
+      "execution_path": "reviewed PyPI scope -> Enhanced P4 collection -> bounded metadata/tool retrieval -> host-launched Semgrep -> independent readback",
+      "explanation": "The source keeps Q4-006 Enhanced ownership and adds child-process egress routing and independent review; no PyPI or Semgrep process ran."
+    },
+    {
+      "gate_id": "QLI-G12",
+      "requirement": "All upstream access is controlled by an independent host boundary covering redirects, DNS, TLS, child processes, retries, deadlines and response size.",
+      "workstream": "egress",
+      "previous_disposition": "Application URL allowlists existed but did not cover child-process egress.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_egress.py",
+        "scripts/dev/lite/documentation_security_tools.py",
+        "scripts/dev/lite/dev_storage_pypi_generation.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 and QL-V03 must prove the host-controlled boundary with negative destination and child cases.",
+      "remaining_blocker": "No host launcher or live network operation was invoked.",
+      "existing_infrastructure_reused": [
+        "managed HTTP allowlists and retry owners",
+        "host-controlled egress launcher",
+        "bounded process-group termination"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_egress.py#validate_url",
+        "scripts/dev/lite/qualification_egress.py#run_child",
+        "scripts/dev/lite/documentation_security_tools.py#request",
+        "scripts/dev/lite/dev_storage_pypi_generation.py#generate"
+      ],
+      "execution_path": "approved destination validation -> protected launcher attestation -> bounded child process/fetch -> digest and response-size checks",
+      "explanation": "Application-level URL checks are supplementary; QL-I source adds a host-controlled boundary with bounded deadlines, retries, output drainage and fail-closed attestation checks."
+    },
+    {
+      "gate_id": "QLI-G13",
+      "requirement": "QL-I discovers and verifies reusable independent C3 service identity, socket custody and ledger custody.",
+      "workstream": "c3-discovery",
+      "previous_disposition": "C3 discovery was available but was not part of unified host readiness.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_anchor.py",
+        "scripts/dev/lite/qualification_host_setup.py",
+        "scripts/dev/lite/qualification_independent_authority.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_external.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 and QL-V04 must inspect the actual approved C3 service and signer boundary.",
+      "remaining_blocker": "No C3 or independent signer service was started or modified.",
+      "existing_infrastructure_reused": [
+        "existing C3 client/service/ledger owners",
+        "trust-anchor custody checks",
+        "independent authority discovery"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_anchor.py#discover",
+        "scripts/dev/lite/qualification_host_setup.py#discover",
+        "scripts/dev/lite/qualification_independent_authority.py#discover"
+      ],
+      "execution_path": "host setup -> C3/service/signer identity discovery -> UID/socket/ledger/key-custody checks -> reusable-service decision",
+      "explanation": "The source discovers reusable approved infrastructure and verifies distinct identities and custody without recreating or deleting persistent services."
+    },
+    {
+      "gate_id": "QLI-G14",
+      "requirement": "External-anchor reads and transitions bind fresh nonce, current checkpoint, workspace, ledger continuity and pending state.",
+      "workstream": "external-anchor",
+      "previous_disposition": "Pinned current-anchor read existed; transition and unified checkpoint handling were incomplete.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_anchor.py",
+        "scripts/dev/lite/run-r01-live-qualification.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_external.py",
+        "tests/dev/test_dev_storage_r01_live_driver.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V04 must execute fresh proof, prepare/commit, pending and replay cases.",
+      "remaining_blocker": "No external transition was performed.",
+      "existing_infrastructure_reused": [
+        "C3 current-proof client",
+        "anchor transition and ledger owner",
+        "run-scoped checkpoint binding"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_anchor.py#read_current",
+        "scripts/dev/lite/qualification_anchor.py#transition",
+        "scripts/dev/lite/qualification_anchor.py#reconcile_transition",
+        "scripts/dev/lite/run-r01-live-qualification.py#_anchor_transition"
+      ],
+      "execution_path": "fresh current proof -> nonce/invocation-bound transition prepare/commit -> pending/replay reconciliation -> terminal anchor evidence",
+      "explanation": "The source binds the exact current checkpoint, workspace, nonce, invocation and ledger continuity and exposes pending state rather than treating a stale proof as current."
+    },
+    {
+      "gate_id": "QLI-G15",
+      "requirement": "Promotion, recovery and evidence signatures are issued only by the purpose-limited independent authority and never by executor-held private keys.",
+      "workstream": "independent-signer",
+      "previous_disposition": "Executor-local signature material remained a manual continuation path.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_independent_authority.py",
+        "scripts/dev/lite/qualification_runtime_readback.py",
+        "scripts/dev/lite/qualification_producer_review.py",
+        "scripts/dev/lite/qualification_machine_controller.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02, QL-V03 and QL-V05 must verify key custody, observer readback, request binding, signature verification and replay denial.",
+      "remaining_blocker": "No independent signer request was made.",
+      "existing_infrastructure_reused": [
+        "purpose-specific C3/trust key roles",
+        "signed receipt owner",
+        "protected runtime observer"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_independent_authority.py#SignerClient.request",
+        "scripts/dev/lite/qualification_independent_authority.py#_server_request",
+        "scripts/dev/lite/qualification_runtime_readback.py#observe",
+        "scripts/dev/lite/qualification_producer_review.py#review"
+      ],
+      "execution_path": "bound request -> policy/source/grant/readback verification -> role-specific signer service -> verified signed response",
+      "explanation": "Promotion, recovery and evidence use separate purpose-bound keys and claims; the executor never receives private signing keys and the signer rejects unbound requests."
+    },
+    {
+      "gate_id": "QLI-G16",
+      "requirement": "Host setup is discovery-first, idempotent and limited to one consolidated administrator-controlled preparation boundary.",
+      "workstream": "host-setup",
+      "previous_disposition": "Setup only reported readiness and required manual interpretation.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_host_setup.py",
+        "Taskfile.yml"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 must execute discovery and, if needed, the separately authorized administrator action.",
+      "remaining_blocker": "Privileged installation remains intentionally deferred.",
+      "existing_infrastructure_reused": [
+        "host readiness discovery",
+        "Taskfile public task ownership",
+        "administrator-controlled preparation boundary"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_host_setup.py#discover",
+        "scripts/dev/lite/qualification_host_setup.py#prepare_unprivileged",
+        "Taskfile.yml#lite:dev:qualification:setup"
+      ],
+      "execution_path": "discovery-first readiness -> bounded unprivileged preparation when safe -> one consolidated administrator action when protected setup is missing",
+      "explanation": "Setup is idempotent and does not install sudo rules, services, accounts, namespaces or keys; privileged preparation remains a separately authorized source-defined action."
+    },
+    {
+      "gate_id": "QLI-G17",
+      "requirement": "Supported persistent credential roles have independent review, rotation continuity, revocation and historical evidence paths.",
+      "workstream": "credential-lifecycle",
+      "previous_disposition": "No unified role-specific rotate/revoke interface existed.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_credentials.py",
+        "Taskfile.yml",
+        "scripts/dev/lite/qualification_independent_authority.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V04 must rotate and revoke only supported roles using the approved custodian.",
+      "remaining_blocker": "No credential was generated, rotated or revoked.",
+      "existing_infrastructure_reused": [
+        "role-specific authority key model",
+        "credential custodian protocol",
+        "sanitized historical audit records"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_credentials.py#discover",
+        "scripts/dev/lite/qualification_credentials.py#request",
+        "scripts/dev/lite/qualification_credentials.py#main",
+        "Taskfile.yml#lite:dev:qualification:credentials:rotate"
+      ],
+      "execution_path": "role selection -> current identity/custody verification -> reviewed replacement/revocation request -> custodian response and audit disposition",
+      "explanation": "Only protected-policy roles are accepted and unsupported rotations remain blocked; no persistent credential operation was executed."
+    },
+    {
+      "gate_id": "QLI-G18",
+      "requirement": "The routine user interface coordinates setup, qualify, status, resume and credential lifecycle without exposing internal authority complexity.",
+      "workstream": "unified-cli",
+      "previous_disposition": "Task interfaces were split between partial driver and machine controller.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/qualification_host_setup.py",
+        "Taskfile.yml"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V06 must read back deterministic JSON and exit-code behavior.",
+      "remaining_blocker": "No CLI command was executed.",
+      "existing_infrastructure_reused": [
+        "R01 CLI/status entrypoints",
+        "Taskfile public interface",
+        "QL-I RunState coordinator"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#main",
+        "scripts/dev/lite/run-r01-live-qualification.py#orchestrate",
+        "scripts/dev/lite/run-r01-live-qualification.py#status",
+        "Taskfile.yml#lite:dev:storage:p5:r01:live:qualify"
+      ],
+      "execution_path": "setup/status/qualify/resume CLI -> discovery and stage coordinator -> JSON or human report with authoritative exit code",
+      "explanation": "The routine interface hides internal authority wiring while preserving explicit setup, qualify, status, resume and role-specific credential operations."
+    },
+    {
+      "gate_id": "QLI-G19",
+      "requirement": "Durable run state binds schema, source, workspace, policy, runtime, run, stage, attempt, authority, evidence, resources, recovery and cleanup.",
+      "workstream": "durable-state",
+      "previous_disposition": "Existing controller state was authoritative for runtime only; no unified QL-I state existed.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_ql_i.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_qli_run_state.py",
+        "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql",
+        "contracts/dev-storage/qli-run-state.schema.json"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 and QL-V06 must exercise atomic persistence and source-change fencing.",
+      "remaining_blocker": "No migration was applied to an operational database.",
+      "existing_infrastructure_reused": [
+        "backend migration runner",
+        "SQLite transaction/state owner",
+        "atomic JSON run-state owner"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_ql_i.py#RunState",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_qli_run_state.py#create_run",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_qli_run_state.py#start_stage",
+        "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
+      ],
+      "execution_path": "run creation -> immutable binding persistence -> atomic stage attempt records -> resource/recovery/cleanup updates -> terminal transaction",
+      "explanation": "Both command-side and backend state carry source, policy, authority, resource, evidence, recovery and cleanup identity with atomic and duplicate-run fences."
+    },
+    {
+      "gate_id": "QLI-G20",
+      "requirement": "Resume reconciles existing owner state and continues only never-started stages with current authority and prerequisites.",
+      "workstream": "resume",
+      "previous_disposition": "Legacy stage helper prevented direct replay but did not coordinate all QL-I owners.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_ql_i.py",
+        "scripts/dev/lite/run-r01-live-qualification.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V05 and QL-V06 must interrupt and resume each safe stage.",
+      "remaining_blocker": "No run was interrupted or resumed.",
+      "existing_infrastructure_reused": [
+        "existing owner recovery/reconciliation",
+        "stage fencing",
+        "persisted run-state owner"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_ql_i.py#RunState.reconcile",
+        "scripts/dev/lite/run-r01-live-qualification.py#_recover_started",
+        "scripts/dev/lite/run-r01-live-qualification.py#orchestrate",
+        "scripts/dev/lite/run-r01-live-qualification.py#_reject_unresolved_run"
+      ],
+      "execution_path": "resume load -> current policy/source fence -> started-stage owner reconciliation -> never-started stage continuation only",
+      "explanation": "Resume refuses changed source/policy, duplicate or unresolved runs and does not retry a started effect without persisted owner evidence."
+    },
+    {
+      "gate_id": "QLI-G21",
+      "requirement": "Terminal disposition distinguishes complete, blocked, failed and recovery-required and never implies production authority.",
+      "workstream": "terminal-status",
+      "previous_disposition": "Historical driver status was not a complete terminal lifecycle.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_ql_i.py",
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "contracts/dev-storage/qli-run-state.schema.json"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V06 must verify terminal readback, cleanup and nonzero exit codes.",
+      "remaining_blocker": "No terminal run state was produced.",
+      "existing_infrastructure_reused": [
+        "status renderer",
+        "terminal lifecycle record",
+        "nonzero blocked/incomplete/recovery exit contract"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_ql_i.py#RunState.terminal_disposition",
+        "scripts/dev/lite/run-r01-live-qualification.py#_report",
+        "scripts/dev/lite/run-r01-live-qualification.py#render"
+      ],
+      "execution_path": "stage observations -> terminal disposition/recovery state -> synchronized JSON/human report and exit code",
+      "explanation": "The source distinguishes complete, blocked, failed and recovery-required and never maps source completion to production authority or qualification success."
+    },
+    {
+      "gate_id": "QLI-G22",
+      "requirement": "Human and JSON status output represent the same authoritative source, readiness, stage, recovery, evidence and cleanup state.",
+      "workstream": "json-contract",
+      "previous_disposition": "Status output was limited to partial prerequisites and historical observations.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "contracts/dev-storage/qli-host-readiness.schema.json",
+        "contracts/dev-storage/qli-run-state.schema.json"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V06 must compare human and JSON readback from the same run.",
+      "remaining_blocker": "No status command was executed.",
+      "existing_infrastructure_reused": [
+        "JSON status contract",
+        "human-readable status renderer",
+        "host readiness and run-state reports"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#_report",
+        "scripts/dev/lite/run-r01-live-qualification.py#render",
+        "contracts/dev-storage/qli-host-readiness.schema.json",
+        "contracts/dev-storage/qli-run-state.schema.json"
+      ],
+      "execution_path": "single report model -> deterministic JSON serialization or human rendering -> identical readiness/stage/recovery/evidence/cleanup facts",
+      "explanation": "Both output modes derive from the same authoritative report and use explicit nonzero states for blocked, incomplete, failed and recovery-required outcomes."
+    },
+    {
+      "gate_id": "QLI-G23",
+      "requirement": "Behavioral regression source covers authority, trust, producer, runtime, recovery, orchestration and storage negative paths.",
+      "workstream": "regressions",
+      "previous_disposition": "Existing R01 regression source covered only the earlier partial driver and policy.",
+      "implementation_paths": [
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qli_runtime_readback.py",
+        "tests/dev/test_dev_storage_qli_producers.py",
+        "tests/dev/test_dev_storage_qli_external.py",
+        "tests/dev/test_dev_storage_qli_orchestration.py",
+        "Taskfile.yml"
+      ],
+      "regression_source": [
+        "Taskfile.yml deferred QL-I regression tasks"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 through QL-V06 must execute the authored regression lanes.",
+      "remaining_blocker": "Tests were authored but deliberately not executed.",
+      "existing_infrastructure_reused": [
+        "R01 regression helpers and fixtures",
+        "tests/dev source layout",
+        "Taskfile deferred validation lanes"
+      ],
+      "source_symbols": [
+        "tests/dev/test_dev_storage_qli_authority.py#test_purpose_limited_request_binds_all_claims",
+        "tests/dev/test_dev_storage_qli_producers.py#test_upstream_scope_rejects_unapproved_destinations",
+        "tests/dev/test_dev_storage_qli_orchestration.py#test_orchestration_recovery_marks_started_stage_uncertain",
+        "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
+      ],
+      "execution_path": "focused authority/producer/signer/C3/runtime/recovery/CLI/storage lanes -> aggregate deferred QL-I suite",
+      "explanation": "Behavioral regression source covers the required positive and negative boundaries and is deliberately authored but unexecuted in this implementation session."
+    },
+    {
+      "gate_id": "QLI-G24",
+      "requirement": "Cleanup releases only run-owned resources, preserves protected evidence and does not revoke active transaction credentials prematurely.",
+      "workstream": "resource-cleanup",
+      "previous_disposition": "Controller cleanup existed but unified terminal ownership was absent.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/qualification_ql_i.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V05 and QL-V06 must verify cleanup after committed, recovered, blocked and uncertain outcomes.",
+      "remaining_blocker": "No run-owned resource was created.",
+      "existing_infrastructure_reused": [
+        "developer-storage lifecycle cleanup",
+        "native runtime cleanup/revocation owners",
+        "run-owned evidence custody"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#_cleanup",
+        "scripts/dev/lite/qualification_machine_controller.py#revoke",
+        "scripts/dev/lite/qualification_ql_i.py#RunState.terminal_disposition"
+      ],
+      "execution_path": "terminal/recovery disposition -> owner-specific resource release -> credential revocation -> protected evidence-preserving cleanup",
+      "explanation": "Cleanup is run-owned and ordered after committed or recovered terminal state; active transactions retain their recovery credentials and protected evidence."
+    },
+    {
+      "gate_id": "QLI-G25",
+      "requirement": "Evidence review reconciles exact source, run, artifact, receipt chronology, resource observations, preservation and independent signature.",
+      "workstream": "evidence",
+      "previous_disposition": "P4 receipt assembly existed but the independent review path was not connected.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_producer_review.py",
+        "scripts/dev/lite/qualification_independent_authority.py",
+        "scripts/dev/lite/run-r01-live-qualification.py"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V03 must perform independent readback and reject changed evidence.",
+      "remaining_blocker": "No evidence receipt was signed or assembled.",
+      "existing_infrastructure_reused": [
+        "P4 receipt/readback owner",
+        "independent evidence authority",
+        "producer draft/preservation/resource records"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/qualification_producer_review.py#_draft",
+        "scripts/dev/lite/qualification_producer_review.py#review",
+        "scripts/dev/lite/qualification_producer_review.py#read_review",
+        "scripts/dev/lite/qualification_independent_authority.py#_server_request"
+      ],
+      "execution_path": "fresh draft readback -> exact source/run/artifact/resource/preservation reconciliation -> purpose-bound evidence signature -> assembled review",
+      "explanation": "The reviewer reopens the existing P4 namespace and rejects changed, stale, incomplete or downgraded evidence before the signer response is accepted."
+    },
+    {
+      "gate_id": "QLI-G26",
+      "requirement": "The implementation report and machine-readable traceability preserve historical evidence while identifying current source truth and deferred execution.",
+      "workstream": "documentation",
+      "previous_disposition": "Prior documents described a partial checkpoint and required correction.",
+      "implementation_paths": [
+        "docs/development/developer-storage-r01-package-ql-i-implementation.md",
+        "contracts/dev-storage/qli-source-traceability.json"
+      ],
+      "regression_source": [
+        "Taskfile.yml deferred documentation and source regression tasks"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V06 must reconcile documentation against the final published source.",
+      "remaining_blocker": "The final commit/tree binding is published outside the self-referential document.",
+      "existing_infrastructure_reused": [
+        "implementation and handover document owners",
+        "source traceability contract",
+        "historical evidence sections"
+      ],
+      "source_symbols": [
+        "docs/development/developer-storage-r01-package-ql-i-implementation.md#Final source implementation continuation",
+        "contracts/dev-storage/qli-source-traceability.json#gates",
+        "contracts/dev-storage/qli-source-traceability.schema.json#gate"
+      ],
+      "execution_path": "historical checkpoint preservation -> current source continuation -> machine-readable 30-gate traceability -> external immutable publication binding",
+      "explanation": "Documentation separates historical evidence from current source truth and keeps final commit/tree external to the self-referential document."
+    },
+    {
+      "gate_id": "QLI-G27",
+      "requirement": "The QL-V handover defines exact-source qualification stages, commands, evidence, negative cases, recovery and cleanup without claiming observed success.",
+      "workstream": "ql-v-handover",
+      "previous_disposition": "A QL-V handover existed for the partial source and required refresh.",
+      "implementation_paths": [
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md",
+        "Taskfile.yml"
+      ],
+      "regression_source": [
+        "QL-V handover command and evidence checklist"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V01 through QL-V06 are the deferred execution sequence.",
+      "remaining_blocker": "Qualification requires a separately authorized future session.",
+      "existing_infrastructure_reused": [
+        "QL-V handover conventions",
+        "Taskfile deferred interfaces",
+        "exact-source PR readback"
+      ],
+      "source_symbols": [
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md#QL-V01",
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md#QL-V06",
+        "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
+      ],
+      "execution_path": "published source identity -> QL-V01 preparation -> QL-V02–V05 qualification -> QL-V06 evidence/reconciliation",
+      "explanation": "The handover defines future preconditions, commands, expected state transitions, negative cases, recovery, cleanup and evidence without reporting any observed success."
+    },
+    {
+      "gate_id": "QLI-G28",
+      "requirement": "Only the existing feature branch is published, with PR #668 left open, draft, unmerged and targeted at main.",
+      "workstream": "publication",
+      "previous_disposition": "PR #668 already contained the prior implementation history.",
+      "implementation_paths": [
+        "git branch feat/dev-storage-p5-automated-maintenance",
+        "PR #668 continuation report"
+      ],
+      "regression_source": [
+        "read-only Git and PR metadata readback"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "The final publication readback must verify local and remote exact identities; the final commit/tree is intentionally bound in the external PR continuation rather than self-embedded here.",
+      "remaining_blocker": "The immutable final commit/tree is deliberately recorded in the external PR continuation because embedding it here would be self-referential.",
+      "existing_infrastructure_reused": [
+        "existing feature branch",
+        "existing PR #668",
+        "GitHub REST metadata readback"
+      ],
+      "source_symbols": [
+        "git refs#feat/dev-storage-p5-automated-maintenance",
+        "PR #668 metadata#state/draft/base/head",
+        "PR continuation report#exact-source binding"
+      ],
+      "execution_path": "source review -> normal push of existing feature ref -> remote identity readback -> additive PR continuation while preserving draft/open/unmerged/main",
+      "explanation": "Publication is constrained to the existing feature branch and PR; the final commit/tree is recorded externally after push to avoid recursive self-reference."
+    },
+    {
+      "gate_id": "QLI-G29",
+      "requirement": "No QL-I source path grants production, release, operational database, Server Phone or live device authority.",
+      "workstream": "production-boundary",
+      "previous_disposition": "Existing runtime path already marked qualification cutover as non-production; independent authority needed the same invariant.",
+      "implementation_paths": [
+        "scripts/dev/lite/qualification_independent_authority.py",
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/qualification_ql_i.py",
+        "security/policies/opa/pocketlab/pocketlab.rego"
+      ],
+      "regression_source": [
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "QL-V02 and QL-V05 must prove protected production and operational-denial cases.",
+      "remaining_blocker": "No operational effect was attempted.",
+      "existing_infrastructure_reused": [
+        "OPA non-production policy",
+        "qualification-only machine profile",
+        "runtime target denial boundary"
+      ],
+      "source_symbols": [
+        "security/policies/opa/pocketlab/pocketlab.rego#machine_qualification_admission",
+        "scripts/dev/lite/qualification_independent_authority.py#_validate_binding",
+        "scripts/dev/lite/qualification_machine_controller.py#prepare",
+        "scripts/dev/lite/qualification_ql_i.py#binding_for"
+      ],
+      "execution_path": "source binding -> policy target/capability checks -> machine-only grant -> qualification runtime owners without production/device authority",
+      "explanation": "Production, release, operational database, Server Phone and live-device authority remain denied by source policy and runtime bindings; no operational effect was attempted."
+    },
+    {
+      "gate_id": "QLI-G30",
+      "requirement": "Source completion remains distinct from qualification success, with all execution and external prerequisites explicitly deferred.",
+      "workstream": "qualification-deferral",
+      "previous_disposition": "Earlier reports mixed source readiness with future qualification prerequisites.",
+      "implementation_paths": [
+        "scripts/dev/lite/run-r01-live-qualification.py",
+        "docs/development/developer-storage-r01-package-ql-i-implementation.md",
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md",
+        "contracts/dev-storage/qli-source-traceability.json"
+      ],
+      "regression_source": [
+        "deferred QL-I regression tasks in Taskfile.yml"
+      ],
+      "source_disposition": "DEFERRED_EXECUTION",
+      "deferred_activity": "Execute only in a separately authorized QL-V session and report observed results independently.",
+      "remaining_blocker": "Tests, builds, qualification workloads, services and privileged setup are intentionally unexecuted.",
+      "existing_infrastructure_reused": [
+        "source-only status language",
+        "deferred validation task contract",
+        "historical evidence preservation"
+      ],
+      "source_symbols": [
+        "scripts/dev/lite/run-r01-live-qualification.py#render",
+        "docs/development/developer-storage-r01-package-ql-i-implementation.md#Executive disposition",
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md#Exact-source rule",
+        "contracts/dev-storage/qli-source-traceability.json#qualification_execution"
+      ],
+      "execution_path": "source implementation report -> explicit deferred execution marker -> future QL-V handover and independent observed-result recording",
+      "explanation": "The implementation marks source completion separately from qualification and records zero executed tests, builds, services, privileges, credentials, devices and workloads."
+    }
+  ]
+}

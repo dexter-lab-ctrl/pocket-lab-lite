@@ -1,38 +1,50 @@
 #!/usr/bin/env python3
-"""R01 live qualification coordinator: exact Enhanced collection and anchor read.
+"""Unified source-owned QL-I qualification coordinator.
 
-The independent policy is mandatory. This continuation implements real case
-collection and current external anchor readback, not independent receipt
-signing, machine cutover or full R01 closure. No operation runs as root.
+This command is the future unattended owner for Package QL-I.  It composes
+the existing P4 producer, C3 anchor, qualification-controller, release-worker
+and native promotion owners; it does not contain a second execution engine.
+Every effect is preceded by a durable stage record and every started-but-not
+terminal stage is treated as uncertain until its owning controller reconciles
+it. Qualification execution is a separate, deferred activity from this source
+implementation session.
 """
 from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
+import time
 import uuid
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, relative_dir, require_private
 from dev_storage_receipts import atomic_record, exists, lock, record
-from dev_storage_r01_live_policy import OPS, load, readiness
-from dev_storage_r01_live_status import ROOT, git, historical, oid
+from dev_storage_r01_live_policy import OPS, load, readiness, require_complete_qli_policy
+from dev_storage_r01_live_status import ROOT as SOURCE_ROOT, git, historical, oid
 from dev_storage_trust_anchor import Client, _socket_exchange
+from qualification_ql_i import (RunState, RunStateError, STAGES, binding_for,
+                                require_policy_binding)
 
-VERSION = "pocketlab-lite.r01-live-run/v1"
+VERSION = "pocketlab-lite.r01-live-run/v2"
 LIMIT = 64 * 1024
-STAGES = ("github", "pypi", "anchor")
-MISSING = ("independent-case-signing-service", "independent-anchor-transition-qualification",
-           "independent-runtime-signing-orchestration", "runtime-recovery-reconciliation",
-           "independent-egress-enforcement-observation", "full-reconciliation",
-           "automatic-terminal-credential-lifecycle", "persistent-key-rotation")
+LEGACY_STAGES = ("github", "pypi", "anchor")
+RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
 class Blocked(ValueError):
@@ -40,7 +52,7 @@ class Blocked(ValueError):
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def code(exc):
@@ -57,6 +69,7 @@ def same_policy(expected):
     policy, actual = load()
     if actual != expected:
         raise Blocked("QLI_POLICY_CHANGED")
+    require_complete_qli_policy(policy)
     return policy
 
 
@@ -78,31 +91,57 @@ def review_for(policy, run_id):
 
 
 def _env(policy, home):
-    # No inherited tokens, proxy, PM2, runtime, Python, Git or NATS overrides.
-    # Keep the lexical interpreter directory for the approved venv.
-    env = {"PATH": str(Path(sys.executable).absolute().parent) + ":" + os.defpath,
-           "HOME": str(home), "TMPDIR": str(home), "TMP": str(home), "TEMP": str(home),
-           "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1",
-           "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "GIT_OPTIONAL_LOCKS": "0",
-           "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0",
-           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-           "POCKETLAB_P4_CGROUP_PARENT": policy["cgroup_parent"],
-           "POCKETLAB_P4_CGROUP_IDENTITY": policy["cgroup_identity"]}
-    return env
+    """Build the producer environment without forwarding credentials."""
+    return {"PATH": str(Path(sys.executable).absolute().parent) + ":" + os.defpath,
+            "HOME": str(home), "TMPDIR": str(home), "TMP": str(home), "TEMP": str(home),
+            "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0",
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+            "POCKETLAB_P4_CGROUP_PARENT": policy["cgroup_parent"],
+            "POCKETLAB_P4_CGROUP_IDENTITY": policy["cgroup_identity"],
+            "POCKETLAB_QLI_EGRESS_REQUIRED": "1",
+            "POCKETLAB_QLI_EGRESS_POLICY_DIGEST": policy.get("egress", {}).get("policy_digest", "")}
+
+
+@contextmanager
+def _runtime_authorization_environment(run_id):
+    """Expose the exact QL-I run identity only for existing runtime owners."""
+    names = {
+        "POCKETLAB_COORDINATED_LIVE_QUALIFICATION": "1",
+        "POCKETLAB_RELEASE_COORDINATED_EXECUTION": "1",
+        "POCKETLAB_QLI_RUN_ID": str(run_id),
+    }
+    previous = {name: os.environ.get(name) for name in names}
+    os.environ.update(names)
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 def _invoke(policy, path, args, home, seconds):
-    # Fixed existing script paths only; no candidate-supplied shell command.
     if path not in ("dev_storage_qualification_preflight.py", "dev_storage_case_runner.py"):
         raise Blocked("QLI_COMMAND_NOT_SUPPORTED")
     checkout = Path(policy["checkout"])
-    # The existing P4 case owner bounds workload stdout, time and cgroup.
-    # This parent does not report raw subprocess output or kill unrelated PIDs.
-    result = subprocess.run([sys.executable, str(checkout / "scripts/dev/lite" / path), *args],
-                            cwd=checkout, env=_env(policy, home),
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, timeout=seconds, check=False)
-    if result.returncode:
+    # The host-controlled launcher is the effective boundary for this process
+    # and all of its descendants.  Environment URL checks remain input
+    # validation only; they are not treated as network isolation.
+    from qualification_egress import run_child
+    try:
+        result = run_child(
+            policy,
+            [sys.executable, str(checkout / "scripts/dev/lite" / path), *args],
+            cwd=checkout, deadline=time.monotonic() + seconds,
+            base_env=_env(policy, home))
+    except (OSError, ValueError, TypeError, RuntimeError) as exc:
+        raise Blocked("QLI_P4_CASE_BLOCKED" if path.endswith("case_runner.py")
+                      else "QLI_P4_PREFLIGHT_BLOCKED") from exc
+    if result.get("status") != "completed":
         raise Blocked("QLI_P4_CASE_BLOCKED" if path.endswith("case_runner.py")
                       else "QLI_P4_PREFLIGHT_BLOCKED")
 
@@ -115,7 +154,7 @@ def preflight(policy, home):
 
 
 def draft_readback(policy, run_id, case, output):
-    """Check unsigned local P4 receipt; never substitute for independent signing."""
+    """Read the real P4 draft before independent signer review."""
     import dev_storage_case_evidence as cases
     review = review_for(policy, run_id)
     with absolute_dir(output) as fd:
@@ -131,26 +170,31 @@ def draft_readback(policy, run_id, case, output):
     from dev_storage_summary_authority import _integration_digest
     expected_binding = binding_for_workspace(policy["workspace"], review["producer_id"],
         _integration_digest(), review["capabilities"], artifact_class=review["artifact_class"])
-    if (body["schema_version"] != cases.CASE_V5 or body["result"] != "passed"
-            or body["case_id"] != case or body["qualification_run_id"] != run_id
-            or body["source_head"] != policy["source_head"]
-            or body["source_tree"] != policy["source_tree"]
-            or body["executor_id"] != review["executor_id"]
-            or body["binding"] != expected_binding
-            or body["definition_digest"] != p.digest(definition)
-            or body["assurance_profile"] != "enhanced"
-            or body["assurance_classification"] != "ENHANCED_REQUIRED"
-            or body["evidence_payload_digest"] != p.digest(body["evidence_payload"])):
+    if (body.get("schema_version") != cases.CASE_V5 or body.get("result") != "passed"
+            or body.get("case_id") != case or body.get("qualification_run_id") != run_id
+            or body.get("source_head") != policy["source_head"]
+            or body.get("source_tree") != policy["source_tree"]
+            or body.get("executor_id") != review["executor_id"]
+            or body.get("binding") != expected_binding
+            or body.get("definition_digest") != p.digest(definition)
+            or body.get("assurance_profile") != "enhanced"
+            or body.get("assurance_classification") != "ENHANCED_REQUIRED"
+            or body.get("evidence_payload_digest") != p.digest(body.get("evidence_payload"))):
         raise Blocked("QLI_P4_DRAFT_BINDING_INVALID")
     budget = cases.resource_limits(definition, binding=expected_binding, catalog=catalog)
     cases.verify_fixture(body, definition, expected_binding)
-    cases.verify_resources(body["evidence_payload"]["resources"], budget)
+    resources = body["evidence_payload"]["resources"]
+    cases.verify_resources(resources, budget)
     return {"draft_digest": p.digest(body), "case_id": case,
-            "status": "collected_unsigned", "independent_signature": False}
+            "status": "collected_unsigned", "independent_signature": False,
+            "resource_reservation": {
+                "case_id": case, "scope_identity": resources["scope_identity"],
+                "observation_digest": p.digest(resources), "observation": resources,
+            }}
 
 
 def signed_readback(policy, run_id, case, output):
-    """Import only a matching independently signed P4 receipt, without a key."""
+    """Compatibility readback for historical signed P4 receipts."""
     from dev_storage_case_evidence import _verify
     draft = draft_readback(policy, run_id, case, output)
     with absolute_dir(output) as fd:
@@ -171,67 +215,49 @@ def collect(policy, scope, run_id, stage_dir):
     case = scope["case_id"]
     if case not in OPS[:2] or scope["classification"] != "ENHANCED_REQUIRED":
         raise Blocked("QLI_LIVE_SCOPE_UNSUPPORTED")
+    stage_dir = Path(stage_dir)
+    stage_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     with absolute_dir(stage_dir) as fd:
         require_private(fd)
         atomic_record(fd, "review.json", review_for(policy, run_id), limit=16 * 1024)
-        os.mkdir("output", 0o700, dir_fd=fd)
-        os.fsync(fd)
-    output = stage_dir / "output"
+        output = stage_dir / "output"
+        output.mkdir(mode=0o700, exist_ok=False)
     _invoke(policy, "dev_storage_case_runner.py", [
         "collect", "--real-producer", "--review", str(stage_dir / "review.json"),
-        "--case-id", case, "--output", str(output),
-        "--intent", "collect-case:" + run_id + ":" + case,
+        "--case-id", case, "--output", str(output), "--intent", "collect-case:" + run_id + ":" + case,
     ], stage_dir, scope["resource_budget"]["seconds"] + 60)
     return draft_readback(policy, run_id, case, output)
 
 
 def anchor_read(policy):
-    """Fresh signed nonce and pinned current checkpoint from existing live service."""
+    """Fresh signed read of the pinned current C3 checkpoint."""
     expected = policy["anchor"]
     root, path = Path(policy["checkout"]), Path(expected["socket"])
     client = Client(expected["public_key"],
         lambda request: _socket_exchange(root, path, request, expected_uid=expected["service_uid"]))
     view = client.request(expected["workspace"], "read")
-    current = view["current"]
-    if (view["pending"] is not None or current is None
-            or current["sequence"] != expected["sequence"]
+    current = view.get("current")
+    if (view.get("pending") is not None or current is None
+            or current.get("sequence") != expected["sequence"]
             or p.digest(current) != expected["checkpoint_digest"]):
         raise Blocked("QLI_EXTERNAL_CHECKPOINT_CHANGED_OR_PENDING")
     return {"status": "current_read_verified", "checkpoint_digest": p.digest(current),
-            "sequence": current["sequence"], "transition_qualification": False}
+            "sequence": current["sequence"], "transition_qualification": False,
+            "checkpoint": current, "nonce_bound": True, "sanitized": True}
 
 
-def _manifest(fd, expected):
+# Retained for the already-authored source regressions for the predecessor
+# three-stage journal. The production path uses RunState, below.
+def _legacy_manifest(fd, expected):
     m = record(fd, "run.json", limit=LIMIT)
     if (set(m) != {"schema_version", "run_id", "binding", "created_at"}
-            or m["schema_version"] != VERSION or m["binding"] != expected
-            or not re.fullmatch(r"[a-f0-9]{32}", m["run_id"])):
+            or m["schema_version"] != "pocketlab-lite.r01-live-run/v1"
+            or m["binding"] != expected or not re.fullmatch(r"[a-f0-9]{32}", m["run_id"])):
         raise Blocked("QLI_RUN_BINDING_CHANGED")
     return m
 
 
-@contextmanager
-def open_run(policy, digest, *, create=False):
-    parent = Path(policy["evidence_root"])
-    name = _slot(digest)
-    expected = binding(policy, digest)
-    with absolute_dir(parent) as fd:
-        require_private(fd)
-        if create:
-            try:
-                os.mkdir(name, 0o700, dir_fd=fd)
-                os.fsync(fd)
-            except FileExistsError:
-                raise Blocked("QLI_EXISTING_RUN_USE_RESUME") from None
-        with relative_dir(fd, name, private=True) as run:
-            with lock(run, timeout=0):
-                if create:
-                    atomic_record(run, "run.json", {"schema_version": VERSION,
-                        "run_id": uuid.uuid4().hex, "binding": expected, "created_at": now()})
-                yield run, parent / name, _manifest(run, expected)
-
-
-def stage_record(fd, stage, run):
+def _legacy_stage_record(fd, stage, run):
     if not exists(fd, stage):
         return None
     with relative_dir(fd, stage, private=True) as child:
@@ -252,22 +278,19 @@ def stage_record(fd, stage, run):
 
 
 def run_stage(fd, run_dir, run, stage, execute, verify):
-    if stage not in STAGES:
+    """Legacy file-journal stage API; no terminal stage is re-executed."""
+    if stage not in LEGACY_STAGES:
         raise Blocked("QLI_STAGE_UNSUPPORTED")
-    prior = stage_record(fd, stage, run)
+    prior = _legacy_stage_record(fd, stage, run)
     if prior is not None:
-        # Only readback of known terminal observations, never replay an effect.
         if prior["observation"] != verify(run_dir / stage):
             raise Blocked("QLI_STAGE_READBACK_CHANGED")
         return prior
     os.mkdir(stage, 0o700, dir_fd=fd)
     os.fsync(fd)
     with relative_dir(fd, stage, private=True) as child:
-        start = {"run_id": run["run_id"], "stage": stage,
-                 "binding": run["binding"], "started_at": now()}
+        start = {"run_id": run["run_id"], "stage": stage, "binding": run["binding"], "started_at": now()}
         atomic_record(child, "started.json", start)
-        # Any error/interruption after started.json leaves an unresolved
-        # stage. No failure is reinterpreted as proof of quiescence.
         observation = execute(run_dir / stage)
         result = {"run_id": run["run_id"], "stage": stage, "binding": run["binding"],
                   "started_digest": p.digest(start), "completed_at": now(),
@@ -276,96 +299,828 @@ def run_stage(fd, run_dir, run, stage, execute, verify):
         return result
 
 
-def orchestrate(root, *, resume=False):
+@contextmanager
+def open_run(policy, digest, *, create=False):
+    """Compatibility context for the predecessor three-stage journal."""
+    parent = Path(policy["evidence_root"])
+    name = _slot(digest)
+    expected = binding(policy, digest)
+    with absolute_dir(parent) as fd:
+        require_private(fd)
+        if create:
+            try:
+                os.mkdir(name, 0o700, dir_fd=fd)
+                os.fsync(fd)
+            except FileExistsError:
+                raise Blocked("QLI_EXISTING_RUN_USE_RESUME") from None
+        with relative_dir(fd, name, private=True) as run:
+            with lock(run, timeout=0):
+                if create:
+                    atomic_record(run, "run.json", {"schema_version": "pocketlab-lite.r01-live-run/v1",
+                        "run_id": uuid.uuid4().hex, "binding": expected, "created_at": now()})
+                yield run, parent / name, _legacy_manifest(run, expected)
+
+
+def _state_dir(policy, run_id):
+    root = Path(policy["evidence_root"]).expanduser().resolve(strict=False)
+    if root.is_symlink() or not root.is_absolute() or root == Path("/"):
+        raise Blocked("QLI_EVIDENCE_ROOT_INVALID")
+    directory = root / "qli-runs" / run_id
+    if directory.is_symlink() or not directory.is_relative_to(root):
+        raise Blocked("QLI_RUN_STATE_SCOPE_INVALID")
+    return directory
+
+
+@contextmanager
+def _admission_lock(runs: Path):
+    """Serialize creation of run roots and inspect unresolved prior runs."""
+    lock_path = runs / ".admission.lock"
+    if lock_path.is_symlink() or not runs.is_dir():
+        raise Blocked("QLI_RUN_ADMISSION_PATH_INVALID")
+    try:
+        descriptor = os.open(
+            lock_path,
+            os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
+    except OSError as exc:
+        raise Blocked("QLI_RUN_ADMISSION_LOCK_UNAVAILABLE") from exc
+    try:
+        info = os.fstat(descriptor)
+        if (info.st_uid != os.geteuid() or info.st_nlink != 1
+                or info.st_mode & 0o077):
+            raise Blocked("QLI_RUN_ADMISSION_LOCK_CUSTODY_INVALID")
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+    finally:
+        os.close(descriptor)
+
+
+def _reject_unresolved_run(runs: Path) -> None:
+    """Do not create a second run while a prior run still owns uncertainty."""
+    try:
+        entries = list(runs.iterdir())
+    except OSError as exc:
+        raise Blocked("QLI_RUN_ADMISSION_UNAVAILABLE") from exc
+    for entry in entries:
+        if not RUN_ID_RE.fullmatch(entry.name):
+            continue
+        if entry.is_symlink() or not entry.is_dir():
+            raise Blocked("QLI_EXISTING_RUN_STATE_UNPROVED")
+        state_path = entry / "run-state.json"
+        if state_path.is_symlink() or not state_path.is_file():
+            raise Blocked("QLI_EXISTING_RUN_STATE_UNPROVED")
+        try:
+            value = p.load_json(state_path, limit=512 * 1024)
+        except (OSError, ValueError, TypeError) as exc:
+            raise Blocked("QLI_EXISTING_RUN_STATE_UNPROVED") from exc
+        terminal = value.get("terminal") if isinstance(value, dict) else None
+        status = terminal.get("status") if isinstance(terminal, dict) else None
+        stages = value.get("stages") if isinstance(value, dict) else None
+        started = (isinstance(stages, dict)
+                   and any(isinstance(item, dict) and item.get("state") == "started"
+                           for item in stages.values()))
+        if terminal is None or status == "recovery-required" or started:
+            raise Blocked("QLI_RUN_ALREADY_ACTIVE_OR_UNRESOLVED")
+
+
+def _fence_stage(state, policy, digest, *, allow_expired_authority=False):
+    """Revalidate source, policy and any already-bound runtime authority."""
+    current, current_digest = load()
+    if current_digest != digest:
+        raise Blocked("QLI_POLICY_CHANGED")
+    require_complete_qli_policy(current)
+    value = state.read()
+    require_policy_binding(current, current_digest, value["binding"])
+    authority = value.get("authority_binding") or value["binding"]
+    try:
+        from qualification_independent_authority import _validate_binding
+        _validate_binding(authority)
+    except (ImportError, KeyError, TypeError, ValueError) as exc:
+        if allow_expired_authority and str(exc) == "QLI_AUTHORITY_EXPIRED":
+            return current
+        raise Blocked("QLI_AUTHORITY_EXPIRED_OR_REVOKED") from exc
+    return current
+
+
+def _evidence_expiry(policy):
+    """Return a bounded evidence window derived from approved policy budgets.
+
+    Q4-005 and Q4-006 are real Enhanced producer lanes.  Their evidence
+    authority must remain valid while those lanes generate and independently
+    review fresh artifacts, but it must not become an unbounded credential.
+    The runtime grant is created later and retains its separate short TTL.
+    """
+    scope = policy.get("resource_scope") or {}
+    durations = []
+    for case in ("github", "pypi"):
+        value = scope.get(case)
+        if isinstance(value, dict):
+            for key in ("seconds", "wall_seconds", "total_seconds"):
+                if type(value.get(key)) is int and value[key] > 0:
+                    durations.append(value[key])
+                    break
+    egress = policy.get("egress") or {}
+    if type(egress.get("total_seconds")) is int and egress["total_seconds"] > 0:
+        durations.append(egress["total_seconds"])
+    # If the administrator policy does not expose wall-clock fields, retain a
+    # conservative bounded default rather than inventing a tool-specific TTL.
+    envelope = sum(durations) if durations else 15 * 60
+    envelope = min(max(envelope + 5 * 60, 15 * 60), 2 * 60 * 60)
+    return (datetime.now(timezone.utc) + timedelta(seconds=envelope)).isoformat().replace("+00:00", "Z")
+
+
+def _new_state(policy, digest):
+    run_id = secrets.token_hex(16)
+    # Producer evidence is independently reviewed before the short-lived
+    # runtime release grant exists.  The run identity is the one-shot
+    # evidence-grant identity; runtime preparation later replaces the separate
+    # authority binding with the actual backend release grant.
+    initial_binding = binding_for(
+        policy, digest, run_id, session_id="qli-evidence-" + run_id,
+        principal_id="qli-evidence-reviewer", purpose="qualification-evidence",
+        capability="qualification-run", artifact_identity="qli-run",
+        grant_identity=run_id, expires_at=_evidence_expiry(policy))
+    raw_evidence_root = Path(policy["evidence_root"]).expanduser()
+    if raw_evidence_root.is_symlink() or not raw_evidence_root.is_absolute():
+        raise Blocked("QLI_EVIDENCE_ROOT_INVALID")
+    evidence_root = raw_evidence_root.resolve(strict=True)
+    if not evidence_root.is_dir():
+        raise Blocked("QLI_EVIDENCE_ROOT_INVALID")
+    try:
+        root_info = evidence_root.stat()
+    except OSError as exc:
+        raise Blocked("QLI_EVIDENCE_ROOT_INVALID") from exc
+    if (root_info.st_uid != os.geteuid() or root_info.st_nlink != 1
+            or root_info.st_mode & 0o077):
+        raise Blocked("QLI_EVIDENCE_ROOT_CUSTODY_INVALID")
+    runs = evidence_root / "qli-runs"
+    if runs.exists() or runs.is_symlink():
+        if runs.is_symlink() or not runs.is_dir():
+            raise Blocked("QLI_RUN_STATE_PATH_INVALID")
+    else:
+        runs.mkdir(mode=0o700)
+    runs_info = runs.stat()
+    if (runs_info.st_uid != os.geteuid() or runs_info.st_nlink != 1
+            or runs_info.st_mode & 0o077):
+        raise Blocked("QLI_RUN_STATE_CUSTODY_INVALID")
+    with _admission_lock(runs):
+        _reject_unresolved_run(runs)
+        directory = _state_dir(policy, run_id)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+        try:
+            state = RunState(directory, initial_binding, create=True)
+        except BaseException:
+            try:
+                directory.rmdir()
+            except OSError:
+                pass
+            raise
+    return state, directory
+
+
+def _load_state(directory, policy=None, digest=None):
+    path = Path(directory) / "run-state.json"
+    value = p.load_json(path, limit=512 * 1024)
+    if not isinstance(value, dict) or not isinstance(value.get("binding"), dict):
+        raise Blocked("QLI_RUN_STATE_INVALID")
+    if policy is not None and digest is not None:
+        require_policy_binding(policy, digest, value["binding"])
+    return RunState(Path(directory), value["binding"]), value
+
+
+def _state_stage(state, stage, action, *, policy=None, digest=None):
+    value = state.read()
+    current = value["stages"][stage]
+    current_state = current.get("state")
+    allow_expired_authority = (
+        current_state == "observed"
+        or stage in {"runtime_recovery", "reconcile", "credentials", "cleanup"}
+    )
+    if policy is not None and digest is not None:
+        _fence_stage(
+            state,
+            policy,
+            digest,
+            allow_expired_authority=allow_expired_authority,
+        )
+    if current_state == "observed":
+        return current["observation"]
+    state.start(stage)
+    if policy is not None and digest is not None:
+        _fence_stage(state, policy, digest,
+                     allow_expired_authority=allow_expired_authority)
+    observation = action()
+    resource_reservation = observation.get("resource_reservation") if isinstance(observation, dict) else None
+    if isinstance(resource_reservation, dict):
+        state.record_resource_observation(resource_reservation)
+    state.terminal(stage, observation)
+    return observation
+
+
+def _host(policy):
+    from qualification_host_setup import discover, prepare_unprivileged
+    report = prepare_unprivileged(ROOT, discover(ROOT))
+    if report.get("status") != "ready_for_qualification":
+        raise Blocked(str((report.get("reason_codes") or ["QLI_HOST_READINESS_UNPROVED"])[0]))
+    return {"status": "ready_for_qualification", "policy": report.get("policy"),
+            "capacity": report.get("workspace", {}).get("capacity"),
+            "authority": report.get("authority", {}).get("ready"),
+            "egress": report.get("egress", {}).get("effective"),
+            "c3": report.get("c3", {}).get("reusable"),
+            "credentials": report.get("credentials", {}).get("ready"),
+            "host_changes_applied": report.get("host_changes_applied") is True,
+            "production_access": False, "sanitized": True}
+
+
+def _authority(policy):
+    from qualification_independent_authority import discover as discover_signer
+    from qualification_anchor import discover
+    from qualification_egress import require_effective
+    egress = require_effective(policy)
+    signer = discover_signer(policy, ROOT)
+    c3 = discover(policy, ROOT)
+    authority = policy["authority"]
+    return {"status": "independent_authority_observed", "policy_revision": policy["policy_revision"],
+            "authority_epoch": policy["authority_epoch"], "delegation_revision": policy["delegation_revision"],
+            "signer_service_uid": authority["signer_service_uid"], "client_uid": authority["client_uid"],
+            "promotion_key_pin": authority["promotion_public_key"],
+            "recovery_key_pin": authority["recovery_public_key"],
+            "evidence_key_pin": authority["evidence_public_key"],
+            "runtime_observer_key_pin": authority["runtime_observer_public_key"],
+            "signer": signer,
+            "egress": {"digest": p.digest(egress), "effective": True},
+            "c3": {"digest": p.digest(c3), "reusable": True},
+            "production_access": False, "sanitized": True}
+
+
+def _runtime_prepare(policy, qli_run_id, state):
+    from scripts.dev.lite import qualification_controller as controller
+    from scripts.dev.lite import qualification_machine_controller as machine
+    runtime = policy["runtime"]
+    controller_id = qli_run_id[:24]
+    run_root = Path(runtime["root_parent"]) / ("pocketlab-coordinated-runtime-" + controller_id)
+    with _runtime_authorization_environment(qli_run_id):
+        run = controller.prepare(
+            baseline_sha=runtime["baseline_sha"], candidate_sha=policy["source_head"],
+            run_root=run_root, evidence_dir=run_root / "evidence", npm_bin=None,
+            nats_bin=None, caddy_bin=None, opa_bin=None, ttl_minutes=10,
+            run_id_override=controller_id)
+        run = controller._write_phase(run, phase="prepared", next_action="machine_prepare",
+                                      status="PREPARED", qli_run_id=qli_run_id)
+        result = machine.prepare(run)
+    manifest = controller._read_manifest(controller._manifest_path(run_root))
+    if manifest.get("qli_run_id") != qli_run_id:
+        raise Blocked("QLI_RUNTIME_RUN_ID_CHANGED")
+    machine_state = manifest.get("machine_authority") or {}
+    if (not re.fullmatch(r"qli-runtime-[a-f0-9]{24}", str(machine_state.get("principal_id") or ""))
+            or not re.fullmatch(r"[a-f0-9]{32}", str(machine_state.get("grant_id") or ""))
+            or not machine_state.get("session_id")
+            or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,160}", str(machine_state["session_id"]))):
+        raise Blocked("QLI_RUNTIME_MACHINE_IDENTITY_UNPROVED")
+    current_policy, current_digest = load()
+    if current_digest != state.binding["policy_digest"]:
+        raise Blocked("QLI_POLICY_CHANGED")
+    authority_binding = binding_for(
+        current_policy, current_digest, qli_run_id, session_id=machine_state["session_id"],
+        principal_id=machine_state["principal_id"], purpose="backend-runtime-promotion",
+        capability="runtime-promotion", artifact_identity="backend-runtime",
+        artifact_digest=runtime["source_sha256"], grant_identity=str(machine_state["grant_id"]),
+        operation_id=str(machine_state.get("operation_id") or ""))
+    state.bind_authority(authority_binding)
+    return {"status": "checkpoint_ready", "controller_run_id": manifest["run_id"],
+            "runtime_run_root": str(run_root), "principal_id": machine_state["principal_id"],
+            "session_id": machine_state["session_id"], "grant_id": machine_state.get("grant_id"),
+            "checkpoint_sha256": machine_state.get("checkpoint_sha256"),
+            "preflight_sha256": machine_state.get("preflight_sha256"),
+            "authority_binding_digest": p.digest(authority_binding),
+            "controller_result": result, "production_access": False, "sanitized": True}
+
+
+def _runtime_manifest(state_value):
+    obs = state_value["stages"]["runtime_prepare"].get("observation") or {}
+    root = Path(str(obs.get("runtime_run_root") or ""))
+    expected_qli_run_id = str((state_value.get("binding") or {}).get("qualification_run_id") or "")
+    if not RUN_ID_RE.fullmatch(expected_qli_run_id):
+        raise Blocked("QLI_RUNTIME_RUN_ID_INVALID")
+    policy, _ = load()
+    require_complete_qli_policy(policy)
+    controller_id = str(obs.get("controller_run_id") or "")
+    expected_parent = Path(policy["runtime"]["root_parent"])
+    if (not root.is_absolute() or root.is_symlink() or not root.is_dir()
+            or not re.fullmatch(r"[a-f0-9]{24}", controller_id)
+            or root.parent != expected_parent
+            or root.name != "pocketlab-coordinated-runtime-" + controller_id):
+        raise Blocked("QLI_RUNTIME_MANIFEST_UNAVAILABLE")
+    from scripts.dev.lite import qualification_controller as controller
+    manifest = controller._read_manifest(controller._manifest_path(root))
+    if manifest.get("qli_run_id") != expected_qli_run_id:
+        raise Blocked("QLI_RUNTIME_RUN_ID_CHANGED")
+    return manifest
+
+
+def _case(policy, digest, run_id, case, state_dir, evidence_binding):
+    from qualification_producer_review import review, write_review
+    # Reuse the policy owner that reads the exact committed catalog/tool blobs
+    # and validates their administrator-pinned digests.  The returned scope is
+    # planning input only; the real case runner still owns generation and the
+    # independent reviewer reopens its resulting producer namespace.
+    scopes = readiness(ROOT, policy)
+    scope = scopes[case]
+    stage_dir = Path(state_dir) / case
+    draft = collect(policy, scope, run_id, stage_dir)
+    evidence = review(policy, digest, run_id, case, stage_dir / "output", evidence_binding)
+    write_review(stage_dir / "output", evidence)
+    return {"status": "independently_reviewed", "case_id": case,
+            "draft": draft, "review_digest": p.digest(evidence), "enhanced": True,
+            "fresh_generation": True, "resource_reservation": draft.get("resource_reservation"),
+            "production_access": False, "sanitized": True}
+
+
+def _anchor_transition(policy, state_value, authority_binding, *, state=None):
+    from qualification_anchor import transition, read_current, reconcile
+    from qualification_independent_authority import SignerClient, request_document
+    current = state_value["stages"]["anchor"].get("observation") or read_current(policy, ROOT)
+    predecessor = current.get("checkpoint")
+    if not isinstance(predecessor, dict):
+        raise Blocked("QLI_C3_CHECKPOINT_READBACK_INCOMPLETE")
+    old_state = predecessor.get("state")
+    if not isinstance(old_state, dict) or not isinstance(old_state.get("scopes"), dict):
+        raise Blocked("QLI_C3_STATE_READBACK_INCOMPLETE")
+    scope = "pocketlab-lite:ql-i"
+    prior = old_state["scopes"].get(scope)
+    if prior is not None and (not isinstance(prior, dict) or prior.get("revoked") is True):
+        raise Blocked("QLI_C3_SCOPE_REVOKED")
+    generation = (int(prior["generation"]) + 1) if prior is not None else 1
+    evidence_binding = {
+        **authority_binding,
+        "purpose": "qualification-evidence",
+        "capability": "external-anchor-review",
+        "artifact_identity": "c3-checkpoint",
+        "artifact_digest": p.digest(predecessor),
+    }
+    if state is not None:
+        stage_state = state.read()["stages"]["anchor_transition"]
+        operation_id = str(stage_state.get("operation_id") or "")
+        if not re.fullmatch(r"[a-f0-9]{32}", operation_id):
+            raise Blocked("QLI_C3_TRANSITION_OPERATION_INVALID")
+    else:
+        operation_id = secrets.token_hex(16)
+    evidence_binding["operation_id"] = operation_id
+    claims = {
+        "case_id": "C3-QLI",
+        "receipt_digest": p.digest({
+            "qualification_run_id": authority_binding["qualification_run_id"],
+            "grant_identity": authority_binding["grant_identity"],
+            "checkpoint_digest": p.digest(predecessor),
+        }),
+        "artifact_digest": p.digest(predecessor),
+        "source_commit": authority_binding["candidate_commit"],
+        "source_tree": authority_binding["candidate_tree"],
+        "run_id": authority_binding["qualification_run_id"],
+        "grant_id": authority_binding["grant_identity"],
+        "target_identity": authority_binding["target_identity"],
+        "audit_identity": "qli-independent-c3-review",
+    }
+    nonce = hashlib.sha256(("pocketlab-lite:qli-c3-evidence:" + operation_id
+                            + ":" + p.digest(predecessor)).encode()).hexdigest()
+    existing_intent = None
+    if state is not None:
+        existing_intent = state.read()["stages"]["anchor_transition"].get("intent")
+    if existing_intent is not None:
+        review_request = existing_intent.get("review_request") if isinstance(existing_intent, dict) else None
+        if (not isinstance(review_request, dict)
+                or review_request.get("operation_id") != operation_id
+                or review_request.get("nonce") != nonce
+                or review_request.get("binding") != evidence_binding
+                or review_request.get("claims") != claims):
+            raise Blocked("QLI_C3_TRANSITION_INTENT_CHANGED")
+    else:
+        review_request = request_document(
+            purpose="evidence", binding=evidence_binding, claims=claims, nonce=nonce)
+        if state is not None:
+            state.intent("anchor_transition", {
+                "schema_version": "pocketlab-lite.qli-anchor-transition-intent/v1",
+                "qualification_run_id": authority_binding["qualification_run_id"],
+                "grant_identity": authority_binding["grant_identity"],
+                "reviewer_binding_digest": p.digest(authority_binding),
+                "review_binding_digest": p.digest(evidence_binding),
+                "predecessor_digest": p.digest(predecessor),
+                "review_request": review_request,
+            })
+    signer = SignerClient(policy, policy_digest=authority_binding["policy_digest"], root=ROOT)
+    # Resume the exact evidence request if the signer response was interrupted.
+    review = signer.resume(review_request)
+    review_receipt_digest = p.digest(review["receipt"])
+    event = {
+        "schema_version": "pocketlab-lite.qli-anchor-observation/v1",
+        "qualification_run_id": authority_binding["qualification_run_id"],
+        "grant_identity": authority_binding["grant_identity"],
+        "candidate_commit": authority_binding["candidate_commit"],
+        "candidate_tree": authority_binding["candidate_tree"],
+        "policy_digest": authority_binding["policy_digest"],
+        "reviewer_binding_digest": p.digest(authority_binding),
+        "review_receipt_digest": review_receipt_digest,
+        "predecessor_digest": p.digest(predecessor),
+    }
+    next_state = {"workspace": old_state["workspace"], "trust": dict(old_state["trust"]),
+                  "scopes": {key: dict(value) for key, value in old_state["scopes"].items()}}
+    next_state["scopes"][scope] = {"generation": generation, "head": p.digest(event),
+                                   "revoked": False}
+    checkpoint = {
+        "schema_version": predecessor["schema_version"],
+        "workspace": predecessor["workspace"],
+        "sequence": int(predecessor["sequence"]) + 1,
+        "previous": p.digest(predecessor),
+        "state_digest": p.digest(next_state),
+        "state": next_state,
+        "previous_record": prior.get("head") if isinstance(prior, dict) else None,
+        "trust_generation": next_state["trust"]["generation"],
+        "scope": scope,
+        "activation_generation": generation,
+        "revoked": False,
+        "transition": "renewed" if prior is not None else "activated",
+        "at": p.utc(now()),
+    }
+    for key in ("migration_review_digest", "migration_history_digest",
+                "migration_source_head", "migration_source_tree"):
+        if key in predecessor:
+            checkpoint[key] = predecessor[key]
+    invocation = p.digest(checkpoint)
+    reviewer = p.digest(authority_binding)
+    if state is not None:
+        state.update_intent("anchor_transition", {
+            "reviewer_binding_digest": reviewer,
+            "review_binding_digest": p.digest(evidence_binding),
+            "review_receipt_digest": review_receipt_digest,
+            "review": review,
+            "event": event,
+            "predecessor_digest": p.digest(predecessor),
+            "checkpoint_digest": invocation,
+            "checkpoint": checkpoint,
+        })
+    prepared = transition(policy, ROOT, action="prepare", expected_digest=current["checkpoint_digest"],
+                          checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer)
+    committed = transition(policy, ROOT, action="commit", expected_digest=prepared["pending_digest"],
+                           checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer)
+    reconciled = reconcile(policy, ROOT, committed.get("current_digest") or invocation)
+    return {"status": "transition_reconciled", "prepare": prepared, "commit": committed,
+            "review_receipt_digest": review_receipt_digest,
+            "reconcile": reconciled, "production_access": False, "sanitized": True}
+
+
+def _runtime_promote(state_value):
+    from scripts.dev.lite import qualification_machine_controller as machine
+    manifest = _runtime_manifest(state_value)
+    with _runtime_authorization_environment(state_value["binding"]["qualification_run_id"]):
+        result = machine.activate(manifest)
+    return {"status": result.get("status"), "grant_id": result.get("grant_id"),
+            "authority": result.get("authority_observation"), "production_access": False,
+            "sanitized": True}
+
+
+def _runtime_recovery(state_value):
+    manifest = _runtime_manifest(state_value)
+    if manifest.get("phase") not in {
+            "recovery_required", "recovery_authority_started", "machine_cutover_started",
+            "cutover_started", "cutover_unproved"}:
+        return {"status": "not_required", "phase": manifest.get("phase"),
+                "uncertain_effect": False, "production_access": False, "sanitized": True}
+    from scripts.dev.lite import qualification_machine_controller as machine
+    with _runtime_authorization_environment(state_value["binding"]["qualification_run_id"]):
+        result = machine.recover(manifest)
+    if result.get("status") not in {"reconciled"}:
+        raise Blocked("QLI_RUNTIME_RECOVERY_UNPROVED")
+    return {"status": result.get("status"), "uncertain_effect": False,
+            "recovery": result.get("recovery"), "production_access": False, "sanitized": True}
+
+
+def _credentials(state_value):
+    from scripts.dev.lite import qualification_machine_controller as machine
+    manifest = _runtime_manifest(state_value)
+    if manifest.get("phase") not in {"committed", "recovered"}:
+        raise Blocked("QLI_TERMINAL_REVOCATION_NOT_PERMITTED")
+    with _runtime_authorization_environment(state_value["binding"]["qualification_run_id"]):
+        return machine.revoke(manifest)
+
+
+def _cleanup(state_value):
+    from scripts.dev.lite import qualification_controller as controller
+    manifest = _runtime_manifest(state_value)
+    result = controller.cleanup(manifest, remove_root=False)
+    cleanup = result.get("cleanup") if isinstance(result.get("cleanup"), dict) else {}
+    if cleanup.get("status") != "PASS":
+        raise Blocked("QLI_TERMINAL_CLEANUP_UNPROVED")
+    return {"status": "cleaned", "root_removed": False,
+            "services_stopped": cleanup.get("run_owned_services_stopped") is True,
+            "protected_state_preserved": True, "production_access": False, "sanitized": True}
+
+
+def _reconcile_runtime_prepare(state, policy, digest):
+    """Read a run-owned manifest and bind only a proven checkpoint."""
+    from scripts.dev.lite import qualification_controller as controller
+    qli_id = state.binding["qualification_run_id"]
+    root = Path(policy["runtime"]["root_parent"]) / ("pocketlab-coordinated-runtime-" + qli_id[:24])
+    if root.is_symlink() or not root.is_dir():
+        raise Blocked("QLI_RUNTIME_PREPARATION_EFFECT_UNCERTAIN")
+    try:
+        manifest = controller._read_manifest(controller._manifest_path(root))
+    except Exception as exc:
+        raise Blocked("QLI_RUNTIME_PREPARATION_EFFECT_UNCERTAIN") from exc
+    machine_state = manifest.get("machine_authority")
+    if (manifest.get("phase") not in {"machine_checkpoint_ready", "committed", "recovered"}
+            or manifest.get("qli_run_id") != qli_id
+            or not isinstance(machine_state, dict)
+            or machine_state.get("state") not in {"checkpoint_ready", "committed", "recovered", "revoked"}
+            or not machine_state.get("grant_id") or not machine_state.get("session_id")
+            or not machine_state.get("principal_id")):
+        raise Blocked("QLI_RUNTIME_PREPARATION_EFFECT_UNCERTAIN")
+    current_policy, current_digest = load()
+    if current_digest != digest:
+        raise Blocked("QLI_POLICY_CHANGED")
+    authority_binding = binding_for(
+        current_policy, current_digest, qli_id,
+        session_id=str(machine_state["session_id"]), principal_id=str(machine_state["principal_id"]),
+        purpose="backend-runtime-promotion", capability="runtime-promotion",
+        artifact_identity="backend-runtime", artifact_digest=policy["runtime"]["source_sha256"],
+        grant_identity=str(machine_state["grant_id"]),
+        operation_id=str(machine_state.get("operation_id") or ""))
+    state.bind_authority(authority_binding)
+    observation = {
+        "status": "checkpoint_readback",
+        "controller_run_id": manifest.get("run_id"),
+        "runtime_run_root": str(root),
+        "principal_id": machine_state["principal_id"],
+        "session_id": machine_state["session_id"],
+        "grant_id": machine_state["grant_id"],
+        "checkpoint_sha256": machine_state.get("checkpoint_sha256"),
+        "preflight_sha256": machine_state.get("preflight_sha256"),
+        "authority_binding_digest": p.digest(authority_binding),
+        "production_access": False, "sanitized": True,
+    }
+    if machine_state.get("state") == "revoked":
+        observation["credential_status"] = "already_revoked"
+    return observation
+
+
+def _reconcile_producer(policy, digest, state, directory, case):
+    from qualification_producer_review import read_review
+    evidence_binding = state.binding
+    output = Path(directory) / case / "output"
+    review_path = output / (case + ".independent-review.json")
+    if review_path.is_file() and not review_path.is_symlink():
+        review = read_review(policy, digest, output, case, evidence_binding,
+                             state.binding["qualification_run_id"])
+    else:
+        # The producer reviewer writes its exact signer request before the
+        # exchange.  Reopening the reviewer therefore resumes a lost response
+        # from the independent ledger instead of generating a new authority.
+        from qualification_producer_review import review as review_case, write_review
+        review = review_case(policy, digest, state.binding["qualification_run_id"],
+                             case, output, evidence_binding)
+        write_review(output, review)
+    return {"status": "independent_review_readback", "case_id": case,
+            "review_digest": p.digest(review), "fresh_generation": True,
+            "enhanced": True, "resource_reservation": review.get("resource_reservation"),
+            "production_access": False, "sanitized": True}
+
+
+def _reconcile_credentials(state_value):
+    from scripts.dev.lite import qualification_machine_controller as machine
+    manifest = _runtime_manifest(state_value)
+    if manifest.get("phase") not in {"committed", "recovered"}:
+        raise Blocked("QLI_CREDENTIAL_REVOCATION_EFFECT_UNCERTAIN")
+    with _runtime_authorization_environment(state_value["binding"]["qualification_run_id"]):
+        status = machine.credential_status(manifest)
+    return {**status, "status": "revoked_readback", "production_access": False, "sanitized": True}
+
+
+def _pipeline(state, directory, policy, digest):
+    qli_id = state.binding["qualification_run_id"]
+    stage = lambda name, action: _state_stage(
+        state, name, action, policy=policy, digest=digest)
+    stage("host", lambda: _host(policy))
+    stage("authority", lambda: _authority(policy))
+    evidence_binding = state.binding
+    stage("github", lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding))
+    stage("pypi", lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding))
+    stage("anchor", lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
+    # The backend release grant is deliberately admitted only after the
+    # potentially long Enhanced producer lanes.  Its ten-minute lifetime then
+    # covers checkpoint, independent promotion/recovery authorization, native
+    # cutover and terminal readback without requiring a lifetime extension.
+    stage("runtime_prepare", lambda: _runtime_prepare(policy, qli_id, state))
+    value = state.read()
+    authority_binding = value.get("authority_binding")
+    if not isinstance(authority_binding, dict):
+        raise Blocked("QLI_RUNTIME_AUTHORITY_BINDING_UNPROVED")
+    stage("anchor_transition", lambda: _anchor_transition(
+        policy, state.read(), authority_binding, state=state))
+    stage("runtime_promotion", lambda: _runtime_promote(state.read()))
+    stage("runtime_recovery", lambda: _runtime_recovery(state.read()))
+    stage("reconcile", lambda: {"status": "all_required_owners_read_back", "source": binding(policy, digest),
+                                                "stages": {key: state.read()["stages"][key]["state"] for key in STAGES},
+                                                "production_access": False, "sanitized": True})
+    stage("credentials", lambda: _credentials(state.read()))
+    stage("cleanup", lambda: _cleanup(state.read()))
+    return state.read()
+
+
+def _recover_started(state, directory):
+    value = state.reconcile()
+    uncertain = value.get("uncertain_stages") or []
+    if not uncertain:
+        return value
+    if len(uncertain) != 1:
+        raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
+    stage = uncertain[0]
+    value = state.read()
     policy, digest = load()
-    scopes = readiness(root, policy)
-    results = {}
-    with open_run(policy, digest, create=not resume) as (fd, directory, run):
-        preflight(policy, directory)
-        for stage, case in zip(STAGES[:2], OPS[:2]):
-            same_policy(digest)
-            readiness(root, policy)
-            result = run_stage(fd, directory, run, stage,
-                lambda target: collect(policy, scopes[case], run["run_id"], target),
-                lambda target: draft_readback(policy, run["run_id"], case, target / "output"))
-            results[stage] = signed_readback(policy, run["run_id"], case, directory / stage / "output")
-        same_policy(digest)
-        readiness(root, policy)
-        result = run_stage(fd, directory, run, "anchor",
-            lambda _: anchor_read(policy), lambda _: anchor_read(policy))
-        results["anchor"] = result["observation"]
-        same_policy(digest)
-        readiness(root, policy)
-        return {"status": "partial", "run_id": run["run_id"],
-                "source_identity": run["binding"], "observations": results,
-                "remaining_source": list(MISSING), "execution_authorization": False,
-                "production_access": False}
+    _fence_stage(state, policy, digest, allow_expired_authority=True)
+    if stage == "host":
+        state.terminal("host", _host(policy))
+        return state.reconcile()
+    if stage == "authority":
+        state.terminal("authority", _authority(policy))
+        return state.reconcile()
+    if stage == "runtime_prepare":
+        state.terminal("runtime_prepare", _reconcile_runtime_prepare(state, policy, digest))
+        return state.reconcile()
+    if stage in {"github", "pypi"}:
+        case = "Q4-005" if stage == "github" else "Q4-006"
+        observation = _reconcile_producer(policy, digest, state, directory, case)
+        if isinstance(observation.get("resource_reservation"), dict):
+            state.record_resource_observation(observation["resource_reservation"])
+        state.terminal(stage, observation)
+        return state.reconcile()
+    if stage == "anchor":
+        state.terminal("anchor", __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
+        return state.reconcile()
+    if stage == "anchor_transition":
+        from qualification_anchor import reconcile_transition
+        authority_binding = value.get("authority_binding")
+        if not isinstance(authority_binding, dict):
+            raise Blocked("QLI_RUNTIME_AUTHORITY_BINDING_UNPROVED")
+        intent = value["stages"]["anchor_transition"].get("intent")
+        if isinstance(intent, dict) and isinstance(intent.get("review"), dict):
+            observation = reconcile_transition(policy, ROOT, authority_binding, intent)
+        else:
+            # The durable request intent exists before independent evidence
+            # signing. Re-submit that exact request, then continue the normal
+            # C3 prepare/commit path without replaying an already observed
+            # ledger transition.
+            observation = _anchor_transition(policy, value, authority_binding, state=state)
+        state.terminal("anchor_transition", observation)
+        return state.reconcile()
+    if stage == "runtime_recovery":
+        state.terminal("runtime_recovery", _runtime_recovery(value))
+        return state.reconcile()
+    if stage == "credentials":
+        state.terminal("credentials", _reconcile_credentials(value))
+        return state.reconcile()
+    if stage == "cleanup":
+        state.terminal("cleanup", _cleanup(value))
+        return state.reconcile()
+    if stage == "reconcile":
+        state.terminal("reconcile", {"status": "readback", "stages": {
+            key: item.get("state") for key, item in value["stages"].items()
+        }, "production_access": False, "sanitized": True})
+        return state.reconcile()
+    if stage == "runtime_promotion":
+        manifest = _runtime_manifest(value)
+        phase = manifest.get("phase")
+        if phase in {"recovery_required", "machine_cutover_started", "cutover_started", "cutover_unproved"}:
+            recovery = _state_stage(state, "runtime_recovery", lambda: _runtime_recovery(state.read()))
+            state.terminal("runtime_promotion", {"status": "uncertain_effect_reconciled", "recovery": recovery,
+                                                 "production_access": False, "sanitized": True})
+        elif phase in {"machine_checkpoint_ready", "machine_authority_started"}:
+            # No native cutover has started. Resume the exact signer request
+            # intent (or create it once) and let the existing promotion owner
+            # advance the checkpoint without replaying a cutover effect.
+            promoted = _runtime_promote(state.read())
+            state.terminal("runtime_promotion", promoted)
+        elif phase in {"committed", "recovered"}:
+            state.terminal("runtime_promotion", {"status": "committed_readback_no_replay",
+                                                 "production_access": False, "sanitized": True})
+        else:
+            raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
+        return state.reconcile()
+    raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
 
 
-def status(root):
+def _report(policy, digest, state, *, host=None, reason=None):
+    value = state.read()
+    terminal = value.get("terminal") or {}
+    source = {"repository": policy["repository"], "branch": policy["branch"],
+              "candidate_commit": policy["source_head"], "candidate_tree": policy["source_tree"],
+              "policy_digest": digest, "workspace_identity": policy["workspace"]}
+    return {"status": terminal.get("status") or ("recovery-required" if value.get("recovery_required") else "incomplete"),
+            "reason_code": reason or terminal.get("reason"), "run_id": value["run_id"],
+            "source_identity": source, "host_readiness": host or "observed",
+            "authority_binding": value.get("authority_binding"),
+            "stages": {key: {"state": item.get("state"), "status": (item.get("observation") or {}).get("status")}
+                       for key, item in value["stages"].items()},
+            "resource_reservation": value.get("resource_reservation"),
+            "execution_authorization": False, "production_access": False,
+            "cleanup": value.get("cleanup"), "sanitized": True}
+
+
+def orchestrate(root=SOURCE_ROOT, *, resume=False):
+    """Run or resume the durable source-owned QL-I pipeline."""
+    policy, digest = load()
+    require_complete_qli_policy(policy)
+    if resume:
+        runs_directory = Path(policy["evidence_root"]) / "qli-runs"
+        candidates = sorted((item for item in runs_directory.iterdir()
+                             if item.is_dir() and RUN_ID_RE.fullmatch(item.name)),
+                            key=lambda item: item.stat().st_mtime_ns, reverse=True)
+        if not candidates:
+            raise Blocked("QLI_NO_RUN_TO_RESUME")
+        directory = candidates[0]
+        state, _ = _load_state(directory, policy=policy, digest=digest)
+        # Recovery is part of the same guarded disposition block below.  If an
+        # owner cannot reconcile a started stage, the run is durably marked
+        # recovery-required rather than returning an unrecorded CLI error.
+    else:
+        state, directory = _new_state(policy, digest)
+    try:
+        if resume:
+            _recover_started(state, directory)
+        final = _pipeline(state, directory, policy, digest)
+        if all(final["stages"][stage].get("state") == "observed" for stage in STAGES):
+            state.terminal_disposition("complete", reason="all QL-I owners reached terminal readback",
+                                       cleanup={"state": "observed", "protected_state_preserved": True})
+    except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        current = state.reconcile()
+        status = "recovery-required" if current.get("uncertain_stages") else "blocked"
+        state.terminal_disposition(status, reason=code(exc), cleanup={"state": "pending", "protected_state_preserved": True})
+        raise Blocked(code(exc)) from exc
+    return _report(policy, digest, state)
+
+
+def status(root=SOURCE_ROOT):
     report = {"status": "blocked", "source_identity": None, "run_id": None,
-              "observations": {}, "host_readiness": "not_established",
-              "remaining_source": list(MISSING), "host_changes_applied": False,
-              "execution_authorization": False, "production_access": False}
+              "stages": {}, "host_readiness": "not_established",
+              "execution_authorization": False, "production_access": False,
+              "qualification_execution": "not_run_by_source_session", "sanitized": True}
     try:
         report["source_identity"] = {"source_head": oid(git(root, "rev-parse", "HEAD")),
                                      "source_tree": oid(git(root, "rev-parse", "HEAD^{tree}"))}
-    except (OSError, ValueError, subprocess.SubprocessError):
-        pass
-    try:
         report["historical_qualification"] = historical(root)
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
         report["historical_qualification"] = None
     try:
         policy, digest = load()
-        report["source_identity"] = binding(policy, digest)
-        readiness(root, policy)
-        report["host_readiness"] = "local_prerequisites_observed"
-        # A ready namespace pin is not independently measured egress policy.
-        with absolute_dir(Path(policy["evidence_root"])) as parent:
-            if not exists(parent, _slot(digest)):
-                report["reason_code"] = "QLI_NO_RUN_AND_SOURCE_INCOMPLETE"
-                return report
-        with open_run(policy, digest) as (fd, directory, run):
-            report["run_id"] = run["run_id"]
-            for stage in STAGES:
-                value = stage_record(fd, stage, run)
-                if value:
-                    if stage in STAGES[:2]:
-                        case = OPS[STAGES.index(stage)]
-                        report["observations"][stage] = signed_readback(policy, run["run_id"], case, directory / stage / "output")
-                    else:
-                        report["observations"][stage] = value["observation"]
-        report["status"] = "partial"
-        report["reason_code"] = "QLI_FULL_WORKFLOW_SOURCE_INCOMPLETE"
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
-        report["reason_code"] = code(exc)
-        if report["reason_code"] in ("QLI_STAGE_EFFECT_UNCERTAIN", "QLI_STAGE_RECONCILIATION_REQUIRED"):
+        require_complete_qli_policy(policy)
+        report["source_identity"] = {**binding(policy, digest), "source_head": policy["source_head"],
+                                     "source_tree": policy["source_tree"]}
+        from qualification_host_setup import discover
+        host = discover(root)
+        report["host_readiness"] = host.get("status", "blocked")
+        report["host"] = {"status": host.get("status"), "reason_codes": host.get("reason_codes", []),
+                          "authority": host.get("authority", {}).get("ready"),
+                          "egress": host.get("egress", {}).get("effective"),
+                          "c3": host.get("c3", {}).get("reusable"),
+                          "credentials": host.get("credentials", {}).get("ready")}
+        directory = Path(policy["evidence_root"]) / "qli-runs"
+        if not directory.is_dir():
+            report["reason_code"] = "QLI_NO_RUN"
+            return report
+        candidates = sorted((item for item in directory.iterdir() if item.is_dir() and RUN_ID_RE.fullmatch(item.name)),
+                            key=lambda item: item.stat().st_mtime_ns, reverse=True)
+        if not candidates:
+            report["reason_code"] = "QLI_NO_RUN"
+            return report
+        state, _ = _load_state(candidates[0], policy=policy, digest=digest)
+        value = state.read()
+        report.update(_report(policy, digest, state, host=host.get("status")))
+        uncertain = [stage for stage, item in value["stages"].items()
+                     if item.get("state") == "started"]
+        if uncertain:
             report["status"] = "recovery-required"
-        elif report["reason_code"] == "P3_LOCK_BUSY":
-            report["reason_code"] = "QLI_RUN_LEASE_HELD"
+            report["reason_code"] = "QLI_STAGE_EFFECT_UNCERTAIN"
+    except (OSError, ValueError, TypeError, KeyError, RunStateError, subprocess.SubprocessError) as exc:
+        report["reason_code"] = code(exc)
     return report
 
 
 def render(report, command):
     print("POCKET LAB LITE")
-    print("Developer Qualification Environment" if command == "setup" else "R01 Live Qualification")
-    print("-" * 56)
-    print("Status:", report["status"].upper())
-    if report.get("host_readiness"):
-        print("Local prerequisites:", report["host_readiness"].replace("_", " "))
+    print("QL-I unattended qualification source workflow" if command != "setup" else "QL-I host setup")
+    print("-" * 60)
+    print("Status:", str(report.get("status", "blocked")).upper())
+    print("Host readiness:", str(report.get("host_readiness", "not_established")).replace("_", " "))
     if report.get("run_id"):
         print("Run:", report["run_id"])
     if report.get("reason_code"):
         print("Reason:", report["reason_code"])
-    for stage, value in report.get("observations", {}).items():
-        print(stage + ":", value["status"].replace("_", " "))
+    for stage, value in (report.get("stages") or {}).items():
+        print(stage + ":", str(value.get("status") or value.get("state") or "not started").replace("_", " "))
     print("Production access: denied")
-    print("Full qualification: not established")
-    if report.get("reason_code") == "QLI_ADMINISTRATOR_POLICY_REQUIRED":
-        print("Next: independent administrator establishes reviewed policy and isolated resources.")
-    else:
-        print("Next: reconcile any uncertain effect; complete remaining independent qualification source.")
+    print("Qualification claim: source path only until independently executed")
 
 
 def main(argv=None):
@@ -373,18 +1128,25 @@ def main(argv=None):
     parser.add_argument("command", choices=("qualify", "resume", "status", "setup"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "setup":
+        from qualification_host_setup import discover, prepare_unprivileged
+        report = prepare_unprivileged(ROOT, discover(ROOT))
+        if args.json:
+            print(p.canonical(report).decode())
+        else:
+            render({**report, "host_readiness": report.get("status")}, args.command)
+        return 0 if report.get("status") == "ready_for_qualification" else 2
     try:
-        report = (orchestrate(ROOT, resume=args.command == "resume")
-                  if args.command in ("qualify", "resume") else status(ROOT))
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
-        report = {"status": "blocked", "reason_code": code(exc),
-                  "remaining_source": list(MISSING), "execution_authorization": False,
-                  "production_access": False}
+        report = orchestrate(ROOT, resume=args.command == "resume") if args.command in {"qualify", "resume"} else status(ROOT)
+    except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        report = {"status": "recovery-required" if str(exc) == "QLI_STAGE_EFFECT_UNCERTAIN" else "blocked",
+                  "reason_code": code(exc), "execution_authorization": False,
+                  "production_access": False, "qualification_execution": "not_established", "sanitized": True}
     if args.json:
-        print(json.dumps(report, sort_keys=True, separators=(",", ":")))
+        print(p.canonical(report).decode())
     else:
         render(report, args.command)
-    return 2  # No current path establishes full independent qualification.
+    return 0 if report.get("status") == "complete" else 2
 
 
 if __name__ == "__main__":

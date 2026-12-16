@@ -81,12 +81,37 @@ def bounded_run(argv, root, deadline, *, offline=False, output=None):
     budget(root)
     if time.monotonic() >= deadline:
         raise p.PolicyError("P4_PYPI_GENERATION_TIME_LIMIT")
+    if os.environ.get("POCKETLAB_QLI_EGRESS_REQUIRED") == "1" and not offline:
+        try:
+            from dev_storage_r01_live_policy import load, require_complete_qli_policy
+            from qualification_egress import run_child
+            policy, _ = load()
+            require_complete_qli_policy(policy)
+            result = run_child(policy, [str(item) for item in argv], cwd=Path(root),
+                               deadline=deadline,
+                               output=Path(output) if isinstance(output, (str, Path)) else None,
+                               base_env=environment(root, offline=offline))
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            if isinstance(exc, p.PolicyError):
+                raise
+            raise p.PolicyError("QLI_EGRESS_CHILD_FAILED") from exc
+        if result.get("status") != "completed":
+            raise p.PolicyError("QLI_EGRESS_CHILD_FAILED")
+        return
     def child_limits():
         resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_WHEEL, MAX_WHEEL))
-    child = subprocess.Popen(argv, cwd=root, env=environment(root, offline=offline),
-                             stdin=subprocess.DEVNULL, stdout=output if output is not None else subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=child_limits)
+    owned_output = None
+    stream = output
+    if isinstance(output, (str, Path)):
+        owned_output = Path(output).open("xb")
+        stream = owned_output
+    child = None
     try:
+        child = subprocess.Popen(argv, cwd=root, env=environment(root, offline=offline),
+                                 stdin=subprocess.DEVNULL,
+                                 stdout=stream if stream is not None else subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True,
+                                 preexec_fn=child_limits)
         while child.poll() is None:
             if time.monotonic() >= deadline:
                 raise p.PolicyError("P4_PYPI_GENERATION_TIME_LIMIT")
@@ -96,12 +121,14 @@ def bounded_run(argv, root, deadline, *, offline=False, output=None):
             raise p.PolicyError("P4_PYPI_COMMAND_FAILED")
         budget(root)
     finally:
-        if child.poll() is None:
+        if child is not None and child.poll() is None:
             try:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.wait(timeout=5)
             except (OSError, subprocess.TimeoutExpired):
                 pass
+        if owned_output is not None:
+            owned_output.close()
 
 
 def wheel_rows(wheelhouse, *, upstream=None):
@@ -203,9 +230,8 @@ def verify_installed(rows, baseline, installed):
 
 def installed_list(python, root, deadline, filename):
     path = root / filename
-    with path.open("xb") as output:
-        bounded_run([str(python), "-m", "pip", "list", "--format=json"], root, deadline,
-                    offline=True, output=output)
+    bounded_run([str(python), "-m", "pip", "list", "--format=json"], root, deadline,
+                offline=True, output=path)
     with absolute_dir(root) as fd:
         from dev_storage_fs import read_bounded
         return p.decode(read_bounded(fd, filename, 256 * 1024, private=False))

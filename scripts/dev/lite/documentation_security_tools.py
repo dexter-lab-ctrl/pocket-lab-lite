@@ -306,6 +306,16 @@ def request(url: str, *, offline: bool = False, max_bytes: int | None = None,
             managed_deadline: float | None = None) -> bytes:
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
+    if os.environ.get("POCKETLAB_QLI_EGRESS_REQUIRED") == "1":
+        try:
+            from dev_storage_r01_live_policy import load, require_complete_qli_policy
+            from qualification_egress import fetch
+            policy, _ = load()
+            require_complete_qli_policy(policy)
+            return fetch(policy, url, deadline=managed_deadline or (time.monotonic() + 300),
+                         max_bytes=max_bytes or 2 * 1024 * 1024, cwd=ROOT)
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ValueError("QLI_EGRESS_CHILD_FAILED") from exc
     if managed_deadline is not None:
         if type(max_bytes) is not int or max_bytes <= 0:
             raise ValueError("P4_CACHE_METADATA_LIMIT")
@@ -331,6 +341,28 @@ def download_file(url: str, target: Path, *, offline: bool = False, max_bytes: i
     """Download to a cache file with safe best-effort HTTP Range resume."""
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
+    if os.environ.get("POCKETLAB_QLI_EGRESS_REQUIRED") == "1":
+        try:
+            from dev_storage_r01_live_policy import load, require_complete_qli_policy
+            from qualification_egress import run_child, validate_url
+            policy, _ = load()
+            require_complete_qli_policy(policy)
+            validate_url(policy, url)
+            if type(max_bytes) is not int or type(expected_bytes) is not int or not 0 < expected_bytes <= max_bytes:
+                raise ValueError("QLI_EGRESS_DOWNLOAD_LIMIT")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            partial = target.with_name(target.name + ".part")
+            if partial.exists() or partial.is_symlink():
+                raise ValueError("QLI_EGRESS_PARTIAL_DOWNLOAD_PRESENT")
+            run_child(policy, ["--fetch", url, "--max-bytes", str(max_bytes)],
+                      cwd=ROOT, deadline=managed_deadline or (time.monotonic() + (max_seconds or 300)),
+                      output=partial)
+            if partial.stat().st_size != expected_bytes:
+                raise ValueError("QLI_EGRESS_RESPONSE_SIZE_MISMATCH")
+            os.replace(partial, target)
+            return
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ValueError("QLI_EGRESS_CHILD_FAILED") from exc
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
     if managed_deadline is not None:

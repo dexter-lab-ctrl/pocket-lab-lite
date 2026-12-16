@@ -211,19 +211,19 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_r01_live_status.py {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r01:live:qualify:
-    desc: Independently pinned Enhanced producer collection and external anchor read (partial source)
+    desc: Run the unified source-owned QL-I workflow; live qualification remains separately authorized
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py qualify {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r01:live:resume:
-    desc: Read back exact completed stages and continue only never-started stages
+    desc: Reconcile started stages and continue only safe never-started stages
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py resume {{.CLI_ARGS}}'
 
   lite:dev:qualification:setup:
-    desc: Read-only independent host policy and prerequisite discovery; no privilege escalation
+    desc: Discovery-first idempotent QL-I host preparation with one consolidated administrator boundary
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}'
@@ -247,15 +247,73 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}'
 
   lite:dev:qualification:credentials:revoke:
+    desc: Revoke one approved role-specific independent credential through the custodian
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_credentials.py revoke {{.CLI_ARGS}}'
+
+  lite:dev:qualification:credentials:rotate:
+    desc: Rotate one approved role-specific independent credential through the custodian
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_credentials.py rotate {{.CLI_ARGS}}'
+
+  lite:dev:qualification:runtime:machine-revoke:
     desc: Revoke the exact terminal runtime machine principal after recovery disposition
+    internal: true
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r01:live:regression:
-    desc: Deferred QL-I source status and producer scope regression (no live effects)
+    desc: Deferred QL-I behavioral regressions (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+
+  lite:dev:qualification:regression:authority:
+    desc: Deferred backend authority, OPA, bootstrap and one-shot grant regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py'
+
+  lite:dev:qualification:regression:producers:
+    desc: Deferred producer scope, effective egress, Enhanced resource and receipt regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_producers.py'
+
+  lite:dev:qualification:regression:signer:
+    desc: Deferred independent signer binding, replay and custody regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_runtime_readback.py -k "signer or readback"'
+
+  lite:dev:qualification:regression:c3:
+    desc: Deferred C3 identity, peer, custody, continuity and privileged-entrypoint regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_external.py -k c3'
+
+  lite:dev:qualification:regression:runtime:
+    desc: Deferred coordinated-runtime cutover and lifecycle regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k runtime'
+
+  lite:dev:qualification:regression:recovery:
+    desc: Deferred uncertain-effect, recovery authorization and cleanup regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k recovery'
+
+  lite:dev:qualification:regression:orchestration:
+    desc: Deferred durable run-state, resume, terminal and resource reconciliation regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k orchestration'
+
+  lite:dev:qualification:regression:cli:
+    desc: Deferred CLI, JSON status, schema and storage-lifecycle regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k cli'
+
+  lite:dev:qualification:regression:storage:
+    desc: Deferred protected-storage, NAS identity and cleanup-disposition regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k storage'
 
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation

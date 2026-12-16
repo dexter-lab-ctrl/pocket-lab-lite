@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import hashlib
 import json
 import os
+import re
 
 from . import lite_harness as harness, qualification_context as q
 from . import qualification_host_policy as host
@@ -51,7 +53,7 @@ def session_binding(conn, principal_id, session_id, scope, trust):
             "key_fingerprint": row["public_key_fingerprint"]}, row["expires_at"]
 
 
-def binding_for(conn, context, payload, scope):
+def binding_for(conn, context, payload, scope, *, grant_identity=None):
     actor, auth, session = context.get("actor", {}), context.get("authorization", {}), context.get("harness", {})
     if (actor.get("type") != "synthetic_machine" or auth.get("owner_authority")
             or auth.get("role") is not None or session.get("profile") != host.PROFILE
@@ -59,12 +61,33 @@ def binding_for(conn, context, payload, scope):
             or context.get("session", {}).get("auth_method") != harness.HARNESS_AUTH_METHOD
             or actor.get("identity_id") != session.get("principal_id")):
         _deny()
+    policy, policy_digest = host.approved()
     principal = actor["identity_id"]
+    qualification_run_id = os.environ.get("POCKETLAB_QLI_RUN_ID", "")
+    if not re.fullmatch(r"[a-f0-9]{32}", qualification_run_id):
+        _deny()
     trust = authority._trust(conn)
     machine, expires = session_binding(conn, principal, session["session_id"], scope, trust)
     ws = authority._workspace(conn)
     enterprise = conn.execute("SELECT enabled FROM enterprise_configuration WHERE configuration_id=1").fetchone()
     if enterprise and enterprise["enabled"]:
+        _deny()
+    operation_id = hashlib.sha256(json.dumps({
+        "action": host.ACTION, "principal": principal,
+        "session": session["session_id"], "candidate": policy["source_head"],
+        "tree": policy["source_tree"], "baseline": policy["runtime"]["baseline_sha"],
+        "qualification_run_id": qualification_run_id,
+        "target_identity": policy["target_identity"],
+        "workspace_identity": policy["workspace"],
+        "runtime_identity": policy["runtime_identity"],
+        "artifact_digest": policy["runtime"]["source_sha256"],
+        "resource_scope": policy["resource_scope"],
+        "trusted_key_pins": policy["trusted_key_pins"],
+        "policy": policy_digest,
+    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:32]
+    if grant_identity is None:
+        grant_identity = hashlib.sha256(("pocketlab-lite:qli-grant:" + operation_id).encode()).hexdigest()[:32]
+    if not re.fullmatch(r"[a-f0-9]{32}", str(grant_identity)):
         _deny()
     value = {"action": host.ACTION, "request": payload.model_dump(),
              "workspace": ws["workspace_id"], "boundary_revision": ws["boundary_revision"],
@@ -74,7 +97,33 @@ def binding_for(conn, context, payload, scope):
              "owner": principal, "versions": [], "authority_type": "qualification_machine",
              "machine": machine, "profile_revision": authority._prefs(conn)["revision"],
              "registry_revision": registry_revision(), "trust": dict(trust),
-             "policy_revision": authority._policy(conn), "release_preparation": scope}
+             "policy_revision": authority._policy(conn), "release_preparation": scope,
+             "qli_binding": {
+                 "repository": policy["repository"], "branch": policy["branch"],
+                 "candidate_commit": policy["source_head"], "candidate_tree": policy["source_tree"],
+                 "baseline_commit": policy["runtime"]["baseline_sha"],
+                 "workspace_identity": policy["workspace"],
+                 "runtime_identity": policy["runtime_identity"],
+                 "qualification_run_id": qualification_run_id,
+                 "target_identity": policy["target_identity"],
+                 "policy_digest": policy_digest,
+                 "policy_revision": policy["policy_revision"],
+                 "authority_epoch": policy["authority_epoch"],
+                 "delegation_revision": policy["delegation_revision"],
+                 "resource_scope": policy["resource_scope"],
+                 "trusted_key_pins": policy["trusted_key_pins"],
+                 "principal_identity": principal,
+                 "session_identity": session["session_id"],
+                 "capability": "lifecycle.release.prepare",
+                 "purpose": host.PURPOSE,
+                 "artifact_identity": "release-preparation",
+                 "artifact_digest": policy["runtime"]["source_sha256"],
+                 "expires_at": expires,
+                 "operation_id": operation_id,
+                 "grant_identity": str(grant_identity),
+                 "revocation_state": "active",
+                 "production_access": False,
+             }}
     return value, expires
 
 

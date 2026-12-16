@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I protected runtime readback",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "status", "request_nonce", "operation_id", "purpose",
+    "binding_digest", "observation", "issued_at", "expires_at",
+    "signature", "public_key", "sanitized"
+  ],
+  "properties": {
+    "schema": {"const": "pocketlab-lite.ql-i-runtime-readback/v1"},
+    "status": {"const": "observed"},
+    "request_nonce": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "purpose": {"enum": ["promotion", "recovery"]},
+    "binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "operation_id", "purpose", "qualification_run_id",
+        "grant_id", "candidate_sha", "current_production_sha", "artifact_sha256",
+        "checkpoint_sha256", "preflight_sha256", "journal_digest", "journal_state",
+        "state_digest", "observed_at", "sanitized"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.ql-i-runtime-readback/v1"},
+        "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "purpose": {"enum": ["promotion", "recovery"]},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "grant_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "candidate_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "current_production_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "artifact_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "checkpoint_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "preflight_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "journal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "journal_state": {"enum": ["not_started", "present"]},
+        "journal_phase": {"type": ["string", "null"], "maxLength": 120},
+        "journal_status": {"type": ["string", "null"], "maxLength": 120},
+        "state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "sanitized": {"const": true}
+      }
+    },
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "signature": {"type": "string", "minLength": 80, "maxLength": 128},
+    "public_key": {"type": "string", "minLength": 40, "maxLength": 64},
+    "sanitized": {"const": true}
+  }
+}

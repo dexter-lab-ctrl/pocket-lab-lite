@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I purpose-limited authority request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "nonce", "operation_id", "purpose", "binding", "claims"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.ql-i-independent-authority/v1"},
+    "nonce": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "purpose": {"enum": ["promotion", "recovery", "evidence"]},
+    "binding": {"$ref": "qli-run-state.schema.json#/$defs/binding"},
+    "claims": {"type": "object", "minProperties": 1, "additionalProperties": true}
+  }
+}

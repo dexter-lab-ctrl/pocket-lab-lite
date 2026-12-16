@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I host readiness observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observed_at", "source", "platform", "workspace", "policy", "identities", "egress", "c3", "credentials", "host_changes_applied", "execution_authorization", "production_access", "required_admin_action", "status", "reason_codes", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qli-host-readiness/v1"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "source": {"type": "object"},
+    "platform": {"type": "object"},
+    "workspace": {"type": "object"},
+    "policy": {"type": "object"},
+    "identities": {"type": "object"},
+    "egress": {"type": "object"},
+    "c3": {"type": "object"},
+    "credentials": {"type": "object"},
+    "host_changes_applied": {"type": "boolean"},
+    "execution_authorization": {"const": false},
+    "production_access": {"const": false},
+    "required_admin_action": {"anyOf": [{"type": "null"}, {"type": "object"}]},
+    "preparation": {"type": "string"},
+    "next_action": {"type": "string"},
+    "status": {"enum": ["blocked", "ready_for_qualification"]},
+    "reason_codes": {"type": "array", "items": {"type": "string"}},
+    "sanitized": {"const": true}
+  }
+}

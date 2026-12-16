@@ -1,12 +1,16 @@
-# Package QL-V — qualification handover (blocked on QL-I source completion)
+# Package QL-V — exact-source qualification handover
 
-**Source checkpoint only. QL-I is partial; QL-V full execution is not ready.**
+**QL-I SOURCE IMPLEMENTATION COMPLETE — QL-V EXECUTION DEFERRED AND UNVALIDATED.**
 Do not treat this handover as authorization to provision trust, operate the
 server phone, run live downloads, promote a runtime, or execute recovery.
 The historical Q-R result remains PARTIAL (27 PASS, 3 PARTIAL, 0 FAILED for
 its own exact tested revision).
 
-## Source identification and present interfaces
+## Historical pre-QL-I source identification and interfaces
+
+The following initial inventory is retained as historical provenance for the
+earlier partial source checkpoint. The authoritative current handover begins
+at “Final QL-I continuation” below.
 
 Use the exact feature HEAD/tree from GitHub publication readback, not a
 historical Q-R revision or the main branch. Preserve all prior evidence and
@@ -27,10 +31,16 @@ regression task can be run. It was authored but not executed in QL-I:
 
     task lite:dev:storage:p5:r01:live:regression
 
-Do not use the following as if they existed: unified live qualify/resume,
-host setup, credential rotate/revoke. They remain mandatory source work.
+At that historical checkpoint, the following interfaces did not yet exist:
+unified live qualify/resume, host setup and credential rotate/revoke. They were
+mandatory remaining source work at that time; the authoritative current
+interfaces are described in the final QL-I continuation below.
 
-## Remaining source gates before QL-V
+## Historical remaining source gates before QL-V (superseded)
+
+The following gate list belongs to the earlier partial source checkpoint. It is
+retained for provenance only; the authoritative current source and QL-V sequence
+begin at “Final QL-I continuation” below.
 
 1. Independently administered trusted entry point and effective policy pins.
    C3 root execution of candidate paths must not be reused unchanged. Resolve
@@ -127,4 +137,184 @@ network workloads, signing, runtime cutover or recovery executed in QL-I.
 
 The continuation adds protected policy discovery, actual P4 Enhanced Q4-005/Q4-006 collection, independent signed receipt verification, fresh current anchor readback, durable stage start/terminal and resume, and a dedicated synthetic runtime authority backed by persisted OPA admission and existing release worker/native promotion owners. The new machine controller performs in-memory Ed25519 bootstrap, prepares the native checkpoint and accepts separately issued promotion/recovery authority. A terminal revoke command is authored for the exact runtime principal after recovery disposition.
 
-**Source is still partial.** See the continuation section of developer-storage-r01-package-ql-i-implementation.md. Do not interpret the new task names as evidence of successful execution. Independent automatic signer custody and live artifact readback, effective egress, independent C3 transition/service lifecycle, consolidated authorized host setup, runtime recovery/cleanup/renewal and persistent key rotation, full unified orchestration and comprehensive regression coverage remain source work. The historical partial Q/Q-R remains unchanged. No QL-V command or test has run. The next implementation must finish these source blockers before QL-V; do not merge or mark ready.
+**Historical continuation: source was partial at that checkpoint.** See the
+final continuation below and the current implementation report for the
+superseding source inventory. Do not interpret any task name as evidence of
+successful execution. The historical partial Q/Q-R remains unchanged. No QL-V
+command or test has run in this implementation session.
+
+## Final QL-I continuation — authoritative future handover
+
+The preceding sections are retained as the historical handover for earlier
+partial checkpoints. This continuation is authoritative for the current
+source-owned workflow. It does not claim that any command below has run.
+
+### Exact-source rule
+
+The QL-V operator must read the final commit and tree from the published
+feature branch and PR continuation report. Do not copy a self-referential SHA
+into the document that contains it. The implementation predecessor was
+`e8dedfeb62ea8248dddbf43dc9a812070bf92bc4` with tree
+`f74091e9bb78b9e9c653bb2f34719911bf2649f1`; this is not the final
+qualification identity. Candidate, tree, baseline, workspace, runtime,
+target, policy and artifact identities must match the protected policy and
+every persisted run record.
+
+### QL-V01 — environment and independent preparation
+
+Preconditions:
+
+- Confirm the feature branch, exact published candidate commit/tree and clean
+  source; confirm `main` is only the reviewed baseline.
+- Confirm native Linux WSL2/ext4, supported architecture, executor UID,
+  capacity/inodes and a disposable workspace outside the repository.
+- Run `task lite:dev:qualification:setup -- --json` and retain the sanitized
+  host-readiness record. The command is discovery-first and returns blocked
+  with one consolidated administrator action when protected policy, egress,
+  C3 or credential custody is absent.
+- Verify administrator-owned policy, independent service/client/reviewer/
+  custodian identities, trusted code and key pins, socket and ledger custody,
+  purpose-limited signer socket and ledger readiness, distinct runtime-observer
+  socket/key readiness, effective cgroup/netns egress, Enhanced resource scope and evidence
+  destination. Do not accept namespace identity alone.
+
+Acceptance: readiness is observed, not hardcoded; production access is false;
+the protected policy and service identities are independently read back; no
+candidate-controlled root entry point or Server Phone access is used.
+
+Failure: retain the sanitized blocked report and perform only the single
+separately authorized administrator action. Do not add sudo rules, install
+global authentication changes or continue to QL-V02.
+
+### QL-V02 — authority and behavioral regressions
+
+Run the deferred lanes only after QL-V01:
+
+    task lite:dev:qualification:regression:authority
+    task lite:dev:qualification:regression:signer
+    task lite:dev:qualification:regression:c3
+
+Execute the backend authority, OPA, contract and harness coverage, including
+wrong principal/session/purpose/capability/target/runtime/candidate/baseline/
+tree/artifact/policy/epoch, expiry, revocation, replay, duplicate claim,
+concurrency, production/release/operational database/Server Phone denial and
+synthetic-to-human escalation denial. Verify policy is not executor-writable,
+candidate privileged entry points are rejected, symlink/hardlink/mount escapes
+fail closed, signer peer/key/custody checks are active, and signatures bind
+the request rather than arbitrary caller payload.
+
+Evidence: exact command output, source/tree binding, OPA persisted decisions,
+sanitized audit rows, signer request/response and negative-case dispositions.
+No fixture may be recorded as live qualification evidence.
+
+### QL-V03 — actual Enhanced GitHub/PyPI producers
+
+Run:
+
+    task lite:dev:qualification:regression:producers
+    task lite:dev:storage:p5:r01:live:qualify -- --json
+
+The coordinator must resolve current Q4-005 and Q4-006 catalog/tool metadata,
+reserve exact Enhanced resources, and generate fresh outputs through the
+existing P4 owners under the run-scoped qualification-evidence authority. The
+coordinator must route every child process through the host egress launcher,
+verify upstream identity/digest/redirect/TLS/size/deadline/retry behavior,
+preserve protected artifacts and perform offline exact readback. The
+independent reviewer must reopen the draft, reconcile source/run/artifact/
+resource/preservation chronology, obtain the purpose-specific evidence
+signature and assemble the receipt. Cached or historical artifacts do not
+satisfy freshness. The short-lived backend runtime grant is admitted only
+after both producer stages and the current C3 readback are terminal.
+
+Failure: keep the draft, partial-download and reservation state under the
+existing lifecycle owner; do not promote a partial artifact or downgrade
+Enhanced to Standard.
+
+### QL-V04 — independent external boundary
+
+Run the C3 and credential lanes after QL-V01 and QL-V02:
+
+    task lite:dev:qualification:regression:c3
+    task lite:dev:qualification:credentials:rotate -- --role ROLE --current-public-key KEY --replacement-public-key KEY --review-digest DIGEST
+    task lite:dev:qualification:credentials:revoke -- --role ROLE --current-public-key KEY --review-digest DIGEST
+
+Use only roles declared by the protected policy. Verify separate service,
+client, reviewer, administrator/custodian identities; peer UID and public-key
+pins; protected private-key and ledger custody; fresh nonce/invocation-bound
+proof; wrong-peer/key/workspace rejection; pending-state and checkpoint
+continuity; migration, rotation and revocation fencing; and independent
+reviewer evidence. Do not recreate persistent identities merely because a
+service is already present, and do not delete an unfamiliar approved service.
+
+### QL-V05 — unattended coordinated runtime and recovery
+
+Run the integrated path only after all preceding readiness and authority
+evidence is current:
+
+    task lite:dev:storage:p5:r01:live:qualify -- --json
+    task lite:dev:storage:p5:r01:live:status -- --json
+    task lite:dev:storage:p5:r01:live:resume -- --json
+    task lite:dev:qualification:regression:runtime
+    task lite:dev:qualification:regression:recovery
+
+Expected owner sequence is: host and independent-authority observation,
+run-scoped evidence binding, Q4-005 and Q4-006 Enhanced generation with
+independent review, current C3 readback, runtime preparation, persisted OPA
+admission and one-shot release grant, worker claim, verified handoff, native
+checkpoint, C3 transition review, independent promotion/recovery
+authorization, protected independent checkpoint/journal/state readback, native
+isolated cutover, backend/PWA/OPA/SQLite convergence,
+terminal readback, recovery disposition, credential revocation and run-owned
+cleanup. A stage that is started without terminal evidence is uncertain.
+Never replay it because a process ended or a command returned an ambiguous
+result. Recovery must use its separately bound, short-lived authority and
+existing journal/newer-write fences.
+
+Acceptance requires actual persisted state, journal, service convergence,
+grant consumption, signer receipt, recovery/terminal records and sanitized
+cleanup evidence. It does not authorize production release or deployment.
+
+### QL-V06 — final reconciliation
+
+Run:
+
+    task lite:dev:qualification:regression:orchestration
+    task lite:dev:qualification:regression:cli
+    task lite:dev:storage:p5:r01:live:status -- --json
+
+Reconcile all QL-I01–QL-I07 requirements, QLI-G01–QLI-G30 individually,
+historical R01-001/R01-016/R01-026 and F002/F003/F004/Q-G08/Q-G13/Q-G28/
+QR-G11/QR-G17 evidence. Bind every result to the actual final commit/tree,
+policy digest/revision, run identity, resource observation, independent
+receipt and cleanup disposition. Record unresolved state as blocked or
+recovery-required; never convert absent evidence into PASS. Tests and
+qualification results from this source-only session remain zero.
+
+### Evidence and cleanup checklist
+
+Retain exact source identity, sanitized host readiness, policy custody and
+revision, OPA decision rows, principal/session/grant references, stage
+attempts, resource reservations, producer drafts and independent reviews,
+C3 checkpoint/ledger observations, signer responses/public pins, native
+journals, convergence readback, recovery disposition and terminal cleanup.
+Do not publish private keys, tokens, passwords, raw session data, operational
+SQLite/NATS state or unprotected credential material. Use existing lifecycle
+owners for any eligible storage disposition; preserve active, unknown,
+historical, protected and unresolved artifacts.
+
+### Current source locations
+
+- Unified coordinator: `scripts/dev/lite/run-r01-live-qualification.py`
+- Durable state: `scripts/dev/lite/qualification_ql_i.py` and
+  `pocket-lab-final-structure/runtime/api_fastapi/services/lite_qli_run_state.py`
+- Authority protocol: `scripts/dev/lite/qualification_independent_authority.py`,
+  `scripts/dev/lite/qualification_runtime_readback.py`
+- Host/egress/C3: `qualification_host_setup.py`, `qualification_egress.py`,
+  `qualification_anchor.py`
+- Credential lifecycle: `qualification_credentials.py`
+- Gate ledger: `contracts/dev-storage/qli-source-traceability.json`
+- Deferred tests/tasks: `tests/dev/test_dev_storage_qli_*.py` and `Taskfile.yml`
+
+QL-V must report observed outputs, not expected outputs, and must leave PR #668
+Draft and unmerged unless a later human explicitly authorizes a separate
+merge action.

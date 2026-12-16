@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I host egress containment attestation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_digest", "network_namespace", "cgroup_identity", "launcher_sha256", "status", "child_processes_contained", "dns_contained", "redirects_contained", "observed_at", "run_id"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qli-egress-attestation/v1"},
+    "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "network_namespace": {"type": "object", "additionalProperties": false, "required": ["device", "inode"], "properties": {"device": {"type": "integer", "minimum": 0}, "inode": {"type": "integer", "minimum": 1}}},
+    "cgroup_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "launcher_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "status": {"const": "active"},
+    "child_processes_contained": {"const": true},
+    "dns_contained": {"const": true},
+    "redirects_contained": {"const": true},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 160}
+  }
+}

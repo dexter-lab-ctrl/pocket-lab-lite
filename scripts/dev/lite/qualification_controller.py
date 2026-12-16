@@ -1448,7 +1448,7 @@ def _report(run: Mapping[str, Any], name: str, payload: Mapping[str, Any]) -> Pa
     return path
 
 
-def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int) -> dict[str, Any]:
+def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None) -> dict[str, Any]:
     runner = _runner()
     repo = ROOT
     candidate = _full_sha(candidate_sha, "candidate_sha")
@@ -1460,7 +1460,10 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         raise QualificationControllerError("candidate_checkout_mismatch", "The working checkout does not match the requested candidate SHA.")
     if _git(repo, "status", "--porcelain"):
         raise QualificationControllerError("candidate_checkout_dirty", "The candidate checkout is not clean.")
-    root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / _run_id())).expanduser().resolve()
+    selected_run_id = str(run_id_override or _run_id()).strip().lower()
+    if len(selected_run_id) != 24 or any(char not in "0123456789abcdef" for char in selected_run_id):
+        raise QualificationControllerError("run_identity_invalid", "The qualification run identity is invalid.")
+    root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / selected_run_id)).expanduser().resolve()
     newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
@@ -1469,7 +1472,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
     from dev_storage_admission import require_if_selected, tool_paths
-    run_id = _run_id()
+    run_id = selected_run_id
     storage_paths = [root, (evidence_dir or root / "evidence").expanduser().resolve(), *tool_paths(npm=True, pip=True)]
     reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)

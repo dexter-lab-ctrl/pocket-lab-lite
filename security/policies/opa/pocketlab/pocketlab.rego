@@ -1127,5 +1127,34 @@ decision := {"allow": true, "constraints": ["independent_qualification_policy", 
     input.harness.principal_class == "qualification"
     input.harness.target_scope == "local_server_host_only"
     input.harness.destructive_allowed == false
+    input.target.state.production_access == false
+    input.target.state.qli_binding.repository != ""
+    input.target.state.qli_binding.branch != ""
+    regex.match("^[0-9a-f]{40}$", input.target.state.qli_binding.candidate_commit)
+    regex.match("^[0-9a-f]{40}$", input.target.state.qli_binding.candidate_tree)
+    regex.match("^[0-9a-f]{40}$", input.target.state.qli_binding.baseline_commit)
+    regex.match("^[0-9a-f]{64}$", input.target.state.qli_binding.workspace_identity)
+    regex.match("^[0-9a-f]{64}$", input.target.state.qli_binding.runtime_identity)
+    regex.match("^[0-9a-f]{64}$", input.target.state.qli_binding.target_identity)
+    regex.match("^[0-9a-f]{64}$", input.target.state.qli_binding.policy_digest)
+    regex.match("^[0-9a-f]{64}$", input.target.state.qli_binding.artifact_digest)
+    regex.match("^[0-9a-f]{32}$", input.target.state.qli_binding.qualification_run_id)
+    regex.match("^[0-9a-f]{32}$", input.target.state.qli_binding.grant_identity)
+    regex.match("^[0-9a-f]{32}$", input.target.state.qli_binding.operation_id)
+    input.target.state.grant_identity == input.target.state.qli_binding.grant_identity
+    input.target.state.qli_binding.policy_digest == input.target.state.approved_policy_digest
+    input.target.state.qli_binding.policy_revision != ""
+    input.target.state.qli_binding.authority_epoch != ""
+    input.target.state.qli_binding.delegation_revision != ""
+    input.target.state.qli_binding.artifact_identity != ""
+    count(input.target.state.qli_binding.resource_scope) == 4
+    count(input.target.state.qli_binding.trusted_key_pins) > 0
+    input.target.state.qli_binding.principal_identity == input.actor.id
+    input.target.state.qli_binding.session_identity == input.harness.session_id
+    input.target.state.qli_binding.capability == "lifecycle.release.prepare"
+    input.target.state.qli_binding.purpose == "lifecycle.release.prepare.qualification"
+    input.target.state.qli_binding.revocation_state == "active"
+    time.parse_rfc3339_ns(input.target.state.qli_binding.expires_at) > time.now_ns()
+    regex.match("^[0-9a-f]{32}$", input.target.state.qli_binding.operation_id)
     harness_authorized
 }

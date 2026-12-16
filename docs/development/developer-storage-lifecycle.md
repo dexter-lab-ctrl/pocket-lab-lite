@@ -2522,9 +2522,61 @@ not executed; no product test, producer workload, external trust provisioning,
 native filesystem qualification, maintenance operation, Server Phone access,
 operational database access, CI intervention, release or deployment occurred.
 
-## R01-001 Package QL-I partial source checkpoint
+## Historical R01-001 Package QL-I partial source checkpoint
 
 See [Package QL-I partial source implementation](developer-storage-r01-package-ql-i-implementation.md).
 The source-status task and pure producer planning helper do not establish live
 qualification, independent authority or execution readiness. Historical Q/Q-R
-evidence remains unchanged. Complete missing QL-I source before QL-V.
+evidence remains unchanged. The current QL-I source disposition is recorded in
+the final continuation below.
+
+## P5 Stage 1C — Package QL-I current source lifecycle continuation
+
+Package QL-I source implementation is complete for the authorized local source
+boundary; independent qualification remains deferred and unvalidated. This
+status does not close R01 historical qualification, operational activation,
+release, production, Server Phone or merge authority.
+
+The lifecycle owner is the existing QL-I coordinator and not a competing
+storage manager:
+
+```text
+protected policy -> host/egress/C3 observation -> ephemeral machine bootstrap
+-> persisted OPA admission -> run-scoped evidence authority -> Q4-005/Q4-006
+Enhanced generation and independent review -> current C3 readback -> existing
+release grant/worker -> native checkpoint -> C3 transition -> independent
+promotion or recovery authority (protected runtime readback of checkpoint,
+journal and state) -> native owner -> convergence/readback ->
+terminal revocation -> run-owned cleanup
+```
+
+Current source owners are `run-r01-live-qualification.py`,
+`qualification_ql_i.py`, `qualification_machine_controller.py`,
+`qualification_independent_authority.py`, `qualification_anchor.py`,
+`qualification_egress.py`, `qualification_host_setup.py`,
+`qualification_credentials.py`, `qualification_runtime_readback.py`, the
+existing P4/C3/native owners and backend
+schema/service `0070_qli_independent_run_state.sql` /
+`lite_qli_run_state.py`. The source contracts and the individual QLI-G01
+through QLI-G30 ledger are under `contracts/dev-storage/qli-*`.
+Host readiness now observes the purpose-limited signer socket, independent
+runtime-observer socket and protected ledger through
+`qualification_independent_authority.discover`; the signer asks the separate
+observer for policy-derived checkpoint, journal and state readback before
+runtime authority. Neither path reads or provisions executor-visible private
+keys.
+
+The future QL-I storage lifecycle preserves active reservations, current
+checkpoints, recovery journals, independent keys, signed receipts, historical
+Q/Q-R/R01 evidence, unknown artifacts and operational state. Only the existing
+developer-storage lifecycle may classify and dispose of eligible run-owned
+materials. This implementation session performed no removal and no archive
+publication; the existing authorized NAS destination was inspected read-only.
+
+All QL-I tests and validation tasks are authored as deferred source. No test,
+build, schema check, qualification workload, operational service, privileged
+host change, credential operation or device operation was executed here.
+Use the [Package QL-I implementation report](developer-storage-r01-package-ql-i-implementation.md)
+and [QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md)
+for the exact source boundary, future commands, evidence requirements,
+recovery rules and rollback guidance.

@@ -1070,6 +1070,18 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             artifact_sha256=backend_artifact["artifact_sha256"],
         )
         controller = native.PromotionController(inputs, adapter)
+        # The QL-I recovery owner resolves the journal from the one-shot grant
+        # identity.  Do not retain the native controller's random journal
+        # directory here: a random path cannot be independently read back or
+        # reconciled after the cutover process disappears.  The grant is
+        # already validated by the release-execution row above, and one grant
+        # owns exactly one promotion journal for this isolated run.
+        controller.journal_path = (
+            execution.state_root() / "backend-runtime" / "promotions" /
+            grant_id / "journal.json"
+        )
+        if controller.journal_path.exists() or controller.journal_path.is_symlink():
+            raise PermissionError("coordinated_promotion_journal_already_exists")
         recovery_expected = {"candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
             "target_device_id": device, "checkpoint_sha256": doc["checkpoint_sha256"]}
         recovery_digest = controller._verify_recovery(recovery_authorization, recovery_public_key, recovery_expected)
