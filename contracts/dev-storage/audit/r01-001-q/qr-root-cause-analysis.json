@@ -1,0 +1,93 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-root-cause/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "historical_source": {
+    "commit": "ee6f6f67b325c484c8acfad46fe387fa7ed569d6",
+    "tree": "c8b14da813cae7a7f86aafd69efaeda90c5d0e37",
+    "case": "5000/mixed",
+    "case_budget_seconds": 1800,
+    "benchmark_exit": 1,
+    "failure_reason": "R01_CASE_BUDGET"
+  },
+  "historical_observation": {
+    "total_wall_seconds": 1800.761799,
+    "cpu_seconds": 1787.531182,
+    "sample_count": 1343,
+    "invocations": 1062,
+    "initial_convergence_sample": 1061,
+    "initial_convergence_result": "5000 verified, 0 unresolved",
+    "first_dirty_sample": 1080,
+    "dirty_result": "2500 verified, 2500 unresolved",
+    "final_result": "4500 verified, 500 unresolved",
+    "final_reason": "P5_ACCOUNTING_COVERAGE_INCOMPLETE",
+    "convergence_seconds_reported": null,
+    "convergence_reset_after_late_failure": true,
+    "cached_status_median_seconds": 0.0351088,
+    "routine_median_seconds": 2.2627165,
+    "peak_rss_bytes": 67567616,
+    "unauthorized_effects": 0
+  },
+  "phase_analysis": [
+    {"phase": "cold", "first_sample": 0, "last_sample": 0, "finding": "fixture initialization"},
+    {"phase": "convergence", "first_sample": 1, "last_sample": 1061, "finding": "initial convergence completed"},
+    {"phase": "warm", "first_sample": 1062, "last_sample": 1069, "finding": "warm observations remained within latency target"},
+    {"phase": "cached-status", "first_sample": 1070, "last_sample": 1072, "finding": "cached Status remained within target"},
+    {"phase": "preview", "first_sample": 1073, "last_sample": 1075, "finding": "preview path completed"},
+    {"phase": "assisted", "first_sample": 1076, "last_sample": 1078, "finding": "advisory refresh did not itself establish completion"},
+    {"phase": "payload-mutation", "first_sample": 1079, "last_sample": 1079, "finding": "mutation notification entered dirty generation"},
+    {"phase": "mutation-reconciliation", "first_sample": 1080, "last_sample": 1342, "finding": "dirty namespace coverage remained incomplete until case budget"}
+  ],
+  "hypotheses": {
+    "H1_repeated_full_ledger_reduction": "supported as a contributing product cost; reducer and projection work repeatedly traversed accumulated observations",
+    "H2_repeated_proof_revalidation": "supported as a contributing product cost; unchanged authority/proof work was repeated within dirty processing",
+    "H3_mutation_invalidation_breadth": "supported as primary product defect; dirty revision invalidation was broader than the changed namespace set",
+    "H4_namespace_fairness": "supported as primary product defect; stale refresh paths could repeatedly consume bounded work",
+    "H5_cursor_regression": "supported; invalid retained continuation handling required a distinct dirty-generation reset path",
+    "H6_sqlite_overhead": "supported as measurable contributing cost, not sole root cause",
+    "H7_native_filesystem_overhead": "measurable and required by safety checks, not sufficient to explain the dirty stall",
+    "H8_benchmark_harness_overhead": "supported as a measurable contributor through diagnostics, policy validation and sample serialization; not sufficient to explain the product incomplete result",
+    "H9_algorithmic_scaling": "observed near-linear cold growth in corrected synthetic cases, with accumulated reducer/probe work dominating",
+    "H10_assisted_review_refresh": "not the root cause; scheduling fix remained bounded and was rechecked"
+  },
+  "profile": {
+    "case": "256/mixed",
+    "source": {"commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d"},
+    "calls": 24768674,
+    "wall_seconds": 16.742,
+    "top_product_costs": [
+      {"symbol": "dev_storage_accounting_sqlite.py:Ledger.project", "cumulative_seconds": 5.556},
+      {"symbol": "dev_storage_accounting_sqlite.py:Ledger.probe", "cumulative_seconds": 2.330},
+      {"symbol": "dev_storage_observation.py:ProofReader.probe", "cumulative_seconds": 2.200},
+      {"symbol": "dev_storage_accounting_sqlite.py:Ledger._rows", "cumulative_seconds": 2.102},
+      {"symbol": "dev_storage_pagination.py:scope_stamp", "cumulative_seconds": 1.485}
+    ],
+    "measured_harness_costs": ["benchmark dispatch/sample bookkeeping", "policy schema validation", "fixture/oracle diagnostics", "sample serialization"]
+  },
+  "root_cause": {
+    "classification": "product accounting/convergence defect with benchmark instrumentation contribution",
+    "source_symbols": [
+      "scripts/dev/lite/dev_storage_maintenance.py:run_observation",
+      "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+      "scripts/dev/lite/dev_storage_pagination.py:batch"
+    ],
+    "description": "A dirty revision could invalidate too broad a namespace set, retain observations whose namespace membership no longer matched the current generation, and continue through a stale continuation path. That combination caused repeated reducer/proof work and left browser-summaries incomplete after the mutation phase. An invalid retained cursor was a separate deterministic edge of the same continuation state machine.",
+    "not_a_harness_only_failure": true,
+    "acceptance_not_weakened": true
+  },
+  "corrections": [
+    {"commit": "246ed7c8fc849fd212a991218298f36b278ba43d", "message": "fix(storage): prevent stale refresh starvation in bounded discovery", "effect": "fair current-generation scheduling and refresh handling"},
+    {"commit": "c4668214faf24280feddaf9871ca80565a3da175", "message": "fix(storage): narrow dirty-generation invalidation", "effect": "changed-scope invalidation instead of broad namespace reset"},
+    {"commit": "5415a346e11a95aedeb2db6163f3c777f0fa3886", "message": "fix(storage): rebase retained namespace observations", "effect": "rebase retained observations against current namespace membership"},
+    {"commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "message": "fix(storage): reset invalid dirty continuation safely", "effect": "fresh-generation reset for invalid dirty cursor; same-generation invalid cursor still fails closed"},
+    {"commit": "17b11a54f32879e2cd17e663a7611181591d90c5", "message": "fix(storage): disposition bounded overflow benchmarks correctly", "effect": "overflow-specific gates are evaluated without pretending convergence occurred"}
+  ],
+  "reproduction": {
+    "diagnostic_case": "256/mixed with dirty revision and retained continuation",
+    "full_acceptance_case": "5000/mixed under original 1800-second budget",
+    "corrected_result": "5000 verified at initial convergence, dirty mutation reconciliation complete, confirmed absence complete with 4999 verified and 0 unresolved",
+    "corrected_wall_seconds": 606.787132426005,
+    "corrected_cpu_seconds": 600.8447692999999,
+    "corrected_invocations": 500,
+    "corrected_peak_rss_bytes": 67383296
+  }
+}

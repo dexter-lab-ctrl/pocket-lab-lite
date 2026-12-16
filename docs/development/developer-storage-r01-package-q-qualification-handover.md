@@ -115,3 +115,34 @@ Existing deterministic, native, authority, durability, performance, stress,
 result-validation, policy, admission, accounting and regression tasks remain
 separately scoped. The source task definitions are not evidence that any task
 has run.
+
+## Q-R corrective continuation disposition
+
+The Q-R continuation session `r01-001-qr-jHUJjT` executed against corrected
+implementation commit `bc2230a874ce22695fddd1e050a1d9de6e4ca161`, tree
+`3fc65dc0d2279d3ee0a376e72b30d5248390432d`, in one detached native-ext4
+qualification worktree. It preserves the original Q session
+`r01-001-q-BFo83Q`, including the failed 5000/mixed evidence and its source
+identity.
+
+The original failure was isolated to post-mutation dirty-generation
+reconciliation: initial cold convergence had completed, then broad invalidation,
+retained namespace state and stale continuation handling left 500 records
+unresolved until the case budget. The corrective commits narrowed invalidation,
+rebased retained observations, restored fair bounded refresh and reset invalid
+dirty cursors safely. The corrected 5000/mixed workload passed under the
+original 1800-second case budget.
+
+The repository-declared 16-case performance matrix, exact 8192 ceiling,
+8193 fail-closed cases, Taskfile performance/stress workloads, Syft-dependent
+source-package case, C/D/E behavioral reconciliation and affected cumulative
+regressions passed their applicable local gates. Q-R remains partial because
+live external producer/download authority, live external trust-anchor
+qualification and related full external-boundary regression remain outside the
+authorized local boundary. This handover is therefore a truthful continuation
+record, not a merge-readiness declaration.
+
+See [`developer-storage-r01-package-q-residual-qualification.md`](developer-storage-r01-package-q-residual-qualification.md)
+and the compact Q-R records under
+`contracts/dev-storage/audit/r01-001-q/qr-*.json` for the exact requirement,
+finding, gate, benchmark, coverage, resource and storage dispositions.

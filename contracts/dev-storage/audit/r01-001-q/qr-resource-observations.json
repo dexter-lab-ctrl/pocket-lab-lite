@@ -1,0 +1,58 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-resource-observations/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "qualified_source": {"commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d"},
+  "environment": {
+    "platform": "WSL2 Linux x86_64",
+    "kernel": "6.18.33.1-microsoft-standard-WSL2",
+    "filesystem": "ext4 on /dev/sdd",
+    "mount_identity": "device 2096",
+    "python": "3.14.4",
+    "pytest": "9.1.0",
+    "sqlite": "3.46.1",
+    "cryptography": "49.0.0",
+    "task": "3.50.0",
+    "syft": "1.50.0 (GitCommit 16223e6dd7893fe578787658ceb876257483d404)",
+    "cpu_count": 8,
+    "memory_total_kib": 8097400,
+    "memory_available_kib": 6724240,
+    "proc_self": true
+  },
+  "native_capabilities": {
+    "descriptor_identity": true,
+    "device_inode_mount_identity": true,
+    "hardlinks": true,
+    "sparse_files": true,
+    "symlinks": true,
+    "sqlite_wal": true,
+    "permission_denied_fixture": true,
+    "privileged_device_creation": "unsupported/not authorized",
+    "live_mount_relationships": "not exercised",
+    "windows_physical_backing": "not measurable from guest fixture"
+  },
+  "product_limits": {
+    "managed_budget_bytes": 34359738368,
+    "managed_budget": "32 GiB",
+    "high_pressure_percent": 90,
+    "low_pressure_percent": 70,
+    "record_ceiling": 8192,
+    "above_ceiling_case": 8193,
+    "cached_status_target_seconds": 1,
+    "routine_target_seconds": 5,
+    "cooperative_target_seconds": 30,
+    "peak_rss_target_bytes": 104857600
+  },
+  "resource_observations": {
+    "maximum_direct_matrix_wall_seconds": 1564.0377117040043,
+    "maximum_task_stress_wall_seconds": 1541.833363341997,
+    "maximum_matrix_peak_rss_bytes": 80187392,
+    "scale_5000_mixed_database_bytes": 23109632,
+    "scale_5000_mixed_journal_bytes": 0,
+    "owned_processes_remaining_after_lanes": 0,
+    "operational_processes_touched": 0,
+    "live_external_producer_downloads": 0,
+    "unauthorized_effects": 0
+  },
+  "network_boundary": "Loopback/disposable fixture responses only; live NATS, GitHub/PyPI downloads and external trust services were not accessed.",
+  "limitations": ["No live external trust anchor qualification", "No live GitHub/PyPI producer download qualification", "No privileged device/mount fixtures", "No Windows physical backing attribution"]
+}

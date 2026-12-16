@@ -1,0 +1,34 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-evidence-manifest/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "qualified_source": {"commit":"bc2230a874ce22695fddd1e050a1d9de6e4ca161","tree":"3fc65dc0d2279d3ee0a376e72b30d5248390432d"},
+  "previous_session": {"id":"r01-001-q-BFo83Q","source_commit":"ee6f6f67b325c484c8acfad46fe387fa7ed569d6","source_tree":"c8b14da813cae7a7f86aafd69efaeda90c5d0e37","failure_evidence_preserved":true},
+  "tracked_compact_artifacts":[
+    "qr-root-cause-analysis.json",
+    "qr-benchmark-phase-analysis.json",
+    "qr-before-after-performance.json",
+    "qr-behavioral-coverage.json",
+    "qr-qualification-case-results.json",
+    "qr-requirement-qualification.json",
+    "qr-finding-qualification.json",
+    "qr-closure-gates.json",
+    "qr-environment.json",
+    "qr-resource-observations.json",
+    "qr-storage-housekeeping.json",
+    "qr-evidence-manifest.json"
+  ],
+  "raw_evidence": {
+    "location_role":"session-owned local qualification evidence root",
+    "retention":"successful and failed raw logs/results retained for reproduction; not committed",
+    "historical_requested_artifacts":"10/10 found and digest-checked",
+    "high_scale_benchmarks":"16 direct result JSON artifacts plus Taskfile performance/stress results",
+    "secrets":"no private keys, tokens, operational databases or secret environment files included"
+  },
+  "archival": {
+    "status":"not_archived",
+    "authorized_destination":"unavailable",
+    "reason":"No trusted existing authorized NAS evidence destination was present; no new mount or configuration was attempted.",
+    "local_recovery":"retain session-owned evidence root until separate retention decision"
+  },
+  "publication_policy":"Evidence-only publication identity is distinct from exact tested implementation identity; raw paths are sanitized to session-relative roles."
+}

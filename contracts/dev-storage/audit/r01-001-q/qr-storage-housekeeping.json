@@ -1,0 +1,30 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-storage-housekeeping/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "classification_policy": "Unknown, disputed, protected and historical evidence was retained; only session-owned disposable material may be removed.",
+  "measurements": {
+    "filesystem": "ext4 mount /dev/sdd",
+    "start": {"size": "1007G", "used": "104G", "available": "852G", "use_percent": "11%", "inodes_free": 65445135, "inodes_use_percent": "3%"},
+    "qualification_root_peak_logical": "724M",
+    "qualification_evidence_peak_logical": "43M",
+    "qualification_worktree_peak_logical": "507M",
+    "qualification_tmp_peak_logical": "174M",
+    "git_storage": "1.1G",
+    "tracked_audit_evidence": "99M",
+    "previous_session_evidence": "68M"
+  },
+  "inspection": {
+    "preexisting_residuals": "Known repository-local developer scratch roots were inspected by bounded ownership/reference checks; no broad deletion was justified.",
+    "nas_destination": "No trusted authorized external evidence destination was available in the configured environment; no NAS was mounted or modified.",
+    "protected_originals": "Previous Q failure/success artifacts and current raw benchmark evidence retained outside the tracked publication set.",
+    "unknown_or_disputed": "Preserved."
+  },
+  "cleanup": {
+    "session_owned_disposable_tmp": "eligible for removal after process-drain verification",
+    "session_owned_worktree": "eligible for normal git worktree removal after publication and evidence check",
+    "raw_evidence": "retained locally; no destructive cleanup performed",
+    "logical_bytes_removed": 0,
+    "allocated_bytes_reclaimed": "not measured; no removal recorded in this artifact"
+  },
+  "final_disposition": "Useful evidence retained locally and compact sanitized records committed; archival remains unavailable rather than fabricated."
+}
