@@ -30,7 +30,11 @@ def test_coordinated_runtime_keeps_approved_driver_python_for_detached_root(tmp_
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    monkeypatch.setattr(module.sys, "executable", "/opt/qualification/bin/python3")
+    driver_dir = tmp_path / "qualification-bin"
+    driver_dir.mkdir()
+    driver = driver_dir / "python3"
+    driver.symlink_to("/usr/bin/python3")
+    monkeypatch.setattr(module.sys, "executable", str(driver))
 
     env = module._environment(
         tmp_path / "detached-root",
@@ -41,7 +45,7 @@ def test_coordinated_runtime_keeps_approved_driver_python_for_detached_root(tmp_
         Path("/opt/node/bin/node"),
     )
 
-    assert "/opt/qualification/bin" in env["PATH"].split(":")
+    assert str(driver_dir) in env["PATH"].split(":")
 
 
 def test_qualification_scratch_override_requires_private_external_directory(tmp_path, monkeypatch):

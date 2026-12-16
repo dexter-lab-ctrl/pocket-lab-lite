@@ -533,7 +533,10 @@ def _environment(root: Path, run_id: str, commit: str, ports: dict[str, int], bi
     # the primary checkout's virtualenv.  Otherwise bootstrap scripts that
     # invoke ``python3`` can silently resolve the system interpreter and fail
     # on candidate-only imports such as FastAPI.
-    driver_python_dir = str(Path(sys.executable).resolve().parent)
+    # Do not resolve the interpreter symlink: a virtualenv's ``python3``
+    # commonly points at the system binary while its parent directory carries
+    # the virtualenv import path.
+    driver_python_dir = str(Path(sys.executable).parent)
     path_parts = [
         str(root / "bin"),
         str(binaries["nats"].parent),
