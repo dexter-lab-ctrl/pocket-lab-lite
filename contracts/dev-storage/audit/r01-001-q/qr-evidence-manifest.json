@@ -15,8 +15,20 @@
     "qr-environment.json",
     "qr-resource-observations.json",
     "qr-storage-housekeeping.json",
-    "qr-evidence-manifest.json"
+    "qr-evidence-manifest.json",
+    "qr-real-producer-observations.json"
   ],
+  "continuation_addendum": {
+    "session_id": "r01-001-qr-residual-20261216",
+    "source_context": {
+      "starting_published_commit": "15ad283fceaaff205c2d25e76e64f8171294c1d0",
+      "starting_published_tree": "a862761ddf7c11fbfc4765d4ba197ba8fddd04c2",
+      "docs_correction_commit": "7c3c8b4c5f3878c72f6593f35af9616d66cea230",
+      "docs_correction_tree": "7b2ba60ea947790fc9f061d9b8bbb88b48104cdf"
+    },
+    "artifact": "qr-real-producer-observations.json",
+    "qualification_note": "The addendum records actual local producer-entrypoint observations after the original Q-R evidence publication. It does not replace the exact implementation qualification identity or claim live external-service qualification."
+  },
   "raw_evidence": {
     "location_role":"session-owned local qualification evidence root",
     "retention":"successful and failed raw logs/results retained for reproduction; not committed",
