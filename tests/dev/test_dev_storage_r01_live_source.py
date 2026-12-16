@@ -110,3 +110,16 @@ def test_tty_no_color_and_ascii_fallback():
         assert "\x1b" not in output
         assert "─" not in output
         assert "Blocked" in output
+
+
+def test_status_contract_rejects_authority_claim():
+    from jsonschema import Draft202012Validator
+    schema = json.loads((ROOT / "contracts/dev-storage/r01-ql-i-source-status.schema.json").read_bytes())
+    validator = Draft202012Validator(schema)
+    report = status.status(ROOT)
+    validator.validate(report)
+    report["execution_authorization"] = True
+    assert not validator.is_valid(report)
+    report["execution_authorization"] = False
+    report["status"] = "ready"
+    assert not validator.is_valid(report)

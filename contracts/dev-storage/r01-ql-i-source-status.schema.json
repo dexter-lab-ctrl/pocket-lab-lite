@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite R01 QL-I read-only source status",
+  "description": "Source checkpoint only. Never establishes host readiness or execution authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "source_identity",
+    "historical_qualification",
+    "environment",
+    "run_identity",
+    "current_qualification",
+    "checks",
+    "host_changes_required",
+    "host_changes_applied",
+    "human_interaction_required",
+    "production_access",
+    "execution_authorization",
+    "reason_codes",
+    "next_action"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.r01-ql-i-source-status/v1"
+    },
+    "status": {
+      "const": "blocked"
+    },
+    "source_identity": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit",
+            "tree",
+            "tracked_changes",
+            "untracked_files_inspected"
+          ],
+          "properties": {
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tracked_changes": {
+              "type": "boolean"
+            },
+            "untracked_files_inspected": {
+              "const": false
+            }
+          }
+        }
+      ]
+    },
+    "historical_qualification": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "publication_commit",
+            "tested_commit",
+            "tested_tree",
+            "overall_status",
+            "requirements",
+            "findings",
+            "gates",
+            "current_qualification_evidence"
+          ],
+          "properties": {
+            "publication_commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tested_commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tested_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "overall_status": {
+              "const": "PARTIAL"
+            },
+            "requirements": {
+              "type": "object",
+              "required": [
+                "R01-001",
+                "R01-016",
+                "R01-026"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "R01-001": {
+                  "const": "PARTIAL"
+                },
+                "R01-016": {
+                  "const": "PARTIAL"
+                },
+                "R01-026": {
+                  "const": "PARTIAL"
+                }
+              }
+            },
+            "findings": {
+              "type": "object",
+              "required": [
+                "R01-001-F002",
+                "R01-001-F003",
+                "R01-001-F004"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "R01-001-F002": {
+                  "const": "PARTIAL"
+                },
+                "R01-001-F003": {
+                  "const": "PARTIAL"
+                },
+                "R01-001-F004": {
+                  "const": "PARTIAL"
+                }
+              }
+            },
+            "gates": {
+              "type": "object",
+              "required": [
+                "Q-G08",
+                "Q-G13",
+                "Q-G28",
+                "QR-G11",
+                "QR-G17"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "Q-G08": {
+                  "const": "PARTIAL"
+                },
+                "Q-G13": {
+                  "const": "PARTIAL"
+                },
+                "Q-G28": {
+                  "const": "PARTIAL"
+                },
+                "QR-G11": {
+                  "const": "PARTIAL"
+                },
+                "QR-G17": {
+                  "const": "PARTIAL"
+                }
+              }
+            },
+            "current_qualification_evidence": {
+              "const": false
+            }
+          }
+        }
+      ]
+    },
+    "environment": {
+      "const": "not_inspected"
+    },
+    "run_identity": {
+      "type": "null"
+    },
+    "current_qualification": {
+      "const": "not_established"
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "status",
+          "reason_code"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "status": {
+            "const": "Blocked"
+          },
+          "reason_code": {
+            "type": "string",
+            "pattern": "^QLI_[A-Z0-9_]{1,80}$"
+          }
+        }
+      }
+    },
+    "host_changes_required": {
+      "type": "null"
+    },
+    "host_changes_applied": {
+      "const": false
+    },
+    "human_interaction_required": {
+      "type": "null"
+    },
+    "production_access": {
+      "const": false
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "pattern": "^QLI_[A-Z0-9_]{1,80}$"
+      }
+    },
+    "next_action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  }
+}

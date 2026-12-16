@@ -114,12 +114,12 @@ credential material, production grant or evidence database was introduced.
 | QLI-G19 | PARTIAL_SOURCE | Read-only source status; live run state absent |
 | QLI-G20 | BLOCKED_SOURCE | Resume absent |
 | QLI-G21 | PARTIAL_SOURCE | Status renderer only |
-| QLI-G22 | PARTIAL_SOURCE | Status JSON/noninteractive only |
+| QLI-G22 | PARTIAL_SOURCE | Status JSON/noninteractive and explicit schema only |
 | QLI-G23 | PARTIAL_SOURCE | Status/scope regression source only |
 | QLI-G24 | BLOCKED_SOURCE | Run resource and cleanup integration absent |
 | QLI-G25 | PARTIAL_SOURCE | Historical evidence preserved; live evidence absent |
 | QLI-G26 | PARTIAL_SOURCE | This checkpoint documents actual limited implementation |
-| QLI-G27 | PARTIAL_SOURCE | Handover below; QL-V cannot yet execute complete workflow |
+| QLI-G27 | PARTIAL_SOURCE | Dedicated QL-V handover; full workflow remains blocked on source |
 | QLI-G28 | DEFERRED_EXECUTION | External GitHub publication readback required |
 | QLI-G29 | SOURCE_IMPLEMENTED | No production path modified or expanded |
 | QLI-G30 | DEFERRED_EXECUTION | Source only; all qualification deferred |
@@ -156,8 +156,9 @@ violations. Managed release asset and checksum URLs must match repository,
 tag and asset name; redirects are limited to the two recognized GitHub release
 CDN hosts, metadata redirects are denied, no proxy or bearer is inherited.
 Fresh managed partials are exclusively created and restarted on transport
-retry, never promoted until exact length and the existing digest verification
-complete. Nonmanaged installer behavior is unchanged.
+retry. The asset file is renamed only after exact length; the existing digest
+check precedes the verified manifest and generation eligibility. Nonmanaged
+installer behavior is unchanged.
 
 The child pip resolver/download still needs an independently enforced egress
 boundary; network deadlines are cooperative within the existing case process
@@ -166,3 +167,10 @@ classification, partial file behavior, PyPI metadata and existing producer
 regressions are unvalidated. The added
 test_dev_storage_r01_managed_http.py exercises controlled transport behavior,
 not live GitHub/PyPI qualification. No network requests were performed.
+
+## Status contract and handover
+
+The JSON source-status contract is `contracts/dev-storage/r01-ql-i-source-status.schema.json`.
+The deferred focused regressions include a schema-based negative test against
+false readiness/authority claims. The dedicated [QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md)
+records source blockers and the future QL-V01–QL-V06 execution sequence.
