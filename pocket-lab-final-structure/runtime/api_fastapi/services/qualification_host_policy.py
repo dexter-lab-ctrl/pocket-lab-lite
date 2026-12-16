@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import stat
@@ -81,7 +82,9 @@ def approved():
                 or os.environ.get("POCKETLAB_TEST_AUTH_BYPASS") == "1"
                 or os.environ.get("POCKETLAB_QUALIFICATION_OWNER") == "1"
                 or os.environ.get("POCKETLAB_HARNESS_DESTRUCTIVE") == "1"
-                or os.geteuid() == 0 or os.getuid() != os.geteuid()):
+                or os.geteuid() == 0 or os.getuid() != os.geteuid()
+                or platform.system() != "Linux" or "microsoft" not in platform.release().lower()
+                or os.environ.get("TERMUX_VERSION")):
             _deny()
         raw = _protected_read()
         policy = json.loads(raw, object_pairs_hook=_unique)
@@ -104,6 +107,7 @@ def approved():
         root = q.root()
         if (not parent.is_absolute() or parent.resolve(strict=True) != parent
                 or parent.is_relative_to("/mnt") or parent.is_relative_to("/data")
+                or parent.is_relative_to("/sdcard")
                 or root.parent != parent or not root.name.startswith("pocketlab-coordinated-runtime-")
                 or root.stat().st_uid != os.geteuid() or root.stat().st_mode & 0o077
                 or parent.stat().st_uid != os.geteuid() or parent.stat().st_mode & 0o077):
@@ -139,5 +143,15 @@ def promotion_pins(binding, promotion_sha256, recovery_sha256):
     policy, fingerprint = approved()
     if (binding["machine"]["policy_digest"] != fingerprint
             or policy["runtime"]["promotion_key_sha256"] != promotion_sha256
+            or policy["runtime"]["recovery_key_sha256"] != recovery_sha256):
+        _deny()
+
+
+def recovery_pin(binding, recovery_sha256):
+    """A separately authorized recovery retains the independent key boundary."""
+    if binding.get("authority_type") != "qualification_machine":
+        return
+    policy, fingerprint = approved()
+    if (binding["machine"]["policy_digest"] != fingerprint
             or policy["runtime"]["recovery_key_sha256"] != recovery_sha256):
         _deny()

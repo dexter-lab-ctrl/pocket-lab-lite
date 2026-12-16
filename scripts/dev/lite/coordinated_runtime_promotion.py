@@ -1294,6 +1294,14 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
     root = _workspace(execution, q, grant_id)
     doc = native._read_json(root / "preflight.json", label="coordinated recovery checkpoint")
     scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
+    # Recovery must not fall back to an executor-selected key for a machine grant.
+    with read_connection() as conn:
+        row = conn.execute("SELECT binding_json FROM lite_lifecycle_release_execution WHERE grant_id=?", (grant_id,)).fetchone()
+    if row is not None:
+        from api_fastapi.services.qualification_host_policy import recovery_pin
+        recovery_pin(json.loads(row["binding_json"]), native._sha256(recovery_public_key))
+    elif os.environ.get("POCKETLAB_HARNESS_BOOTSTRAP_PROFILE") == "runtime-qualifier":
+        raise PermissionError("qualification_machine_recovery_binding_unproved")
     candidate_release = payload.get("candidate_release_root")
     runtime_root = Path(str(candidate_release)).expanduser().resolve(strict=False) if candidate_release else binding["runtime_root"]
     try:

@@ -23,14 +23,15 @@ import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, relative_dir, require_private
 from dev_storage_receipts import atomic_record, exists, lock, record
 from dev_storage_r01_live_policy import OPS, load, readiness
-from dev_storage_r01_live_status import ROOT, git
+from dev_storage_r01_live_status import ROOT, git, historical, oid
 from dev_storage_trust_anchor import Client, _socket_exchange
 
 VERSION = "pocketlab-lite.r01-live-run/v1"
 LIMIT = 64 * 1024
 STAGES = ("github", "pypi", "anchor")
-MISSING = ("independent-case-signing", "independent-anchor-transition-qualification",
-           "runtime-machine-grant", "runtime-cutover-recovery", "full-reconciliation",
+MISSING = ("independent-case-signing-service", "independent-anchor-transition-qualification",
+           "runtime-machine-bootstrap-controller", "runtime-cutover-recovery-orchestration",
+           "independent-egress-enforcement-observation", "full-reconciliation",
            "automatic-credential-lifecycle")
 
 
@@ -148,6 +149,24 @@ def draft_readback(policy, run_id, case, output):
             "status": "collected_unsigned", "independent_signature": False}
 
 
+def signed_readback(policy, run_id, case, output):
+    """Import only a matching independently signed P4 receipt, without a key."""
+    from dev_storage_case_evidence import _verify
+    draft = draft_readback(policy, run_id, case, output)
+    with absolute_dir(output) as fd:
+        require_private(fd)
+        if not exists(fd, case + ".signed.json"):
+            return draft
+        signed = record(fd, case + ".signed.json", limit=LIMIT)
+    p.validate_schema("p4-qualification-case-receipt", signed)
+    if p.digest(signed["body"]) != draft["draft_digest"]:
+        raise Blocked("QLI_INDEPENDENT_RECEIPT_DRAFT_CHANGED")
+    _verify(policy["reviewer_public_key"], signed["signature"], signed["body"])
+    return {**draft, "status": "independent_signature_verified",
+            "independent_signature": True, "signed_receipt_digest": p.digest(signed),
+            "independent_live_readback": "not_established_by_signature_alone"}
+
+
 def collect(policy, scope, run_id, stage_dir):
     case = scope["case_id"]
     if case not in OPS[:2] or scope["classification"] != "ENHANCED_REQUIRED":
@@ -216,6 +235,8 @@ def stage_record(fd, stage, run):
     if not exists(fd, stage):
         return None
     with relative_dir(fd, stage, private=True) as child:
+        if not exists(child, "started.json"):
+            raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
         start = record(child, "started.json", limit=LIMIT)
         if start.get("run_id") != run["run_id"] or start.get("stage") != stage or start.get("binding") != run["binding"]:
             raise Blocked("QLI_STAGE_BINDING_CHANGED")
@@ -267,7 +288,7 @@ def orchestrate(root, *, resume=False):
             result = run_stage(fd, directory, run, stage,
                 lambda target: collect(policy, scopes[case], run["run_id"], target),
                 lambda target: draft_readback(policy, run["run_id"], case, target / "output"))
-            results[stage] = result["observation"]
+            results[stage] = signed_readback(policy, run["run_id"], case, directory / stage / "output")
         same_policy(digest)
         readiness(root, policy)
         result = run_stage(fd, directory, run, "anchor",
@@ -287,6 +308,15 @@ def status(root):
               "remaining_source": list(MISSING), "host_changes_applied": False,
               "execution_authorization": False, "production_access": False}
     try:
+        report["source_identity"] = {"source_head": oid(git(root, "rev-parse", "HEAD")),
+                                     "source_tree": oid(git(root, "rev-parse", "HEAD^{tree}"))}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    try:
+        report["historical_qualification"] = historical(root)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        report["historical_qualification"] = None
+    try:
         policy, digest = load()
         report["source_identity"] = binding(policy, digest)
         readiness(root, policy)
@@ -301,7 +331,11 @@ def status(root):
             for stage in STAGES:
                 value = stage_record(fd, stage, run)
                 if value:
-                    report["observations"][stage] = value["observation"]
+                    if stage in STAGES[:2]:
+                        case = OPS[STAGES.index(stage)]
+                        report["observations"][stage] = signed_readback(policy, run["run_id"], case, directory / stage / "output")
+                    else:
+                        report["observations"][stage] = value["observation"]
         report["status"] = "partial"
         report["reason_code"] = "QLI_FULL_WORKFLOW_SOURCE_INCOMPLETE"
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:

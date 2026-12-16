@@ -15,7 +15,7 @@ import platform
 import re
 import stat
 
-from dev_storage_fs import absolute_dir, identity, require_private
+from dev_storage_fs import absolute_dir, identity, require_private, parent_dir, read_bounded
 from dev_storage_case_resources import parent_binding
 from dev_storage_r01_live_scope import resolve_live_scope
 from dev_storage_r01_live_status import git, oid
@@ -206,9 +206,9 @@ def _source_file(root, relative):
     # git helper is deliberately output bounded to 256 KiB; these reviewed
     # contracts must fit. Preserve raw working-tree bytes for SHA-256 and
     # compare their Git object identity to HEAD without running filters.
-    path = root / relative
-    with path.open("rb") as stream:
-        raw = stream.read(size + 1)
+    with absolute_dir(root) as fd:
+        with parent_dir(fd, relative) as (parent, name):
+            raw = read_bounded(parent, name, size)
     if len(raw) != size:
         fail("QLI_CONTRACT_CHANGED")
     import subprocess
