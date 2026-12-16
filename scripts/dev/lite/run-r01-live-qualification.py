@@ -90,7 +90,7 @@ def review_for(policy, run_id):
             "capabilities": ["archive", "recover"], "profile_id": "p4-managed-cache-payload/v1"}
 
 
-def _env(policy, home):
+def _env(policy, home, run_id=None):
     """Build the producer environment without forwarding credentials."""
     return {"PATH": str(Path(sys.executable).absolute().parent) + ":" + os.defpath,
             "HOME": str(home), "TMPDIR": str(home), "TMP": str(home), "TEMP": str(home),
@@ -101,7 +101,11 @@ def _env(policy, home):
             "POCKETLAB_P4_CGROUP_PARENT": policy["cgroup_parent"],
             "POCKETLAB_P4_CGROUP_IDENTITY": policy["cgroup_identity"],
             "POCKETLAB_QLI_EGRESS_REQUIRED": "1",
-            "POCKETLAB_QLI_EGRESS_POLICY_DIGEST": policy.get("egress", {}).get("policy_digest", "")}
+            "POCKETLAB_QLI_EGRESS_POLICY_DIGEST": policy.get("egress", {}).get("policy_digest", ""),
+            "POCKETLAB_QTC_CONTAINMENT_REQUIRED": "1"}
+    if run_id is not None:
+        env["POCKETLAB_QLI_RUN_ID"] = str(run_id)
+    return env
 
 
 @contextmanager
@@ -124,7 +128,7 @@ def _runtime_authorization_environment(run_id):
                 os.environ[name] = value
 
 
-def _invoke(policy, path, args, home, seconds):
+def _invoke(policy, path, args, home, seconds, run_id=None):
     if path not in ("dev_storage_qualification_preflight.py", "dev_storage_case_runner.py"):
         raise Blocked("QLI_COMMAND_NOT_SUPPORTED")
     checkout = Path(policy["checkout"])
@@ -137,7 +141,7 @@ def _invoke(policy, path, args, home, seconds):
             policy,
             [sys.executable, str(checkout / "scripts/dev/lite" / path), *args],
             cwd=checkout, deadline=time.monotonic() + seconds,
-            base_env=_env(policy, home))
+            base_env=_env(policy, home, run_id), run_id=run_id)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
         raise Blocked("QLI_P4_CASE_BLOCKED" if path.endswith("case_runner.py")
                       else "QLI_P4_PREFLIGHT_BLOCKED") from exc
@@ -146,11 +150,11 @@ def _invoke(policy, path, args, home, seconds):
                       else "QLI_P4_PREFLIGHT_BLOCKED")
 
 
-def preflight(policy, home):
+def preflight(policy, home, run_id=None):
     _invoke(policy, "dev_storage_qualification_preflight.py",
             ["--expected-head", policy["source_head"], "--expected-tree", policy["source_tree"],
              "--expected-branch", policy["branch"], "--expected-workspace", policy["workspace"],
-             "--expected-contracts", policy["contracts_digest"]], home, 120)
+             "--expected-contracts", policy["contracts_digest"]], home, 120, run_id)
 
 
 def draft_readback(policy, run_id, case, output):
@@ -225,7 +229,7 @@ def collect(policy, scope, run_id, stage_dir):
     _invoke(policy, "dev_storage_case_runner.py", [
         "collect", "--real-producer", "--review", str(stage_dir / "review.json"),
         "--case-id", case, "--output", str(output), "--intent", "collect-case:" + run_id + ":" + case,
-    ], stage_dir, scope["resource_budget"]["seconds"] + 60)
+    ], stage_dir, scope["resource_budget"]["seconds"] + 60, run_id)
     return draft_readback(policy, run_id, case, output)
 
 
@@ -536,11 +540,13 @@ def _host(policy):
             "production_access": False, "sanitized": True}
 
 
-def _authority(policy):
+def _authority(policy, run_id):
     from qualification_independent_authority import discover as discover_signer
     from qualification_anchor import discover
     from qualification_egress import require_effective
+    from qualification_trust_capsule import require_run_containment
     egress = require_effective(policy)
+    containment = require_run_containment(policy, run_id)
     signer = discover_signer(policy, ROOT)
     c3 = discover(policy, ROOT)
     authority = policy["authority"]
@@ -552,7 +558,9 @@ def _authority(policy):
             "evidence_key_pin": authority["evidence_public_key"],
             "runtime_observer_key_pin": authority["runtime_observer_public_key"],
             "signer": signer,
-            "egress": {"digest": p.digest(egress), "effective": True},
+            "egress": {"digest": p.digest(egress), "effective": True,
+                        "qtc_containment_digest": containment["observation_digest"],
+                        "run_id": containment["run_id"]},
             "c3": {"digest": p.digest(c3), "reusable": True},
             "production_access": False, "sanitized": True}
 
@@ -623,7 +631,7 @@ def _runtime_manifest(state_value):
 
 
 def _case(policy, digest, run_id, case, state_dir, evidence_binding):
-    from qualification_producer_review import review, write_review
+    from qualification_producer_review import review, reviewer_observation, write_review
     # Reuse the policy owner that reads the exact committed catalog/tool blobs
     # and validates their administrator-pinned digests.  The returned scope is
     # planning input only; the real case runner still owns generation and the
@@ -632,7 +640,9 @@ def _case(policy, digest, run_id, case, state_dir, evidence_binding):
     scope = scopes[case]
     stage_dir = Path(state_dir) / case
     draft = collect(policy, scope, run_id, stage_dir)
-    evidence = review(policy, digest, run_id, case, stage_dir / "output", evidence_binding)
+    attestation = reviewer_observation(policy, run_id, case)
+    evidence = review(policy, digest, run_id, case, stage_dir / "output", evidence_binding,
+                      reviewer_attestation=attestation)
     write_review(stage_dir / "output", evidence)
     return {"status": "independently_reviewed", "case_id": case,
             "draft": draft, "review_digest": p.digest(evidence), "enhanced": True,
@@ -878,9 +888,13 @@ def _reconcile_producer(policy, digest, state, directory, case):
         # The producer reviewer writes its exact signer request before the
         # exchange.  Reopening the reviewer therefore resumes a lost response
         # from the independent ledger instead of generating a new authority.
-        from qualification_producer_review import review as review_case, write_review
+        from qualification_producer_review import (review as review_case,
+                                                   reviewer_observation,
+                                                   write_review)
+        attestation = reviewer_observation(policy, state.binding["qualification_run_id"], case)
         review = review_case(policy, digest, state.binding["qualification_run_id"],
-                             case, output, evidence_binding)
+                             case, output, evidence_binding,
+                             reviewer_attestation=attestation)
         write_review(output, review)
     return {"status": "independent_review_readback", "case_id": case,
             "review_digest": p.digest(review), "fresh_generation": True,
@@ -903,7 +917,7 @@ def _pipeline(state, directory, policy, digest):
     stage = lambda name, action: _state_stage(
         state, name, action, policy=policy, digest=digest)
     stage("host", lambda: _host(policy))
-    stage("authority", lambda: _authority(policy))
+    stage("authority", lambda: _authority(policy, qli_id))
     evidence_binding = state.binding
     stage("github", lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding))
     stage("pypi", lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding))
@@ -944,7 +958,7 @@ def _recover_started(state, directory):
         state.terminal("host", _host(policy))
         return state.reconcile()
     if stage == "authority":
-        state.terminal("authority", _authority(policy))
+        state.terminal("authority", _authority(policy, state.binding["qualification_run_id"]))
         return state.reconcile()
     if stage == "runtime_prepare":
         state.terminal("runtime_prepare", _reconcile_runtime_prepare(state, policy, digest))

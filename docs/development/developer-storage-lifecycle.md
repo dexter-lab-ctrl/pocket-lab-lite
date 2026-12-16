@@ -2580,3 +2580,25 @@ Use the [Package QL-I implementation report](developer-storage-r01-package-ql-i-
 and [QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md)
 for the exact source boundary, future commands, evidence requirements,
 recovery rules and rollback guidance.
+
+## QTC storage and retention boundary
+
+The Autonomous Qualification Trust Capsule reuses this lifecycle rather than
+creating a second storage manager. Protected QTC software versions retain one
+reviewed rollback version as needed; the active pointer, standing policy,
+service keys, signer/C3/custody ledgers, active transactions, reservations,
+recovery journals, signed receipts and historical qualification evidence are
+protected assets. QTC installation rollback never rewinds those ledgers.
+
+Candidate and run state remain bounded and run-owned. Reconciliation uses
+atomic markers and preserves uncertain effects. Ordinary inactive development
+logs or scratch files may be removed only after ownership, open-handle,
+transaction, reference and retention checks. Unknown or unresolved artifacts
+remain in place. Private keys, plaintext credentials, operational SQLite/NATS
+state and protected evidence are not ordinary NAS development archives.
+
+QTC emits sanitized identity/digest/status observations instead of repeating
+raw paths or secrets. NAS archive publication, local deletion and any future
+retention action must use the existing authorized `Pocket-Lab-Lite-Dev`
+lifecycle and must first verify the intended mount and destination; an absent
+or ambiguous NAS leaves protected artifacts local.

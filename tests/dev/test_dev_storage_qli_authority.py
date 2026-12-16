@@ -74,6 +74,7 @@ def evidence_claims():
         "artifact_digest": "2" * 64, "source_commit": "a" * 40,
         "source_tree": "b" * 40, "run_id": "f" * 32,
         "grant_id": "a" * 32, "target_identity": "1" * 64,
+        "reviewer_attestation": {"schema_version": "pocketlab-lite.qtc-producer-review-attestation/v1"},
         "audit_identity": "qli-test-evidence",
     }
 

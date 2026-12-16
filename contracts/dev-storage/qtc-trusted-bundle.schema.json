@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC independently approved trusted bundle record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "bundle_version", "source_identity", "file_digests", "dependencies", "interpreter", "architecture", "entrypoints", "policy_revision", "authority_epoch", "approved_at", "expires_at", "revoked", "approver_key_id", "approver_public_key", "independent_approval", "production_access", "signature"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-trusted-bundle/v1"},
+    "bundle_version": {"type": "string", "pattern": "^[A-Za-z0-9_.:@/-]{1,160}$"},
+    "source_identity": {"type": "object", "additionalProperties": false, "required": ["repository", "commit", "tree"], "properties": {"repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"}, "commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"}}},
+    "file_digests": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+    "dependencies": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "version", "digest"], "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}}},
+    "interpreter": {"type": "object", "additionalProperties": false, "required": ["path", "resolved_path", "sha256"], "properties": {"path": {"const": "/usr/bin/python3"}, "resolved_path": {"type": "string", "pattern": "^/usr/"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+    "architecture": {"enum": ["amd64", "arm64"]},
+    "entrypoints": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
+    "policy_revision": {"type": "string"},
+    "authority_epoch": {"type": "string"},
+    "approved_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "revoked": {"const": false},
+    "approver_key_id": {"type": "string"},
+    "approver_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "independent_approval": {"const": true},
+    "production_access": {"const": false},
+    "signature": {"type": "string", "minLength": 1}
+  }
+}

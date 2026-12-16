@@ -1,0 +1,1646 @@
+#!/usr/bin/env python3
+"""Pocket Lab Lite Autonomous Qualification Trust Capsule (QTC).
+
+This module is the small source-owned boundary between the unprivileged QL-I
+executor and independently administered qualification infrastructure.  It
+does not grant authority from the checkout.  The provisioning policy,
+approved-bundle record, service identities and candidate eligibility record
+are all external protected inputs.  The administrator service exposes one
+fixed reconciliation operation; it never accepts a command, executable path,
+destination or arbitrary environment from a candidate.
+
+The functions in this file are deliberately usable by a future protected
+installation and by read-only host discovery.  This implementation session
+does not invoke the administrator service, create identities, install units,
+write keys, change namespaces/cgroups/firewalls or start services.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import pwd
+import re
+import shutil
+import socket
+import sqlite3
+import stat
+import struct
+import subprocess
+import tempfile
+import time
+from typing import Any
+
+import dev_storage_policy as p
+from dev_storage_r01_live_policy import require_complete_qli_policy
+
+
+VERSION = "pocketlab-lite.qtc/v1"
+POLICY_VERSION = "pocketlab-lite.qtc-provisioning-policy/v1"
+BUNDLE_VERSION = "pocketlab-lite.qtc-trusted-bundle/v1"
+REQUEST_VERSION = "pocketlab-lite.qtc-admin-request/v1"
+RESPONSE_VERSION = "pocketlab-lite.qtc-admin-response/v1"
+REPOSITORY = "dexter-lab-ctrl/pocket-lab-lite"
+BRANCH = "feat/dev-storage-p5-automated-maintenance"
+MAX_RECORD = 512 * 1024
+MAX_MESSAGE = 96 * 1024
+SOCKET_TIMEOUT = 5
+FRESHNESS_SKEW_SECONDS = 5
+
+TRUST_ROOT = Path("/opt/pocketlab-qualification")
+APPROVED_BUNDLE_ROOT = TRUST_ROOT / "approved"
+INTERPRETER_PATH = Path("/usr/bin/python3")
+STATE_ROOT = Path("/var/lib/pocketlab-qualification")
+RUN_ROOT = Path("/run/pocketlab-qualification")
+POLICY_PATH = Path("/etc/pocketlab-lite/qtc-provisioning.json")
+RUN_ENV_PATH = Path("/etc/pocketlab-lite/qtc-run.env")
+DEFAULT_ADMIN_SOCKET = RUN_ROOT / "admin.sock"
+APPROVAL_RECORD_PATH = Path("/etc/pocketlab-lite/qtc-approved-bundle.json")
+CANDIDATE_RECORD_PATH = Path("/etc/pocketlab-lite/qtc-candidate-eligibility.json")
+
+REQUIRED_BUNDLE_FILES = (
+    "scripts/dev/lite/qualification_host_setup.py",
+    "scripts/dev/lite/qualification_host_admin.py",
+    "scripts/dev/lite/qualification_trust_capsule.py",
+    "scripts/dev/lite/qualification_containment_observer.py",
+    "scripts/dev/lite/qualification_containment_launcher.py",
+    "scripts/dev/lite/qualification_service_entrypoints.py",
+    "scripts/dev/lite/qualification_independent_authority.py",
+    "scripts/dev/lite/qualification_runtime_readback.py",
+    "scripts/dev/lite/qualification_producer_review.py",
+    "scripts/dev/lite/qualification_egress.py",
+    "scripts/dev/lite/qualification_credentials.py",
+    "scripts/dev/lite/qualification_anchor.py",
+    "scripts/dev/lite/dev_storage_policy.py",
+    "scripts/dev/lite/dev_storage_fs.py",
+    "scripts/dev/lite/dev_storage_observation.py",
+    "scripts/dev/lite/dev_storage_receipts.py",
+    "scripts/dev/lite/dev_storage_planning.py",
+    "scripts/dev/lite/dev_storage_inventory.py",
+    "scripts/dev/lite/dev_storage_adapters.py",
+    "scripts/dev/lite/dev_storage_trust_anchor.py",
+    "scripts/dev/lite/dev_storage_anchor_service.py",
+    "scripts/dev/lite/dev_storage_r01_live_policy.py",
+    "scripts/dev/lite/dev_storage_case_resources.py",
+    "scripts/dev/lite/dev_storage_r01_live_scope.py",
+    "scripts/dev/lite/dev_storage_r01_live_status.py",
+    "contracts/dev-storage/qtc-candidate-eligibility.schema.json",
+    "contracts/dev-storage/qtc-containment-observation.schema.json",
+    "contracts/dev-storage/qtc-credential-lifecycle.schema.json",
+    "contracts/dev-storage/qtc-host-readiness.schema.json",
+    "contracts/dev-storage/qtc-producer-review-attestation.schema.json",
+    "contracts/dev-storage/qtc-provisioning-policy.schema.json",
+    "contracts/dev-storage/qtc-source-traceability.json",
+    "contracts/dev-storage/qtc-source-traceability.schema.json",
+    "contracts/dev-storage/qtc-trusted-bundle.schema.json",
+    "contracts/dev-storage/qtc-trusted-installation-manifest.json",
+    "services/systemd/pocketlab-qualification-signer.service",
+    "services/systemd/pocketlab-qualification-runtime-observer.service",
+    "services/systemd/pocketlab-qualification-producer-reviewer.service",
+    "services/systemd/pocketlab-qualification-c3.service",
+    "services/systemd/pocketlab-qualification-credential-custodian.service",
+    "services/systemd/pocketlab-qualification-containment-observer.service",
+    "services/systemd/pocketlab-qualification-admin.service",
+)
+
+SERVICE_NAMES = (
+    "signer",
+    "runtime_observer",
+    "producer_reviewer",
+    "c3",
+    "credential_custodian",
+    "containment_observer",
+    "administrator",
+)
+
+SERVICE_UNITS = {
+    "signer": "pocketlab-qualification-signer.service",
+    "runtime_observer": "pocketlab-qualification-runtime-observer.service",
+    "producer_reviewer": "pocketlab-qualification-producer-reviewer.service",
+    "c3": "pocketlab-qualification-c3.service",
+    "credential_custodian": "pocketlab-qualification-credential-custodian.service",
+    "containment_observer": "pocketlab-qualification-containment-observer.service",
+    "administrator": "pocketlab-qualification-admin.service",
+}
+
+SERVICE_ACCOUNTS = {
+    "signer": "pocketlab-qualification-signer",
+    "runtime_observer": "pocketlab-qualification-runtime-observer",
+    "producer_reviewer": "pocketlab-qualification-producer-reviewer",
+    "c3": "pocketlab-qualification-c3",
+    "credential_custodian": "pocketlab-qualification-credential-custodian",
+    "containment_observer": "pocketlab-qualification-containment-observer",
+    "administrator": "pocketlab-qualification-admin",
+}
+
+PATH_NAMES = (
+    "trusted_root",
+    "state_root",
+    "run_root",
+    "admin_socket",
+    "bundle_record",
+    "candidate_record",
+    "containment_record",
+    "credential_state",
+    "approved_bundle_root",
+)
+
+POLICY_KEYS = {
+    "schema_version",
+    "repository",
+    "branch",
+    "environment",
+    "qli_policy_digest",
+    "policy_revision",
+    "authority_epoch",
+    "delegation_revision",
+    "expires_at",
+    "revoked",
+    "administrator",
+    "executor_uid",
+    "paths",
+    "services",
+    "allowed_actions",
+    "candidate_eligibility",
+    "containment",
+    "resource_scope",
+    "production_access",
+    "qualification_execution",
+    "signature",
+    "sanitized",
+}
+
+BUNDLE_KEYS = {
+    "schema_version",
+    "bundle_version",
+    "source_identity",
+    "file_digests",
+    "dependencies",
+    "interpreter",
+    "architecture",
+    "entrypoints",
+    "policy_revision",
+    "authority_epoch",
+    "approved_at",
+    "expires_at",
+    "revoked",
+    "approver_key_id",
+    "approver_public_key",
+    "independent_approval",
+    "production_access",
+    "signature",
+}
+
+CANDIDATE_KEYS = {
+    "schema_version",
+    "repository",
+    "branch",
+    "candidate_commit",
+    "candidate_tree",
+    "baseline_commit",
+    "workspace_identity",
+    "artifact_digests",
+    "trusted_bundle_digest",
+    "policy_revision",
+    "authority_epoch",
+    "delegation_revision",
+    "environment",
+    "expires_at",
+    "revoked",
+    "production_access",
+    "qualification_execution",
+    "approver_key_id",
+    "signature",
+}
+
+CONTAINMENT_KEYS = {
+    "schema_version",
+    "observation_id",
+    "run_id",
+    "host_identity",
+    "network_namespace",
+    "cgroup_identity",
+    "launcher_sha256",
+    "enforcement_config_sha256",
+    "policy_digest",
+    "qli_policy_digest",
+    "observed_at",
+    "fresh_until",
+    "freshness_seconds",
+    "allowed_hosts",
+    "child_processes_contained",
+    "dns_contained",
+    "redirects_contained",
+    "production_access",
+    "resource_scope_digest",
+    "observer_uid",
+    "observer_key_id",
+    "signature",
+    "sanitized",
+}
+
+REVIEWER_ATTESTATION_KEYS = {
+    "schema_version", "case_id", "run_id", "source_commit", "source_tree",
+    "draft_digest", "artifact_digest", "resource_observation_digest",
+    "preservation_digest", "reviewer_identity", "reviewer_key_id", "observed_at",
+    "production_access", "signature", "sanitized",
+}
+
+
+class QTCError(ValueError):
+    """Sanitized fail-closed QTC disposition."""
+
+
+def _fail(code: str) -> None:
+    raise QTCError(code)
+
+
+def _utc(at: datetime | None = None) -> str:
+    return (at or datetime.now(timezone.utc)).isoformat().replace("+00:00", "Z")
+
+
+def _instant(value: object) -> datetime:
+    if not isinstance(value, str):
+        _fail("QTC_TIMESTAMP_INVALID")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise QTCError("QTC_TIMESTAMP_INVALID") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        _fail("QTC_TIMESTAMP_INVALID")
+    return parsed.astimezone(timezone.utc)
+
+
+def _hex(value: object, length: int) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{%d}" % length, value) is not None
+
+
+def _name(value: object, code: str = "QTC_IDENTIFIER_INVALID") -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:@/-]{1,200}", value):
+        _fail(code)
+    return value
+
+
+def _b64decode(value: object, code: str) -> bytes:
+    if not isinstance(value, str) or len(value) > 2048:
+        _fail(code)
+    try:
+        return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    except (TypeError, ValueError) as exc:
+        raise QTCError(code) from exc
+
+
+def _signed_body(value: dict) -> dict:
+    return {key: item for key, item in value.items() if key != "signature"}
+
+
+def _verify_signature(value: dict, public_key: str, *, code: str) -> None:
+    if not _hex(public_key, 64):
+        _fail(code)
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key)).verify(
+            _b64decode(value.get("signature"), code), p.canonical(_signed_body(value)))
+    except QTCError:
+        raise
+    except ImportError as exc:
+        raise QTCError("QTC_SIGNATURE_VERIFICATION_UNAVAILABLE") from exc
+    except Exception as exc:
+        raise QTCError(code) from exc
+
+
+def _regular(path: Path, *, owner: int | None = None, private: bool = False,
+             code: str = "QTC_CUSTODY_INVALID") -> os.stat_result:
+    if not path.is_absolute() or path.is_symlink():
+        _fail(code)
+    try:
+        info = path.lstat()
+    except OSError as exc:
+        raise QTCError(code) from exc
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        _fail(code)
+    if owner is not None and info.st_uid != owner:
+        _fail(code)
+    mask = 0o077 if private else 0o022
+    if stat.S_IMODE(info.st_mode) & mask:
+        _fail(code)
+    return info
+
+
+def _directory(path: Path, *, owner: int | None = None,
+               code: str = "QTC_CUSTODY_INVALID") -> os.stat_result:
+    if not path.is_absolute() or path.is_symlink():
+        _fail(code)
+    try:
+        info = path.stat()
+    except OSError as exc:
+        raise QTCError(code) from exc
+    if not stat.S_ISDIR(info.st_mode):
+        _fail(code)
+    if owner is not None and info.st_uid != owner:
+        _fail(code)
+    if stat.S_IMODE(info.st_mode) & 0o022:
+        _fail(code)
+    return info
+
+
+def _read_record(path: Path, *, owner: int | None = None, private: bool = False,
+                 code: str = "QTC_RECORD_INVALID") -> dict:
+    _regular(path, owner=owner, private=private, code=code)
+    try:
+        raw = path.read_bytes()
+        if not raw or len(raw) > MAX_RECORD:
+            _fail("QTC_RECORD_SIZE_INVALID")
+        value = p.decode(raw)
+    except QTCError:
+        raise
+    except (OSError, TypeError, ValueError) as exc:
+        raise QTCError(code) from exc
+    if not isinstance(value, dict):
+        _fail(code)
+    return value
+
+
+def _safe_relative(value: object) -> bool:
+    return (isinstance(value, str) and 1 <= len(value) <= 240 and
+            not value.startswith("/") and "\\" not in value and
+            all(part not in {"", ".", ".."} and re.fullmatch(r"[A-Za-z0-9_.@-]{1,120}", part)
+                for part in value.split("/")))
+
+
+def _outside(path: Path, root: Path) -> bool:
+    try:
+        return path.is_absolute() and not path.resolve(strict=False).is_relative_to(root.resolve(strict=False))
+    except OSError:
+        return False
+
+
+def _path_digest(path: Path) -> str:
+    return hashlib.sha256(os.fsencode(str(path))).hexdigest()
+
+
+def _file_digest(path: Path) -> str:
+    _regular(path, code="QTC_BUNDLE_FILE_CUSTODY_INVALID")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(128 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _trusted_interpreter() -> tuple[Path, str]:
+    """Resolve the fixed system interpreter without accepting a writable link."""
+    current = INTERPRETER_PATH
+    seen: set[Path] = set()
+    for _ in range(8):
+        if current in seen or not current.is_absolute() or not current.is_relative_to(Path("/usr")):
+            _fail("QTC_INTERPRETER_CUSTODY_INVALID")
+        seen.add(current)
+        try:
+            info = current.lstat()
+        except OSError as exc:
+            raise QTCError("QTC_INTERPRETER_UNAVAILABLE") from exc
+        if info.st_uid != 0 or info.st_nlink != 1:
+            _fail("QTC_INTERPRETER_CUSTODY_INVALID")
+        if stat.S_ISLNK(info.st_mode):
+            target = os.readlink(current)
+            current = (current.parent / target).resolve(strict=False)
+            continue
+        _regular(current, owner=0, code="QTC_INTERPRETER_CUSTODY_INVALID")
+        return current, _file_digest(current)
+    _fail("QTC_INTERPRETER_CUSTODY_INVALID")
+
+
+def _architecture() -> str:
+    return {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(
+        platform.machine().lower(), "unsupported")
+
+
+def source_identity(root: Path) -> dict:
+    """Read candidate identity without treating it as an approval."""
+    root = Path(root).expanduser().resolve(strict=True)
+    try:
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
+                   GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+        def git(*args: str) -> str:
+            result = subprocess.run(["git", "-C", str(root), *args],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    text=True, check=True, timeout=10, env=env)
+            return result.stdout.strip()
+        remote = git("config", "--get", "remote.origin.url").removesuffix(".git")
+        if remote == "git@github.com:" + REPOSITORY:
+            remote = "https://github.com/" + REPOSITORY
+        return {
+            "repository": remote,
+            "branch": git("symbolic-ref", "--short", "HEAD"),
+            "commit": git("rev-parse", "HEAD"),
+            "tree": git("rev-parse", "HEAD^{tree}"),
+            "dirty": bool(git("status", "--porcelain", "--untracked-files=normal")),
+        }
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return {"repository": None, "branch": None, "commit": None, "tree": None, "dirty": None}
+
+
+def _host_identity() -> str:
+    try:
+        machine_id = Path("/etc/machine-id").read_text(encoding="ascii").strip()
+        hostname = Path("/proc/sys/kernel/hostname").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError) as exc:
+        raise QTCError("QTC_HOST_IDENTITY_UNAVAILABLE") from exc
+    if not re.fullmatch(r"[0-9a-fA-F]{32}", machine_id) or not hostname:
+        _fail("QTC_HOST_IDENTITY_UNAVAILABLE")
+    return hashlib.sha256((machine_id.lower() + "\0" + hostname).encode("utf-8")).hexdigest()
+
+
+def _namespace_identity() -> dict:
+    try:
+        info = os.stat("/proc/self/ns/net")
+    except OSError as exc:
+        raise QTCError("QTC_NETWORK_NAMESPACE_UNAVAILABLE") from exc
+    return {"device": info.st_dev, "inode": info.st_ino}
+
+
+def _cgroup_identity(path: Path) -> str:
+    try:
+        info = _directory(path)
+        return p.digest({"device": info.st_dev, "inode": info.st_ino,
+                         "mode": stat.S_IMODE(info.st_mode), "path": str(path)})
+    except QTCError:
+        raise
+    except OSError as exc:
+        raise QTCError("QTC_CGROUP_UNAVAILABLE") from exc
+
+
+def _policy_paths(policy: dict) -> dict[str, Path]:
+    paths = policy.get("paths")
+    if not isinstance(paths, dict) or set(paths) != set(PATH_NAMES):
+        _fail("QTC_POLICY_PATHS_INVALID")
+    result = {}
+    for name in PATH_NAMES:
+        value = paths.get(name)
+        if not isinstance(value, str) or not value.startswith("/") or ".." in Path(value).parts:
+            _fail("QTC_POLICY_PATHS_INVALID")
+        result[name] = Path(value)
+    if result["admin_socket"].name != "admin.sock":
+        _fail("QTC_ADMIN_ENDPOINT_INVALID")
+    if not _outside(result["trusted_root"], Path.home()) or result["trusted_root"] != TRUST_ROOT:
+        _fail("QTC_TRUST_ROOT_INVALID")
+    if result["state_root"] != STATE_ROOT or result["run_root"] != RUN_ROOT:
+        _fail("QTC_STATE_ROOT_INVALID")
+    for name in ("bundle_record", "candidate_record", "containment_record", "credential_state"):
+        if name in {"bundle_record", "candidate_record"} and result[name] in {
+                APPROVAL_RECORD_PATH, CANDIDATE_RECORD_PATH}:
+            continue
+        parent = result["trusted_root"] if name == "bundle_record" else (
+            result["run_root"] if name == "containment_record" else result["state_root"])
+        if result[name].is_relative_to(parent):
+            continue
+        _fail("QTC_POLICY_PATHS_INVALID")
+    if result["bundle_record"] != APPROVAL_RECORD_PATH:
+        _fail("QTC_BUNDLE_RECORD_SCOPE_INVALID")
+    if result["candidate_record"] != CANDIDATE_RECORD_PATH:
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    if result["approved_bundle_root"] != APPROVED_BUNDLE_ROOT:
+        _fail("QTC_APPROVED_BUNDLE_SCOPE_INVALID")
+    return result
+
+
+def _validate_services(policy: dict, qli_policy: dict) -> dict:
+    services = policy.get("services")
+    if not isinstance(services, dict) or set(services) != set(SERVICE_NAMES):
+        _fail("QTC_SERVICE_POLICY_INVALID")
+    qli_authority = qli_policy.get("authority") or {}
+    qli_c3 = qli_policy.get("c3") or {}
+    qli_credentials = qli_policy.get("credentials") or {}
+    expected = {
+        "signer": (qli_authority.get("signer_service_uid"), qli_authority.get("signer_socket")),
+        "runtime_observer": (qli_authority.get("runtime_observer_service_uid"), qli_authority.get("runtime_observer_socket")),
+        "c3": (qli_c3.get("service_uid"), qli_c3.get("socket")),
+        "credential_custodian": (qli_credentials.get("service_uid"), qli_credentials.get("socket")),
+    }
+    expected_keys = {
+        "signer": qli_authority.get("evidence_public_key"),
+        "runtime_observer": qli_authority.get("runtime_observer_public_key"),
+        "c3": qli_c3.get("public_key"),
+        "credential_custodian": qli_credentials.get("reviewer_public_key"),
+        "administrator": policy.get("administrator", {}).get("public_key"),
+    }
+    uids = []
+    result = {}
+    for name in SERVICE_NAMES:
+        value = services[name]
+        if not isinstance(value, dict) or set(value) != {"uid", "socket", "unit", "enabled", "public_key"}:
+            _fail("QTC_SERVICE_POLICY_INVALID")
+        if (type(value["uid"]) is not int or value["uid"] < 0
+                or (name != "administrator" and value["uid"] == 0)
+                or value["uid"] in uids):
+            _fail("QTC_SERVICE_IDENTITY_INVALID")
+        if not isinstance(value["socket"], str) or not Path(value["socket"]).is_absolute():
+            _fail("QTC_SERVICE_ENDPOINT_INVALID")
+        if value["unit"] != SERVICE_UNITS[name] or type(value["enabled"]) is not bool:
+            _fail("QTC_SERVICE_POLICY_INVALID")
+        if not _hex(value["public_key"], 64):
+            _fail("QTC_SERVICE_KEY_PIN_INVALID")
+        if name in expected and (value["uid"], value["socket"]) != expected[name]:
+            _fail("QTC_SERVICE_BINDING_INVALID")
+        if name in expected_keys and value["public_key"] != expected_keys[name]:
+            _fail("QTC_SERVICE_KEY_BINDING_INVALID")
+        if name == "administrator" and value["uid"] != policy["administrator"]["uid"]:
+            _fail("QTC_ADMINISTRATOR_IDENTITY_INVALID")
+        uids.append(value["uid"])
+        result[name] = {**value, "socket_path_digest": _path_digest(Path(value["socket"]))}
+    if len(set(uids)) != len(uids) or policy["executor_uid"] in uids:
+        _fail("QTC_SERVICE_IDENTITY_INVALID")
+    return result
+
+
+def _validate_containment(policy: dict, qli_policy: dict) -> dict:
+    value = policy.get("containment")
+    required = {"launcher", "launcher_sha256", "enforcement_config_sha256", "attestation_path",
+                "observer_public_key", "observer_key_id", "cgroup_parent", "allowed_hosts",
+                "network_namespace", "cgroup_identity", "max_response_bytes", "freshness_seconds",
+                "resource_scope_digest"}
+    if not isinstance(value, dict) or set(value) != required:
+        _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    for key in ("launcher_sha256", "enforcement_config_sha256", "observer_public_key", "cgroup_identity",
+                "resource_scope_digest"):
+        length = 64 if key != "observer_public_key" else 64
+        if not _hex(value[key], length):
+            _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    for key in ("launcher", "attestation_path", "cgroup_parent"):
+        if not isinstance(value[key], str) or not Path(value[key]).is_absolute() or ".." in Path(value[key]).parts:
+            _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    if (not isinstance(value["network_namespace"], dict)
+            or set(value["network_namespace"]) != {"device", "inode"}
+            or type(value["network_namespace"]["device"]) is not int
+            or type(value["network_namespace"]["inode"]) is not int
+            or value["network_namespace"]["device"] <= 0
+            or value["network_namespace"]["inode"] <= 0):
+        _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    if (not isinstance(value["allowed_hosts"], list) or not value["allowed_hosts"]
+            or any(not isinstance(host, str) or not re.fullmatch(r"[a-z0-9.-]{1,253}", host)
+                   for host in value["allowed_hosts"])
+            or type(value["max_response_bytes"]) is not int or value["max_response_bytes"] <= 0
+            or type(value["freshness_seconds"]) is not int or not 1 <= value["freshness_seconds"] <= 900):
+        _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    qli_egress = qli_policy.get("egress") or {}
+    if (value["launcher"] != qli_egress.get("launcher")
+            or value["launcher_sha256"] != qli_egress.get("launcher_sha256")
+            or value["attestation_path"] != qli_egress.get("attestation_path")
+            or value["network_namespace"] != qli_egress.get("network_namespace")
+            or value["cgroup_identity"] != qli_egress.get("cgroup_identity")
+            or sorted(value["allowed_hosts"]) != sorted(qli_egress.get("allowed_hosts", []))):
+        _fail("QTC_CONTAINMENT_QLI_BINDING_INVALID")
+    return value
+
+
+def _validate_candidate_policy(policy: dict) -> dict:
+    value = policy.get("candidate_eligibility")
+    required = {"approval_record", "baseline_commit", "require_clean", "environment",
+                "production_access", "qualification_execution"}
+    if not isinstance(value, dict) or set(value) != required:
+        _fail("QTC_CANDIDATE_POLICY_INVALID")
+    if (not isinstance(value["approval_record"], str)
+            or Path(value["approval_record"]) != CANDIDATE_RECORD_PATH
+            or not isinstance(value["baseline_commit"], str) or not _hex(value["baseline_commit"], 40)
+            or value["environment"] != "development-only" or value["require_clean"] is not True
+            or value["production_access"] is not False or value["qualification_execution"] != "not_started"):
+        _fail("QTC_CANDIDATE_POLICY_INVALID")
+    return value
+
+
+def _validate_policy(policy: dict, qli_policy: dict, qli_digest: str, *, verify_signature: bool = True) -> dict:
+    if not isinstance(policy, dict) or set(policy) != POLICY_KEYS:
+        _fail("QTC_POLICY_FIELDS_INVALID")
+    if policy["schema_version"] != POLICY_VERSION or policy["repository"] != REPOSITORY:
+        _fail("QTC_POLICY_IDENTITY_INVALID")
+    if policy["branch"] != BRANCH or policy["environment"] != "development-only":
+        _fail("QTC_POLICY_SCOPE_INVALID")
+    for key in ("policy_revision", "authority_epoch", "delegation_revision"):
+        _name(policy[key], "QTC_POLICY_REVISION_INVALID")
+    if policy["qli_policy_digest"] != qli_digest:
+        _fail("QTC_QLI_POLICY_CHANGED")
+    if policy["revoked"] is not False:
+        _fail("QTC_POLICY_REVOKED")
+    if _instant(policy["expires_at"]) <= datetime.now(timezone.utc):
+        _fail("QTC_POLICY_EXPIRED")
+    if policy["production_access"] is not False or policy["qualification_execution"] != "not_started":
+        _fail("QTC_PRODUCTION_SCOPE_INVALID")
+    administrator = policy.get("administrator")
+    if (not isinstance(administrator, dict)
+            or set(administrator) != {"uid", "public_key", "key_id"}
+            or type(administrator["uid"]) is not int or administrator["uid"] < 0
+            or not _hex(administrator["public_key"], 64)):
+        _fail("QTC_ADMINISTRATOR_IDENTITY_INVALID")
+    c3 = qli_policy.get("c3") or {}
+    if c3.get("administrator_public_key") != administrator["public_key"]:
+        _fail("QTC_ADMINISTRATOR_PIN_INVALID")
+    paths = _policy_paths(policy)
+    services = _validate_services(policy, qli_policy)
+    containment = _validate_containment(policy, qli_policy)
+    if services["containment_observer"]["public_key"] != containment["observer_public_key"]:
+        _fail("QTC_CONTAINMENT_KEY_PIN_INVALID")
+    candidate = _validate_candidate_policy(policy)
+    actions = policy.get("allowed_actions")
+    allowed = {"ensure_directories", "ensure_service_identities", "install_approved_bundle",
+               "publish_service_units", "start_approved_services", "refresh_containment_observation"}
+    if not isinstance(actions, list) or not actions or not set(actions).issubset(allowed):
+        _fail("QTC_ALLOWED_ACTIONS_INVALID")
+    resource_scope = policy.get("resource_scope")
+    if not isinstance(resource_scope, dict) or not resource_scope or any(
+            not isinstance(key, str) or not isinstance(value, (int, str, bool))
+            for key, value in resource_scope.items()):
+        _fail("QTC_RESOURCE_SCOPE_INVALID")
+    if verify_signature:
+        _verify_signature(policy, administrator["public_key"], code="QTC_POLICY_SIGNATURE_INVALID")
+    return {"paths": paths, "services": services, "containment": containment, "candidate": candidate,
+            "administrator": administrator, "resource_scope": resource_scope}
+
+
+def load_provisioning_policy(qli_policy: dict, qli_digest: str, root: Path | None = None,
+                             *, allow_administrator: bool = False) -> tuple[dict, str, dict]:
+    """Load the fixed external policy; never accept a checkout-selected path."""
+    require_complete_qli_policy(qli_policy)
+    root = Path(root).expanduser().resolve(strict=True) if root is not None else None
+    if root is not None and not _outside(POLICY_PATH, root):
+        _fail("QTC_POLICY_SCOPE_INVALID")
+    policy = _read_record(POLICY_PATH, code="QTC_INITIAL_TRUST_REQUIRED")
+    administrator = policy.get("administrator") if isinstance(policy, dict) else None
+    owner = administrator.get("uid") if isinstance(administrator, dict) else None
+    if type(owner) is not int:
+        _fail("QTC_ADMINISTRATOR_IDENTITY_INVALID")
+    info = _regular(POLICY_PATH, owner=owner, code="QTC_POLICY_CUSTODY_INVALID")
+    if info.st_uid == os.geteuid() and not allow_administrator:
+        _fail("QTC_POLICY_CUSTODY_INVALID")
+    if stat.S_IMODE(info.st_mode) & 0o022:
+        _fail("QTC_POLICY_CUSTODY_INVALID")
+    checked = _validate_policy(policy, qli_policy, qli_digest)
+    return policy, p.digest(policy), checked
+
+
+def _bundle_record(policy: dict, checked: dict) -> tuple[dict, Path]:
+    paths = checked["paths"]
+    record = _read_record(paths["bundle_record"], owner=checked["administrator"]["uid"],
+                          code="QTC_TRUSTED_INSTALLATION_REQUIRED")
+    if set(record) != BUNDLE_KEYS or record["schema_version"] != BUNDLE_VERSION:
+        _fail("QTC_BUNDLE_RECORD_INVALID")
+    if (record["policy_revision"] != policy["policy_revision"]
+            or record["authority_epoch"] != policy["authority_epoch"]
+            or record["independent_approval"] is not True
+            or record["revoked"] is not False
+            or record["production_access"] is not False
+            or not _hex(record["approver_public_key"], 64)
+            or record["approver_public_key"] != checked["administrator"]["public_key"]):
+        _fail("QTC_BUNDLE_APPROVAL_INVALID")
+    if _instant(record["expires_at"]) <= datetime.now(timezone.utc):
+        _fail("QTC_BUNDLE_APPROVAL_EXPIRED")
+    if record["architecture"] != _architecture():
+        _fail("QTC_BUNDLE_ARCHITECTURE_UNSUPPORTED")
+    source = record["source_identity"]
+    if (not isinstance(source, dict) or set(source) != {"repository", "commit", "tree"}
+            or source["repository"] != REPOSITORY or not _hex(source["commit"], 40)
+            or not _hex(source["tree"], 40)):
+        _fail("QTC_BUNDLE_SOURCE_IDENTITY_INVALID")
+    entrypoints = record["entrypoints"]
+    if (not isinstance(entrypoints, dict) or set(entrypoints) != set(SERVICE_NAMES)
+            or any(entrypoints[name] != SERVICE_UNITS[name] for name in SERVICE_NAMES)):
+        _fail("QTC_BUNDLE_ENTRYPOINTS_INVALID")
+    file_digests = record["file_digests"]
+    if (not isinstance(file_digests, dict)
+            or set(REQUIRED_BUNDLE_FILES) - set(file_digests)
+            or set(file_digests) != set(REQUIRED_BUNDLE_FILES)
+            or any(not _safe_relative(path) or not _hex(digest, 64)
+                   for path, digest in file_digests.items())):
+        _fail("QTC_BUNDLE_MANIFEST_INVALID")
+    if (not isinstance(record["dependencies"], list)
+            or any(not isinstance(item, dict) or set(item) != {"name", "version", "digest"}
+                   or not _name(item["name"]) or not _name(item["version"])
+                   or not _hex(item["digest"], 64) for item in record["dependencies"])):
+        _fail("QTC_BUNDLE_DEPENDENCIES_INVALID")
+    interpreter = record["interpreter"]
+    if (not isinstance(interpreter, dict) or set(interpreter) != {"path", "resolved_path", "sha256"}
+            or interpreter["path"] != str(INTERPRETER_PATH)
+            or not isinstance(interpreter["resolved_path"], str)
+            or not Path(interpreter["resolved_path"]).is_absolute()
+            or not _hex(interpreter["sha256"], 64)):
+        _fail("QTC_INTERPRETER_BINDING_INVALID")
+    resolved_path, resolved_digest = _trusted_interpreter()
+    if (interpreter["resolved_path"] != str(resolved_path)
+            or interpreter["sha256"] != resolved_digest):
+        _fail("QTC_INTERPRETER_CHANGED")
+    _verify_signature(record, record["approver_public_key"], code="QTC_BUNDLE_SIGNATURE_INVALID")
+    version = record["bundle_version"]
+    if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9_.:@/-]{1,160}", version):
+        _fail("QTC_BUNDLE_VERSION_INVALID")
+    bundle_root = paths["trusted_root"] / "versions" / version
+    return record, bundle_root
+
+
+def verify_trusted_bundle(policy: dict, checked: dict) -> dict:
+    """Verify protected code and the external approval record independently."""
+    record, bundle_root = _bundle_record(policy, checked)
+    _directory(checked["paths"]["trusted_root"], owner=checked["administrator"]["uid"],
+               code="QTC_TRUST_ROOT_CUSTODY_INVALID")
+    _directory(bundle_root, owner=checked["administrator"]["uid"],
+               code="QTC_TRUSTED_INSTALLATION_REQUIRED")
+    current = checked["paths"]["trusted_root"] / "current"
+    if (not current.is_symlink() or current.lstat().st_uid != checked["administrator"]["uid"]
+            or current.resolve(strict=True) != bundle_root.resolve(strict=True)):
+        _fail("QTC_ACTIVE_BUNDLE_POINTER_INVALID")
+    observed = {}
+    for relative, expected in record["file_digests"].items():
+        path = bundle_root / relative
+        if not path.is_relative_to(bundle_root) or path.is_symlink():
+            _fail("QTC_BUNDLE_FILE_SCOPE_INVALID")
+        _regular(path, owner=checked["administrator"]["uid"],
+                 code="QTC_BUNDLE_FILE_CUSTODY_INVALID")
+        actual = _file_digest(path)
+        if actual != expected:
+            _fail("QTC_BUNDLE_FILE_DIGEST_MISMATCH")
+        observed[relative] = actual
+    identity = {
+        "schema_version": BUNDLE_VERSION,
+        "bundle_version": record["bundle_version"],
+        "source_identity": record["source_identity"],
+        "file_digests": observed,
+        "dependencies": record["dependencies"],
+        "interpreter": record["interpreter"],
+        "architecture": record["architecture"],
+        "entrypoints": record["entrypoints"],
+        "policy_revision": record["policy_revision"],
+        "authority_epoch": record["authority_epoch"],
+        "approver_key_id": record["approver_key_id"],
+        "approval_digest": p.digest(record),
+        "bundle_root_digest": _path_digest(bundle_root),
+        "execution_authorization": False,
+        "production_access": False,
+        "sanitized": True,
+    }
+    return identity
+
+
+def _service_observation(policy: dict, checked: dict) -> dict:
+    observed = {}
+    missing = []
+    invalid = []
+    for name, service in checked["services"].items():
+        socket_path = Path(service["socket"])
+        try:
+            info = socket_path.lstat()
+            parent = socket_path.parent.stat()
+            valid = (stat.S_ISSOCK(info.st_mode) and info.st_uid == service["uid"]
+                     and parent.st_uid == service["uid"] and not (stat.S_IMODE(parent.st_mode) & 0o022))
+        except OSError:
+            missing.append(name)
+            observed[name] = {"state": "MISSING", "unit": service["unit"],
+                              "socket_path_digest": service["socket_path_digest"]}
+            continue
+        if not valid:
+            invalid.append(name)
+            state = "DRIFTED"
+        else:
+            state = "VALID"
+        observed[name] = {"state": state, "unit": service["unit"],
+                          "socket_path_digest": service["socket_path_digest"],
+                          "uid": service["uid"], "socket_inode": info.st_ino}
+    return {"services": observed, "missing": sorted(missing), "invalid": sorted(invalid),
+            "status": "VALID" if not missing and not invalid else "BLOCKED",
+            "execution_authorization": False, "production_access": False, "sanitized": True}
+
+
+def _candidate_record(qli_policy: dict, policy: dict, checked: dict) -> dict:
+    path = Path(checked["candidate"]["approval_record"])
+    if not _outside(path, Path.home()):
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    record = _read_record(path, owner=checked["administrator"]["uid"],
+                          code="QTC_CANDIDATE_NOT_ELIGIBLE")
+    if set(record) != CANDIDATE_KEYS or record["schema_version"] != "pocketlab-lite.qtc-candidate-eligibility/v1":
+        _fail("QTC_CANDIDATE_RECORD_INVALID")
+    if (record["repository"] != REPOSITORY or record["branch"] != BRANCH
+            or not _hex(record["candidate_commit"], 40)
+            or not _hex(record["candidate_tree"], 40)
+            or not _hex(record["baseline_commit"], 40)
+            or record["workspace_identity"] != qli_policy["workspace"]
+            or not isinstance(record["artifact_digests"], dict)
+            or not record["artifact_digests"]
+            or any(not isinstance(name, str) or not _hex(digest, 64)
+                   for name, digest in record["artifact_digests"].items())
+            or not _hex(record["trusted_bundle_digest"], 64)
+            or record["environment"] != "development-only"
+            or record["policy_revision"] != policy["policy_revision"]
+            or record["authority_epoch"] != policy["authority_epoch"]
+            or record["delegation_revision"] != policy["delegation_revision"]
+            or record["baseline_commit"] != checked["candidate"]["baseline_commit"]
+            or record["approver_key_id"] != checked["administrator"]["key_id"]
+            or record["revoked"] is not False or record["production_access"] is not False
+            or record["qualification_execution"] != "not_started"):
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    if _instant(record["expires_at"]) <= datetime.now(timezone.utc):
+        _fail("QTC_CANDIDATE_AUTHORITY_EXPIRED")
+    _verify_signature(record, checked["administrator"]["public_key"], code="QTC_CANDIDATE_SIGNATURE_INVALID")
+    return record
+
+
+def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: dict,
+                        checked: dict, bundle_identity: dict) -> dict:
+    """Evaluate exact-source eligibility; never writes the standing policy."""
+    source = source_identity(root)
+    if (source["repository"] not in {REPOSITORY, "https://github.com/" + REPOSITORY}
+            or source["branch"] != BRANCH or source["dirty"] is not False
+            or not _hex(source["commit"], 40) or not _hex(source["tree"], 40)):
+        return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
+                "reason_codes": ["QTC_EXACT_SOURCE_OR_CLEAN_WORKTREE_REQUIRED"],
+                "execution_authorization": False, "production_access": False, "sanitized": True}
+    try:
+        record = _candidate_record(qli_policy, policy, checked)
+    except QTCError as exc:
+        return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
+                "reason_codes": [str(exc)], "execution_authorization": False,
+                "production_access": False, "sanitized": True}
+    if (record["candidate_commit"] != source["commit"] or record["candidate_tree"] != source["tree"]
+            or record["trusted_bundle_digest"] != bundle_identity["approval_digest"]):
+        return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
+                "reason_codes": ["QTC_CANDIDATE_SOURCE_BINDING_INVALID"],
+                "execution_authorization": False, "production_access": False, "sanitized": True}
+    return {"status": "ELIGIBLE", "source": source,
+            "candidate_commit": source["commit"], "candidate_tree": source["tree"],
+            "baseline_commit": record["baseline_commit"],
+            "eligibility_digest": p.digest(record),
+            "policy_revision": policy["policy_revision"],
+            "authority_epoch": policy["authority_epoch"],
+            "delegation_revision": policy["delegation_revision"],
+            "execution_authorization": False, "production_access": False, "sanitized": True}
+
+
+def _containment_record(policy: dict, checked: dict) -> dict:
+    path = checked["paths"]["containment_record"]
+    return _read_record(path, owner=checked["services"]["containment_observer"]["uid"],
+                        code="QTC_CONTAINMENT_UNPROVED")
+
+
+def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str,
+                       *, now: datetime | None = None) -> dict:
+    """Verify fresh, independently signed, exact-run containment evidence."""
+    if not _hex(run_id, 32):
+        _fail("QTC_RUN_ID_INVALID")
+    value = _containment_record(policy, checked)
+    if set(value) != CONTAINMENT_KEYS or value["schema_version"] != "pocketlab-lite.qtc-containment-observation/v1":
+        _fail("QTC_CONTAINMENT_OBSERVATION_INVALID")
+    if (value["run_id"] != run_id or value["policy_digest"] != p.digest(policy)
+            or value["qli_policy_digest"] != qli_digest
+            or value["host_identity"] != _host_identity()
+            or value["network_namespace"] != _namespace_identity()
+            or value["network_namespace"] != checked["containment"]["network_namespace"]
+            or value["observer_uid"] != checked["services"]["containment_observer"]["uid"]
+            or value["launcher_sha256"] != checked["containment"]["launcher_sha256"]
+            or value["enforcement_config_sha256"] != checked["containment"]["enforcement_config_sha256"]
+            or value["cgroup_identity"] != checked["containment"]["cgroup_identity"]
+            or _cgroup_identity(Path(checked["containment"]["cgroup_parent"])) != value["cgroup_identity"]
+            or value["resource_scope_digest"] != checked["containment"]["resource_scope_digest"]
+            or value["child_processes_contained"] is not True
+            or value["dns_contained"] is not True or value["redirects_contained"] is not True
+            or value["production_access"] is not False
+            or sorted(value["allowed_hosts"]) != sorted(checked["containment"]["allowed_hosts"])):
+        _fail("QTC_CONTAINMENT_BINDING_INVALID")
+    observed_at = _instant(value["observed_at"])
+    fresh_until = _instant(value["fresh_until"])
+    current = now or datetime.now(timezone.utc)
+    freshness = checked["containment"]["freshness_seconds"]
+    if (value["freshness_seconds"] != freshness or observed_at > current + timedelta(seconds=FRESHNESS_SKEW_SECONDS)
+            or fresh_until <= current or (current - observed_at).total_seconds() > freshness
+            or fresh_until - observed_at > timedelta(seconds=freshness + FRESHNESS_SKEW_SECONDS)):
+        _fail("QTC_CONTAINMENT_OBSERVATION_STALE")
+    _verify_signature(value, checked["containment"]["observer_public_key"],
+                      code="QTC_CONTAINMENT_SIGNATURE_INVALID")
+    return {"status": "FRESH_AND_RUN_BOUND", "observation_id": value["observation_id"],
+            "run_id": run_id, "observed_at": value["observed_at"], "fresh_until": value["fresh_until"],
+            "network_namespace": value["network_namespace"], "cgroup_identity": value["cgroup_identity"],
+            "launcher_sha256": value["launcher_sha256"],
+            "observation_digest": p.digest(value), "production_access": False,
+            "execution_authorization": False, "sanitized": True}
+
+
+def verify_reviewer_attestation_record(qli_policy: dict, run_id: str, case: str,
+                                       attestation: object) -> dict:
+    """Verify the independent producer reviewer proof before evidence signing."""
+    if case not in {"Q4-005", "Q4-006"} or not _hex(run_id, 32):
+        _fail("QTC_REVIEWER_SCOPE_INVALID")
+    require_complete_qli_policy(qli_policy)
+    qli_digest = p.digest(qli_policy)
+    policy, _, checked = load_provisioning_policy(qli_policy, qli_digest,
+                                                  Path(qli_policy["checkout"]))
+    if not isinstance(attestation, dict) or set(attestation) != REVIEWER_ATTESTATION_KEYS:
+        _fail("QTC_REVIEWER_ATTESTATION_INVALID")
+    if (attestation["schema_version"] != "pocketlab-lite.qtc-producer-review-attestation/v1"
+            or attestation["case_id"] != case or attestation["run_id"] != run_id
+            or attestation["source_commit"] != qli_policy["source_head"]
+            or attestation["source_tree"] != qli_policy["source_tree"]
+            or attestation["reviewer_identity"] != "qtc-producer-reviewer"
+            or attestation["reviewer_key_id"] != checked["services"]["producer_reviewer"]["unit"]
+            or attestation["production_access"] is not False or attestation["sanitized"] is not True):
+        _fail("QTC_REVIEWER_ATTESTATION_BINDING_INVALID")
+    for key in ("draft_digest", "artifact_digest", "resource_observation_digest", "preservation_digest"):
+        if not _hex(attestation[key], 64):
+            _fail("QTC_REVIEWER_ATTESTATION_INVALID")
+    observed_at = _instant(attestation["observed_at"])
+    now = datetime.now(timezone.utc)
+    if observed_at > now + timedelta(seconds=FRESHNESS_SKEW_SECONDS) or (now - observed_at).total_seconds() > 15 * 60:
+        _fail("QTC_REVIEWER_ATTESTATION_STALE")
+    _verify_signature(attestation, checked["services"]["producer_reviewer"]["public_key"],
+                      code="QTC_REVIEWER_ATTESTATION_SIGNATURE_INVALID")
+    return {"status": "INDEPENDENT_REVIEWER_VERIFIED", "case_id": case, "run_id": run_id,
+            "attestation_digest": p.digest(attestation),
+            "reviewer_identity": attestation["reviewer_identity"],
+            "production_access": False, "execution_authorization": False, "sanitized": True}
+
+
+def verify_reviewer_attestation(qli_policy: dict, binding: dict, claims: dict) -> dict:
+    """Signer-side bridge: bind reviewer proof to the exact evidence request."""
+    attestation = claims.get("reviewer_attestation") if isinstance(claims, dict) else None
+    result = verify_reviewer_attestation_record(
+        qli_policy, binding.get("qualification_run_id"), claims.get("case_id"), attestation)
+    if (attestation.get("source_commit") != binding.get("candidate_commit")
+            or attestation.get("source_tree") != binding.get("candidate_tree")
+            or attestation.get("run_id") != claims.get("run_id")
+            or attestation.get("artifact_digest") != claims.get("artifact_digest")):
+        _fail("QTC_REVIEWER_ATTESTATION_BINDING_INVALID")
+    return result
+
+
+def require_run_containment(qli_policy: dict, run_id: str) -> dict:
+    """Admission hook used by the QL-I child launcher."""
+    require_complete_qli_policy(qli_policy)
+    qli_digest = p.digest(qli_policy)
+    policy, _, checked = load_provisioning_policy(qli_policy, qli_digest,
+                                                  Path(qli_policy["checkout"]))
+    try:
+        return verify_containment(policy, checked, qli_digest, run_id)
+    except QTCError as exc:
+        if str(exc) not in {"QTC_CONTAINMENT_UNPROVED", "QTC_CONTAINMENT_OBSERVATION_STALE",
+                            "QTC_CONTAINMENT_BINDING_INVALID", "QTC_CONTAINMENT_SIGNATURE_INVALID"}:
+            raise
+        request_containment_observation(qli_policy, qli_digest, run_id)
+        return verify_containment(policy, checked, qli_digest, run_id)
+
+
+def _state(path: Path) -> str:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return "MISSING"
+    except OSError:
+        return "UNKNOWN"
+    if path.is_symlink() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022:
+        return "DRIFTED"
+    if stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode) or stat.S_ISSOCK(info.st_mode):
+        return "VALID"
+    return "UNKNOWN"
+
+
+def reconciliation_plan(policy: dict, checked: dict, *, bundle: dict | None,
+                        services: dict, containment: str) -> dict:
+    actions = []
+    states = {
+        "trusted_installation": "VALID" if bundle is not None else "MISSING",
+        "services": services["status"],
+        "containment": containment,
+        "policy": "VALID",
+        "persistent_state": _state(checked["paths"]["state_root"]),
+        "transient_state": _state(checked["paths"]["run_root"]),
+    }
+    if states["trusted_installation"] == "MISSING":
+        actions.append("install_approved_bundle")
+    if services["missing"]:
+        actions.extend(["ensure_directories", "publish_service_units", "start_approved_services"])
+    if containment != "VALID":
+        actions.append("refresh_containment_observation")
+    if states["persistent_state"] == "MISSING" or states["transient_state"] == "MISSING":
+        actions.append("ensure_directories")
+    for action in actions:
+        if action not in policy["allowed_actions"]:
+            return {"status": "BLOCKED", "reason_codes": ["QTC_ACTION_NOT_AUTHORIZED"],
+                    "states": states, "actions": [], "execution_authorization": False,
+                    "production_access": False, "sanitized": True}
+    blocked = services["invalid"] or any(state in {"DRIFTED", "UNKNOWN"} for state in states.values())
+    if blocked:
+        return {"status": "BLOCKED", "reason_codes": ["QTC_UNKNOWN_OR_DRIFTED_INFRASTRUCTURE"],
+                "states": states, "actions": [], "execution_authorization": False,
+                "production_access": False, "sanitized": True}
+    return {"status": "VALID" if not actions else "REPAIRABLE", "reason_codes": [],
+            "states": states, "actions": sorted(set(actions)), "execution_authorization": False,
+            "production_access": False, "sanitized": True}
+
+
+def discover(root: Path, qli_policy: dict | None = None) -> dict:
+    """Read-only QTC readiness and reconciliation observation."""
+    root = Path(root).expanduser().resolve(strict=True)
+    report: dict[str, Any] = {
+        "schema_version": "pocketlab-lite.qtc-host-readiness/v1",
+        "observed_at": _utc(), "status": "INITIAL_TRUST_REQUIRED", "reason_codes": [],
+        "trusted_installation": {}, "standing_policy": {}, "services": {},
+        "candidate_eligibility": {}, "containment": {"status": "not_observed"},
+        "resource_scope": {}, "reconciliation": {"status": "not_planned", "actions": []},
+        "execution_authorization": False, "production_access": False,
+        "qualification_execution": "not_started", "sanitized": True,
+    }
+    if qli_policy is None:
+        try:
+            from dev_storage_r01_live_policy import load
+            qli_policy, qli_digest = load()
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            report["reason_codes"] = ["QTC_QLI_POLICY_REQUIRED", str(exc) or "QLI_POLICY_REQUIRED"]
+            return report
+    else:
+        qli_digest = p.digest(qli_policy)
+    try:
+        require_complete_qli_policy(qli_policy)
+        policy, policy_digest, checked = load_provisioning_policy(qli_policy, qli_digest, root)
+        report["standing_policy"] = {
+            "status": "AUTHORIZED", "digest": policy_digest,
+            "revision": policy["policy_revision"], "authority_epoch": policy["authority_epoch"],
+            "delegation_revision": policy["delegation_revision"],
+            "administrator_key_id": checked["administrator"]["key_id"],
+        }
+        try:
+            bundle = verify_trusted_bundle(policy, checked)
+            report["trusted_installation"] = {"status": "VALID", **bundle}
+        except QTCError as exc:
+            bundle = None
+            report["trusted_installation"] = {"status": "BLOCKED", "reason_code": str(exc),
+                                               "execution_authorization": False, "sanitized": True}
+        services = _service_observation(policy, checked)
+        report["services"] = services
+        report["resource_scope"] = checked["resource_scope"]
+        if bundle is not None:
+            report["candidate_eligibility"] = authorize_candidate(
+                root, qli_policy, qli_digest, policy, checked, bundle)
+        else:
+            report["candidate_eligibility"] = {"status": "BLOCKED", "reason_codes": ["QTC_TRUSTED_INSTALLATION_REQUIRED"],
+                                                "execution_authorization": False, "production_access": False,
+                                                "sanitized": True}
+        containment_status = ("OBSERVATION_PRESENT_REQUIRES_RUN_VERIFICATION"
+                              if _state(checked["paths"]["containment_record"]) == "VALID"
+                              else "RUN_BOUND_OBSERVATION_REQUIRED")
+        report["containment"] = {"status": containment_status,
+                                 "record_path_digest": _path_digest(checked["paths"]["containment_record"]),
+                                 "required_run_bound_observation": True,
+                                 "execution_authorization": False, "production_access": False,
+                                 "sanitized": True}
+        plan = reconciliation_plan(policy, checked, bundle=bundle, services=services,
+                                   containment=containment_status)
+        report["reconciliation"] = plan
+        blockers = []
+        if report["trusted_installation"].get("status") != "VALID":
+            blockers.append(report["trusted_installation"].get("reason_code", "QTC_TRUSTED_INSTALLATION_REQUIRED"))
+        if services["status"] != "VALID":
+            blockers.append("QTC_INDEPENDENT_SERVICE_UNAVAILABLE")
+        if report["candidate_eligibility"].get("status") != "ELIGIBLE":
+            blockers.extend(report["candidate_eligibility"].get("reason_codes", ["QTC_CANDIDATE_NOT_ELIGIBLE"]))
+        if plan["status"] == "BLOCKED":
+            blockers.extend(plan["reason_codes"])
+        report["reason_codes"] = sorted(set(blockers))
+        report["status"] = "READY_FOR_QUALIFICATION" if not report["reason_codes"] else (
+            "HOST_PREPARATION_BLOCKED" if plan["status"] != "VALID" else "CANDIDATE_NOT_ELIGIBLE")
+    except QTCError as exc:
+        report["reason_codes"] = [str(exc)]
+        report["status"] = "INITIAL_TRUST_REQUIRED" if str(exc).startswith("QTC_INITIAL_TRUST") else "HOST_PREPARATION_BLOCKED"
+    return report
+
+
+def _atomic_write(path: Path, value: dict, *, owner: int, mode: int = 0o600) -> None:
+    _directory(path.parent, owner=owner, code="QTC_STATE_CUSTODY_INVALID")
+    fd, temporary = tempfile.mkstemp(prefix=".qtc-", dir=str(path.parent))
+    temporary_path = Path(temporary)
+    try:
+        os.fchmod(fd, mode)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(p.canonical(value))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_path, path)
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+        if owner != os.geteuid():
+            os.chown(path, owner, -1)
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        temporary_path.unlink(missing_ok=True)
+        raise
+
+
+def _ensure_directories(policy: dict, checked: dict) -> list[str]:
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    changed = []
+    for name in ("trusted_root", "state_root", "run_root"):
+        path = checked["paths"][name]
+        if path.exists() or path.is_symlink():
+            _directory(path, owner=os.geteuid(), code="QTC_PATH_CUSTODY_INVALID")
+        else:
+            path.mkdir(mode=0o751 if name != "run_root" else 0o755, parents=True)
+            changed.append(name)
+    for name, service in checked["services"].items():
+        parent = Path(service["socket"]).parent
+        if parent.exists() or parent.is_symlink():
+            _directory(parent, owner=service["uid"], code="QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
+        else:
+            parent.mkdir(mode=0o750, parents=True)
+            os.chown(parent, service["uid"], -1)
+            changed.append(name + "_socket_parent")
+    containment_parent = checked["paths"]["containment_record"].parent
+    if containment_parent.exists() or containment_parent.is_symlink():
+        _directory(containment_parent, owner=checked["services"]["containment_observer"]["uid"],
+                   code="QTC_CONTAINMENT_CUSTODY_INVALID")
+    else:
+        containment_parent.mkdir(mode=0o750, parents=True)
+        os.chown(containment_parent, checked["services"]["containment_observer"]["uid"], -1)
+        changed.append("containment_observation_parent")
+    keys_parent = checked["paths"]["state_root"] / "keys"
+    if keys_parent.exists() or keys_parent.is_symlink():
+        _directory(keys_parent, owner=os.geteuid(), code="QTC_KEY_DIRECTORY_CUSTODY_INVALID")
+    else:
+        keys_parent.mkdir(mode=0o711, parents=False)
+        changed.append("key_directory")
+    credential_parent = checked["paths"]["credential_state"].parent
+    if credential_parent.exists() or credential_parent.is_symlink():
+        _directory(credential_parent, owner=checked["services"]["credential_custodian"]["uid"],
+                   code="QTC_CREDENTIAL_STATE_CUSTODY_INVALID")
+    else:
+        credential_parent.mkdir(mode=0o750, parents=True)
+        os.chown(credential_parent, checked["services"]["credential_custodian"]["uid"], -1)
+        changed.append("credential_state_parent")
+    return changed
+
+
+def _service_accounts(policy: dict, checked: dict) -> list[str]:
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    changed = []
+    for name in SERVICE_NAMES:
+        service = checked["services"][name]
+        account_name = SERVICE_ACCOUNTS[name]
+        if name == "administrator":
+            try:
+                account = pwd.getpwuid(service["uid"])
+            except KeyError as exc:
+                raise QTCError("QTC_ADMINISTRATOR_IDENTITY_REQUIRED") from exc
+            if account.pw_uid != service["uid"]:
+                _fail("QTC_ADMINISTRATOR_IDENTITY_INVALID")
+            continue
+        try:
+            account = pwd.getpwuid(service["uid"])
+        except KeyError:
+            if "ensure_service_identities" not in policy["allowed_actions"]:
+                _fail("QTC_SERVICE_IDENTITY_REQUIRED")
+            try:
+                named = pwd.getpwnam(account_name)
+            except KeyError:
+                named = None
+            if named is not None:
+                _fail("QTC_SERVICE_IDENTITY_NAME_CONFLICT")
+            try:
+                subprocess.run(
+                    ["/usr/sbin/useradd", "--system", "--uid", str(service["uid"]),
+                     "--home-dir", "/nonexistent", "--shell", "/usr/sbin/nologin",
+                     "--no-create-home", account_name],
+                    check=True, timeout=20, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise QTCError("QTC_SERVICE_IDENTITY_ESTABLISHMENT_FAILED") from exc
+            account = pwd.getpwuid(service["uid"])
+            changed.append(name + "_established")
+        if (account.pw_uid != service["uid"] or account.pw_name != account_name
+                or account.pw_shell not in {"/usr/sbin/nologin", "/bin/false"}):
+            _fail("QTC_SERVICE_IDENTITY_INVALID")
+    return changed
+
+
+def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[str]:
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    record, _ = _bundle_record(policy, checked)
+    source_root = checked["paths"]["approved_bundle_root"] / record["bundle_version"]
+    _directory(source_root, owner=os.geteuid(), code="QTC_APPROVED_BUNDLE_UNAVAILABLE")
+    for relative, expected in record["file_digests"].items():
+        source = source_root / relative
+        if _file_digest(source) != expected:
+            _fail("QTC_APPROVED_BUNDLE_CHANGED")
+    versions = checked["paths"]["trusted_root"] / "versions"
+    versions.mkdir(mode=0o751, parents=True, exist_ok=True)
+    target = versions / record["bundle_version"]
+    if target.exists() or target.is_symlink():
+        _directory(target, owner=os.geteuid(), code="QTC_BUNDLE_VERSION_CONFLICT")
+        effects = ["trusted_bundle_reused"]
+    else:
+        temporary = versions / (record["bundle_version"] + ".installing")
+        if temporary.exists() or temporary.is_symlink():
+            _fail("QTC_ACTIVE_TRANSACTION")
+        temporary.mkdir(mode=0o751)
+        try:
+            for relative in record["file_digests"]:
+                source = source_root / relative
+                destination = temporary / relative
+                destination.parent.mkdir(mode=0o751, parents=True, exist_ok=True)
+                _regular(source, owner=os.geteuid(), code="QTC_APPROVED_BUNDLE_CUSTODY_INVALID")
+                shutil.copyfile(source, destination)
+                os.chmod(destination, 0o755 if destination.suffix == ".py" else 0o644)
+                os.chown(destination, os.geteuid(), -1)
+                if _file_digest(destination) != record["file_digests"][relative]:
+                    _fail("QTC_BUNDLE_INSTALL_DIGEST_MISMATCH")
+            os.replace(temporary, target)
+            effects = ["trusted_bundle_installed"]
+        except BaseException:
+            shutil.rmtree(temporary, ignore_errors=True)
+            raise
+    active_transaction = checked["paths"]["state_root"] / "active-qualification.json"
+    if active_transaction.exists() or active_transaction.is_symlink():
+        _fail("QTC_ACTIVE_TRANSACTION")
+    current = checked["paths"]["trusted_root"] / "current"
+    previous = None
+    prior_active = None
+    active_record_path = checked["paths"]["trusted_root"] / "active-version.json"
+    if active_record_path.exists() and not active_record_path.is_symlink():
+        try:
+            prior_active = _read_record(active_record_path, owner=os.geteuid())
+        except QTCError:
+            prior_active = None
+    if current.exists() or current.is_symlink():
+        if not current.is_symlink() or current.lstat().st_uid != os.geteuid():
+            _fail("QTC_ACTIVE_BUNDLE_POINTER_INVALID")
+        previous = (prior_active.get("previous_bundle") if current.resolve(strict=True) == target.resolve(strict=True)
+                    and isinstance(prior_active, dict) else str(current.resolve(strict=True)))
+        if current.resolve(strict=True) != target.resolve(strict=True):
+            temporary_link = checked["paths"]["trusted_root"] / ".current.installing"
+            if temporary_link.exists() or temporary_link.is_symlink():
+                _fail("QTC_ACTIVE_TRANSACTION")
+            os.symlink(target, temporary_link)
+            os.replace(temporary_link, current)
+            effects.append("trusted_bundle_pointer_updated")
+    else:
+        os.symlink(target, current)
+        effects.append("trusted_bundle_pointer_created")
+    active_record = active_record_path
+    desired_record = {"bundle_version": record["bundle_version"],
+                      "approval_digest": p.digest(record), "previous_bundle": previous,
+                      "rollback_preserved": True, "sanitized": True}
+    current_record = None
+    if active_record.exists() and not active_record.is_symlink():
+        try:
+            current_record = _read_record(active_record, owner=os.geteuid())
+        except QTCError:
+            current_record = None
+    if current_record != desired_record:
+        _atomic_write(active_record, desired_record, owner=os.geteuid())
+        effects.append("active_version_record_updated")
+    return effects
+
+
+def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    unit_root = Path("/etc/systemd/system")
+    _directory(unit_root, owner=0, code="QTC_SYSTEMD_ROOT_UNAVAILABLE")
+    bundle_root = checked["paths"]["trusted_root"] / "versions" / bundle["bundle_version"]
+    unit_source_root = bundle_root / "services/systemd"
+    changed = []
+    for name, unit in SERVICE_UNITS.items():
+        source = unit_source_root / unit
+        if not source.is_file() or source.is_symlink():
+            _fail("QTC_SERVICE_UNIT_MISSING")
+        destination = unit_root / unit
+        if destination.exists() or destination.is_symlink():
+            _regular(destination, owner=0, code="QTC_SERVICE_UNIT_CUSTODY_INVALID")
+            if _file_digest(destination) != _file_digest(source):
+                _fail("QTC_SERVICE_UNIT_DRIFTED")
+            continue
+        temporary = unit_root / ("." + unit + ".qtc-installing")
+        if temporary.exists() or temporary.is_symlink():
+            _fail("QTC_ACTIVE_TRANSACTION")
+        shutil.copyfile(source, temporary)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, destination)
+        changed.append(unit)
+    return changed
+
+
+def _start_services(policy: dict, checked: dict) -> list[str]:
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    allowed = [SERVICE_UNITS[name] for name in SERVICE_NAMES if name != "administrator"]
+    try:
+        subprocess.run(["systemctl", "daemon-reload"], check=True, timeout=20,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+        for unit in allowed:
+            subprocess.run(["systemctl", "start", unit], check=True, timeout=20,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise QTCError("QTC_SERVICE_START_FAILED") from exc
+    return allowed
+
+
+def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False) -> dict:
+    """Reconcile only the fixed approved operation from the protected boundary."""
+    policy, policy_digest, checked = load_provisioning_policy(
+        qli_policy, qli_digest, allow_administrator=True)
+    if not apply:
+        return discover(Path(qli_policy["checkout"]), qli_policy)
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    active_transaction = checked["paths"]["state_root"] / "active-qualification.json"
+    if active_transaction.exists() or active_transaction.is_symlink():
+        _fail("QTC_ACTIVE_TRANSACTION")
+    try:
+        bundle = verify_trusted_bundle(policy, checked)
+    except QTCError as exc:
+        code = str(exc)
+        current = checked["paths"]["trusted_root"] / "current"
+        if code == "QTC_TRUSTED_INSTALLATION_REQUIRED":
+            bundle = None
+        elif code == "QTC_ACTIVE_BUNDLE_POINTER_INVALID" and not (current.exists() or current.is_symlink()):
+            bundle = None
+        else:
+            raise
+    try:
+        if bundle is None:
+            record, _ = _bundle_record(policy, checked)
+            bundle = {"bundle_version": record["bundle_version"],
+                      "approval_digest": p.digest(record)}
+    except QTCError:
+        raise
+    effects = []
+    effects.extend(_service_accounts(policy, checked))
+    effects.extend(_ensure_directories(policy, checked))
+    if bundle is None:
+        _fail("QTC_TRUSTED_INSTALLATION_REQUIRED")
+    if "bundle_root_digest" not in bundle:
+        effects.extend(_install_approved_bundle(policy, checked, bundle))
+        bundle = verify_trusted_bundle(policy, checked)
+    if "publish_service_units" in policy["allowed_actions"]:
+        effects.extend(_publish_units(policy, checked, bundle))
+    if "start_approved_services" in policy["allowed_actions"]:
+        effects.extend(_start_services(policy, checked))
+    return {"schema_version": VERSION, "status": "RECONCILED", "policy_digest": policy_digest,
+            "effects": sorted(set(effects)), "trusted_bundle": bundle,
+            "execution_authorization": False, "production_access": False, "sanitized": True}
+
+
+def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
+    if not path.is_absolute() or path.is_symlink() or len(os.fsencode(path)) >= 104:
+        _fail("QTC_ADMIN_ENDPOINT_INVALID")
+    try:
+        info = path.lstat()
+        parent = path.parent.stat()
+        if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != expected_uid
+                or stat.S_IMODE(info.st_mode) != 0o660
+                or parent.st_uid != expected_uid or stat.S_IMODE(parent.st_mode) & 0o022):
+            _fail("QTC_ADMIN_ENDPOINT_CUSTODY_INVALID")
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
+            stream.settimeout(SOCKET_TIMEOUT)
+            stream.connect(str(path))
+            _, uid, _ = struct.unpack("3i", stream.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+            if uid != expected_uid:
+                _fail("QTC_ADMIN_PEER_INVALID")
+            raw = p.canonical(request)
+            if len(raw) > MAX_MESSAGE:
+                _fail("QTC_ADMIN_MESSAGE_LIMIT")
+            stream.sendall(struct.pack("!I", len(raw)) + raw)
+            header = stream.recv(4)
+            if len(header) != 4:
+                _fail("QTC_ADMIN_RESPONSE_INVALID")
+            size = struct.unpack("!I", header)[0]
+            if not 0 < size <= MAX_MESSAGE:
+                _fail("QTC_ADMIN_MESSAGE_LIMIT")
+            data = bytearray()
+            while len(data) < size:
+                chunk = stream.recv(size - len(data))
+                if not chunk:
+                    _fail("QTC_ADMIN_RESPONSE_INVALID")
+                data.extend(chunk)
+            value = p.decode(bytes(data))
+            if not isinstance(value, dict):
+                _fail("QTC_ADMIN_RESPONSE_INVALID")
+            return value
+    except QTCError:
+        raise
+    except (OSError, ValueError, TypeError) as exc:
+        raise QTCError("QTC_ADMIN_UNAVAILABLE") from exc
+
+
+def request_reconciliation(qli_policy: dict, qli_digest: str) -> dict:
+    """Request the one fixed admin operation; no candidate path or command crosses the socket."""
+    policy, policy_digest, checked = load_provisioning_policy(qli_policy, qli_digest,
+                                                              Path(qli_policy["checkout"]))
+    request = {"schema_version": REQUEST_VERSION, "operation": "reconcile",
+               "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
+               "policy_digest": policy_digest, "repository": REPOSITORY, "branch": BRANCH,
+               "candidate_source": source_identity(Path(qli_policy["checkout"])),
+               "production_access": False}
+    response = _socket_exchange(checked["paths"]["admin_socket"], request,
+                                expected_uid=checked["administrator"]["uid"])
+    if (set(response) != {"schema_version", "status", "request_id", "policy_digest",
+                          "plan_digest", "effects", "execution_authorization", "production_access", "sanitized"}
+            or response["schema_version"] != RESPONSE_VERSION or response["request_id"] != request["request_id"]
+            or response["policy_digest"] != policy_digest or response["execution_authorization"] is not False
+            or response["production_access"] is not False or response["sanitized"] is not True):
+        _fail("QTC_ADMIN_RESPONSE_INVALID")
+    return response
+
+
+def request_containment_observation(qli_policy: dict, qli_digest: str, run_id: str) -> dict:
+    """Ask the fixed administrator boundary for one run-scoped observation."""
+    if not _hex(run_id, 32):
+        _fail("QTC_RUN_ID_INVALID")
+    policy, policy_digest, checked = load_provisioning_policy(
+        qli_policy, qli_digest, Path(qli_policy["checkout"]))
+    request = {"schema_version": REQUEST_VERSION, "operation": "refresh-containment",
+               "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
+               "policy_digest": policy_digest, "repository": REPOSITORY, "branch": BRANCH,
+               "run_id": run_id, "candidate_source": source_identity(Path(qli_policy["checkout"])),
+               "production_access": False}
+    response = _socket_exchange(checked["paths"]["admin_socket"], request,
+                                expected_uid=checked["administrator"]["uid"])
+    if (set(response) != {"schema_version", "status", "request_id", "policy_digest",
+                          "plan_digest", "effects", "execution_authorization",
+                          "production_access", "sanitized"}
+            or response["schema_version"] != RESPONSE_VERSION
+            or response["request_id"] != request["request_id"]
+            or response["policy_digest"] != policy_digest
+            or response["execution_authorization"] is not False
+            or response["production_access"] is not False
+            or response["sanitized"] is not True):
+        _fail("QTC_ADMIN_RESPONSE_INVALID")
+    return response
+
+
+def serve_admin(qli_policy: dict, qli_digest: str) -> None:
+    """Serve only the fixed reconciliation request from the protected bundle."""
+    policy, policy_digest, checked = load_provisioning_policy(
+        qli_policy, qli_digest, allow_administrator=True)
+    if os.geteuid() != checked["administrator"]["uid"]:
+        _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    path = checked["paths"]["admin_socket"]
+    _directory(path.parent, owner=os.geteuid(), code="QTC_ADMIN_ENDPOINT_CUSTODY_INVALID")
+    if path.exists() or path.is_symlink():
+        _fail("QTC_ADMIN_ENDPOINT_EXISTS")
+    ledger_path = checked["paths"]["state_root"] / "admin-requests.sqlite3"
+    _directory(ledger_path.parent, owner=os.geteuid(), code="QTC_STATE_CUSTODY_INVALID")
+    with sqlite3.connect(ledger_path) as ledger:
+        ledger.execute("CREATE TABLE IF NOT EXISTS qtc_requests (request_id TEXT PRIMARY KEY, response TEXT NOT NULL)")
+        ledger.commit()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(path))
+        os.chown(path, checked["administrator"]["uid"], int(qli_policy["executor_uid"]))
+        os.chmod(path, 0o660)
+        listener.listen(4)
+        while True:
+            connection, _ = listener.accept()
+            with connection:
+                connection.settimeout(SOCKET_TIMEOUT)
+                try:
+                    _, uid, _ = struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+                    if uid != int(qli_policy["executor_uid"]):
+                        continue
+                    header = connection.recv(4)
+                    if len(header) != 4:
+                        continue
+                    size = struct.unpack("!I", header)[0]
+                    if not 0 < size <= MAX_MESSAGE:
+                        continue
+                    data = bytearray()
+                    while len(data) < size:
+                        chunk = connection.recv(size - len(data))
+                        if not chunk:
+                            raise QTCError("QTC_ADMIN_REQUEST_INVALID")
+                        data.extend(chunk)
+                    request = p.decode(bytes(data))
+                    common = {"schema_version", "operation", "request_id", "policy_digest",
+                              "repository", "branch", "candidate_source", "production_access"}
+                    expected = common | ({"run_id"} if isinstance(request, dict)
+                                         and request.get("operation") == "refresh-containment" else set())
+                    if (not isinstance(request, dict)
+                            or set(request) != expected
+                            or request["schema_version"] != REQUEST_VERSION
+                            or request["operation"] not in {"reconcile", "refresh-containment"}
+                            or not _hex(request["request_id"], 32)
+                            or request["policy_digest"] != policy_digest
+                            or request["repository"] != REPOSITORY or request["branch"] != BRANCH
+                            or request["candidate_source"] != source_identity(Path(qli_policy["checkout"]))
+                            or (request["operation"] == "refresh-containment"
+                                and not _hex(request.get("run_id"), 32))
+                            or request["production_access"] is not False):
+                        raise QTCError("QTC_ADMIN_REQUEST_INVALID")
+                    with sqlite3.connect(ledger_path) as database:
+                        prior = database.execute("SELECT response FROM qtc_requests WHERE request_id=?",
+                                                 (request["request_id"],)).fetchone()
+                        if prior is not None:
+                            response = json.loads(prior[0])
+                        else:
+                            if request["operation"] == "refresh-containment":
+                                if "refresh_containment_observation" not in policy["allowed_actions"]:
+                                    raise QTCError("QTC_ACTION_NOT_AUTHORIZED")
+                                environment = RUN_ENV_PATH
+                                if environment.exists() or environment.is_symlink():
+                                    raise QTCError("QTC_ACTIVE_TRANSACTION")
+                                parent = environment.parent
+                                _directory(parent, owner=os.geteuid(), code="QTC_POLICY_PARENT_INVALID")
+                                fd, temporary = tempfile.mkstemp(prefix=".qtc-run-", dir=str(parent))
+                                temporary_path = Path(temporary)
+                                try:
+                                    os.fchmod(fd, 0o600)
+                                    with os.fdopen(fd, "w", encoding="ascii") as stream:
+                                        stream.write("POCKETLAB_QLI_RUN_ID=" + request["run_id"] + "\n")
+                                        stream.flush()
+                                        os.fsync(stream.fileno())
+                                    os.replace(temporary_path, environment)
+                                    subprocess.run(
+                                        ["systemctl", "start", SERVICE_UNITS["containment_observer"]],
+                                        check=True, timeout=30, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"},
+                                    )
+                                except (OSError, subprocess.SubprocessError) as exc:
+                                    raise QTCError("QTC_CONTAINMENT_REFRESH_FAILED") from exc
+                                finally:
+                                    if temporary_path.exists() or temporary_path.is_symlink():
+                                        temporary_path.unlink()
+                                    if environment.is_file() and not environment.is_symlink():
+                                        environment.unlink()
+                                result = {"status": "CONTAINMENT_REFRESHED",
+                                          "effects": ["containment_observation_refreshed"]}
+                            else:
+                                result = reconcile(qli_policy, qli_digest, apply=True)
+                            response = {"schema_version": RESPONSE_VERSION, "status": result["status"],
+                                        "request_id": request["request_id"], "policy_digest": policy_digest,
+                                        "plan_digest": p.digest(result), "effects": result["effects"],
+                                        "execution_authorization": False, "production_access": False,
+                                        "sanitized": True}
+                            database.execute("INSERT INTO qtc_requests(request_id,response) VALUES(?,?)",
+                                             (request["request_id"], json.dumps(response, sort_keys=True)))
+                            database.commit()
+                    raw = p.canonical(response)
+                    connection.sendall(struct.pack("!I", len(raw)) + raw)
+                except (QTCError, OSError, TypeError, ValueError, KeyError, sqlite3.Error):
+                    continue
+
+
+def render(value: dict) -> None:
+    print("POCKET LAB LITE")
+    print("Autonomous Qualification Trust Capsule")
+    print("-" * 58)
+    print("Status:", str(value.get("status", "BLOCKED")))
+    print("Independent provisioning:", value.get("standing_policy", {}).get("status", "blocked"))
+    print("Trusted software:", value.get("trusted_installation", {}).get("status", "blocked"))
+    print("Independent services:", value.get("services", {}).get("status", "blocked"))
+    print("Candidate eligibility:", value.get("candidate_eligibility", {}).get("status", "blocked"))
+    print("Containment:", value.get("containment", {}).get("status", "unproved"))
+    print("Production access: denied")
+    print("Qualification execution: not started")
+    for reason in value.get("reason_codes") or []:
+        print("Reason:", reason)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("discover", "request-reconcile", "serve"))
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        root = Path(__file__).resolve().parents[3]
+        from dev_storage_r01_live_policy import load
+        qli_policy, qli_digest = load()
+        if args.command == "discover":
+            result = discover(root, qli_policy)
+        elif args.command == "request-reconcile":
+            result = request_reconciliation(qli_policy, qli_digest)
+        else:
+            serve_admin(qli_policy, qli_digest)
+            return 0
+    except (QTCError, OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
+        result = {"schema_version": VERSION, "status": "BLOCKED",
+                  "reason_codes": [str(exc) or "QTC_BLOCKED"],
+                  "execution_authorization": False, "production_access": False, "sanitized": True}
+    if args.json:
+        print(p.canonical(result).decode())
+    else:
+        render(result)
+    return 0 if result.get("status") == "READY_FOR_QUALIFICATION" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

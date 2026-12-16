@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discovery-first, idempotent QL-I host preparation owner.
+"""Discovery-first, idempotent QL-I/QTC host preparation owner.
 
 This command separates observations from preparation.  It can perform only
 bounded unprivileged preparation in a future authorized run; administrator
@@ -77,6 +77,7 @@ def discover(root: Path) -> dict:
         "workspace": {"path_digest": p.digest(str(root)), "capacity": _capacity(root)},
         "policy": {"path_digest": p.digest(str(POLICY_PATH)), "status": "unavailable"},
         "identities": {}, "authority": {}, "egress": {}, "c3": {}, "credentials": {},
+        "qtc": {}, "candidate_eligibility": {},
         "host_changes_applied": False, "execution_authorization": False,
         "production_access": False, "required_admin_action": None,
         "status": "blocked", "reason_codes": [], "sanitized": True,
@@ -120,6 +121,18 @@ def discover(root: Path) -> dict:
                                  "roles": list(credentials.get("roles") or []), "ready": False}
         if report["policy"]["status"] == "loaded" and not report["reason_codes"]:
             try:
+                from qualification_trust_capsule import discover as discover_qtc
+                report["qtc"] = discover_qtc(root, policy)
+                report["candidate_eligibility"] = report["qtc"].get("candidate_eligibility", {})
+                if report["qtc"].get("status") != "READY_FOR_QUALIFICATION":
+                    report["reason_codes"].extend(report["qtc"].get("reason_codes", []))
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                report["qtc"] = {"status": "INITIAL_TRUST_REQUIRED",
+                                 "reason_codes": [str(exc) or "QTC_INITIAL_TRUST_REQUIRED"],
+                                 "execution_authorization": False, "production_access": False,
+                                 "sanitized": True}
+                report["reason_codes"].append(str(exc) or "QTC_INITIAL_TRUST_REQUIRED")
+            try:
                 from qualification_independent_authority import discover as discover_authority
                 report["authority"]["observation"] = discover_authority(policy, root)
                 report["authority"]["ready"] = True
@@ -156,6 +169,8 @@ def discover(root: Path) -> dict:
             required.append("administrator starts or exposes the approved independent C3 anchor service")
         if not report["credentials"].get("socket", {}).get("present") or not report["credentials"].get("ready"):
             required.append("administrator exposes the approved role-specific credential custodian")
+        if report.get("qtc", {}).get("status") != "READY_FOR_QUALIFICATION":
+            required.append("administrator establishes the independently approved QTC bundle, standing policy and fixed reconciliation service")
         if required:
             report["required_admin_action"] = {
                 "action": "qli-admin-preparation",
@@ -163,6 +178,7 @@ def discover(root: Path) -> dict:
                 "source_controlled_entrypoint": "scripts/dev/lite/qualification_host_setup.py",
                 "candidate_can_not_self_approve": True,
                 "no_broad_sudo_or_root_shell": True,
+                "qtc_request_operation": "qualification_host_admin.py request-reconcile",
             }
         else:
             try:
@@ -185,7 +201,8 @@ def prepare_unprivileged(root: Path, report: dict) -> dict:
     """Return a bounded preparation result; never installs privileged state."""
     if report.get("status") != "ready_for_qualification":
         return {**report, "preparation": "blocked", "host_changes_applied": False,
-                "next_action": "perform_the_single_consolidated_administrator_action"}
+                "next_action": (report.get("qtc", {}).get("status")
+                                 if report.get("qtc") else "perform_the_single_consolidated_administrator_action")}
     # Only the run-state namespace is executor-owned.  Creating this one
     # private child is the complete unprivileged preparation; policy, egress,
     # signer, C3 and credential custody remain administrator-owned.
@@ -225,6 +242,9 @@ def render(report: dict) -> None:
     print("Policy:", report.get("policy", {}).get("status", "unavailable"))
     print("Capacity:", report.get("workspace", {}).get("capacity", {}).get("status", "unavailable"))
     print("C3:", "ready" if report.get("c3", {}).get("reusable") else "not established")
+    print("Independent provisioning:", report.get("qtc", {}).get("standing_policy", {}).get("status", "not established"))
+    print("Trusted software:", report.get("qtc", {}).get("trusted_installation", {}).get("status", "not established"))
+    print("Candidate eligibility:", report.get("candidate_eligibility", {}).get("status", "not established"))
     print("Effective egress:", "ready" if report.get("egress", {}).get("effective") else "not established")
     print("Production access: denied")
     if report.get("required_admin_action"):

@@ -223,10 +223,22 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py resume {{.CLI_ARGS}}'
 
   lite:dev:qualification:setup:
-    desc: Discovery-first idempotent QL-I host preparation with one consolidated administrator boundary
+    desc: Discovery-first idempotent QL-I/QTC host readiness; no qualification side effect
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:status:
+    desc: Read-only QTC standing-authority, trusted-bundle, service and candidate observation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:admin-request:
+    desc: Request only the fixed administrator QTC reconciliation operation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_host_admin.py request-reconcile {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r01:live:run-status:
     desc: Read-only independently pinned live run status; no network or service start
@@ -266,9 +278,14 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r01:live:regression:
-    desc: Deferred QL-I behavioral regressions (no live effects)
+    desc: Deferred QL-I/QTC behavioral regressions (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+
+  lite:dev:qualification:regression:qtc:
+    desc: Deferred QTC trusted-installation, reconciliation, custody, containment, authorization and sequencing regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py'
 
   lite:dev:qualification:regression:authority:
     desc: Deferred backend authority, OPA, bootstrap and one-shot grant regressions

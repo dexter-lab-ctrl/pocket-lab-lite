@@ -64,7 +64,7 @@ RECOVERY_CLAIMS = {
 }
 EVIDENCE_CLAIMS = {
     "case_id", "receipt_digest", "artifact_digest", "source_commit", "source_tree", "run_id",
-    "grant_id", "target_identity",
+    "grant_id", "target_identity", "reviewer_attestation",
 }
 
 
@@ -183,6 +183,8 @@ def _claims(claims: object, purpose: str, *, binding: dict | None = None) -> dic
             _fail("QLI_AUTHORITY_RUN_INVALID")
         if not _hex(claims["grant_id"], 32):
             _fail("QLI_AUTHORITY_GRANT_BINDING_INVALID")
+        if not isinstance(claims["reviewer_attestation"], dict):
+            _fail("QLI_AUTHORITY_REVIEWER_OBSERVATION_REQUIRED")
     if not _hex(claims["target_identity"], 64):
         _fail("QLI_AUTHORITY_TARGET_INVALID")
     if binding is not None and claims.get("grant_id") != binding.get("grant_identity"):
@@ -694,6 +696,13 @@ def _server_request(request: dict, policy: dict, policy_digest: str, ledger: _Le
                 or request["claims"].get("current_production_sha") != binding["baseline_commit"]):
             _fail("QLI_AUTHORITY_SOURCE_BINDING_INVALID")
     if purpose == "evidence":
+        try:
+            from qualification_trust_capsule import verify_reviewer_attestation
+            verify_reviewer_attestation(policy, binding, request["claims"])
+        except AuthorityError:
+            raise
+        except Exception as exc:
+            raise AuthorityError("QLI_AUTHORITY_REVIEWER_OBSERVATION_INVALID") from exc
         if (request["claims"].get("source_commit") != binding["candidate_commit"]
                 or request["claims"].get("source_tree") != binding["candidate_tree"]
                 or request["claims"].get("artifact_digest") != binding["artifact_digest"]):

@@ -424,8 +424,8 @@ The exact future interfaces are:
     task lite:dev:storage:p5:r01:live:qualify -- --json
     task lite:dev:storage:p5:r01:live:status -- --json
     task lite:dev:storage:p5:r01:live:resume -- --json
-    task lite:dev:qualification:credentials:rotate -- --role ROLE --current-public-key KEY --replacement-public-key KEY --review-digest DIGEST
-    task lite:dev:qualification:credentials:revoke -- --role ROLE --current-public-key KEY --review-digest DIGEST
+    task lite:dev:qualification:credentials:rotate -- --role ROLE --current-public-key KEY --replacement-public-key KEY --review-digest DIGEST --review-attestation PATH
+    task lite:dev:qualification:credentials:revoke -- --role ROLE --current-public-key KEY --review-digest DIGEST --review-attestation PATH
 
 These commands were authored, not executed. The detailed QL-V01 through
 QL-V06 preconditions, exact-source identity rule, commands, expected state
@@ -455,3 +455,55 @@ handling, explicit Human Owner separation, C3 continuity, role-aware
 credential custody and a complete future QL-V execution contract. It reduces
 manual routine coordination without weakening production or operational
 boundaries.
+
+## P5 Stage 1C — QTC corrective continuation
+
+The QTC continuation is documented in
+[developer-qualification-trust-capsule.md](developer-qualification-trust-capsule.md).
+It is part of Package QL-I and does not create a second qualification or
+storage platform. The source owners are the existing QL-I coordinator,
+independent authority, runtime observer, C3/resource owners and storage
+lifecycle, with the following additive protected boundary:
+
+- `qualification_trust_capsule.py` loads the external signed QTC policy and
+  approved-bundle record, verifies protected software/file/dependency/source
+  identities, evaluates exact candidate eligibility and performs bounded
+  discovery-first reconciliation.
+- `qualification_host_admin.py` exposes only the protected fixed-purpose
+  administrator request/serve entrypoints. It never accepts a shell,
+  executable path, destination, environment or candidate-selected policy.
+- `qualification_containment_launcher.py` and
+  `qualification_containment_observer.py` bind the producer boundary to fresh
+  run, host, namespace, cgroup, launcher, policy, destination and resource
+  observations.
+- `qualification_service_entrypoints.py` and the native unit definitions
+  connect the existing signer, runtime observer, producer reviewer, C3 and
+  credential owners under separate policy-pinned identities.
+
+Finding 1 is corrected at source by making initial trust an explicit external
+prerequisite and by providing a fixed administrator boundary for routine
+authorized reconciliation. The executor cannot manufacture the authority,
+approve its own bundle, rewrite standing policy, access independent private
+keys or invoke an arbitrary privileged operation.
+
+The related preliminary dispositions are conservative: PRE-01 is source
+corrected through the protected installation/policy/reconciliation path;
+PRE-02 is source corrected through fresh exact-run containment checks;
+PRE-03 is source corrected through independent producer review before
+purpose-specific signing; PRE-04 is source corrected through setup/readiness
+and producer/runtime sequencing; and PRE-05 is source corrected by the QTC
+regression source and Taskfile lane. None of these dispositions establishes
+runtime qualification or live independent custody.
+
+The QTC acceptance matrix is
+`contracts/dev-storage/qtc-source-traceability.json`. It supplements rather
+than replaces QLI-G01 through QLI-G30. The QLI traceability record now names
+the QTC source seams for affected gates while preserving each historical
+`previous_disposition`; no historical Q/Q-R evidence was rewritten and no
+unrelated QL-I gate was closed.
+
+All new tests and regression tasks are `AUTHORED — NOT EXECUTED`. The
+existing setup command remains read-only with respect to privileged state and
+continues to stop before qualification. A future authorized administrator
+request is separately represented by
+`task lite:dev:qualification:qtc:admin-request -- --json`.

@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
+import secrets
+import socket
+import sqlite3
 import stat
-import sys
+import struct
 
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
@@ -19,6 +23,15 @@ from qualification_independent_authority import _socket_exchange
 ROLES = {
     "anchor", "reviewer", "publisher", "trusted-time", "promotion", "recovery",
 }
+REVIEW_KEYS = {
+    "schema_version", "operation_id", "action", "role", "current_public_key",
+    "replacement_public_key", "review_digest", "reviewed_at", "reviewer_identity",
+    "reviewer_key_id", "production_access", "signature", "sanitized",
+}
+REVIEW_SCHEMA = "pocketlab-lite.qtc-credential-review/v1"
+REQUEST_SCHEMA = "pocketlab-lite.qtc-credential-request/v2"
+MAX_MESSAGE = 96 * 1024
+SOCKET_TIMEOUT = 5
 
 
 class CredentialError(ValueError):
@@ -60,6 +73,141 @@ def _config(policy: dict) -> dict:
     return value
 
 
+def _private_key(path: Path, owner: int):
+    if path.is_symlink() or not path.is_file():
+        _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_UNAVAILABLE")
+    info = path.stat()
+    if info.st_uid != owner or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+        _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        return Ed25519PrivateKey.from_private_bytes(path.read_bytes())
+    except (ImportError, OSError, TypeError, ValueError) as exc:
+        raise CredentialError("QLI_CREDENTIAL_CUSTODIAN_KEY_INVALID") from exc
+
+
+def _public_hex(key) -> str:
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    return key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+
+
+def _verify_review(config: dict, request: dict) -> dict:
+    review = request.get("review_attestation")
+    if not isinstance(review, dict) or set(review) != REVIEW_KEYS:
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_INVALID")
+    if (review["schema_version"] != REVIEW_SCHEMA
+            or review["operation_id"] != request["operation_id"]
+            or review["action"] != request["action"]
+            or review["role"] != request["role"]
+            or review["current_public_key"] != request["current_public_key"]
+            or review["replacement_public_key"] != request["replacement_public_key"]
+            or review["review_digest"] != request["review_digest"]
+            or review["reviewer_identity"] != "qli-credential-reviewer"
+            or review["reviewer_key_id"] != "qli-credential-reviewer-v1"
+            or review["production_access"] is not False
+            or review["sanitized"] is not True
+            or not _hex(review["review_digest"])
+            or not _hex(review["operation_id"])):
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_BINDING_INVALID")
+    try:
+        observed = datetime.fromisoformat(review["reviewed_at"].replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise CredentialError("QLI_CREDENTIAL_REVIEW_TIMESTAMP_INVALID") from exc
+    if observed.tzinfo is None or observed.utcoffset() is None:
+        _fail("QLI_CREDENTIAL_REVIEW_TIMESTAMP_INVALID")
+    age = (datetime.now(timezone.utc) - observed.astimezone(timezone.utc)).total_seconds()
+    if age < -5 or age > 15 * 60:
+        _fail("QLI_CREDENTIAL_REVIEW_STALE")
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(config["reviewer_public_key"])).verify(
+            _decode(review["signature"]),
+            p.canonical({key: value for key, value in review.items() if key != "signature"}),
+        )
+    except CredentialError:
+        raise
+    except Exception as exc:
+        raise CredentialError("QLI_CREDENTIAL_REVIEW_SIGNATURE_INVALID") from exc
+    return review
+
+
+def _server_request(policy: dict, config: dict, database: sqlite3.Connection, key, request: dict) -> dict:
+    expected = {"schema_version", "operation_id", "nonce", "action", "role",
+                "current_public_key", "replacement_public_key", "review_digest",
+                "review_attestation", "policy_digest", "execution_authorization",
+                "production_access", "request_digest"}
+    if (not isinstance(request, dict) or set(request) != expected
+            or request["schema_version"] != REQUEST_SCHEMA
+            or not re.fullmatch(r"[a-f0-9]{32}", str(request["operation_id"]))
+            or not re.fullmatch(r"[a-f0-9]{64}", str(request["nonce"]))
+            or request["action"] not in {"rotate", "revoke"}
+            or request["role"] not in config["roles"]
+            or not _hex(request["current_public_key"])
+            or (request["action"] == "rotate" and not _hex(request["replacement_public_key"]))
+            or (request["action"] == "revoke" and request["replacement_public_key"] is not None)
+            or not _hex(request["review_digest"])
+            or not _hex(request["request_digest"])
+            or request["policy_digest"] != p.digest(policy)
+            or request["execution_authorization"] is not False
+            or request["production_access"] is not False
+            or request["request_digest"] != p.digest(
+                {key: value for key, value in request.items() if key != "request_digest"})):
+        _fail("QLI_CREDENTIAL_REQUEST_INVALID")
+    _verify_review(config, request)
+    request_digest = request["request_digest"]
+    prior = database.execute(
+        "SELECT request_digest, response FROM qtc_credential_operations WHERE operation_id=?",
+        (request["operation_id"],),
+    ).fetchone()
+    if prior is not None:
+        if prior[0] != request_digest:
+            _fail("QLI_CREDENTIAL_OPERATION_REPLAY")
+        return json.loads(prior[1])
+    row = database.execute(
+        "SELECT public_key, state, generation FROM qtc_credential_state WHERE role=?",
+        (request["role"],),
+    ).fetchone()
+    if row is None:
+        _fail("QLI_CREDENTIAL_STATE_UNINITIALIZED")
+    if row[0] != request["current_public_key"] or row[1] != "active":
+        _fail("QLI_CREDENTIAL_CURRENT_KEY_MISMATCH")
+    replacement = request["replacement_public_key"]
+    if request["action"] == "rotate" and replacement == row[0]:
+        _fail("QLI_CREDENTIAL_KEY_NOT_REPLACED")
+    status = "rotated" if request["action"] == "rotate" else "revoked"
+    next_key = replacement if status == "rotated" else row[0]
+    next_state = "active" if status == "rotated" else "revoked"
+    response = {
+        "status": status, "action": request["action"], "role": request["role"],
+        "current_public_key": request["current_public_key"],
+        "replacement_public_key": replacement,
+        "review_digest": request["review_digest"], "operation_id": request["operation_id"],
+        "nonce": request["nonce"], "trust_continuity": True,
+        "execution_authorization": False, "request_digest": request_digest,
+        "policy_digest": request["policy_digest"], "signature": "", "public_key": "",
+    }
+    response["audit_digest"] = _audit_digest(response)
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    public_key = base64.urlsafe_b64encode(
+        key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    ).decode("ascii").rstrip("=")
+    response["public_key"] = public_key
+    response["signature"] = base64.urlsafe_b64encode(key.sign(p.canonical({
+        item: value for item, value in response.items() if item not in {"signature", "public_key"}
+    }))).decode("ascii").rstrip("=")
+    database.execute(
+        "UPDATE qtc_credential_state SET public_key=?, state=?, generation=?, updated_at=?, review_digest=? WHERE role=?",
+        (next_key, next_state, int(row[2]) + 1, datetime.now(timezone.utc).isoformat(),
+         request["review_digest"], request["role"]),
+    )
+    database.execute(
+        "INSERT INTO qtc_credential_operations(operation_id, request_digest, response) VALUES(?,?,?)",
+        (request["operation_id"], request_digest, json.dumps(response, sort_keys=True)),
+    )
+    database.commit()
+    return response
+
+
 def discover(policy: dict, root: Path | None = None) -> dict:
     """Observe the administrator-owned custodian boundary without mutating it."""
     require_complete_qli_policy(policy)
@@ -97,7 +245,8 @@ def discover(policy: dict, root: Path | None = None) -> dict:
 
 
 def request(policy: dict, *, action: str, role: str, current_public_key: str,
-            replacement_public_key: str | None, review_digest: str) -> dict:
+            replacement_public_key: str | None, review_digest: str,
+            review_attestation: dict | None = None) -> dict:
     if action not in {"rotate", "revoke"} or role not in ROLES:
         _fail("QLI_CREDENTIAL_ROLE_UNSUPPORTED")
     if action == "revoke" and replacement_public_key is not None:
@@ -111,11 +260,15 @@ def request(policy: dict, *, action: str, role: str, current_public_key: str,
         _fail("QLI_CREDENTIAL_KEY_NOT_REPLACED")
     if not _hex(review_digest):
         _fail("QLI_CREDENTIAL_REVIEW_REQUIRED")
-    payload = {"schema_version": "pocketlab-lite.qli-credential-request/v1",
+    if not isinstance(review_attestation, dict):
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_REQUIRED")
+    payload = {"schema_version": REQUEST_SCHEMA, "operation_id": secrets.token_hex(16),
+               "nonce": secrets.token_hex(32),
                "action": action, "role": role, "current_public_key": current_public_key,
                "replacement_public_key": replacement_public_key if action == "rotate" else None,
-               "review_digest": review_digest, "policy_digest": p.digest(policy),
-               "execution_authorization": False}
+               "review_digest": review_digest, "review_attestation": review_attestation,
+               "policy_digest": p.digest(policy), "execution_authorization": False,
+               "production_access": False}
     payload["request_digest"] = p.digest(payload)
     response = _socket_exchange(Path(config["socket"]), payload,
                                 expected_uid=int(config["service_uid"]),
@@ -124,12 +277,14 @@ def request(policy: dict, *, action: str, role: str, current_public_key: str,
             or set(response) != {"status", "action", "role", "current_public_key",
                                  "replacement_public_key", "review_digest", "audit_digest",
                                  "trust_continuity", "execution_authorization", "request_digest",
-                                 "policy_digest", "signature", "public_key"}
+                                 "policy_digest", "operation_id", "nonce", "signature", "public_key"}
             or response["action"] != action or response["role"] != role
             or response["current_public_key"] != current_public_key
             or response["review_digest"] != review_digest
             or response["request_digest"] != payload["request_digest"]
             or response["policy_digest"] != payload["policy_digest"]
+            or response["operation_id"] != payload["operation_id"]
+            or response["nonce"] != payload["nonce"]
             or response["execution_authorization"] is not False
             or response["trust_continuity"] is not True):
         _fail("QLI_CREDENTIAL_CUSTODIAN_RESPONSE_INVALID")
@@ -158,25 +313,126 @@ def request(policy: dict, *, action: str, role: str, current_public_key: str,
     return {**response, "sanitized": True}
 
 
+def serve() -> None:
+    """Run the protected role-specific custodian; never export its key."""
+    import qualification_trust_capsule as qtc
+
+    policy, policy_digest = load()
+    require_complete_qli_policy(policy)
+    qtc_policy, _, checked = qtc.load_provisioning_policy(
+        policy, policy_digest, Path(policy["checkout"]), allow_administrator=True)
+    service = checked["services"]["credential_custodian"]
+    if os.geteuid() != int(service["uid"]):
+        _fail("QLI_CREDENTIAL_CUSTODIAN_UID_REQUIRED")
+    config = _config(policy)
+    socket_path = Path(config["socket"])
+    if socket_path != Path(service["socket"]):
+        _fail("QLI_CREDENTIAL_CUSTODIAN_ENDPOINT_INVALID")
+    key = _private_key(checked["paths"]["state_root"] / "keys" / "credential-custodian.key",
+                       os.geteuid())
+    if _public_hex(key) != service["public_key"]:
+        _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_PIN_CHANGED")
+    state_path = checked["paths"]["credential_state"]
+    parent = state_path.parent
+    if not parent.is_dir() or parent.stat().st_uid != os.geteuid() or stat.S_IMODE(parent.stat().st_mode) & 0o022:
+        _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
+    if state_path.is_symlink():
+        _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
+    if state_path.exists():
+        existing = state_path.stat()
+        if (not stat.S_ISREG(existing.st_mode) or existing.st_uid != os.geteuid()
+                or existing.st_nlink != 1 or stat.S_IMODE(existing.st_mode) & 0o077):
+            _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
+    if socket_path.exists() or socket_path.is_symlink():
+        _fail("QLI_CREDENTIAL_CUSTODIAN_SOCKET_EXISTS")
+    socket_parent = socket_path.parent
+    if (not socket_parent.is_dir() or socket_parent.stat().st_uid != os.geteuid()
+            or stat.S_IMODE(socket_parent.stat().st_mode) & 0o022):
+        _fail("QLI_CREDENTIAL_CUSTODIAN_SOCKET_CUSTODY_INVALID")
+    with sqlite3.connect(state_path) as database:
+        database.execute("""CREATE TABLE IF NOT EXISTS qtc_credential_state (
+            role TEXT PRIMARY KEY, public_key TEXT NOT NULL, state TEXT NOT NULL,
+            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL
+        )""")
+        database.execute("""CREATE TABLE IF NOT EXISTS qtc_credential_operations (
+            operation_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL
+        )""")
+        database.commit()
+    state_info = state_path.stat()
+    if (state_info.st_uid != os.geteuid() or state_info.st_nlink != 1
+            or stat.S_IMODE(state_info.st_mode) & 0o077):
+        os.chmod(state_path, 0o600)
+        state_info = state_path.stat()
+    if (state_info.st_uid != os.geteuid() or state_info.st_nlink != 1
+            or stat.S_IMODE(state_info.st_mode) & 0o077):
+        _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(socket_path))
+        os.chmod(socket_path, 0o660)
+        listener.listen(4)
+        while True:
+            connection, _ = listener.accept()
+            with connection:
+                connection.settimeout(SOCKET_TIMEOUT)
+                try:
+                    _, uid, _ = struct.unpack("3i", connection.getsockopt(
+                        socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+                    if uid != int(config["client_uid"]):
+                        continue
+                    header = connection.recv(4)
+                    if len(header) != 4:
+                        continue
+                    size = struct.unpack("!I", header)[0]
+                    if not 0 < size <= MAX_MESSAGE:
+                        continue
+                    raw = bytearray()
+                    while len(raw) < size:
+                        chunk = connection.recv(size - len(raw))
+                        if not chunk:
+                            raise CredentialError("QLI_CREDENTIAL_TRUNCATED_REQUEST")
+                        raw.extend(chunk)
+                    request_value = p.decode(bytes(raw))
+                    current_policy, current_digest = load()
+                    if current_digest != policy_digest:
+                        raise CredentialError("QLI_CREDENTIAL_POLICY_CHANGED")
+                    current_config = _config(current_policy)
+                    with sqlite3.connect(state_path) as database:
+                        response = _server_request(current_policy, current_config, database, key,
+                                                   request_value)
+                    encoded = p.canonical(response)
+                    connection.sendall(struct.pack("!I", len(encoded)) + encoded)
+                except (CredentialError, OSError, TypeError, ValueError, KeyError, sqlite3.Error):
+                    continue
+
+
 def render(value: dict) -> None:
     print(p.canonical(value).decode())
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("rotate", "revoke"))
-    parser.add_argument("--role", required=True, choices=sorted(ROLES))
-    parser.add_argument("--current-public-key", required=True)
+    parser.add_argument("action", choices=("rotate", "revoke", "serve"))
+    parser.add_argument("--role", choices=sorted(ROLES))
+    parser.add_argument("--current-public-key")
     parser.add_argument("--replacement-public-key")
-    parser.add_argument("--review-digest", required=True)
+    parser.add_argument("--review-digest")
+    parser.add_argument("--review-attestation", type=Path)
     args = parser.parse_args(argv)
     try:
         policy, _ = load()
         require_complete_qli_policy(policy)
+        if args.action == "serve":
+            serve()
+            return 0
+        if (args.role is None or args.current_public_key is None
+                or args.review_digest is None or args.review_attestation is None):
+            raise CredentialError("QLI_CREDENTIAL_REVIEW_ATTESTATION_REQUIRED")
+        review_attestation = p.load_json(args.review_attestation)
         result = request(policy, action=args.action, role=args.role,
                          current_public_key=args.current_public_key,
                          replacement_public_key=args.replacement_public_key,
-                         review_digest=args.review_digest)
+                         review_digest=args.review_digest,
+                         review_attestation=review_attestation)
         render(result)
         return 0
     except (CredentialError, OSError, ValueError, TypeError, KeyError) as exc:

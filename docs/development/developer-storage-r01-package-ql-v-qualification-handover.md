@@ -318,3 +318,75 @@ historical, protected and unresolved artifacts.
 QL-V must report observed outputs, not expected outputs, and must leave PR #668
 Draft and unmerged unless a later human explicitly authorizes a separate
 merge action.
+
+## QL-V QTC establishment handover
+
+QTC is a source-only prerequisite for the future exact-source QL-V run. Read
+the [QTC architecture and operations document](developer-qualification-trust-capsule.md)
+before any effectful stage. The future operator must establish, outside the
+candidate checkout, an independently approved trusted bundle, signed QTC and
+QL-I policies, pinned service identities and public keys, protected persistent
+state, compatible native service management, delegated namespace/cgroup and
+effective containment, resource ownership, exact candidate eligibility and an
+authorized evidence destination. A WSL2 host with unrestricted candidate/root
+authority does not satisfy independent custody merely because Unix UIDs differ.
+
+The supported source interfaces are:
+
+    task lite:dev:qualification:setup -- --json
+    task lite:dev:qualification:qtc:status -- --json
+    task lite:dev:qualification:qtc:admin-request -- --json
+    task lite:dev:qualification:regression:qtc
+
+The first two are observation/readiness surfaces. The admin request is fixed
+purpose and may be used only after the protected installation and standing
+policy are independently established. The regression task is authored for
+later execution and was not run in this session. Credential operations require
+their existing Taskfile command plus an independently signed review
+attestation, for example:
+
+    task lite:dev:qualification:credentials:rotate -- --role ROLE --current-public-key KEY --replacement-public-key KEY --review-digest DIGEST --review-attestation PATH
+    task lite:dev:qualification:credentials:revoke -- --role ROLE --current-public-key KEY --review-digest DIGEST --review-attestation PATH
+
+The QL-V sequence is strictly ordered:
+
+1. Bind the future run to the final published commit/tree, protected QL-I/QTC
+   policy digests, reviewed baseline, workspace and resource scope.
+2. Verify the externally approved bundle, protected pointer, service units,
+   identities, key custody, ledger continuity and administrator authority on a
+   fresh or existing authorized host.
+3. Run the non-effectful source/regression lanes and read back actual service,
+   resource, C3 and containment readiness. Repeated setup must reuse valid
+   state; drift, unknown ownership, key/ledger mismatch and active transactions
+   block.
+4. Establish a fresh run-bound containment observation and verify that the
+   child launcher, namespace, cgroup, policy, destination scope, DNS/redirect
+   behavior and resource scope match the run.
+5. Run Q4-005 and Q4-006 as Enhanced producers through the existing QL-I
+   resource and egress owners. The independent reviewer must reopen the real
+   preserved artifacts and attest exact source/run/artifact/resource/
+   preservation chronology before the purpose-specific signer accepts a
+   request.
+6. Verify current C3 continuity and role-specific credential custody. Any
+   rotation or revocation remains a separately reviewed effectful operation.
+7. Only after preceding terminal evidence is current may the existing runtime
+   owner prepare and, under separate authorization, promote or recover native
+   runtime state. Setup, status and producer-only stages never trigger
+   promotion.
+8. Reconcile final evidence, terminal revocation, run-owned cleanup and
+   preservation. Retain unresolved state and historical receipts.
+
+Required evidence includes the approved bundle/file manifest, protected policy
+and revision, exact source/tree, service UID/socket/key observations, fresh
+containment attestation, resource reservation/accounting, independent producer
+reviewer attestation, signer response, C3 checkpoint/ledger readback,
+credential-custody response, runtime journal/checkpoint/convergence evidence,
+recovery disposition and cleanup/preservation records. No fixture, stale
+attestation, executor claim, ordinary CI result or unsigned digest substitutes
+for independent evidence.
+
+The final immutable source identity is intentionally not embedded in a file
+included in that same commit. After publication, the external PR continuation
+report must record the final commit and tree and read back the existing PR's
+open/draft/unmerged state. Any later documentation change that alters the tree
+requires a new external binding.

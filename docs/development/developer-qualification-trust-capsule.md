@@ -1,0 +1,362 @@
+# Pocket Lab Lite Autonomous Qualification Trust Capsule
+
+Status: `SOURCE_IMPLEMENTED_UNVALIDATED`  
+Package: QL-I corrective continuation, P5 Stage 1C  
+Runtime installation and QL-V qualification: `DEFERRED_EXECUTION`
+
+## Objective and disposition
+
+The Autonomous Qualification Trust Capsule (QTC) is a small, protected
+extension of the existing QL-I qualification control plane. It supplies a
+fixed administrator boundary for approved host preparation, binds candidate
+eligibility to exact source, and requires independent evidence before the
+existing purpose-specific signer can sign producer evidence. It does not
+create authority from the checkout, grant production access, initiate
+qualification from setup, or replace the existing C3, resource, harness,
+storage or runtime owners.
+
+This document records source implementation only. No QTC installation,
+administrator operation, service start, credential operation, network change,
+producer workload, runtime cutover, device operation or validation command was
+executed for this continuation.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    C[Clean exact-source checkout] --> H[QL-I host setup]
+    H --> D[QTC read-only discovery]
+    D --> P[Protected standing policy]
+    P --> A[Fixed administrator socket]
+    A --> R[Discovery-first reconciliation]
+    R --> T[Approved trusted bundle]
+    R --> S[Protected service identities and units]
+    S --> I[Signer, observer, reviewer, C3 and custodian]
+    H --> E[QL-I producer launcher]
+    E --> O[Independent fresh containment observer]
+    O --> E
+    E --> Q[Enhanced producer stages]
+    Q --> V[Independent reviewer attestation]
+    V --> G[Purpose-specific evidence signer]
+    G --> L[Existing QL-I/C3/runtime lifecycle]
+```
+
+The executor can request only the fixed reconciliation or run-scoped
+containment-observation operations. It cannot provide a command, executable,
+path, policy, destination, key or privilege request.
+
+```mermaid
+flowchart LR
+    subgraph Independent[Administrator-controlled trust boundary]
+      Policy[Signed QTC policy]
+      Approval[Signed approved-bundle record]
+      Keys[Persistent service keys]
+      Ledgers[Signer/C3/custody ledgers]
+      Admin[Fixed administrator service]
+      Observer[Containment observer]
+    end
+    subgraph Candidate[Candidate-controlled, unprivileged boundary]
+      Source[Exact clean source]
+      Request[Fixed request only]
+      Run[Ephemeral run identity]
+      Producer[QL-I producer process]
+    end
+    Policy --> Admin
+    Approval --> Admin
+    Keys --> Admin
+    Ledgers --> Admin
+    Admin --> Observer
+    Source --> Request
+    Request --> Admin
+    Observer --> Producer
+    Run --> Producer
+    Producer -. no private-key access .-> Keys
+    Producer -. cannot rewrite .-> Policy
+```
+
+### Persistent and ephemeral state
+
+Persistent state is owned by the independently approved installation and is
+not recreated for a candidate: protected software versions, the active bundle
+pointer, signed policy, service identities, public-key pins, signer/C3/custody
+ledgers and service configuration. Candidate state is exact commit/tree,
+baseline, artifact digests, policy revision, authority epoch, eligibility
+expiry and bounded scope. Run state is ephemeral: run identifiers, temporary
+sessions, one-shot grants, run-owned workspaces, containment observations and
+resource reservations. Terminal cleanup must not rewind persistent ledgers or
+remove unresolved state.
+
+### Autonomous setup lifecycle
+
+```mermaid
+sequenceDiagram
+    participant X as Unprivileged QL-I executor
+    participant Q as Protected QTC policy
+    participant A as Administrator service
+    participant O as Independent observer
+    participant S as Existing QL-I services
+    X->>Q: Read fixed policy and source identity
+    X->>A: Fixed reconcile request
+    A->>A: Verify peer, policy, bundle, ledger and transaction state
+    A->>A: Discover, calculate bounded changes, apply approved changes
+    A->>S: Prepare/reuse fixed services
+    A-->>X: Sanitized effects and readiness state
+    X->>A: Fixed refresh-containment(run_id)
+    A->>O: One-shot run-bound observation
+    O-->>X: Signed fresh observation through protected record
+    X->>S: Existing setup/status path
+    Note over X,S: Setup reports readiness and stops; it never starts QL-V.
+```
+
+The states are `MISSING`, `VALID`, `REPAIRABLE`, `DRIFTED`, `BLOCKED`,
+`UNKNOWN` and `ACTIVE_TRANSACTION`. Missing infrastructure is established only
+when the signed standing policy permits it. Unknown ownership, key mismatch,
+ledger mismatch, unsafe drift or active transactions block; persistent keys
+and historical ledgers are never regenerated as generic repair.
+
+### Service reconciliation
+
+```mermaid
+flowchart TD
+    F[Fixed approved bundle] --> V[Verify file/dependency/source digests]
+    V -->|valid| Reuse[Reuse current version and state]
+    V -->|missing| Install[Atomic version install]
+    Install --> Pointer[Atomic current pointer update]
+    Pointer --> Units[Publish only exact service units]
+    Reuse --> Units
+    Units --> Ready[Observe socket UID, parent custody and readiness]
+    Ready -->|valid| Keep[Keep healthy service]
+    Ready -->|missing and allowed| Start[Start fixed approved unit]
+    Ready -->|drifted/unknown| Block[Block and preserve state]
+    Start --> Keep
+```
+
+Systemd unit definitions are source-owned under `services/systemd/`. The
+administrator service is the only privileged boundary and is fixed-purpose;
+the other units run under separate service identities with restricted paths,
+resources and address families. The actual systemd installation remains a
+future administrator action. If the host lacks compatible systemd support,
+the policy must identify an independently approved equivalent; the candidate
+does not invent a fallback process manager.
+
+## Existing infrastructure reused
+
+QTC composes the existing owners rather than creating a second qualification
+platform:
+
+- `qualification_host_setup.py` remains the developer-facing discovery and
+  unprivileged run-state owner.
+- `qualification_independent_authority.py` remains the purpose-specific
+  signer and durable signing-ledger owner.
+- `qualification_runtime_readback.py` remains the independent checkpoint,
+  journal and state observer.
+- `qualification_producer_review.py` now has a protected reviewer service
+  that reopens actual preserved artifacts and produces a signed attestation.
+- `qualification_egress.py` remains the QL-I egress contract and delegates
+  process admission to the fixed QTC launcher.
+- `qualification_credentials.py` retains role-specific client behavior and
+  now contains the protected custodian protocol with signed review, durable
+  operation replay protection, rotation, revocation and signed readback.
+- Existing C3 modules (`qualification_anchor.py`,
+  `dev_storage_anchor_service.py`, `dev_storage_trust_anchor.py` and the C3
+  admin/custodian/authority/reviewer modules) remain the C3 owners.
+- Existing resource enforcement in `dev_storage_case_resources.py` remains
+  the cgroup/resource reservation owner.
+- Existing `run-r01-live-qualification.py` remains the sequencing owner.
+
+## TC0–TC7 source implementation
+
+| Phase | Source result | Boundary and deferred limitation |
+|---|---|---|
+| TC0 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Repository, branch, host/storage observations and source gap ledger were inspected read-only. No protected trust material was read. |
+| TC1 | `SOURCE_IMPLEMENTED_UNVALIDATED` | `qualification_trust_capsule.py`, trusted-bundle manifest/contracts and fixed units verify external approval, exact files, architecture, policy revision and atomic version installation. No bundle was approved or installed. |
+| TC2 | `SOURCE_IMPLEMENTED_UNVALIDATED` | `reconcile`, `serve_admin`, fixed request client, state classification, change-only actions, transaction markers and rollback-preserving pointer updates implement the future autonomous path. No account, directory, service or policy was changed. |
+| TC3 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Fixed service entrypoints connect the existing signer, runtime observer, reviewer, C3 and credential owners. Private keys and live ledgers were not created or opened. |
+| TC4 | `SOURCE_IMPLEMENTED_UNVALIDATED` | The QTC containment observer and unprivileged launcher bind run, host, namespace, cgroup, launcher, policy, allowed destinations, child/DNS/redirect state, resource scope and freshness. No namespace, firewall, cgroup or network rule was changed. |
+| TC5 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Exact clean source, commit/tree, baseline, bundle approval, policy revisions, expiry/revocation and production denial are evaluated from an external signed candidate record. No candidate authorization was issued. |
+| TC6 | `SOURCE_IMPLEMENTED_UNVALIDATED` | QTC source regressions cover installation, privilege, reconciliation, identity, reviewer, custody, containment, resource, lifecycle and sequencing negative cases. The tests and Taskfile lanes are authored but intentionally unexecuted. |
+| TC7 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Host readiness, JSON/status contracts, traceability, QL-I implementation notes, QL-V handover and storage guidance are integrated. Publication readback is the only post-commit external confirmation; CI is not inspected. |
+
+## Trusted installation and standing policy
+
+The protected policy is fixed at `/etc/pocketlab-lite/qtc-provisioning.json`
+and is loaded independently of the checkout. It binds the repository, branch,
+QL-I policy digest, policy revision, authority epoch, delegation revision,
+administrator identity, executor UID, fixed protected roots, service identities,
+allowed actions, candidate record, containment pins, resource scope and the
+explicit development-only/qualification-not-started/production-denied state.
+The policy is Ed25519-authenticated and must not be writable by the executor.
+
+The approved-bundle record at
+`/etc/pocketlab-lite/qtc-approved-bundle.json` binds bundle version, source
+identity, every required file digest, dependency identities, architecture,
+entrypoints, the fixed system interpreter and its resolved root-owned digest,
+policy/authority revisions, expiry and independent approval.
+The active protected pointer must resolve to that approved version. A
+candidate checksum or green workflow cannot create approval. Installation
+preserves the previous version for reviewed rollback and never rewinds trust
+ledgers.
+
+The administrator entrypoint is only valid from the protected installation.
+Its socket protocol has a fixed operation set (`reconcile` and
+`refresh-containment`), exact request fields, peer-UID checks, policy/source
+binding, replay ledger and active-transaction fencing. It accepts no command,
+executable, environment, destination or arbitrary path. The developer-facing
+command is therefore a request/readiness surface, not a sudo wrapper.
+
+## Service custody and independent evidence
+
+The signer, runtime observer, producer reviewer, C3 service and credential
+custodian have distinct policy-pinned UIDs, endpoints and public keys. The
+executor never receives their private keys. The producer reviewer service
+reopens the run-owned draft, fixture, resource and preservation observations;
+its signed attestation is included in the exact evidence-signing request and is
+verified by the signer before a purpose-specific evidence receipt is accepted.
+An internally consistent executor claim is insufficient.
+
+Credential rotation and revocation require a role-specific review attestation,
+current public-key match, one-use operation ID/nonce, durable state, replay
+ledger, signed response and trust-continuity readback. Initial role state and
+all real key operations remain independently administered environmental
+prerequisites; this source session created none.
+
+## Effective containment and exact-source authorization
+
+The QTC launcher is a fixed unprivileged entrypoint. It sets no-new-privileges,
+bounded CPU/file/process limits, removes proxy and secret environment state,
+rejects root, disables redirect/proxy fallback for bounded HTTPS fetches and
+admits only the fixed QL-I producer script/module shapes. The effective host
+namespace, delegated cgroup and enforcement configuration remain administrator
+owned. The launcher does not constitute a generic privileged command broker.
+
+Before a producer child starts, QL-I now requires both the existing effective
+egress observation and a fresh QTC observation with the exact run ID. The
+observation is rejected if it is stale, future-dated, replayed, from another
+host/namespace/cgroup/launcher/policy, missing child/DNS/redirect containment,
+or outside the approved destination/resource scope. The independent observer
+also checks the run-bound QL-I egress observation. Effective enforcement is
+still a future runtime qualification requirement.
+
+Candidate eligibility reads the protected external record at
+`/etc/pocketlab-lite/qtc-candidate-eligibility.json`. It requires exact
+repository, branch, clean checkout, candidate commit/tree, reviewed baseline,
+workspace identity, artifact and bundle digests, policy revisions, expiry,
+revocation state, development environment and qualification-not-started state.
+The candidate cannot write this record or the standing policy. GitHub
+provenance is not required; any future provenance input must remain an
+independently verified supplemental fact.
+
+## Developer interface and blocked states
+
+The supported source commands are:
+
+    task lite:dev:qualification:setup -- --json
+    task lite:dev:qualification:qtc:status -- --json
+    task lite:dev:qualification:qtc:admin-request -- --json
+    task lite:dev:qualification:regression:qtc
+
+The first command retains the existing setup owner and reports QTC state; it
+does not start qualification. The status command is read-only. The admin
+request is a fixed future request and is not executable successfully until an
+independent installation, policy, socket and standing authorization exist.
+The regression task is intentionally deferred and must not be run as part of
+this source-only continuation.
+
+Human and JSON outputs derive from the same observations. Expected blocked
+dispositions include `INITIAL_TRUST_REQUIRED`,
+`TRUSTED_INSTALLATION_REQUIRED`, `HOST_PREPARATION_BLOCKED`,
+`CANDIDATE_NOT_ELIGIBLE`, `CONTAINMENT_UNPROVED`,
+`INDEPENDENT_SERVICE_UNAVAILABLE`, `TRUST_CUSTODY_INVALID` and
+`ACTIVE_TRANSACTION_BLOCKED`. Successful readiness never means that
+qualification has started.
+
+## QL-I findings and traceability
+
+The continuation directly addresses the related source dependencies:
+
+- `PRE-01`: corrected by the external signed installation/policy and fixed
+  administrator reconciliation boundary; actual trust establishment remains
+  unvalidated.
+- `PRE-02`: corrected in source by exact-run, namespace/cgroup/launcher/policy
+  binding and freshness checks at containment admission; effective host
+  enforcement remains unvalidated.
+- `PRE-03`: corrected in source by the independently administered producer
+  reviewer and signer-side attestation verification; real producer/signing
+  operations remain unvalidated.
+- `PRE-04`: corrected in source by setup/readiness separation and explicit
+  producer → review → C3/runtime sequencing; runtime promotion remains
+  deferred.
+- `PRE-05`: corrected in source by the QTC regression suite and Taskfile
+  wiring; no regression was executed.
+
+The affected QLI-G01–QLI-G30 dispositions remain conservative. QTC source
+paths are added to the existing traceability record without overwriting
+historical dispositions or claiming independent qualification. Requirements
+QL-I01 through QL-I07, R01-001/R01-016/R01-026, F002/F003/F004, Q-G08,
+Q-G13, Q-G28, QR-G11 and QR-G17 remain subject to their original definitions
+and future exact-source evidence.
+
+The QTC acceptance matrix is
+`contracts/dev-storage/qtc-source-traceability.json`. All entries use
+`SOURCE_IMPLEMENTED_UNVALIDATED`, `EXISTING_REUSED`,
+`PARTIAL_SOURCE`, `BLOCKED_SOURCE`, `DEFERRED_EXECUTION` or
+`ENVIRONMENT_PREREQUISITE`; it contains no runtime PASS claims.
+
+## QL-V readiness dependency sequence
+
+```mermaid
+flowchart LR
+    V1[QL-V01 source/policy identity] --> V2[QL-V02 trusted installation and authority]
+    V2 --> V3[QL-V03 fresh Enhanced producers and reviewer]
+    V3 --> V4[QL-V04 C3 and credential custody]
+    V4 --> V5[QL-V05 runtime promotion/recovery]
+    V5 --> V6[QL-V06 final evidence, cleanup and handover]
+    V1 -. setup/status only .-> V2
+    V2 -. no native cutover .-> V3
+```
+
+Future operators must establish the approved bundle and standing policy first,
+then verify exact source and fresh host readiness, run non-effectful
+regressions, exercise independent services and reviewer evidence, run the
+Enhanced producers, and only then use the existing runtime owner for separately
+authorized promotion or recovery. Setup, status and producer-only stages do
+not implicitly promote the native runtime. A failed or uncertain stage is
+reconciled from durable state; it is never blindly replayed.
+
+## Storage lifecycle and trust assumptions
+
+QTC uses existing developer-storage lifecycle owners. It does not create a
+second archive scheduler, log manager or qualification database. Persistent
+keys, signed receipts, C3/signer ledgers, active reservations, recovery state,
+historical evidence and unknown artifacts are retained. Ordinary disposable
+logs may be removed only after ownership, inactivity, reference safety and
+retention are established. Plaintext credentials and private keys are never
+sent to ordinary NAS development archives.
+
+The source implementation session performed only bounded read-only storage
+inspection. No eligible deletion or NAS archive was identified and no local
+file was removed. Actual filesystem capacity, inode observations, NAS status
+and any later archive identity are recorded in the external continuation
+report, not inferred from this document.
+
+The trust model explicitly assumes that the WSL2 administrator/root boundary,
+protected Linux paths, systemd (where used), delegated namespace/cgroup and
+external policy/key custody are controlled independently of the candidate. If
+the executor has unrestricted sudo, Docker-equivalent host authority or
+Windows-side root access, Linux UID separation alone is not strong independent
+custody; QTC must report that environmental limitation rather than claim
+trust.
+
+## Deferred validation and rollback
+
+Tests, regression tasks, schema checks, builds, static checks, service starts,
+administrator operations, credential creation/rotation/revocation, network
+changes, namespace/cgroup changes, producer workloads, runtime cutover, device
+operations and Server Phone operations are all deferred. The future QL-V
+handover lists the required positive and negative evidence.
+
+Rollback of this source continuation is a reviewed revert of the additive
+source commits on the existing feature branch. Future trusted-bundle rollback
+must preserve the independent policy, key pins, signer/C3/custody ledgers,
+active transactions and historical evidence; it must not be implemented as a
+filesystem reset or generic deletion.

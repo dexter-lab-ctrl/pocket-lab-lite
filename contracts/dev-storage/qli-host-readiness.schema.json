@@ -3,7 +3,7 @@
   "title": "Pocket Lab Lite QL-I host readiness observation",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "observed_at", "source", "platform", "workspace", "policy", "identities", "egress", "c3", "credentials", "host_changes_applied", "execution_authorization", "production_access", "required_admin_action", "status", "reason_codes", "sanitized"],
+  "required": ["schema_version", "observed_at", "source", "platform", "workspace", "policy", "identities", "egress", "c3", "credentials", "qtc", "candidate_eligibility", "host_changes_applied", "execution_authorization", "production_access", "required_admin_action", "status", "reason_codes", "sanitized"],
   "properties": {
     "schema_version": {"const": "pocketlab-lite.qli-host-readiness/v1"},
     "observed_at": {"type": "string", "format": "date-time"},
@@ -15,6 +15,8 @@
     "egress": {"type": "object"},
     "c3": {"type": "object"},
     "credentials": {"type": "object"},
+    "qtc": {"type": "object"},
+    "candidate_eligibility": {"type": "object"},
     "host_changes_applied": {"type": "boolean"},
     "execution_authorization": {"const": false},
     "production_access": {"const": false},

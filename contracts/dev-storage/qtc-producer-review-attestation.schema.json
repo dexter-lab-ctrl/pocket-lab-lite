@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC independent producer reviewer attestation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "case_id", "run_id", "source_commit", "source_tree", "draft_digest", "artifact_digest", "resource_observation_digest", "preservation_digest", "reviewer_identity", "reviewer_key_id", "observed_at", "production_access", "signature", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-producer-review-attestation/v1"},
+    "case_id": {"enum": ["Q4-005", "Q4-006"]},
+    "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "source_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "draft_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "artifact_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "resource_observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "preservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reviewer_identity": {"const": "qtc-producer-reviewer"},
+    "reviewer_key_id": {"type": "string"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "production_access": {"const": false},
+    "signature": {"type": "string", "minLength": 1},
+    "sanitized": {"const": true}
+  }
+}

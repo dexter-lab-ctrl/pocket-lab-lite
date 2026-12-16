@@ -9,6 +9,7 @@ containment observation before it can start a live producer subprocess.
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import re
@@ -74,7 +75,7 @@ def _current_namespace() -> dict:
     return {"device": info.st_dev, "inode": info.st_ino}
 
 
-def _read_attestation(policy: dict) -> dict:
+def _read_attestation(policy: dict, *, run_id: str | None = None) -> dict:
     egress = _policy(policy)
     path = Path(egress["attestation_path"])
     if (not path.is_absolute() or ".." in path.parts or path.is_relative_to(Path("/mnt"))
@@ -105,10 +106,24 @@ def _read_attestation(policy: dict) -> dict:
             or value["dns_contained"] is not True
             or value["redirects_contained"] is not True):
         _fail("QLI_EGRESS_EFFECTIVE_CONTAINMENT_UNPROVED")
+    if (not isinstance(value["run_id"], str)
+            or not re.fullmatch(r"[a-f0-9]{32}", value["run_id"])
+            or run_id is not None and value["run_id"] != run_id):
+        _fail("QLI_EGRESS_RUN_BINDING_INVALID")
+    try:
+        observed_at = datetime.fromisoformat(value["observed_at"].replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise EgressError("QLI_EGRESS_ATTESTATION_TIMESTAMP_INVALID") from exc
+    if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+        _fail("QLI_EGRESS_ATTESTATION_TIMESTAMP_INVALID")
+    age = (datetime.now(timezone.utc) - observed_at.astimezone(timezone.utc)).total_seconds()
+    freshness = min(int(egress["total_seconds"]), 900)
+    if age < -5 or age > freshness:
+        _fail("QLI_EGRESS_ATTESTATION_STALE")
     return value
 
 
-def require_effective(policy: dict) -> dict:
+def require_effective(policy: dict, *, run_id: str | None = None) -> dict:
     """Require host observation in addition to namespace and cgroup pins."""
     egress = _policy(policy)
     if _current_namespace() != egress["network_namespace"]:
@@ -130,7 +145,7 @@ def require_effective(policy: dict) -> dict:
     with absolute_dir(cgroup) as fd:
         if parent_binding(cgroup, fd) != egress["cgroup_identity"]:
             _fail("QLI_EGRESS_CGROUP_CHANGED")
-    return _read_attestation(policy)
+    return _read_attestation(policy, run_id=run_id)
 
 
 def validate_url(policy: dict, url: str) -> str:
@@ -223,11 +238,25 @@ def _bounded_stderr(child: subprocess.Popen, deadline: float) -> bytes:
 
 
 def run_child(policy: dict, argv: list[str], *, cwd: Path, deadline: float,
-              output: Path | None = None, base_env: dict[str, str] | None = None) -> dict:
+              output: Path | None = None, base_env: dict[str, str] | None = None,
+              run_id: str | None = None) -> dict:
     """Run a fixed producer child through the pinned host egress launcher."""
     if not isinstance(argv, list) or not argv or any(not isinstance(item, str) or not item for item in argv):
         _fail("QLI_EGRESS_CHILD_COMMAND_INVALID")
-    observation = require_effective(policy)
+    effective_run_id = run_id or (base_env or os.environ).get("POCKETLAB_QLI_RUN_ID")
+    observation = require_effective(policy, run_id=effective_run_id)
+    qtc_observation = None
+    if (base_env or os.environ).get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1":
+        try:
+            import qualification_trust_capsule as qtc
+            qtc_run_id = effective_run_id
+            if not isinstance(qtc_run_id, str):
+                _fail("QTC_RUN_ID_REQUIRED")
+            qtc_observation = qtc.require_run_containment(policy, qtc_run_id)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            if isinstance(exc, EgressError):
+                raise
+            raise EgressError("QTC_CONTAINMENT_UNPROVED") from exc
     egress = _policy(policy)
     launcher = Path(egress["launcher"])
     command = [str(launcher), "--policy-digest", egress["policy_digest"], "--", *argv]
@@ -261,13 +290,17 @@ def run_child(policy: dict, argv: list[str], *, cwd: Path, deadline: float,
         _fail("QLI_EGRESS_CHILD_FAILED")
     if len(stderr) > MAX_OUTPUT:
         _fail("QLI_EGRESS_OUTPUT_LIMIT")
-    return {"status": "completed", "returncode": child.returncode,
+    result = {"status": "completed", "returncode": child.returncode,
             "stderr_digest": hashlib.sha256(stderr or b"").hexdigest(),
             "containment_digest": p.digest(observation), "sanitized": True}
+    if qtc_observation is not None:
+        result["qtc_containment_digest"] = qtc_observation["observation_digest"]
+        result["run_id"] = qtc_observation["run_id"]
+    return result
 
 
 def fetch(policy: dict, url: str, *, deadline: float, max_bytes: int,
-          cwd: Path) -> bytes:
+          cwd: Path, run_id: str | None = None) -> bytes:
     """Fetch one approved URL through the host launcher, never through child
     library proxy or redirect defaults.
 
@@ -281,7 +314,7 @@ def fetch(policy: dict, url: str, *, deadline: float, max_bytes: int,
     with tempfile.TemporaryDirectory(prefix="pocketlab-qli-egress-") as temporary:
         output = Path(temporary) / "response.bin"
         run_child(policy, ["--fetch", url, "--max-bytes", str(max_bytes)],
-                  cwd=cwd, deadline=deadline, output=output)
+                  cwd=cwd, deadline=deadline, output=output, run_id=run_id)
         try:
             raw = output.read_bytes()
         except OSError as exc:

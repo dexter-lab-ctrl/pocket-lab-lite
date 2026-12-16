@@ -10,10 +10,17 @@ never accepted.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
+import base64
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import secrets
+import os
+import socket
+import stat
+import struct
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, require_private
@@ -90,7 +97,8 @@ def _draft(output: Path, case: str, *, workspace_root: Path | None = None) -> di
     return body
 
 
-def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str) -> dict:
+def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str,
+           reviewer_attestation: dict | None = None) -> dict:
     if case not in CASES or not _hex(run_id, 32):
         _fail("QLI_PRODUCER_REVIEW_SCOPE_INVALID")
     payload = body["evidence_payload"]
@@ -101,7 +109,7 @@ def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str) -
         _fail("QLI_PRODUCER_SOURCE_IDENTITY_INVALID")
     if not _hex(grant_id, 32):
         _fail("QLI_PRODUCER_GRANT_BINDING_INVALID")
-    return {
+    result = {
         "case_id": case,
         "receipt_digest": p.digest(body),
         "artifact_digest": artifact_digest,
@@ -112,10 +120,18 @@ def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str) -
         "target_identity": policy["target_identity"],
         "audit_identity": "qli-independent-producer-review",
     }
+    if reviewer_attestation is not None:
+        if not isinstance(reviewer_attestation, dict):
+            _fail("QLI_PRODUCER_REVIEWER_OBSERVATION_INVALID")
+        result["reviewer_attestation"] = reviewer_attestation
+    return result
 
 
 def review(policy: dict, policy_digest: str, run_id: str, case: str,
-           output: Path, binding: dict, *, signer: SignerClient | None = None) -> dict:
+           output: Path, binding: dict, *, signer: SignerClient | None = None,
+           reviewer_attestation: dict | None = None) -> dict:
+    if not isinstance(reviewer_attestation, dict):
+        _fail("QLI_PRODUCER_REVIEWER_OBSERVATION_REQUIRED")
     body = _draft(output, case, workspace_root=Path(policy["checkout"]))
     if (body.get("qualification_run_id") != run_id
             or body.get("source_head") != binding.get("candidate_commit")
@@ -133,7 +149,8 @@ def review(policy: dict, policy_digest: str, run_id: str, case: str,
         "operation_id": seed[:32],
     }
     expected_claims = claims(policy, run_id, case, body,
-                             grant_id=str(expected_binding["grant_identity"]))
+                             grant_id=str(expected_binding["grant_identity"]),
+                             reviewer_attestation=reviewer_attestation)
     expected_nonce = hashlib.sha256((seed + ":nonce").encode()).hexdigest()
     intent_path = output / (case + ".independent-signing-intent.json")
     request = None
@@ -187,6 +204,150 @@ def review(policy: dict, policy_digest: str, run_id: str, case: str,
     return review
 
 
+def reviewer_observation(policy: dict, run_id: str, case: str) -> dict:
+    """Ask the fixed independent reviewer service to reopen the run artifacts."""
+    if case not in CASES or not _hex(run_id, 32):
+        _fail("QLI_PRODUCER_REVIEW_SCOPE_INVALID")
+    import qualification_trust_capsule as qtc
+    qtc_policy, _, checked = qtc.load_provisioning_policy(
+        policy, p.digest(policy), Path(policy["checkout"]))
+    service = checked["services"]["producer_reviewer"]
+    request = {
+        "schema_version": "pocketlab-lite.qtc-producer-review-request/v1",
+        "operation": "review",
+        "case_id": case,
+        "run_id": run_id,
+        "source_commit": policy["source_head"],
+        "source_tree": policy["source_tree"],
+        "policy_digest": p.digest(policy),
+        "production_access": False,
+    }
+    response = qtc._socket_exchange(Path(service["socket"]), request,
+                                     expected_uid=int(service["uid"]))
+    if (not isinstance(response, dict)
+            or set(response) != {"schema_version", "status", "case_id", "run_id",
+                                 "attestation", "attestation_digest", "fresh_generation",
+                                 "enhanced", "production_access", "sanitized"}
+            or response["schema_version"] != "pocketlab-lite.qtc-producer-review-response/v1"
+            or response["status"] != "observed" or response["case_id"] != case
+            or response["run_id"] != run_id or response["fresh_generation"] is not True
+            or response["enhanced"] is not True or response["production_access"] is not False
+            or response["sanitized"] is not True):
+        _fail("QLI_PRODUCER_REVIEWER_RESPONSE_INVALID")
+    attestation = response["attestation"]
+    qtc.verify_reviewer_attestation_record(policy, run_id, case, attestation)
+    if response["attestation_digest"] != p.digest(attestation):
+        _fail("QLI_PRODUCER_REVIEWER_RESPONSE_INVALID")
+    return attestation
+
+
+def _reviewer_key(path: Path, owner: int):
+    if path.is_symlink() or not path.is_file():
+        _fail("QLI_PRODUCER_REVIEWER_KEY_UNAVAILABLE")
+    info = path.stat()
+    if info.st_uid != owner or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+        _fail("QLI_PRODUCER_REVIEWER_KEY_CUSTODY_INVALID")
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        return Ed25519PrivateKey.from_private_bytes(path.read_bytes())
+    except (ImportError, OSError, TypeError, ValueError) as exc:
+        raise ReviewError("QLI_PRODUCER_REVIEWER_KEY_INVALID") from exc
+
+
+def _reviewer_public_hex(key) -> str:
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    return key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+
+
+def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
+    """Serve only fixed run/case review readback under the reviewer UID."""
+    import qualification_trust_capsule as qtc
+    qtc_policy, _, checked = qtc.load_provisioning_policy(
+        policy, policy_digest, Path(policy["checkout"]), allow_administrator=True)
+    service = checked["services"]["producer_reviewer"]
+    if os.geteuid() != int(service["uid"]):
+        _fail("QLI_PRODUCER_REVIEWER_UID_REQUIRED")
+    if socket_path.resolve(strict=False) != Path(service["socket"]):
+        _fail("QLI_PRODUCER_REVIEWER_ENDPOINT_INVALID")
+    key = _reviewer_key(checked["paths"]["state_root"] / "keys" / "producer-reviewer.key",
+                        os.geteuid())
+    if _reviewer_public_hex(key) != service["public_key"]:
+        _fail("QLI_PRODUCER_REVIEWER_KEY_PIN_CHANGED")
+    if socket_path.exists() or socket_path.is_symlink():
+        _fail("QLI_PRODUCER_REVIEWER_SOCKET_EXISTS")
+    parent = socket_path.parent
+    if not parent.is_dir() or parent.stat().st_uid != os.geteuid() or stat.S_IMODE(parent.stat().st_mode) & 0o022:
+        _fail("QLI_PRODUCER_REVIEWER_SOCKET_CUSTODY_INVALID")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(socket_path))
+        os.chmod(socket_path, 0o660)
+        listener.listen(4)
+        while True:
+            connection, _ = listener.accept()
+            with connection:
+                connection.settimeout(5)
+                try:
+                    _, uid, _ = struct.unpack("3i", connection.getsockopt(
+                        socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+                    if uid != int(policy["executor_uid"]):
+                        continue
+                    header = connection.recv(4)
+                    if len(header) != 4:
+                        continue
+                    size = struct.unpack("!I", header)[0]
+                    if not 0 < size <= 96 * 1024:
+                        continue
+                    raw = bytearray()
+                    while len(raw) < size:
+                        chunk = connection.recv(size - len(raw))
+                        if not chunk:
+                            raise ReviewError("QLI_PRODUCER_REVIEWER_REQUEST_INVALID")
+                        raw.extend(chunk)
+                    request = p.decode(bytes(raw))
+                    if (not isinstance(request, dict)
+                            or set(request) != {"schema_version", "operation", "case_id", "run_id",
+                                                 "source_commit", "source_tree", "policy_digest", "production_access"}
+                            or request["schema_version"] != "pocketlab-lite.qtc-producer-review-request/v1"
+                            or request["operation"] != "review" or request["case_id"] not in CASES
+                            or not _hex(request["run_id"], 32)
+                            or request["source_commit"] != policy["source_head"]
+                            or request["source_tree"] != policy["source_tree"]
+                            or request["policy_digest"] != policy_digest
+                            or request["production_access"] is not False):
+                        raise ReviewError("QLI_PRODUCER_REVIEWER_REQUEST_INVALID")
+                    run_root = Path(policy["evidence_root"]) / "qli-runs" / request["run_id"]
+                    output = run_root / request["case_id"] / "output"
+                    body = _draft(output, request["case_id"], workspace_root=Path(policy["checkout"]))
+                    fixture = body["fixture_observation"]
+                    attestation = {
+                        "schema_version": "pocketlab-lite.qtc-producer-review-attestation/v1",
+                        "case_id": request["case_id"], "run_id": request["run_id"],
+                        "source_commit": body["source_head"], "source_tree": body["source_tree"],
+                        "draft_digest": p.digest(body),
+                        "artifact_digest": p.digest(fixture),
+                        "resource_observation_digest": p.digest(body["evidence_payload"]["resources"]),
+                        "preservation_digest": p.digest(fixture["preservation"]),
+                        "reviewer_identity": "qtc-producer-reviewer",
+                        "reviewer_key_id": service["unit"],
+                        "observed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                        "production_access": False, "signature": "", "sanitized": True,
+                    }
+                    attestation["signature"] = base64.urlsafe_b64encode(
+                        key.sign(p.canonical({key: value for key, value in attestation.items()
+                                              if key != "signature"}))).decode("ascii").rstrip("=")
+                    response = {
+                        "schema_version": "pocketlab-lite.qtc-producer-review-response/v1",
+                        "status": "observed", "case_id": request["case_id"], "run_id": request["run_id"],
+                        "attestation": attestation, "attestation_digest": p.digest(attestation),
+                        "fresh_generation": True, "enhanced": True, "production_access": False,
+                        "sanitized": True,
+                    }
+                    encoded = p.canonical(response)
+                    connection.sendall(struct.pack("!I", len(encoded)) + encoded)
+                except (ReviewError, OSError, TypeError, ValueError, KeyError):
+                    continue
+
+
 def write_review(output: Path, value: dict) -> None:
     with absolute_dir(output) as fd:
         require_private(fd)
@@ -222,6 +383,9 @@ def read_review(policy: dict, policy_digest: str, output: Path, case: str,
             or request.get("claims", {}).get("receipt_digest") != p.digest(body)
             or request.get("claims", {}).get("artifact_digest") != p.digest(body.get("fixture_observation"))):
         _fail("QLI_PRODUCER_REVIEW_BINDING_INVALID")
+    import qualification_trust_capsule as qtc
+    qtc.verify_reviewer_attestation_record(
+        policy, run_id, case, request.get("claims", {}).get("reviewer_attestation"))
     verify_response(raw_response, request=request, policy=policy, policy_digest=policy_digest)
     if raw_response.get("receipt", {}).get("binding_digest") != p.digest(review_binding):
         _fail("QLI_PRODUCER_REVIEW_SIGNATURE_BINDING_INVALID")
@@ -231,3 +395,24 @@ def read_review(policy: dict, policy_digest: str, output: Path, case: str,
         "observation_digest": p.digest(body["evidence_payload"]["resources"]),
         "observation": body["evidence_payload"]["resources"],
     }}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("serve",))
+    parser.add_argument("--socket", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        from dev_storage_r01_live_policy import load, require_complete_qli_policy
+        policy, policy_digest = load()
+        require_complete_qli_policy(policy)
+        serve(policy, policy_digest, socket_path=args.socket)
+        return 0
+    except (ReviewError, OSError, TypeError, ValueError, KeyError) as exc:
+        print(p.canonical({"status": "blocked", "reason_code": str(exc) or "QLI_PRODUCER_REVIEWER_BLOCKED",
+                           "production_access": False, "sanitized": True}).decode())
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
