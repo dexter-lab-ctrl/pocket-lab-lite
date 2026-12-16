@@ -30,9 +30,9 @@ VERSION = "pocketlab-lite.r01-live-run/v1"
 LIMIT = 64 * 1024
 STAGES = ("github", "pypi", "anchor")
 MISSING = ("independent-case-signing-service", "independent-anchor-transition-qualification",
-           "runtime-machine-bootstrap-controller", "runtime-cutover-recovery-orchestration",
+           "independent-runtime-signing-orchestration", "runtime-recovery-reconciliation",
            "independent-egress-enforcement-observation", "full-reconciliation",
-           "automatic-credential-lifecycle")
+           "automatic-terminal-credential-lifecycle", "persistent-key-rotation")
 
 
 class Blocked(ValueError):

@@ -121,3 +121,10 @@ existing owner reconciliation/recovery procedure and record recovery-required.
 
 No tests, builds, contract validation commands, live qualification, host setup,
 network workloads, signing, runtime cutover or recovery executed in QL-I.
+
+
+## Continuation update — after c26d2352 (supersedes prior command inventory)
+
+The continuation adds protected policy discovery, actual P4 Enhanced Q4-005/Q4-006 collection, independent signed receipt verification, fresh current anchor readback, durable stage start/terminal and resume, and a dedicated synthetic runtime authority backed by persisted OPA admission and existing release worker/native promotion owners. The new machine controller performs in-memory Ed25519 bootstrap, prepares the native checkpoint and accepts separately issued promotion/recovery authority. A terminal revoke command is authored for the exact runtime principal after recovery disposition.
+
+**Source is still partial.** See the continuation section of developer-storage-r01-package-ql-i-implementation.md. Do not interpret the new task names as evidence of successful execution. Independent automatic signer custody and live artifact readback, effective egress, independent C3 transition/service lifecycle, consolidated authorized host setup, runtime recovery/cleanup/renewal and persistent key rotation, full unified orchestration and comprehensive regression coverage remain source work. The historical partial Q/Q-R remains unchanged. No QL-V command or test has run. The next implementation must finish these source blockers before QL-V; do not merge or mark ready.

@@ -16,7 +16,7 @@ PROFILE = "runtime-qualifier"
 PURPOSE = "lifecycle.release.prepare.qualification"
 ACTION = "lifecycle.release.prepare"
 OPS = ["Q4-005", "Q4-006", "anchor-current-read", "runtime-release-preparation"]
-RUNTIME_FIELDS = {"root_parent", "policy_revision", "metadata_sha256", "source_sha256",
+RUNTIME_FIELDS = {"root_parent", "baseline_sha", "policy_revision", "metadata_sha256", "source_sha256",
                   "frontend_sha256", "root_sha256", "attestation_root_sha256",
                   "promotion_key_sha256", "recovery_key_sha256"}
 
@@ -98,7 +98,8 @@ def approved():
                 or not _hex(policy["source_head"], 40) or not _hex(policy["source_tree"], 40)
                 or policy["source_head"] != q.public_summary()["candidate_sha"]
                 or not isinstance(scope, dict) or set(scope) != RUNTIME_FIELDS
-                or any(not _hex(scope[k], 64) for k in RUNTIME_FIELDS - {"root_parent", "policy_revision"})
+                or not _hex(scope["baseline_sha"], 40) or scope["baseline_sha"] == policy["source_head"]
+                or any(not _hex(scope[k], 64) for k in RUNTIME_FIELDS - {"root_parent", "baseline_sha", "policy_revision"})
                 or not isinstance(scope["policy_revision"], str)
                 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", scope["policy_revision"])
                 or scope["promotion_key_sha256"] == scope["recovery_key_sha256"]):
@@ -130,6 +131,7 @@ def approved():
 def match_scope(policy, scope, trust):
     expected = policy["runtime"]
     if (scope["source_commit"] != policy["source_head"]
+            or scope["baseline_commit"] != expected["baseline_sha"]
             or scope["policy_baseline"] != expected["policy_revision"]
             or any(scope[k] != expected[k] for k in ("metadata_sha256", "source_sha256", "frontend_sha256"))
             or not trust or trust["root_sha256"] != expected["root_sha256"]

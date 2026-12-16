@@ -90,3 +90,39 @@ def expires_at(now, session_expiry):
     if end is None or end <= now:
         _deny()
     return min(end, now + timedelta(minutes=10)).isoformat()
+
+
+def revoke_terminal(grant_id):
+    """Run-owned terminal cleanup; no arbitrary principal selector or grant replay.
+
+    The controller may call this only after disposing of the separately scoped
+    recovery obligation. Revocation is deliberately not part of an active
+    cutover transaction. The backend owns the principal/session transition.
+    """
+    import re
+    from ..db.connection import read_connection
+    if (os.environ.get("POCKETLAB_PROCESS_ROLE") != "coordinated-promotion-controller"
+            or not isinstance(grant_id, str) or not re.fullmatch(r"[a-f0-9]{32}", grant_id)):
+        _deny()
+    policy, fingerprint = host.approved()
+    principal = os.environ.get(harness.HARNESS_BOOTSTRAP_PRINCIPAL_ENV)
+    if principal != "qli-runtime-" + q.public_summary()["run_id"]:
+        _deny()
+    with read_connection() as conn:
+        row = conn.execute("SELECT owner_id,state,binding_json FROM lite_lifecycle_release_execution WHERE grant_id=?",
+                           (grant_id,)).fetchone()
+        if not row or row["state"] not in ("committed", "rehearsed", "failed", "revoked"):
+            _deny()
+        binding = json.loads(row["binding_json"])
+        machine = binding.get("machine", {})
+        if (row["owner_id"] != principal or binding.get("authority_type") != "qualification_machine"
+                or machine.get("principal_id") != principal or machine.get("run_id") != q.public_summary()["run_id"]
+                or machine.get("policy_digest") != fingerprint
+                or binding.get("release_preparation", {}).get("source_commit") != policy["source_head"]):
+            _deny()
+    # Existing one-shot principal admission means a terminal grant cannot be
+    # used to admit another operation while the credential is being revoked.
+    result = harness.revoke_principal(principal, reason_code="qualification_terminal_cleanup")
+    if result.get("enabled"):
+        _deny()
+    return {"status": "revoked", "principal_id": principal, "production_execution": False}

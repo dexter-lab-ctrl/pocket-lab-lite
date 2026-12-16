@@ -88,3 +88,22 @@ def test_policy_missing_never_self_provisions(monkeypatch):
     monkeypatch.setenv("POCKETLAB_QLI_POLICY", "/candidate-controlled/policy.json")
     with pytest.raises(q.PolicyError, match="QLI_ADMINISTRATOR_POLICY_REQUIRED"):
         q.load()
+
+
+def test_runtime_policy_requires_independent_baseline_and_separate_keys():
+    doc = document()
+    doc["operations"].append("runtime-release-preparation")
+    doc["runtime"] = {"root_parent": "/home/fixture/runtime", "baseline_sha": "9" * 40,
+                      "policy_revision": "reviewed-r1",
+                      "metadata_sha256": "1" * 64, "source_sha256": "2" * 64,
+                      "frontend_sha256": "3" * 64, "root_sha256": "4" * 64,
+                      "attestation_root_sha256": "5" * 64,
+                      "promotion_key_sha256": "6" * 64, "recovery_key_sha256": "7" * 64}
+    assert parse(doc)["runtime"]["baseline_sha"] == "9" * 40
+    same_baseline = copy.deepcopy(doc)
+    same_baseline["runtime"]["baseline_sha"] = doc["source_head"]
+    with pytest.raises(q.PolicyError):
+        parse(same_baseline)
+    doc["runtime"]["recovery_key_sha256"] = doc["runtime"]["promotion_key_sha256"]
+    with pytest.raises(q.PolicyError):
+        parse(doc)

@@ -246,10 +246,16 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}'
 
+  lite:dev:qualification:credentials:revoke:
+    desc: Revoke the exact terminal runtime machine principal after recovery disposition
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}'
+
   lite:dev:storage:p5:r01:live:regression:
     desc: Deferred QL-I source status and producer scope regression (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
 
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation

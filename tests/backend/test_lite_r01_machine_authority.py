@@ -15,10 +15,10 @@ def test_machine_policy_does_not_accept_env_only(monkeypatch):
 
 def test_artifact_and_trust_pins_are_exact():
     policy = {"source_head": "a" * 40, "runtime": {
-        "policy_revision": "r1", "metadata_sha256": "b" * 64,
+        "policy_revision": "r1", "baseline_sha": "9" * 40, "metadata_sha256": "b" * 64,
         "source_sha256": "c" * 64, "frontend_sha256": "d" * 64,
         "root_sha256": "e" * 64, "attestation_root_sha256": "f" * 64}}
-    scope = {"source_commit": policy["source_head"], "policy_baseline": "r1",
+    scope = {"source_commit": policy["source_head"], "baseline_commit": "9" * 40, "policy_baseline": "r1",
              **{k: policy["runtime"][k] for k in ("metadata_sha256", "source_sha256", "frontend_sha256")}}
     trust = {k: policy["runtime"][k] for k in ("root_sha256", "attestation_root_sha256")}
     host.match_scope(policy, scope, trust)

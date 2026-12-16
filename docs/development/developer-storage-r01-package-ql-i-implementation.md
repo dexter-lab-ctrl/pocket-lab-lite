@@ -174,3 +174,38 @@ The JSON source-status contract is `contracts/dev-storage/r01-ql-i-source-status
 The deferred focused regressions include a schema-based negative test against
 false readiness/authority claims. The dedicated [QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md)
 records source blockers and the future QL-V01–QL-V06 execution sequence.
+
+
+## Continuation after c26d2352 — current source disposition (supersedes prior checkpoint)
+
+The historical ledger above describes the earlier source checkpoint. It is not the current inventory. The following continuation is source-authored and unexecuted; **QL-I remains incomplete**. All historical Q and Q-R dispositions remain unchanged.
+
+| Workstream | New implementation source | Residual source boundary |
+| --- | --- | --- |
+| QL-I01 | Protected fixed host policy, exact candidate/baseline/artifact/trust pins, native WSL and namespace prerequisites, dedicated runtime-qualifier profile, persisted synthetic OPA grant and existing worker claim | Effective isolation/egress attestation, full negative regression coverage, independently reviewed authority semantics |
+| QL-I02 | In-memory bootstrap, candidate API restart through existing controller, real worker handoff, native checkpoint, separately signed native activation, independent recovery key pin | Independently administered automatic promotion/recovery signer and automatic recovery reconciliation; exact runtime/lease behavior unqualified |
+| QL-I03 | Real existing Q4-005 and Q4-006 dispatch with Enhanced case resource owner, durable draft and independent signature import | Separate reviewer live artifact/readback custody and automated signing; effective pip egress enforcement |
+| QL-I04 | Fresh current signed anchor read and independently pinned peer UID, public key and checkpoint | C3 service start/reuse, independent transition/rotation matrix and custody automation |
+| QL-I05 | Actual qualify/resume and live status, atomic stage records, uncertain-effect stop, read-only setup discovery | Unified end-to-end orchestration, automatic recovery and source-complete readiness |
+| QL-I06 | Added policy, driver, machine controller and backend regression source | Complete behavioral tests and R01 closure evidence; none executed |
+| QL-I07 | Per-run in-memory Ed25519 credential; existing one-use bootstrap, synthetic session and one-shot grant; scoped terminal revoke command | Independent consolidated host setup/install, automatically mediated renewal, terminal cleanup and supported persistent role rotation/revocation |
+
+### Commands authored, not executed
+
+- task lite:dev:qualification:setup -- --json (read-only discovery; administrator policy required).
+- task lite:dev:storage:p5:r01:live:status -- --json (current observations, historical dispositions distinct).
+- task lite:dev:storage:p5:r01:live:qualify / resume (real Enhanced collection and current anchor read; exit 2 while overall source remains incomplete).
+- task lite:dev:qualification:runtime:machine-prepare -- --run-root RUN_ROOT (requires an independently pinned, already prepared candidate-review runtime with actual policy and trust convergence).
+- task lite:dev:qualification:runtime:machine-activate -- --run-root RUN_ROOT --authorization FILE --promotion-public-key FILE --recovery-authorization FILE --recovery-public-key FILE (native owner, independent signatures; never replays an uncertain cutover).
+- task lite:dev:qualification:credentials:revoke -- --run-root RUN_ROOT --confirm-recovery-disposed (only after actual committed terminal and separate recovery obligation disposal; no arbitrary principal selection).
+- task lite:dev:storage:p5:r01:live:regression (deferred).
+
+The original source-status schema remains available via live:source-status; do not use it as a live readiness record. Machine preparation and activation are deliberately separate at the independent signing boundary; this is not zero-touch closure.
+
+### Administrator boundary
+
+The fixed /etc/pocketlab-lite/r01-live-qualification.json must be independently installed and protected; no candidate-root invocation, sudo rule, account change or automatic self-approval is implemented. The strict policy parser lists exact required fields; an optional runtime scope additionally requires baseline_sha and independent artifact, policy, trust-root and promotion/recovery key file SHA-256 pins. No keys, credentials, trust pins or host configuration were provisioned. Namespace identity alone does not prove effective network filtering, and a signature alone does not prove independent live artifact readback. Both remain explicit outstanding requirements. The legacy controller's disposable local signing mode is not independent QL-I signing authority.
+
+### Safety and qualification status
+
+The machine lane adds production-shipped source behind qualification-only gates, not production authority. Actual source compatibility, OPA rules, capability/catalog binding, runtime migration/claim, source-pinned producer execution, independent key custody, recovery and cleanup are all unvalidated. Preserve genuine human Owner admission and recovery semantics; never substitute machine provenance for human evidence. Do not execute full QL-V or merge from this checkpoint. Complete the remaining source boundaries, then independently qualify the exact final SHA/tree. Review revert of additive continuation commits if necessary; no destructive cleanup or rollback was executed.

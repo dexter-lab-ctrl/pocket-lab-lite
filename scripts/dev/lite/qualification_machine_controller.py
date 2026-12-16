@@ -26,6 +26,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scripts.dev.lite import qualification_controller as controller
 from scripts.dev.lite import harness
 from dev_storage_r01_live_policy import load, readiness
@@ -50,6 +52,7 @@ def checked(run):
     scope = policy.get("runtime")
     root = Path(validated["run_root"])
     if (not isinstance(scope, dict) or validated["candidate_sha"] != policy["source_head"]
+            or validated["baseline_sha"] != scope["baseline_sha"]
             or root.resolve(strict=True) != root or root.parent != Path(scope["root_parent"])
             or not root.name.startswith("pocketlab-coordinated-runtime-")
             or root.is_relative_to(ROOT) or root.is_relative_to(policy["checkout"])):
@@ -299,12 +302,31 @@ def activate(run, *, authorization, promotion_public_key, recovery_authorization
             "credential_cleanup": "pending_terminal_disposition"}
 
 
+def revoke(run):
+    run, _, _ = checked(run)
+    machine = run.get("machine_authority") or {}
+    if run.get("phase") != "committed" or machine.get("state") != "committed":
+        deny("QLI_RUNTIME_TERMINAL_DISPOSITION_REQUIRED")
+    env = controller._candidate_runtime_env(run)
+    result = controller._run([sys.executable, "-c",
+        "import json,sys; from api_fastapi.services.lite_lifecycle_release_machine import revoke_terminal; print(json.dumps(revoke_terminal(sys.argv[1])))",
+        machine["grant_id"]], env=env, cwd=Path(run["run_root"]) / "candidate", timeout=60)
+    observed = json.loads(result.stdout or "{}")
+    if result.returncode or observed.get("status") != "revoked" or observed.get("principal_id") != machine["principal_id"]:
+        deny("QLI_RUNTIME_CREDENTIAL_REVOCATION_UNPROVED")
+    controller._write_phase(run, phase="committed", next_action="cleanup", status="PASS",
+        machine_authority={**machine, "state": "revoked", "credential_revocation": "backend_confirmed"})
+    return {"status": "revoked", "run_id": run["run_id"], "production_execution": False}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("prepare", "activate"):
+    for name in ("prepare", "activate", "revoke"):
         cli = sub.add_parser(name)
         cli.add_argument("--run-root", required=True, type=Path)
+        if name == "revoke":
+            cli.add_argument("--confirm-recovery-disposed", action="store_true", required=True)
         if name == "activate":
             for arg in ("authorization", "promotion-public-key", "recovery-authorization", "recovery-public-key"):
                 cli.add_argument("--" + arg, required=True, type=Path)
@@ -313,6 +335,8 @@ def main(argv=None):
         run = controller._read_manifest(controller._manifest_path(args.run_root.resolve(strict=True)))
         if args.command == "prepare":
             result = prepare(run)
+        elif args.command == "revoke":
+            result = revoke(run)
         else:
             result = activate(run, authorization=args.authorization, promotion_public_key=args.promotion_public_key,
                 recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key)

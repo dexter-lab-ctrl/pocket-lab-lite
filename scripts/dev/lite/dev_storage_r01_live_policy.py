@@ -133,12 +133,14 @@ def parse(raw):
                  "anchor operations environment production_access" + (" runtime" if has_runtime else ""))
     if has_runtime:
         runtime = value["runtime"]
-        _keys(runtime, "root_parent policy_revision metadata_sha256 source_sha256 frontend_sha256 "
+        _keys(runtime, "root_parent baseline_sha policy_revision metadata_sha256 source_sha256 frontend_sha256 "
                        "root_sha256 attestation_root_sha256 promotion_key_sha256 recovery_key_sha256")
         _absolute(runtime["root_parent"])
-        if (not isinstance(runtime["policy_revision"], str)
+        oid(runtime["baseline_sha"])
+        if (runtime["baseline_sha"] == value["source_head"]
+                or not isinstance(runtime["policy_revision"], str)
                 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", runtime["policy_revision"])
-                or any(not _hex(runtime[k]) for k in runtime if k not in ("root_parent", "policy_revision"))
+                or any(not _hex(runtime[k]) for k in runtime if k not in ("root_parent", "baseline_sha", "policy_revision"))
                 or runtime["promotion_key_sha256"] == runtime["recovery_key_sha256"]):
             fail("QLI_POLICY_RUNTIME_SCOPE_INVALID")
     if (value["schema_version"] != VERSION or value["repository"] != REPOSITORY
