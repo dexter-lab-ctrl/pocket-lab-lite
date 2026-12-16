@@ -30,5 +30,15 @@
     "reason":"No trusted existing authorized NAS evidence destination was present; no new mount or configuration was attempted.",
     "local_recovery":"retain session-owned evidence root until separate retention decision"
   },
+  "publication": {
+    "evidence_commit":"422d56597d4816eb164587af918ed798ca0955e6",
+    "evidence_tree":"0725a77823c129f438d348e41167817842fa2dd3",
+    "feature_ref":"feat/dev-storage-p5-automated-maintenance",
+    "pr_number":668,
+    "pr_state":"OPEN",
+    "pr_draft":true,
+    "pr_merged":false,
+    "body_update":"additive continuation summary; historical body preserved"
+  },
   "publication_policy":"Evidence-only publication identity is distinct from exact tested implementation identity; raw paths are sanitized to session-relative roles."
 }

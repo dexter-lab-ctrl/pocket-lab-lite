@@ -31,7 +31,7 @@ The compact machine-readable evidence is in [`contracts/dev-storage/audit/r01-00
 | Q-R starting published feature | `1edd758f31e44c02b04fabd0c19c3fe7bccdd9a7` | `ef4f5e11398e50f17c3f4c3aa50d6580a84d4764` | Published continuation baseline |
 | Previous Q implementation tested | `ee6f6f67b325c484c8acfad46fe387fa7ed569d6` | `c8b14da813cae7a7f86aafd69efaeda90c5d0e37` | Historical failed benchmark source |
 | Q-R final implementation tested | `bc2230a874ce22695fddd1e050a1d9de6e4ca161` | `3fc65dc0d2279d3ee0a376e72b30d5248390432d` | Exact source for corrected product qualification |
-| Final evidence publication | recorded after publication | recorded after publication | Evidence/docs/test publication; not automatically a new implementation qualification |
+| Evidence publication | `422d56597d4816eb164587af918ed798ca0955e6` | `0725a77823c129f438d348e41167817842fa2dd3` | Pushed compact evidence/docs/test publication |
 
 The five corrective implementation commits are source-bound in `qr-root-cause-analysis.json`. The final evidence publication must be read back externally after commit/push; it must not be confused with the exact implementation commit above.
 
@@ -192,7 +192,7 @@ Tracked evidence is compact and sanitized. Raw benchmark logs, profiles, fixture
 
 The qualification root peaked at approximately 724 MiB logical usage, with approximately 43 MiB of evidence, 507 MiB of worktree and 174 MiB of temporary fixture data. The host filesystem remained `/dev/sdd` ext4 with approximately 852 GiB available and approximately 65.4 million free inodes at the recorded checkpoint. Existing developer scratch collections were not broadly deleted; unknown, historical or disputed material was retained. No authorized NAS destination was available, so no NAS mount or archival claim was made.
 
-The final publication commit, remote feature identity, PR readback and post-publication storage measurement are appended to this report after publication. The implementation qualification remains bound to `bc2230a874ce22695fddd1e050a1d9de6e4ca161` / `3fc65dc0d2279d3ee0a376e72b30d5248390432d`.
+The evidence publication commit and tree above were pushed and read back from the remote feature ref. A subsequent metadata-only commit may update this report's publication ledger; neither publication commit changes the qualified implementation source. The implementation qualification remains bound to `bc2230a874ce22695fddd1e050a1d9de6e4ca161` / `3fc65dc0d2279d3ee0a376e72b30d5248390432d`.
 
 ## Closure gate summary
 

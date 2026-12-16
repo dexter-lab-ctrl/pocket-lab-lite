@@ -33,7 +33,7 @@
     {"id":"Q-G27","status":"PASS","evidence":"five corrective implementation commits and affected requalification"},
     {"id":"Q-G28","status":"PARTIAL","evidence":"requirements/findings reconciled; R01-001/R01-016/R01-026 remain partial"},
     {"id":"Q-G29","status":"PASS","evidence":"local evidence retention and storage disposition recorded; no NAS destination was available"},
-    {"id":"Q-G30","status":"PENDING","evidence":"final publication SHA/tree and PR readback recorded after publication"}
+    {"id":"Q-G30","status":"PASS","evidence":"remote feature head 422d56597d4816eb164587af918ed798ca0955e6/tree 0725a77823c129f438d348e41167817842fa2dd3 and PR readback verified"}
   ],
   "supplemental_qr_gates": [
     {"id":"QR-G01","status":"PASS","evidence":"historical failure recovered and digest-checked"},
@@ -54,10 +54,10 @@
     {"id":"QR-G16","status":"PASS","evidence":"final-source cumulative regression completed"},
     {"id":"QR-G17","status":"PARTIAL","evidence":"all 30 reconciled; three remain partial"},
     {"id":"QR-G18","status":"PASS","evidence":"evidence retained locally; no unauthorized NAS action"},
-    {"id":"QR-G19","status":"PENDING","evidence":"final publication identity is recorded after commit/push"},
-    {"id":"QR-G20","status":"PENDING","evidence":"PR additive update follows publication"}
+    {"id":"QR-G19","status":"PASS","evidence":"evidence publication commit/tree and remote alignment verified"},
+    {"id":"QR-G20","status":"PASS","evidence":"PR #668 body updated additively; state OPEN, draft true, unmerged"}
   ],
   "overall_status":"PARTIAL",
   "overall_disposition":"R01-001 PACKAGE Q-R CORRECTIVE CONTINUATION COMPLETE — PACKAGE Q REMAINS PARTIALLY QUALIFIED",
-  "blocking_gates":["Q-G08","Q-G13","Q-G28","Q-G30","QR-G11","QR-G17","QR-G19","QR-G20"]
+  "blocking_gates":["Q-G08","Q-G13","Q-G28","QR-G11","QR-G17"]
 }
