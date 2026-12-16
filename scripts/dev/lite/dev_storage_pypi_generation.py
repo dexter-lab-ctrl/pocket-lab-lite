@@ -168,7 +168,8 @@ def upstream_digest(row, deadline):
     if time.monotonic() >= deadline:
         raise p.PolicyError("P4_PYPI_GENERATION_TIME_LIMIT")
     endpoint = "https://pypi.org/pypi/" + quote(row["name"], safe="") + "/" + quote(row["version"], safe="") + "/json"
-    value = json.loads(tools.request(endpoint, max_bytes=2 * 1024 * 1024))
+    value = json.loads(tools.request(endpoint, max_bytes=2 * 1024 * 1024,
+                                     managed_deadline=deadline))
     matches = [item for item in value.get("urls", []) if item.get("filename") == row["filename"]
                and item.get("packagetype") == "bdist_wheel" and not item.get("yanked")]
     if len(matches) != 1 or matches[0].get("size") != row["bytes"]:

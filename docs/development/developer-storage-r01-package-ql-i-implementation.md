@@ -57,8 +57,10 @@ generation IDs, reservation, upstream/offline verification and owner/terminal
 records. The new scope helper is not yet wired to an independently controlled
 runner or egress enforcement. Do not compute trusted pins from candidate
 metadata at execution time or treat a returned scope as authorization.
-Live case dispatch, Enhanced resources, egress/retry enforcement and independent
-signing remain missing.
+Live case dispatch, Enhanced resources, independent egress enforcement and
+independent signing remain missing. Existing managed HTTP source now has
+bounded transient retry for GitHub metadata/assets and PyPI digest metadata;
+this is not external policy custody or subprocess-wide egress enforcement.
 
 C3 has cross-UID provisioning, separate service/reviewer identities, protected
 copies, socket authentication and custody. Its qualify command invokes WSL
@@ -102,7 +104,7 @@ credential material, production grant or evidence database was introduced.
 | QLI-G09 | BLOCKED_SOURCE | Recovery integration absent |
 | QLI-G10 | PARTIAL_SOURCE | Fixed GitHub planning; live dispatch absent |
 | QLI-G11 | PARTIAL_SOURCE | Fixed PyPI planning; live dispatch absent |
-| QLI-G12 | PARTIAL_SOURCE | Contract pins; trusted egress and retry absent |
+| QLI-G12 | PARTIAL_SOURCE | Contract pins and managed HTTP retry/redirect restrictions; independent egress and pip download boundary remain |
 | QLI-G13 | PARTIAL_SOURCE | C3 reuse analysis only |
 | QLI-G14 | BLOCKED_SOURCE | External anchor integration absent |
 | QLI-G15 | BLOCKED_SOURCE | Independent programmable authority absent |
@@ -140,3 +142,27 @@ Rollback via reviewed revert of the additive QL-I checkpoint; preserve all
 historical Q/Q-R evidence, reservations and protected state. No cleanup is
 required for these read-only source changes. Do not merge, deploy, release,
 or mark PR #668 ready.
+
+
+## Managed HTTP source continuation
+
+The existing documentation_security_tools.request and download_file owners
+now accept a managed deadline. Managed GitHub release retrieval shares one
+300-second cooperative budget; managed PyPI digest metadata uses its existing
+generation deadline. Three attempts, transient 429/502/503/504 and narrowly
+classified network failures only, bounded Retry-After (reject if greater
+than 30 seconds), no retry on invalid destinations, integrity checks or size
+violations. Managed release asset and checksum URLs must match repository,
+tag and asset name; redirects are limited to the two recognized GitHub release
+CDN hosts, metadata redirects are denied, no proxy or bearer is inherited.
+Fresh managed partials are exclusively created and restarted on transport
+retry, never promoted until exact length and the existing digest verification
+complete. Nonmanaged installer behavior is unchanged.
+
+The child pip resolver/download still needs an independently enforced egress
+boundary; network deadlines are cooperative within the existing case process
+budget, not hard real-time guarantees. Release-CDN compatibility, HTTP
+classification, partial file behavior, PyPI metadata and existing producer
+regressions are unvalidated. The added
+test_dev_storage_r01_managed_http.py exercises controlled transport behavior,
+not live GitHub/PyPI qualification. No network requests were performed.

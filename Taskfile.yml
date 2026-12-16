@@ -207,7 +207,7 @@ tasks:
   lite:dev:storage:p5:r01:live:regression:
     desc: Deferred QL-I source status and producer scope regression (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py'
 
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
