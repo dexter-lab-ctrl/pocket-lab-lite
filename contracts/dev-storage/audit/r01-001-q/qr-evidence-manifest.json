@@ -1,7 +1,7 @@
 {
   "schema_version": "pocketlab-lite.r01-001-qr-evidence-manifest/v1",
   "session_id": "r01-001-qr-jHUJjT",
-  "qualified_source": {"commit":"bc2230a874ce22695fddd1e050a1d9de6e4ca161","tree":"3fc65dc0d2279d3ee0a376e72b30d5248390432d"},
+  "qualified_source": {"commit":"0626dd8647e0ef058ab0022ba57b2ab1310a3873","tree":"a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29"},
   "previous_session": {"id":"r01-001-q-BFo83Q","source_commit":"ee6f6f67b325c484c8acfad46fe387fa7ed569d6","source_tree":"c8b14da813cae7a7f86aafd69efaeda90c5d0e37","failure_evidence_preserved":true},
   "tracked_compact_artifacts":[
     "qr-root-cause-analysis.json",
@@ -28,6 +28,25 @@
       "docs_correction_tree": "7b2ba60ea947790fc9f061d9b8bbb88b48104cdf"
     },
     "artifact": "qr-real-producer-observations.json",
+    "controller_r4": {
+      "session_id": "QR-R2-Q4-007-CONTROLLER",
+      "qualified_commit": "ffe95451cb5d33cbbbdece9157a7888195332790",
+      "qualified_tree": "60f5d44f28ee0903eb96fb8bcf2cdf775adcdd44",
+      "run_id": "a2cc985ccf2d415e50984d95",
+      "workspace": "a44277ad73f704057d186fec256a99cfc06e60f8df05cc1debef9b7115969d8a",
+      "status": "Passed",
+      "evidence": "qr-real-producer-observations.json case QR-R2-Q4-007-CONTROLLER"
+    },
+    "runtime_r12": {
+      "session_id": "QR-R2-Q4-008-RUNTIME-LOCAL",
+      "qualified_commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873",
+      "qualified_tree": "a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29",
+      "run_id": "80d205014c4de85f17ca49f7",
+      "summary_run_id": "f0aa24b31793106d16a76aabe3bda903",
+      "workspace": "ad8ea3d526a97b211f590fc378ebde0ba10d8608739f0a81ec285e001591de46",
+      "status": "Passed",
+      "evidence": "qr-real-producer-observations.json case QR-R2-Q4-008-RUNTIME-LOCAL"
+    },
     "qualification_note": "The addendum records actual local producer-entrypoint observations after the original Q-R evidence publication. It does not replace the exact implementation qualification identity or claim live external-service qualification."
   },
   "raw_evidence": {
@@ -35,6 +54,9 @@
     "retention":"successful and failed raw logs/results retained for reproduction; not committed",
     "historical_requested_artifacts":"10/10 found and digest-checked",
     "high_scale_benchmarks":"16 direct result JSON artifacts plus Taskfile performance/stress results",
+    "controller_r4":"QR-R/retained/controller-r4; controller-real-case-r4-v4.log sha256 41d1fe4524434a60654355067b3f61c81ca8d956db0e55c136164405a91e9945; qualification-controller.json sha256 32eabfabc4eabd04d7ad85a2bb5a023f46e7bbd51e43cf8baeb3a5eabaa1f0e5; cleanup.json sha256 3879470d0570bedd7728f7b4d867a717a21f1d2ba11e5fa6b554d0f955349377; qualification-run.json sha256 dcdf4804344ee24a8a4ffbcd5d5dfdfe3d30fe18e318c99a47c3f8b7626324a8; p4-storage-owner.json sha256 b0b7d45c9cd7443f551e7bc20c56bb3cd9c93952f16a88d361fcc523c2b9d0cf",
+    "runtime_r12":"QR-R/retained/runtime-r9; coordinated-runtime-preflight-r12.json sha256 76a032166159a8a10a0ee1545f9abdec57adc10a58fe0b75dd15a23e0dc575a7; runtime-owner-r12.json sha256 edeb902b4a35361e02f93be95ab233e8b14fa55d3aa3455d7dbc887adf9492e8; runtime-terminal-r12.json sha256 a9f72ade7c01768b9cbd0fee6e6db7048d84a2f15ae7846839c95b8747abf4e9; runtime-summary-r12.json sha256 519ffdf851fa582a71a3e04184d93f471ffea56cbe320751b3f0657b1c7b5642; runtime-summary-owner-r12.json sha256 97002adb5be484c3556f1f40c764c41e871b7aa54fe0b75dd15a23e0dc575a7; runtime-reference-closure-r12.json sha256 93ef286f53059e8ceda7e8d5b146d49d42db0be80579b93e74f5e06fd39f9bf2; runtime-real-case-r9.log sha256 379f4082fafc5a3fa5ce33f0f182093a1abc71e02d769ee6eb881192648b479e; runner-focused-tests-r12.log sha256 a0ba7f2fb96adfb2c2564a1053a85160f60c5f008ba0c8c06a58a8cb23d1fc2b",
+    "final_source_checks_r12":"source-census-r12.log sha256 e98fcea2272ff57233db02bec5dc10365ac6f9c72c14f898827fff645af1e6ed; authority-matrix-r12.log sha256 ebcd552b3ea44a44e5a41108da63eeb2994bb0a67c858c12fbd3337487ff4834; ab-pure-r12.log sha256 261f9f3d290d8e54422f7b42f07815f26a43a718b1dedb11c75ca6aedd5c7d24; package-f-r12.log sha256 2b3e3ce7dab49ba1a2c6b6ce46c470d334557186a88b2616513c5eae4deaf9f3",
     "secrets":"no private keys, tokens, operational databases or secret environment files included"
   },
   "archival": {

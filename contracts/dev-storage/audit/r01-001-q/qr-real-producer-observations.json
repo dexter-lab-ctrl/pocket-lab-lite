@@ -12,6 +12,15 @@
     "published_docs_correction_tree": "7b2ba60ea947790fc9f061d9b8bbb88b48104cdf",
     "controller_attempt_commit": "01c347d98a30b878a17518e50c37fba833e06e14",
     "controller_attempt_tree": "dba1756eeff673a04f7b79e93e2e2153b1e4c3e2",
+    "controller_r4_tested_commit": "ffe95451cb5d33cbbbdece9157a7888195332790",
+    "controller_r4_tested_tree": "60f5d44f28ee0903eb96fb8bcf2cdf775adcdd44",
+    "controller_r4_workspace": "a44277ad73f704057d186fec256a99cfc06e60f8df05cc1debef9b7115969d8a",
+    "controller_r4_run_id": "a2cc985ccf2d415e50984d95",
+    "runtime_r12_tested_commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873",
+    "runtime_r12_tested_tree": "a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29",
+    "runtime_r12_run_id": "80d205014c4de85f17ca49f7",
+    "runtime_r12_summary_run_id": "f0aa24b31793106d16a76aabe3bda903",
+    "runtime_r12_workspace": "ad8ea3d526a97b211f590fc378ebde0ba10d8608739f0a81ec285e001591de46",
     "docs_route_tree_equivalence": true,
     "qualification_note": "The docs/browser route was executed on the temporary commit whose tree is identical to the published docs-correction commit. Later evidence-only commits must not be represented as directly tested implementation commits."
   },
@@ -26,7 +35,10 @@
     "approved_playwright": "1.60.0",
     "browser": "Google Chrome 149.0.7827.102",
     "physical_host_capacity": "unavailable: source-owned P3 physical interoperability preflight",
-    "process_cleanup": "owned producer processes drained after each attempted lane"
+    "process_cleanup": "owned producer processes drained after each attempted lane",
+    "controller_r4_process_scope": "private PID namespace with valid session identity; no operational process access",
+    "controller_r4_physical_capacity": "source-owned local Windows PowerShell/registry observation available; physical backing allocation remains unqualified",
+    "runtime_r12_boundary": "local service overlay, package/PWA identity, projection convergence, execution eligibility and cleanup passed; owner-authorized cutover was not attempted"
   },
   "cases": [
     {
@@ -260,6 +272,43 @@
       "qualification_status": "Blocked"
     },
     {
+      "case_id": "QR-R2-Q4-007-CONTROLLER",
+      "requirement_ids": ["R01-001", "R01-023", "R01-025", "R01-026"],
+      "finding_ids": ["F002", "F003"],
+      "package": "QR-4",
+      "producer": "qualification-controller",
+      "route": "controller prepare/cleanup and summary readback",
+      "qualified_commit": "ffe95451cb5d33cbbbdece9157a7888195332790",
+      "qualified_tree": "60f5d44f28ee0903eb96fb8bcf2cdf775adcdd44",
+      "source_equivalence": {"tested_implementation_commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "tested_implementation_tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d", "publication_tree_product_source_equivalent": true},
+      "test_node_or_task": "scripts/dev/lite/dev_storage_real_case.py controller",
+      "command": "unshare --user --map-root-user --mount --pid --fork --mount-proc; setsid timeout --kill-after=5s 1600s <QUAL_PYTHON> scripts/dev/lite/dev_storage_real_case.py controller",
+      "working_directory_role": "disposable native-ext4 qualification worktree",
+      "environment": "WSL2/ext4; private HOME/TMPDIR/XDG roots; private PID namespace; no operational endpoints",
+      "prerequisites": ["approved run-owned NATS, Caddy, OPA and Node/npm binaries", "source-owned local Windows physical-capacity observation", "valid process-group/session identity"],
+      "dependency_versions": {"python": "3.14.4", "node": "24.16.0", "nats_server": "2.10.26", "caddy": "2.11.9", "opa": "1.19.0"},
+      "authorization_scope": "bounded local controller qualification; no service activation or operational access",
+      "mocked_boundaries": ["no live services; controller prepare/cleanup retained the disposable root", "no live GitHub/PyPI or trust service"],
+      "started_at": "2026-12-16T03:46:02Z",
+      "completed_at": "2026-12-16T03:46:44Z",
+      "elapsed_seconds": 41.6,
+      "exit_status": 0,
+      "expected_result": "controller prepare/cleanup publishes an exact source-bound terminal summary and readback completes without unauthorized effects",
+      "actual_result": "passed; exact controller summary readback completed, cleanup PASS, quiescence observed, no services started or activated, root intentionally retained for evidence, and no owned process remained",
+      "assertions": ["exact candidate and baseline identity", "run-owned binary/tool preparation", "source-owned physical capacity observation", "controller owner/reference publication", "terminal cleanup and quiescence", "no qualification grant", "no production activation", "protected component preservation"],
+      "resource_measurements": {"run_root_bytes": 1214574378, "owned_processes_remaining": 0, "services_started": false, "root_removed": false},
+      "evidence_artifacts": [
+        {"path": "QR-R/retained/controller-r4/controller-real-case-r4-v4.log", "sha256": "41d1fe4524434a60654355067b3f61c81ca8d956db0e55c136164405a91e9945"},
+        {"path": "QR-R/retained/controller-r4/qualification-controller.json", "sha256": "32eabfabc4eabd04d7ad85a2bb5a023f46e7bbd51e43cf8baeb3a5eabaa1f0e5"},
+        {"path": "QR-R/retained/controller-r4/cleanup.json", "sha256": "3879470d0570bedd7728f7b4d867a717a21f1d2ba11e5fa6b554d0f955349377"},
+        {"path": "QR-R/retained/controller-r4/qualification-run.json", "sha256": "dcdf4804344ee24a8a4ffbcd5d5dfdfe3d30fe18e318c99a47c3f8b7626324a8"},
+        {"path": "QR-R/retained/controller-r4/p4-storage-owner.json", "sha256": "b0b7d45c9cd7443f551e7bc20c56bb3cd9c93952f16a88d361fcc523c2b9d0cf"}
+      ],
+      "failure_reason": null,
+      "cleanup_disposition": "successful run retained until sanitized evidence custody was established; no operational state changed",
+      "qualification_status": "Passed"
+    },
+    {
       "case_id": "QR-R-Q4-008-RUNTIME",
       "requirement_ids": ["R01-001", "R01-023", "R01-025", "R01-026"],
       "finding_ids": ["F002", "F003"],
@@ -287,6 +336,45 @@
       "failure_reason": "dependency not established; no production or live runtime fallback",
       "cleanup_disposition": "no runtime fixture created",
       "qualification_status": "Not executed"
+    },
+    {
+      "case_id": "QR-R2-Q4-008-RUNTIME-LOCAL",
+      "requirement_ids": ["R01-001", "R01-023", "R01-025", "R01-026"],
+      "finding_ids": ["F002", "F003"],
+      "package": "QR-4",
+      "producer": "coordinated-runtime",
+      "route": "managed runtime local service overlay, identity, cleanup and summary readback",
+      "qualified_commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873",
+      "qualified_tree": "a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29",
+      "test_node_or_task": "scripts/dev/lite/dev_storage_real_case.py runtime",
+      "command": "unshare --user --map-root-user --mount --pid --fork --mount-proc; setsid timeout --kill-after=5s 1600s <QUAL_PYTHON> scripts/dev/lite/dev_storage_real_case.py runtime",
+      "working_directory_role": "disposable native-ext4 qualification worktree",
+      "environment": "WSL2/ext4; private HOME/TMPDIR/XDG roots; private PID namespace; no operational endpoints",
+      "prerequisites": ["approved run-owned NATS, Caddy, OPA and Node/npm binaries", "approved repository Python environment", "valid process-group/session identity"],
+      "dependency_versions": {"python": "3.14.4", "node": "24.16.0", "nats_server": "2.10.26", "caddy": "2.11.9", "opa": "1.19.0"},
+      "authorization_scope": "bounded local coordinated-runtime qualification; no owner-authorized cutover, production execution or live external service",
+      "evidence_type": "actual producer integration",
+      "mocked_boundaries": ["owner-authorized cutover was not attempted", "no live GitHub/PyPI or external trust service"],
+      "started_at": "2026-12-16T04:35:39.477318Z",
+      "completed_at": "2026-12-16T04:37:33.120172Z",
+      "elapsed_seconds": 113.643,
+      "exit_status": 0,
+      "expected_result": "local coordinated-runtime package, service, identity, projection, cleanup and readback behavior completes without unauthorized effects; owner cutover remains explicitly outside this local case",
+      "actual_result": "local package/PWA verification, startup, all nine required service observations, authenticated source identity, stable converged projection, execution eligibility, terminal cleanup and summary readback passed; terminal report correctly remained BLOCKED with human_owner_authorization_required and production_execution=false",
+      "assertions": ["backend package identity", "PWA artifact identity", "all required local services online", "API/health/ready status", "authenticated source commit", "converged projection", "execution eligibility", "cleanup and service drain", "no production execution", "owner cutover not attempted"],
+      "resource_measurements": {"run_id": "80d205014c4de85f17ca49f7", "summary_run_id": "f0aa24b31793106d16a76aabe3bda903", "all_required_online": true, "projection_converged": true, "execution_eligible": true, "services_stopped": true, "owned_processes_remaining": 0, "root_removed": false, "cutover_attempted": false},
+      "evidence_artifacts": [
+        {"path": "QR-R/retained/runtime-r9/coordinated-runtime-preflight-r12.json", "sha256": "76a032166159a8a10a0ee1545f9abdec57adc10a58fe0b75dd15a23e0dc575a7"},
+        {"path": "QR-R/retained/runtime-r9/runtime-owner-r12.json", "sha256": "edeb902b4a35361e02f93be95ab233e8b14fa55d3aa3455d7dbc887adf9492e8"},
+        {"path": "QR-R/retained/runtime-r9/runtime-terminal-r12.json", "sha256": "a9f72ade7c01768b9cbd0fee6e6db7048d84a2f15ae7846839c95b8747abf4e9"},
+        {"path": "QR-R/retained/runtime-r9/runtime-summary-r12.json", "sha256": "519ffdf851fa582a71a3e04184d93f471ffea56cbe320751b3f0657b1c7b5642"},
+        {"path": "QR-R/retained/runtime-r9/runtime-summary-owner-r12.json", "sha256": "97002adb5be484c3556f1f40c764c41e871b7aa54fe0b75dd15a23e0dc575a7"},
+        {"path": "QR-R/retained/runtime-r9/runtime-reference-closure-r12.json", "sha256": "93ef286f53059e8ceda7e8d5b146d49d42db0be80579b93e74f5e06fd39f9bf2"},
+        {"path": "QR-R/retained/runtime-r9/runtime-real-case-r9.log", "sha256": "379f4082fafc5a3fa5ce33f0f182093a1abc71e02d769ee6eb881192648b479e"}
+      ],
+      "failure_reason": "none for the bounded local route; the separate owner-authorized cutover remains blocked by explicit authorization and is not represented as a passing production transition",
+      "cleanup_disposition": "owned services stopped; disposable root retained until evidence custody and final cleanup audit",
+      "qualification_status": "Passed"
     }
   ],
   "corrective_documentation_change": {
@@ -302,12 +390,12 @@
     "requalification": "Strict docs producer rerun passed on an identical tree before publication."
   },
   "disposition": {
-    "actual_producer_routes_passed_locally": ["Q4-001", "Q4-002", "Q4-003", "Q4-004"],
+    "actual_producer_routes_passed_locally": ["Q4-001", "Q4-002", "Q4-003", "Q4-004", "Q4-007", "Q4-008-local-preflight/identity/cleanup"],
     "actual_producer_routes_with_explicit_skips": ["Q4-002"],
-    "blocked_or_not_executed_routes": ["Q4-007", "Q4-008"],
+    "blocked_or_not_executed_routes": ["Q4-008-owner-authorized-cutover/full-transition"],
     "external_routes_deferred": ["Q4-005", "Q4-006"],
     "external_service_qualification_established": false,
-    "overall_route_disposition": "Partial local producer qualification; external and service-overlay boundaries remain open.",
+    "overall_route_disposition": "Partial local producer qualification; local coordinated-runtime overlay passed, while owner-authorized cutover and external boundaries remain open.",
     "historical_source_only_manifests_modified": false,
     "preserved_failed_fixture_state": [
       {"path": "QR-R/retained/controller-failure/stale-reservations/controller-first-worktree-reservation.json", "sha256": "f4487fa0f858851f26e14ac68a9f26325c5ca5f0793f1924bd6cced0a4e53d12"},

@@ -74,12 +74,24 @@
     "not_a_harness_only_failure": true,
     "acceptance_not_weakened": true
   },
+  "qualification_harness_root_cause": {
+    "classification": "qualification harness environment defect",
+    "source_symbols": ["scripts/dev/lite/run-coordinated-runtime-qualification.py:_environment"],
+    "description": "Detached candidate roots do not contain the repository virtualenv. The first PATH correction resolved the approved python3 symlink and therefore lost the virtualenv import path; the final correction retains the lexical parent so python3 subprocesses use the approved environment.",
+    "reproduction": "QR-2-RUNNER-PYTHON plus r10/r11 runtime attempts; r10/r11 had valid local service startup but final readback was invalid with session=0 when the wrapper omitted inner setsid",
+    "corrected_source": {"commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873", "tree": "a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29"},
+    "regression": "tests/dev/test_dev_storage_p4_real_case.py::test_coordinated_runtime_keeps_approved_driver_python_for_detached_root",
+    "result": "3 focused tests passed; r12 local coordinated-runtime route passed package, service, identity, convergence, cleanup and readback assertions; owner cutover remained explicitly blocked",
+    "acceptance_not_weakened": true
+  },
   "corrections": [
     {"commit": "246ed7c8fc849fd212a991218298f36b278ba43d", "message": "fix(storage): prevent stale refresh starvation in bounded discovery", "effect": "fair current-generation scheduling and refresh handling"},
     {"commit": "c4668214faf24280feddaf9871ca80565a3da175", "message": "fix(storage): narrow dirty-generation invalidation", "effect": "changed-scope invalidation instead of broad namespace reset"},
     {"commit": "5415a346e11a95aedeb2db6163f3c777f0fa3886", "message": "fix(storage): rebase retained namespace observations", "effect": "rebase retained observations against current namespace membership"},
     {"commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "message": "fix(storage): reset invalid dirty continuation safely", "effect": "fresh-generation reset for invalid dirty cursor; same-generation invalid cursor still fails closed"},
-    {"commit": "17b11a54f32879e2cd17e663a7611181591d90c5", "message": "fix(storage): disposition bounded overflow benchmarks correctly", "effect": "overflow-specific gates are evaluated without pretending convergence occurred"}
+    {"commit": "17b11a54f32879e2cd17e663a7611181591d90c5", "message": "fix(storage): disposition bounded overflow benchmarks correctly", "effect": "overflow-specific gates are evaluated without pretending convergence occurred"},
+    {"commit": "0b598680085179d1888328223a9c2836f0b46ab7", "message": "fix(storage): retain approved Python for detached runtime qualification", "effect": "candidate runtime PATH retains the approved driver interpreter directory so detached bootstrap subprocesses do not silently fall back to system Python", "classification": "qualification harness correction; product accounting unchanged"},
+    {"commit": "0626dd8647e0ef058ab0022ba57b2ab1310a3873", "message": "fix(storage): preserve virtualenv interpreter path", "effect": "retain the lexical virtualenv parent when python3 is a symlink, with a focused regression", "classification": "qualification harness correction; product accounting unchanged"}
   ],
   "reproduction": {
     "diagnostic_case": "256/mixed with dirty revision and retained continuation",

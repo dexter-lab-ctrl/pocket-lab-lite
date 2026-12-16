@@ -6,8 +6,8 @@
 
 The exact corrected implementation qualified by this continuation is:
 
-- commit `bc2230a874ce22695fddd1e050a1d9de6e4ca161`
-- tree `3fc65dc0d2279d3ee0a376e72b30d5248390432d`
+- commit `0626dd8647e0ef058ab0022ba57b2ab1310a3873`
+- tree `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29`
 
 The original 5,000/mixed failure is resolved under its original 1,800-second case budget. The complete repository-declared 16-case synthetic benchmark matrix passed applicable gates, both existing Taskfile performance/stress workloads passed, the Syft-dependent package case executed without the earlier skip, and the affected cumulative P2/P3/P4/P5 regression passed.
 
@@ -30,10 +30,10 @@ The compact machine-readable evidence is in the repository's [`contracts/dev-sto
 | --- | --- | --- | --- |
 | Q-R starting published feature | `1edd758f31e44c02b04fabd0c19c3fe7bccdd9a7` | `ef4f5e11398e50f17c3f4c3aa50d6580a84d4764` | Published continuation baseline |
 | Previous Q implementation tested | `ee6f6f67b325c484c8acfad46fe387fa7ed569d6` | `c8b14da813cae7a7f86aafd69efaeda90c5d0e37` | Historical failed benchmark source |
-| Q-R final implementation tested | `bc2230a874ce22695fddd1e050a1d9de6e4ca161` | `3fc65dc0d2279d3ee0a376e72b30d5248390432d` | Exact source for corrected product qualification |
+| Q-R final implementation tested | `0626dd8647e0ef058ab0022ba57b2ab1310a3873` | `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29` | Exact source for corrected product and runtime-harness qualification |
 | Evidence publication | `422d56597d4816eb164587af918ed798ca0955e6` | `0725a77823c129f438d348e41167817842fa2dd3` | Pushed compact evidence/docs/test publication |
 
-The five corrective implementation commits are source-bound in `qr-root-cause-analysis.json`. The final evidence publication must be read back externally after commit/push; it must not be confused with the exact implementation commit above.
+The five accounting/benchmark corrective implementation commits are source-bound in `qr-root-cause-analysis.json`. This continuation also added two narrowly scoped qualification-harness corrections: `0b598680085179d1888328223a9c2836f0b46ab7` retains the approved driver interpreter directory in detached runtime environments, and `0626dd8647e0ef058ab0022ba57b2ab1310a3873` preserves the lexical virtualenv parent when `python3` is a symlink. The final evidence publication must be read back externally after commit/push; it must not be confused with the exact implementation commit above.
 
 ## QR-0 — baseline, evidence recovery and isolation
 
@@ -67,6 +67,8 @@ The targeted corrections were:
 
 The corrections preserve exact source generation, owner, device/inode/mount identity, artifact identity, proof, policy, reservation and projection bindings. The minimal diagnostic and focused accounting/convergence regressions passed before escalation.
 
+The detached coordinated-runtime qualification exposed a separate harness defect during QR-4: candidate materialization does not include the repository virtualenv, so bootstrap subprocesses could resolve the system `python3` and fail on approved imports such as FastAPI. The first correction retained a resolved interpreter directory, but that loses the virtualenv when its `python3` is a symlink. The second correction retains the lexical parent and adds a symlink-specific regression. The focused final check passed 3 tests in 0.11 seconds. This correction changes qualification-environment setup only; it does not change product accounting, lifecycle authority or acceptance criteria.
+
 Disposition: `PASS`.
 
 ## QR-3 — behavioral coverage reconciliation
@@ -81,7 +83,7 @@ The original C/D/E manifests contained 119 records previously classified static-
 | Explicitly unsupported privileged-device capability | 1 |
 | Remaining partial records | 0 |
 
-The source-guard tests remain identified as source/static evidence; they were not silently relabeled as runtime behavior. The targeted QR fixture exercises a real local wheelhouse/package-manifest/offline proof path, unsafe native objects, permission-denied behavior and failure propagation. The route matrix covers docs summary/tree, browser summary/tree, security, controller, runtime, managed source package, GitHub cache and PyPI cache. GitHub/PyPI live downloads remain substituted by controlled local responses under the explicit boundary.
+The source-guard tests remain identified as source/static evidence; they were not silently relabeled as runtime behavior. The targeted QR fixture exercises a real local wheelhouse/package-manifest/offline proof path, unsafe native objects, permission-denied behavior and failure propagation. The route matrix covers docs summary/tree, browser summary/tree, security, controller, runtime, managed source package, GitHub cache and PyPI cache. GitHub/PyPI live downloads remain substituted by controlled local responses under the explicit boundary. The controller route was subsequently re-executed as `QR-R2-Q4-007-CONTROLLER` at the published source/evidence revision and passed its exact prepare/cleanup/reference-readback assertions.
 
 Disposition: `PASS` for the local and bounded record universe; external-service limitations remain in F002/F004.
 
@@ -91,7 +93,11 @@ The approved Syft 1.50.0 binary was available at the pre-existing approved tool 
 
 Local disposable cryptographic fixtures exercised Ed25519 verification, anchor/request/response identity, chronology, replay, stale/future/malformed proof, package/review/manifest mismatch, migration fencing, current-proof invalidation and protected evidence behavior. This is local trust-fixture qualification, not live external trust-anchor qualification.
 
-F002, F003 and F004 therefore remain partially qualified at their explicitly named live boundaries. F001 and F005 remain bounded PASS.
+The controller continuation was rerun in a fresh native-ext4 worktree with approved local NATS, Caddy, OPA and Node/npm inputs. A private PID namespace with an inner `setsid` was required so the source-owned `/proc` quiescence guard could observe a complete process scope under the WSL `ptrace_scope=1` environment; the guard itself was not weakened. At exact source `ffe95451cb5d33cbbbdece9157a7888195332790` / tree `60f5d44f28ee0903eb96fb8bcf2cdf775adcdd44` (product-source-equivalent to the tested implementation `bc2230a874ce22695fddd1e050a1d9de6e4ca161` / `3fc65dc0d2279d3ee0a376e72b30d5248390432d`), `scripts/dev/lite/dev_storage_real_case.py controller` exited zero. The controller published an exact component summary, completed cleanup with quiescence observed, retained the disposable root for evidence, started no services, granted no qualification or production authority, and left no owned process. The earlier physical-capacity and incomplete-`/proc` attempts remain preserved as failed setup evidence.
+
+After the runner correction, the exact `0626dd8647e0ef058ab0022ba57b2ab1310a3873` / `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29` r12 runtime attempt completed the local coordinated-runtime route in a private native-ext4/PID-namespace overlay. Backend and PWA package identities passed, all nine required local services were online, API/health/ready returned 200, the authenticated source commit matched, the projection was stable and converged with execution eligibility true, and owned services stopped cleanly. The run’s terminal result remained `BLOCKED` with `human_owner_authorization_required`, `production_execution=false`, and cutover not attempted. This is recorded as `QR-R2-Q4-008-RUNTIME-LOCAL` only; it does not qualify owner-authorized cutover or live external producers. The earlier r10/r11 session-identity failures are retained as fixture evidence and were diagnosed as missing inner `setsid`, not suppressed product failures.
+
+F002 and F003 now include the actual controller and local coordinated-runtime ownership/reference readback in their local qualification evidence, but remain partial at the owner-authorized/live-producer boundary. F004 remains partial at the live external trust boundary. F001 and F005 remain bounded PASS.
 
 Disposition: `PARTIAL` for the complete authority/trust scope; local qualification passed.
 
@@ -118,7 +124,7 @@ Disposition: `PASS` for the repository-declared synthetic matrix and authorized 
 
 ## QR-6 — exact-source cumulative requalification
 
-The current source census, authority matrix, pure A/B regressions, C/D/E/F lanes, focused Syft/P4 lanes, P5 deterministic/native/authority/durability lanes, P5 cumulative lanes, P3 regression, P4 static and P4 regression all completed at the corrected implementation source. Representative results:
+The current source census, authority matrix, pure A/B regressions, C/D/E/F lanes, focused Syft/P4 lanes, P5 deterministic/native/authority/durability lanes, P5 cumulative lanes, P3 regression, P4 static and P4 regression were completed against the corrected product source. The final `0626dd8` source additionally requalified the detached-runtime runner and local runtime route; earlier product-only lanes remain applicable by explicit product-source equivalence, while the runner-specific regression is recorded separately. Representative results:
 
 | Lane | Result |
 | --- | --- |
@@ -126,13 +132,15 @@ The current source census, authority matrix, pure A/B regressions, C/D/E/F lanes
 | Package D | 46 passed |
 | Package E | 57 passed |
 | Package F | 24 passed |
+| Final source census / authority / pure A-B | source census 0; authority matrix 0; 22 passed, 6 subtests |
+| Detached runtime runner regression | 3 passed in 0.11s |
 | P5 accounting | 38 passed |
 | P5 regression | 87 passed |
 | P3 regression | 176 passed |
 | P4 regression | 241 passed, 1 explicit skip |
 | Focused P4 trust/authority/package | 83 passed, no Syft skip |
 
-The one P4 regression skip is an already-scoped environmental/fixture case and is not converted to pass. No operational effect was executed.
+The one P4 regression skip is an already-scoped environmental/fixture case and is not converted to pass. The final source checks explicitly retained `runtime_qualification=not_established` and `source_matrix_only_independent_validation_pending` in the checker outputs; source consistency is not being presented as runtime qualification. No operational effect was executed.
 
 Disposition: `PASS` for affected cumulative local regressions.
 
@@ -144,7 +152,7 @@ The complete requirement and gate records are machine-readable in [`qr-requireme
 
 | Requirement | Previous | QR-R result | Evidence / limitation |
 | --- | --- | --- | --- |
-| R01-001 | PARTIAL | PARTIAL | Local coordinator/profile/trust qualified; live external authority remains open |
+| R01-001 | PARTIAL | PARTIAL | Local coordinator/profile/trust, controller and runtime overlay qualified; owner-authorized/live external authority remains open |
 | R01-002 | PARTIAL | PASS | Corrected reducer and matrix convergence |
 | R01-003 | PASS | PASS | Exact disposable binding and cumulative regression |
 | R01-004 | PASS | PASS | Native identity/proof; privileged mount/device cases bounded |
@@ -169,7 +177,7 @@ The complete requirement and gate records are machine-readable in [`qr-requireme
 | R01-023 | PASS | PASS | Existing coordinator modes |
 | R01-024 | PASS | PASS | Read-only Status and Preview |
 | R01-025 | PASS | PASS | State/result binding and diagnostics |
-| R01-026 | PARTIAL | PARTIAL | 119 C/D/E records reconciled; full external/privileged boundary remains open |
+| R01-026 | PARTIAL | PARTIAL | 119 C/D/E records and local controller/runtime behavior reconciled; full external/owner-authorized/privileged boundary remains open |
 | R01-027 | FAILED | PASS | Complete repository-declared 16-case matrix plus Taskfile workloads |
 | R01-028 | PASS | PASS | Taskfile integration |
 | R01-029 | PARTIAL | PASS | Current docs/source/evidence identity reconciliation |
@@ -180,8 +188,8 @@ The previous 17 passing requirements did not regress. Two previous failures were
 ### Findings and census continuity
 
 - F001: bounded PASS; canonical nested ownership and conflict handling requalified.
-- F002: PARTIAL; exact local producer/class/profile authority passes, live producer endpoints remain outside scope.
-- F003: PARTIAL; corrected accounting/convergence and identity binding pass in native/disposable fixtures, but full live producer dispatch remains open.
+- F002: PARTIAL; exact local producer/class/profile authority and local runtime identity pass, owner-authorized cutover and live producer endpoints remain outside scope.
+- F003: PARTIAL; corrected accounting/convergence and controller/runtime identity binding pass in native/disposable fixtures, but owner-authorized and full live producer dispatch remain open.
 - F004: PARTIAL; local cryptographic/current-proof/package-review behavior passes, live external anchor remains open.
 - F005: bounded PASS; synthetic fixture admission remains isolated.
 - CENSUS-001 through CENSUS-005: preserved as historical source census findings; no finding was renumbered or erased.
@@ -192,11 +200,11 @@ Tracked evidence is compact and sanitized. Raw benchmark logs, profiles, fixture
 
 The qualification root peaked at approximately 724 MiB logical usage, with approximately 43 MiB of evidence, 507 MiB of worktree and 174 MiB of temporary fixture data. After process-drain verification, the exact session-owned worktree and temporary fixture directory were removed; approximately 681 MiB logical was removed and the retained evidence root is approximately 43 MiB. The final host measurement was `/dev/sdd` ext4, 1007G total, 104G used, 853G available, and 65,484,667 free inodes. Physical allocation reclamation is not claimed from rounded `df` output. Existing developer scratch collections were not broadly deleted; unknown, historical or disputed material was retained. No authorized NAS destination was available, so no NAS mount or archival claim was made.
 
-The evidence publication commit and tree above were pushed and read back from the remote feature ref. A subsequent metadata-only commit may update this report's publication ledger; neither publication commit changes the qualified implementation source. The implementation qualification remains bound to `bc2230a874ce22695fddd1e050a1d9de6e4ca161` / `3fc65dc0d2279d3ee0a376e72b30d5248390432d`.
+The evidence publication identity is updated only after the compact records are committed and pushed. Evidence-only publication commits are not directly tested implementation revisions; the exact final tested source is `0626dd8647e0ef058ab0022ba57b2ab1310a3873` / `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29`, with earlier product-only results reused only under the documented source-equivalence boundary.
 
 ## Closure gate summary
 
-`Q-G01`–`Q-G07`, `Q-G09`–`Q-G12`, `Q-G14`–`Q-G27` and `Q-G29` are satisfied for their bounded local definitions. `Q-G08`, `Q-G13`, `Q-G28` and the publication-dependent `Q-G30` retain the limitations described above. `QR-G01`–`QR-G10`, `QR-G12`–`QR-G16` and `QR-G18` are satisfied; `QR-G11`, `QR-G17`, `QR-G19` and `QR-G20` retain the named partial/publication boundaries. The authoritative individual records, including commands and evidence references, are in [`qr-closure-gates.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
+`Q-G01`–`Q-G07`, `Q-G09`–`Q-G12`, `Q-G14`–`Q-G27` and `Q-G29` are satisfied for their bounded local definitions. `Q-G08` now includes passing controller and local coordinated-runtime prepare/identity/cleanup/readback cases but remains partial because owner-authorized cutover and live external producer routes are not qualified; `Q-G13`, `Q-G28` and the publication-dependent `Q-G30` retain the limitations described above. `QR-G01`–`QR-G10`, `QR-G12`–`QR-G16` and `QR-G18` are satisfied; `QR-G11`, `QR-G17`, `QR-G19` and `QR-G20` retain the named partial/publication boundaries. The authoritative individual records, including commands and evidence references, are in [`qr-closure-gates.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
 
 ## Corrective commit inventory
 
@@ -207,6 +215,8 @@ The evidence publication commit and tree above were pushed and read back from th
 | `5415a346e11a95aedeb2db6163f3c777f0fa3886` | `fix(storage): rebase retained namespace observations` | current namespace rebasing |
 | `17b11a54f32879e2cd17e663a7611181591d90c5` | `fix(storage): disposition bounded overflow benchmarks correctly` | overflow gate semantics |
 | `bc2230a874ce22695fddd1e050a1d9de6e4ca161` | `fix(storage): reset invalid dirty continuation safely` | invalid dirty cursor reset |
+| `0b598680085179d1888328223a9c2836f0b46ab7` | `fix(storage): retain approved Python for detached runtime qualification` | preserve approved interpreter directory in candidate runtime environment |
+| `0626dd8647e0ef058ab0022ba57b2ab1310a3873` | `fix(storage): preserve virtualenv interpreter path` | preserve lexical virtualenv parent and add symlink regression |
 
 The evidence/test publication commit is separate and is not listed as a directly tested implementation revision until its source-equivalence is read back.
 
