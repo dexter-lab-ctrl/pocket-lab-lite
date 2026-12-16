@@ -1030,6 +1030,9 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
     with native._FileLock(execution.state_root() / "backend-runtime" / "promotion.lock"):
         with read_connection() as conn:
             row, scope = execution.current(conn, grant_id, states=("prepared",))
+        from api_fastapi.services.qualification_host_policy import promotion_pins
+        promotion_pins(json.loads(row["binding_json"]), native._sha256(promotion_public_key),
+                       native._sha256(recovery_public_key))
         doc = native._read_json(root / "preflight.json", label="coordinated checkpoint")
         directory, handoff = execution.read_handoff(grant_id, row["handoff_sha256"])
         if (doc["scope"] != scope or handoff["scope"] != scope

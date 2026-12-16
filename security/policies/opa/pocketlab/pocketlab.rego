@@ -1098,3 +1098,34 @@ decision := {"allow": true, "constraints": ["local_worker", "current_exact_grant
     input.target.state.execution_enabled == true
     input.target.state.grant_current == true
 }
+
+
+# A distinct synthetic provenance lane. The service independently proves
+# protected host policy, exact authenticated artifact and current bootstrap.
+# This rule does not authorize native cutover or replace Human Owner consent.
+decision := {"allow": true, "constraints": ["independent_qualification_policy", "single_release_preparation", "no_native_cutover"], "reason_code": "lifecycle_release_machine_preparation_allowed"} if {
+    input.action.id == "lifecycle.release.prepare"
+    input.target.type == "lifecycle_release_preparation"
+    input.target.id == "local_workspace"
+    input.target.revision == input.target.state.change_digest
+    input.target.state.contract_version == 1
+    input.target.state.purpose == "release-reconciler"
+    input.target.state.execution_enabled == true
+    input.target.state.authority_type == "qualification_machine"
+    regex.match("^[0-9a-f]{64}$", input.target.state.approved_policy_digest)
+    input.request.confirmation_present == true
+    input.actor.type == "synthetic_machine"
+    input.actor.role == null
+    input.actor.owner_authority == false
+    input.actor.enterprise_enabled == false
+    input.actor.identity_class == "synthetic_machine"
+    input.session.authenticated == true
+    input.session.auth_method == "harness_session"
+    input.harness.profile == "runtime-qualifier"
+    input.harness.purpose == "lifecycle.release.prepare.qualification"
+    input.harness.principal_id == input.actor.id
+    input.harness.principal_class == "qualification"
+    input.harness.target_scope == "local_server_host_only"
+    input.harness.destructive_allowed == false
+    harness_authorized
+}

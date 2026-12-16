@@ -51,17 +51,21 @@ HARNESS_FLEET_ROLE_PROFILE = "fleet-role-qualifier"
 HARNESS_FLEET_ROLE_PURPOSE = "fleet.role_change"
 HARNESS_RECOVERY_PROFILE = "recovery-qualifier"
 HARNESS_RECOVERY_PURPOSE = "recovery.main_promotion"
+HARNESS_RUNTIME_RELEASE_PROFILE = "runtime-qualifier"
+HARNESS_RUNTIME_RELEASE_PURPOSE = "lifecycle.release.prepare.qualification"
 HARNESS_BOOTSTRAP_PROFILES = frozenset({
     HARNESS_BOOTSTRAP_PROFILE,
     HARNESS_UI_PERFORMANCE_PROFILE,
     HARNESS_FLEET_ROLE_PROFILE,
     HARNESS_RECOVERY_PROFILE,
+    HARNESS_RUNTIME_RELEASE_PROFILE,
 })
 HARNESS_BOOTSTRAP_PURPOSES = MappingProxyType({
     HARNESS_BOOTSTRAP_PROFILE: HARNESS_BOOTSTRAP_PURPOSE,
     HARNESS_UI_PERFORMANCE_PROFILE: HARNESS_UI_PERFORMANCE_PURPOSE,
     HARNESS_FLEET_ROLE_PROFILE: HARNESS_FLEET_ROLE_PURPOSE,
     HARNESS_RECOVERY_PROFILE: HARNESS_RECOVERY_PURPOSE,
+    HARNESS_RUNTIME_RELEASE_PROFILE: HARNESS_RUNTIME_RELEASE_PURPOSE,
 })
 HARNESS_BOOTSTRAP_TTL_SECONDS = 5 * 60
 HARNESS_PRINCIPAL_TTL_SECONDS = 12 * 60 * 60
@@ -227,6 +231,13 @@ _PROFILE_DATA: dict[str, dict[str, Any]] = {
         ),
         "destructive_capabilities": (),
     },
+    "runtime-qualifier": {
+        "principal_class": "qualification",
+        "environment_scope": HARNESS_RUNTIME_ENVIRONMENT,
+        "availability": "qualification-only",
+        "capabilities": ("lifecycle.release.prepare", "qualification.runtime.self_revoke"),
+        "destructive_capabilities": (),
+    },
     "maintenance-runner": {
         "principal_class": "maintenance",
         "environment_scope": "maintenance",
@@ -264,6 +275,8 @@ PROFILE_DATA: Mapping[str, Mapping[str, Any]] = MappingProxyType({
 })
 
 _ACTION_CAPABILITY: Mapping[str, str] = MappingProxyType({
+    "lifecycle.release.prepare": "lifecycle.release.prepare",
+    "qualification.runtime.self_revoke": "qualification.runtime.self_revoke",
     "catalog.install": "catalog.install",
     "device.remove": "device.remove",
     "identity.passkey.revoke": "identity.passkey.revoke",
@@ -505,6 +518,16 @@ def validate_startup_configuration(*, environment_name: str | None = None) -> di
             raise HarnessConfigurationError(
                 "harness_bootstrap_target_invalid",
                 "Fleet-role bootstrap requires an operator-bound target device.",
+                status_code=503,
+            ) from None
+    if bootstrap_profile == HARNESS_RUNTIME_RELEASE_PROFILE:
+        try:
+            from . import qualification_host_policy
+            qualification_host_policy.approved()
+        except (PermissionError, OSError, ValueError):
+            raise HarnessConfigurationError(
+                "qualification_machine_policy_unproved",
+                "The independent runtime qualification policy is not established.",
                 status_code=503,
             ) from None
     if bootstrap_profile == HARNESS_RECOVERY_PROFILE:
@@ -1377,6 +1400,13 @@ def _profile_for_runtime(name: str) -> Mapping[str, Any]:
         )
     if str(profile["environment_scope"]) != environment():
         raise HarnessError("harness_environment_mismatch", "The profile is not valid for this runtime environment.", status_code=403)
+    if str(name).strip().casefold() == HARNESS_RUNTIME_RELEASE_PROFILE:
+        try:
+            from . import qualification_host_policy
+            qualification_host_policy.approved()
+        except (PermissionError, OSError, ValueError):
+            raise HarnessError("qualification_machine_policy_unproved",
+                "Independent runtime qualification policy is required.", status_code=403) from None
     return profile
 
 
