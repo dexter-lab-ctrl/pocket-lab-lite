@@ -20,11 +20,11 @@ producer-owned integration regression source. The baseline was feature commit
 results remain bound to their original reviewed commits and are not claims
 about this source revision.
 
-The route manifest is [r01_package_c_integration.py](../../scripts/dev/lite/r01_package_c_integration.py)
+The route manifest is [r01_package_c_integration.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/scripts/dev/lite/r01_package_c_integration.py)
 and the future regression source is
-[test_dev_storage_r01_package_c.py](../../tests/dev/test_dev_storage_r01_package_c.py).
+[test_dev_storage_r01_package_c.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/tests/dev/test_dev_storage_r01_package_c.py).
 The compact machine-readable record is
-[producer-integration.json](../../contracts/dev-storage/audit/r01-001-c/producer-integration.json).
+[producer-integration.json](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-c/producer-integration.json).
 
 ## Actual implementation
 

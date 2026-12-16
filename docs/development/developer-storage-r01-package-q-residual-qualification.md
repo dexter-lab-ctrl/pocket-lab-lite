@@ -13,16 +13,16 @@ The original 5,000/mixed failure is resolved under its original 1,800-second cas
 
 Package Q is not declared fully closed. R01-001, R01-016 and R01-026 remain `PARTIAL` because live external producer/download authority, live external trust-anchor qualification, and the corresponding full external-boundary regression are outside the authorized local qualification boundary. Local fixture success is not represented as production external-service qualification. PR #668 remains open, draft and unmerged; no merge, deployment, release or production activation was performed.
 
-The compact machine-readable evidence is in [`contracts/dev-storage/audit/r01-001-q/`](../../contracts/dev-storage/audit/r01-001-q/), especially:
+The compact machine-readable evidence is in the repository's [`contracts/dev-storage/audit/r01-001-q/`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/tree/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q) directory, especially:
 
-- [`qr-qualification-summary.json`](../../contracts/dev-storage/audit/r01-001-q/qr-qualification-summary.json)
-- [`qr-root-cause-analysis.json`](../../contracts/dev-storage/audit/r01-001-q/qr-root-cause-analysis.json)
-- [`qr-before-after-performance.json`](../../contracts/dev-storage/audit/r01-001-q/qr-before-after-performance.json)
-- [`qr-benchmark-phase-analysis.json`](../../contracts/dev-storage/audit/r01-001-q/qr-benchmark-phase-analysis.json)
-- [`qr-behavioral-coverage.json`](../../contracts/dev-storage/audit/r01-001-q/qr-behavioral-coverage.json)
-- [`qr-requirement-qualification.json`](../../contracts/dev-storage/audit/r01-001-q/qr-requirement-qualification.json)
-- [`qr-finding-qualification.json`](../../contracts/dev-storage/audit/r01-001-q/qr-finding-qualification.json)
-- [`qr-closure-gates.json`](../../contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json)
+- [`qr-qualification-summary.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-qualification-summary.json)
+- [`qr-root-cause-analysis.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-root-cause-analysis.json)
+- [`qr-before-after-performance.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-before-after-performance.json)
+- [`qr-benchmark-phase-analysis.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-benchmark-phase-analysis.json)
+- [`qr-behavioral-coverage.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-behavioral-coverage.json)
+- [`qr-requirement-qualification.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-requirement-qualification.json)
+- [`qr-finding-qualification.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-finding-qualification.json)
+- [`qr-closure-gates.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json)
 
 ## Exact-source and publication identities
 
@@ -41,7 +41,7 @@ The continuation used session `r01-001-qr-jHUJjT` and one detached worktree on n
 
 The ten requested historical artifacts were found and digest-checked. The prior failed result was retained rather than overwritten. No live NATS, operational SQLite, PM2, Server Phone, GitHub/PyPI download endpoint or external trust service was accessed. No operational process or protected original was modified.
 
-Environment and resource details are recorded in [`qr-resource-observations.json`](../../contracts/dev-storage/audit/r01-001-q/qr-resource-observations.json). The qualification used Python 3.14.4, pytest 9.1.0, SQLite 3.46.1, cryptography 49.0.0, Task 3.50.0 and Syft 1.50.0. The filesystem was native WSL2 ext4, with procfs, descriptor identity, hardlinks, sparse files, symlinks and SQLite WAL available.
+Environment and resource details are recorded in [`qr-resource-observations.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-resource-observations.json). The qualification used Python 3.14.4, pytest 9.1.0, SQLite 3.46.1, cryptography 49.0.0, Task 3.50.0 and Syft 1.50.0. The filesystem was native WSL2 ext4, with procfs, descriptor identity, hardlinks, sparse files, symlinks and SQLite WAL available.
 
 Disposition: `PASS` for the isolated local prerequisite boundary.
 
@@ -51,7 +51,7 @@ The historical benchmark had 1,343 samples and 1,062 invocations. Initial cold c
 
 The bounded profile identified `Ledger.project`, `Ledger.probe`, `ProofReader.probe`, ledger row reconstruction and pagination scope stamping as the material product costs. SQLite, policy validation, fixture/oracle calculation and sample serialization were measured separately as harness contributors. The failure was therefore not reclassified as harness-only and no acceptance phase was removed.
 
-Root cause: dirty-generation invalidation was too broad, retained namespace observations could be stale relative to current membership, and an invalid retained continuation path could repeat or starve bounded work. This combination produced repeated reducer/proof work and incomplete post-mutation coverage. The exact hypotheses and source symbols are in [`qr-root-cause-analysis.json`](../../contracts/dev-storage/audit/r01-001-q/qr-root-cause-analysis.json).
+Root cause: dirty-generation invalidation was too broad, retained namespace observations could be stale relative to current membership, and an invalid retained continuation path could repeat or starve bounded work. This combination produced repeated reducer/proof work and incomplete post-mutation coverage. The exact hypotheses and source symbols are in [`qr-root-cause-analysis.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-root-cause-analysis.json).
 
 Disposition: `PASS` for diagnosis and reproduction.
 
@@ -110,7 +110,7 @@ All 16 repository-declared scale/profile cases passed under the existing limits.
 | 8,192 | pass, 1,506.442 s | pass, 1,505.450 s | 80,187,392 |
 | 8,193 | pass capacity-fail-closed | pass capacity-fail-closed | 76,021,760 |
 
-The corrected 5,000/mixed result completed in 606.787 seconds wall time and 600.845 seconds CPU time, with 500 invocations, 4,999 verified and zero unresolved at confirmed absence. Cached Status median was 0.0333 seconds and routine median 2.1005 seconds. The prior result consumed the full 1,800-second case budget, ended at 4,500/500 and used 1,062 invocations. The before/after details are in [`qr-before-after-performance.json`](../../contracts/dev-storage/audit/r01-001-q/qr-before-after-performance.json).
+The corrected 5,000/mixed result completed in 606.787 seconds wall time and 600.845 seconds CPU time, with 500 invocations, 4,999 verified and zero unresolved at confirmed absence. Cached Status median was 0.0333 seconds and routine median 2.1005 seconds. The prior result consumed the full 1,800-second case budget, ended at 4,500/500 and used 1,062 invocations. The before/after details are in [`qr-before-after-performance.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-before-after-performance.json).
 
 The existing Taskfile performance workload passed at scale 100/mixed. The existing stress workload passed at scale 8,192/stable in 1,541.833 seconds wall time, converging in 1,519.727 seconds with peak RSS 76,042,240 bytes. It completed on convergence before its 3,600-second case allowance; this report makes no sustained one-hour endurance claim because the current benchmark contract did not require an additional sustained phase.
 
@@ -138,7 +138,7 @@ Disposition: `PASS` for affected cumulative local regressions.
 
 ## QR-7 — requirements, findings and gates
 
-The complete requirement and gate records are machine-readable in [`qr-requirement-qualification.json`](../../contracts/dev-storage/audit/r01-001-q/qr-requirement-qualification.json), [`qr-finding-qualification.json`](../../contracts/dev-storage/audit/r01-001-q/qr-finding-qualification.json) and [`qr-closure-gates.json`](../../contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
+The complete requirement and gate records are machine-readable in [`qr-requirement-qualification.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-requirement-qualification.json), [`qr-finding-qualification.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-finding-qualification.json) and [`qr-closure-gates.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
 
 ### R01-001 through R01-030
 
@@ -196,7 +196,7 @@ The evidence publication commit and tree above were pushed and read back from th
 
 ## Closure gate summary
 
-`Q-G01`–`Q-G07`, `Q-G09`–`Q-G12`, `Q-G14`–`Q-G27` and `Q-G29` are satisfied for their bounded local definitions. `Q-G08`, `Q-G13`, `Q-G28` and the publication-dependent `Q-G30` retain the limitations described above. `QR-G01`–`QR-G10`, `QR-G12`–`QR-G16` and `QR-G18` are satisfied; `QR-G11`, `QR-G17`, `QR-G19` and `QR-G20` retain the named partial/publication boundaries. The authoritative individual records, including commands and evidence references, are in [`qr-closure-gates.json`](../../contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
+`Q-G01`–`Q-G07`, `Q-G09`–`Q-G12`, `Q-G14`–`Q-G27` and `Q-G29` are satisfied for their bounded local definitions. `Q-G08`, `Q-G13`, `Q-G28` and the publication-dependent `Q-G30` retain the limitations described above. `QR-G01`–`QR-G10`, `QR-G12`–`QR-G16` and `QR-G18` are satisfied; `QR-G11`, `QR-G17`, `QR-G19` and `QR-G20` retain the named partial/publication boundaries. The authoritative individual records, including commands and evidence references, are in [`qr-closure-gates.json`](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-q/qr-closure-gates.json).
 
 ## Corrective commit inventory
 

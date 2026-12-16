@@ -13,11 +13,11 @@ external scanner or operational database was used in this implementation.
 Package D continues the exact A/B producer and authority records without
 rewriting them. It starts from C checkpoint commit `871899a81` and preserves
 the historical A/B reviewed source identities. The machine-readable record is
-[trust-preservation.json](../../contracts/dev-storage/audit/r01-001-d/trust-preservation.json),
+[trust-preservation.json](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/contracts/dev-storage/audit/r01-001-d/trust-preservation.json),
 the bounded source manifest is
-[r01_package_d_trust.py](../../scripts/dev/lite/r01_package_d_trust.py), and
+[r01_package_d_trust.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/scripts/dev/lite/r01_package_d_trust.py), and
 the future regression source is
-[test_dev_storage_r01_package_d.py](../../tests/dev/test_dev_storage_r01_package_d.py).
+[test_dev_storage_r01_package_d.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-p5-automated-maintenance/tests/dev/test_dev_storage_r01_package_d.py).
 
 ## Actual implementation
 
