@@ -1296,7 +1296,8 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
     scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
     # Recovery must not fall back to an executor-selected key for a machine grant.
     with read_connection() as conn:
-        row = conn.execute("SELECT binding_json FROM lite_lifecycle_release_execution WHERE grant_id=?", (grant_id,)).fetchone()
+        row = (conn.execute("SELECT binding_json FROM lite_lifecycle_release_execution WHERE grant_id=?", (grant_id,)).fetchone()
+               if execution._execution_table_available(conn) else None)
     if row is not None:
         from api_fastapi.services.qualification_host_policy import recovery_pin
         recovery_pin(json.loads(row["binding_json"]), native._sha256(recovery_public_key))

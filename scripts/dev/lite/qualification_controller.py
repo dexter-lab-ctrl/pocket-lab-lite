@@ -2042,6 +2042,11 @@ def _candidate_review_env(
     # metadata here; the private key remains outside the repository and is
     # used in memory only by the policy-sync continuation.
     env.update(_qualification_assurance_env(validated))
+    machine = validated.get("machine_authority")
+    if isinstance(machine, Mapping):
+        from scripts.dev.lite.qualification_machine_controller import machine_environment
+        env.update(machine_environment(validated))
+        env.pop("POCKETLAB_HARNESS_PROVISIONING_TOKEN", None)
     if opa_port is not None:
         if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
             raise QualificationControllerError("candidate_opa_port_invalid", "The candidate OPA endpoint must use a run-owned loopback port.")

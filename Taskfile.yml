@@ -234,6 +234,18 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}'
 
+  lite:dev:qualification:runtime:machine-prepare:
+    desc: Prepare the exact isolated machine-authorized checkpoint; independent signatures still required
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py prepare {{.CLI_ARGS}}'
+
+  lite:dev:qualification:runtime:machine-activate:
+    desc: Use separately signed promotion and recovery authority with the native coordinated owner
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}'
+
   lite:dev:storage:p5:r01:live:regression:
     desc: Deferred QL-I source status and producer scope regression (no live effects)
     cmds:

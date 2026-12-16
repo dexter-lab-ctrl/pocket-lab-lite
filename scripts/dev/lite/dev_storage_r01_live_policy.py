@@ -208,7 +208,7 @@ def _source_file(root, relative):
     # compare their Git object identity to HEAD without running filters.
     with absolute_dir(root) as fd:
         with parent_dir(fd, relative) as (parent, name):
-            raw = read_bounded(parent, name, size)
+            raw = read_bounded(parent, name, size, private=False)
     if len(raw) != size:
         fail("QLI_CONTRACT_CHANGED")
     import subprocess
