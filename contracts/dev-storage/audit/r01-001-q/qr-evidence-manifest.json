@@ -16,7 +16,8 @@
     "qr-resource-observations.json",
     "qr-storage-housekeeping.json",
     "qr-evidence-manifest.json",
-    "qr-real-producer-observations.json"
+    "qr-real-producer-observations.json",
+    "qr-r-storage-disposition.json"
   ],
   "continuation_addendum": {
     "session_id": "r01-001-qr-residual-20261216",
