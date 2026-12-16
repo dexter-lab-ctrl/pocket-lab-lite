@@ -33,7 +33,7 @@
     {"id":"Q-G27","status":"PASS","evidence":"five corrective implementation commits and affected requalification"},
     {"id":"Q-G28","status":"PARTIAL","evidence":"requirements/findings reconciled at exact final tested source 0626dd8/a727682; R01-001/R01-016/R01-026 remain partial"},
     {"id":"Q-G29","status":"PASS","evidence":"local evidence retention and storage disposition recorded; no NAS destination was available"},
-    {"id":"Q-G30","status":"PASS","evidence":"remote feature head 422d56597d4816eb164587af918ed798ca0955e6/tree 0725a77823c129f438d348e41167817842fa2dd3 and PR readback verified"}
+    {"id":"Q-G30","status":"PASS","evidence":"content publication commit b924c36eace708d5988d4693256ed390d4228f6c/tree 6d421adb19a4b1861bde1aad8929fce65f422ff9 recorded; final metadata-only publication identity and PR readback are verified externally"}
   ],
   "supplemental_qr_gates": [
     {"id":"QR-G01","status":"PASS","evidence":"historical failure recovered and digest-checked"},

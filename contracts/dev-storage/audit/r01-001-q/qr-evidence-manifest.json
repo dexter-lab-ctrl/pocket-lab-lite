@@ -66,8 +66,8 @@
     "local_recovery":"retain session-owned evidence root until separate retention decision"
   },
   "publication": {
-    "evidence_commit":"422d56597d4816eb164587af918ed798ca0955e6",
-    "evidence_tree":"0725a77823c129f438d348e41167817842fa2dd3",
+    "evidence_commit":"b924c36eace708d5988d4693256ed390d4228f6c",
+    "evidence_tree":"6d421adb19a4b1861bde1aad8929fce65f422ff9",
     "feature_ref":"feat/dev-storage-p5-automated-maintenance",
     "pr_number":668,
     "pr_state":"OPEN",

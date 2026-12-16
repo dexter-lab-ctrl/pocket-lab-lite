@@ -31,7 +31,7 @@ The compact machine-readable evidence is in the repository's [`contracts/dev-sto
 | Q-R starting published feature | `1edd758f31e44c02b04fabd0c19c3fe7bccdd9a7` | `ef4f5e11398e50f17c3f4c3aa50d6580a84d4764` | Published continuation baseline |
 | Previous Q implementation tested | `ee6f6f67b325c484c8acfad46fe387fa7ed569d6` | `c8b14da813cae7a7f86aafd69efaeda90c5d0e37` | Historical failed benchmark source |
 | Q-R final implementation tested | `0626dd8647e0ef058ab0022ba57b2ab1310a3873` | `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29` | Exact source for corrected product and runtime-harness qualification |
-| Evidence publication | `422d56597d4816eb164587af918ed798ca0955e6` | `0725a77823c129f438d348e41167817842fa2dd3` | Pushed compact evidence/docs/test publication |
+| Evidence content publication | `b924c36eace708d5988d4693256ed390d4228f6c` | `6d421adb19a4b1861bde1aad8929fce65f422ff9` | Compact evidence/docs/test publication; final metadata-only publication is read back externally |
 
 The five accounting/benchmark corrective implementation commits are source-bound in `qr-root-cause-analysis.json`. This continuation also added two narrowly scoped qualification-harness corrections: `0b598680085179d1888328223a9c2836f0b46ab7` retains the approved driver interpreter directory in detached runtime environments, and `0626dd8647e0ef058ab0022ba57b2ab1310a3873` preserves the lexical virtualenv parent when `python3` is a symlink. The final evidence publication must be read back externally after commit/push; it must not be confused with the exact implementation commit above.
 
@@ -200,7 +200,7 @@ Tracked evidence is compact and sanitized. Raw benchmark logs, profiles, fixture
 
 The qualification root peaked at approximately 724 MiB logical usage, with approximately 43 MiB of evidence, 507 MiB of worktree and 174 MiB of temporary fixture data. After process-drain verification, the exact session-owned worktree and temporary fixture directory were removed; approximately 681 MiB logical was removed and the retained evidence root is approximately 43 MiB. The final host measurement was `/dev/sdd` ext4, 1007G total, 104G used, 853G available, and 65,484,667 free inodes. Physical allocation reclamation is not claimed from rounded `df` output. Existing developer scratch collections were not broadly deleted; unknown, historical or disputed material was retained. No authorized NAS destination was available, so no NAS mount or archival claim was made.
 
-The evidence publication identity is updated only after the compact records are committed and pushed. Evidence-only publication commits are not directly tested implementation revisions; the exact final tested source is `0626dd8647e0ef058ab0022ba57b2ab1310a3873` / `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29`, with earlier product-only results reused only under the documented source-equivalence boundary.
+The compact evidence content is committed at `b924c36eace708d5988d4693256ed390d4228f6c` / `6d421adb19a4b1861bde1aad8929fce65f422ff9`. A following metadata-only publication commit will be read back externally and reported separately; evidence-only publication commits are not directly tested implementation revisions. The exact final tested source is `0626dd8647e0ef058ab0022ba57b2ab1310a3873` / `a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29`, with earlier product-only results reused only under the documented source-equivalence boundary.
 
 ## Closure gate summary
 
@@ -217,6 +217,7 @@ The evidence publication identity is updated only after the compact records are 
 | `bc2230a874ce22695fddd1e050a1d9de6e4ca161` | `fix(storage): reset invalid dirty continuation safely` | invalid dirty cursor reset |
 | `0b598680085179d1888328223a9c2836f0b46ab7` | `fix(storage): retain approved Python for detached runtime qualification` | preserve approved interpreter directory in candidate runtime environment |
 | `0626dd8647e0ef058ab0022ba57b2ab1310a3873` | `fix(storage): preserve virtualenv interpreter path` | preserve lexical virtualenv parent and add symlink regression |
+| `b924c36eace708d5988d4693256ed390d4228f6c` | `audit(storage): record local runtime requalification evidence` | exact r12 runtime evidence, final-source checks and Q-R reconciliation |
 
 The evidence/test publication commit is separate and is not listed as a directly tested implementation revision until its source-equivalence is read back.
 

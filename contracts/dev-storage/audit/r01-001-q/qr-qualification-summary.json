@@ -7,7 +7,7 @@
   "starting_published_source":{"commit":"1edd758f31e44c02b04fabd0c19c3fe7bccdd9a7","tree":"ef4f5e11398e50f17c3f4c3aa50d6580a84d4764"},
   "previous_tested_source":{"commit":"ee6f6f67b325c484c8acfad46fe387fa7ed569d6","tree":"c8b14da813cae7a7f86aafd69efaeda90c5d0e37"},
   "final_tested_implementation":{"commit":"0626dd8647e0ef058ab0022ba57b2ab1310a3873","tree":"a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29"},
-  "publication_source":{"commit":"422d56597d4816eb164587af918ed798ca0955e6","tree":"0725a77823c129f438d348e41167817842fa2dd3","verified_by":"git push and remote PR readback"},
+  "publication_source":{"commit":"b924c36eace708d5988d4693256ed390d4228f6c","tree":"6d421adb19a4b1861bde1aad8929fce65f422ff9","verified_by":"local content publication commit; final metadata-only publication identity is read back externally"},
   "stage_dispositions":{"QR-0":"PASS","QR-1":"PASS","QR-2":"PASS","QR-3":"PASS","QR-4":"PARTIAL","QR-5":"PASS","QR-6":"PASS","QR-7":"PARTIAL","QR-8":"PASS"},
   "historical_q_disposition":"Q0 PASS; Q1 PASS; Q2 PARTIAL; Q3 PARTIAL; Q4 PARTIAL; Q5 PARTIAL; Q6 PASS with Syft skip; Q7 FAILED; Q8 PARTIAL; Q9 partial completion",
   "corrections":["stale refresh starvation","broad dirty-generation invalidation","retained namespace observation rebasing","overflow acceptance disposition","invalid dirty continuation reset","detached runtime runner retained the approved virtualenv interpreter directory","virtualenv symlink parent preserved after the first correction over-resolved python3"],
