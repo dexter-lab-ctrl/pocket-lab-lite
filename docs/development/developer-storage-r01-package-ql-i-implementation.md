@@ -1,0 +1,142 @@
+# Package QL-I — partial source checkpoint
+
+**SOURCE IMPLEMENTED IN PART — INDEPENDENT QUALIFICATION NOT EXECUTED.**
+This checkpoint is not a qualification result, grant, setup or live producer observation.
+
+## Exact starting source and authority reconciliation
+
+Starting feature be772bf4acb1f95c17acec02ccd1b57235f333b8,
+tree c6a4db83d764150a4b1d86e43580c58488bd7f7c; main
+d6815700eaad9ea829b48c7b60a762659264aabd. Historical Q-R tested
+0626dd8647e0ef058ab0022ba57b2ab1310a3873 /
+a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29. Publication identity
+must be established by remote readback, not self-embedded in this source.
+
+R01-001 requires exact producer/coordinator, P2/P4/profile and state authority;
+R01-016 requires independently reviewed current P4 proof; R01-026 requires
+behavioral regression across the applicable real boundaries. The Q-R ledger
+explicitly retains Owner-authorized cutover as an open dimension of R01-001,
+F002/F003, Q-G08 and QR-G11. F004/Q-G13 require external current-proof
+qualification. Q-G28/QR-G17 retain all three partial requirements.
+Neither a synthetic machine session nor a local anchor fixture closes these
+historical obligations. A reviewed contract evolution must distinguish machine
+qualification from the separate human-specific assurance lane; it has not been
+approved or implemented here.
+
+## Actual source changes
+
+- dev_storage_r01_live_status.py: read-only committed identity and historical
+  reconciliation, safe blocked status, bounded JSON and terminal rendering.
+  Historical evidence is read at its publication revision, never treated as
+  current. No host readiness, run state, network or authority is inferred.
+- dev_storage_r01_live_scope.py: pure exact producer scope resolver with
+  externally supplied SHA-256 pins for both existing contracts, fixed
+  Q4-005/Syft and Q4-006/Semgrep routes, pinned versions from tool metadata,
+  architecture and declared budget. Both cases are Enhanced-required, not
+  Standard. No self-authorization, network, download or effect.
+- test_dev_storage_r01_live_source.py: authored behavioral tests of the above
+  status and scope helpers; not executed.
+- Taskfile: read-only status and deferred focused regression task.
+
+## Source owners and remaining boundaries
+
+The existing harness client signs Ed25519 backend challenges; reuse principal,
+session, challenge, profile, expiry and revocation mechanisms rather than
+a test-auth bypass. The existing release execution service's claim_cutover
+checks persisted human Owner and service claim decisions, including action,
+actor, revision and target binding. The coordinated runtime runner currently
+reports BLOCKED/human_owner_authorization_required after local preflight.
+Do not remove the human check. Machine admission, independent authority,
+one-shot grant, cutover and recovery integration are still missing.
+
+Existing real-case collection uses reviewed(), exact catalog scope,
+preflight, resource limits, producer observation and separate signing.
+dev_storage_real_case.observe uses the fixed Syft/Semgrep lanes and fresh
+dev_storage_cache_generation.regenerate; the latter already uses unique
+generation IDs, reservation, upstream/offline verification and owner/terminal
+records. The new scope helper is not yet wired to an independently controlled
+runner or egress enforcement. Do not compute trusted pins from candidate
+metadata at execution time or treat a returned scope as authorization.
+Live case dispatch, Enhanced resources, egress/retry enforcement and independent
+signing remain missing.
+
+C3 has cross-UID provisioning, separate service/reviewer identities, protected
+copies, socket authentication and custody. Its qualify command invokes WSL
+root with a script path from the candidate checkout, and protected_copy copies
+candidate source. That is not a safe QL-I independent administrative trust
+bootstrap without an independently reviewed protected entry point and exact
+source/policy pins. Do not run it as a substitute for QL-I or broaden C3 scope.
+
+## Public command and exit contract
+
+    task lite:dev:storage:p5:r01:live:status
+    task lite:dev:storage:p5:r01:live:status -- --json
+
+Status exits 2 (blocked) while mandatory source is absent. Invalid CLI arguments
+also exit 2 using argparse. Host readiness and current run identity remain
+unknown. The JSON payload has no ANSI sequences, credentials or private paths.
+Task may wrap a child exit code; use the Python CLI directly if its exact code
+or a clean JSON-only stream is needed. The Taskfile suppresses command echo.
+
+Future focused regression, not executed:
+
+    task lite:dev:storage:p5:r01:live:regression
+
+The requested qualify, resume, setup, rotate and revoke commands are **not
+implemented**. Publishing placeholder effectful tasks would misrepresent the
+security boundary. No new privileged entry point, scheduler, runtime/UI change,
+credential material, production grant or evidence database was introduced.
+
+## Source acceptance ledger
+
+| Gate | Status | Boundary |
+| --- | --- | --- |
+| QLI-G01 | PARTIAL_SOURCE | Historical reconciliation and source status; full transitive audit outstanding |
+| QLI-G02 | BLOCKED_SOURCE | Machine authority absent |
+| QLI-G03 | EXISTING_REUSED | Human check unchanged; new machine coexistence absent |
+| QLI-G04 | PARTIAL_SOURCE | Pin comparison only; protected custody absent |
+| QLI-G05 | BLOCKED_SOURCE | QL-I isolated execution enforcement absent |
+| QLI-G06 | BLOCKED_SOURCE | Ephemeral bootstrap absent |
+| QLI-G07 | BLOCKED_SOURCE | One-shot machine claim absent |
+| QLI-G08 | BLOCKED_SOURCE | Actual runtime integration absent |
+| QLI-G09 | BLOCKED_SOURCE | Recovery integration absent |
+| QLI-G10 | PARTIAL_SOURCE | Fixed GitHub planning; live dispatch absent |
+| QLI-G11 | PARTIAL_SOURCE | Fixed PyPI planning; live dispatch absent |
+| QLI-G12 | PARTIAL_SOURCE | Contract pins; trusted egress and retry absent |
+| QLI-G13 | PARTIAL_SOURCE | C3 reuse analysis only |
+| QLI-G14 | BLOCKED_SOURCE | External anchor integration absent |
+| QLI-G15 | BLOCKED_SOURCE | Independent programmable authority absent |
+| QLI-G16 | BLOCKED_SOURCE | Host setup absent |
+| QLI-G17 | BLOCKED_SOURCE | Rotation/revocation absent |
+| QLI-G18 | BLOCKED_SOURCE | Unified qualify absent |
+| QLI-G19 | PARTIAL_SOURCE | Read-only source status; live run state absent |
+| QLI-G20 | BLOCKED_SOURCE | Resume absent |
+| QLI-G21 | PARTIAL_SOURCE | Status renderer only |
+| QLI-G22 | PARTIAL_SOURCE | Status JSON/noninteractive only |
+| QLI-G23 | PARTIAL_SOURCE | Status/scope regression source only |
+| QLI-G24 | BLOCKED_SOURCE | Run resource and cleanup integration absent |
+| QLI-G25 | PARTIAL_SOURCE | Historical evidence preserved; live evidence absent |
+| QLI-G26 | PARTIAL_SOURCE | This checkpoint documents actual limited implementation |
+| QLI-G27 | PARTIAL_SOURCE | Handover below; QL-V cannot yet execute complete workflow |
+| QLI-G28 | DEFERRED_EXECUTION | External GitHub publication readback required |
+| QLI-G29 | SOURCE_IMPLEMENTED | No production path modified or expanded |
+| QLI-G30 | DEFERRED_EXECUTION | Source only; all qualification deferred |
+
+## Handover and rollback
+
+Complete the missing QL-I source before initiating QL-V. QL-V01 must verify
+exact source and independently approved administrator policy, native isolated
+environment, Enhanced resource availability and trust custody. QL-V02 must
+exercise actual authority/bootstrap and isolation negatives. QL-V03 must use
+the real fresh producer paths with current reviewed contracts. QL-V04 must
+exercise actual distinct-UID independent external proof and reviewer custody.
+QL-V05 must exercise the real coordinated-runtime transition and separately
+authorized recovery through existing owners; preserve human assurance.
+QL-V06 must reconcile exact-source requirements, regressions, evidence and
+cleanup before any merge decision. Do not execute the full workflow from this
+partial checkpoint; no qualified live command exists yet.
+
+Rollback via reviewed revert of the additive QL-I checkpoint; preserve all
+historical Q/Q-R evidence, reservations and protected state. No cleanup is
+required for these read-only source changes. Do not merge, deploy, release,
+or mark PR #668 ready.

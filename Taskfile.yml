@@ -198,6 +198,17 @@ tasks:
       - 'test -f docs/development/developer-storage-r01-package-q-qualification-handover.md'
       - 'echo PACKAGE Q PREPARED — DEFERRED — NOT EXECUTED — SEPARATE USER AUTHORIZATION REQUIRED'
 
+  lite:dev:storage:p5:r01:live:status:
+    desc: Read-only QL-I source and historical qualification status (live readiness not established)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r01_live_status.py {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:regression:
+    desc: Deferred QL-I source status and producer scope regression (no live effects)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_live_source.py'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
     cmds:

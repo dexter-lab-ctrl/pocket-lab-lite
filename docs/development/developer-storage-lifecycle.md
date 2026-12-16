@@ -2521,3 +2521,10 @@ independent qualification is required. C–F regression source is authored but
 not executed; no product test, producer workload, external trust provisioning,
 native filesystem qualification, maintenance operation, Server Phone access,
 operational database access, CI intervention, release or deployment occurred.
+
+## R01-001 Package QL-I partial source checkpoint
+
+See [Package QL-I partial source implementation](developer-storage-r01-package-ql-i-implementation.md).
+The source-status task and pure producer planning helper do not establish live
+qualification, independent authority or execution readiness. Historical Q/Q-R
+evidence remains unchanged. Complete missing QL-I source before QL-V.
