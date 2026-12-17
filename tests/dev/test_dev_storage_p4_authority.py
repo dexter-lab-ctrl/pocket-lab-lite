@@ -89,7 +89,11 @@ def repository(tmp_path, monkeypatch):
 
 def synthetic_case_catalog():
     groups = case_evidence.GROUPS
-    cases = [{"case_id": group + "-999", "scenario_id": group,
+    case_ids = {
+        group: (["Q4-005", "Q4-006"] if group == "Q4" else [group + "-999"])
+        for group in groups
+    }
+    cases = [{"case_id": case_id, "scenario_id": group,
               "producer": "all", "artifact_class": "all", "capability": "all",
               "profile": "all", "fixture": "synthetic verifier fixture " + group,
               "requirements": ["P4.0"], "preconditions": "Synthetic isolated fixture only",
@@ -99,7 +103,7 @@ def synthetic_case_catalog():
               "execution_status": "AUTHORED — NOT EXECUTED",
               "expected_outcome": "exit_zero",
               "resource_budget": {"seconds": 1, "output_bytes": 4096}}
-             for group in groups]
+             for group in groups for case_id in case_ids[group]]
     scopes = []
     for producer in profiles.REAL_PRODUCERS:
         for artifact_class in sorted(profiles.classes_for(producer)):

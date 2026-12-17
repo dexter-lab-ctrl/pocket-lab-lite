@@ -209,21 +209,9 @@ def draft_readback(policy, run_id, case, output):
 
 
 def signed_readback(policy, run_id, case, output):
-    """Compatibility readback for historical signed P4 receipts."""
-    from dev_storage_case_evidence import _verify
-    draft = draft_readback(policy, run_id, case, output)
-    with absolute_dir(output) as fd:
-        require_private(fd)
-        if not exists(fd, case + ".signed.json"):
-            return draft
-        signed = record(fd, case + ".signed.json", limit=LIMIT)
-    p.validate_schema("p4-qualification-case-receipt", signed)
-    if p.digest(signed["body"]) != draft["draft_digest"]:
-        raise Blocked("QLI_INDEPENDENT_RECEIPT_DRAFT_CHANGED")
-    _verify(policy["reviewer_public_key"], signed["signature"], signed["body"])
-    return {**draft, "status": "independent_signature_verified",
-            "independent_signature": True, "signed_receipt_digest": p.digest(signed),
-            "independent_live_readback": "not_established_by_signature_alone"}
+    """Require the existing P4 signed-case receipt before QL-I review."""
+    from qualification_producer_review import p4_receipt_readback
+    return p4_receipt_readback(policy, run_id, case, output)
 
 
 def collect(policy, scope, run_id, stage_dir):

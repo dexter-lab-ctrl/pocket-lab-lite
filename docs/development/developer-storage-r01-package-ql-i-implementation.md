@@ -199,7 +199,7 @@ the current inventory. All historical Q and Q-R dispositions remain unchanged.
 | --- | --- | --- |
 | QL-I01 | Protected fixed host policy, exact candidate/baseline/artifact/trust pins, native WSL and namespace prerequisites, dedicated runtime-qualifier profile, persisted synthetic OPA grant and existing worker claim | Effective isolation/egress attestation, full negative regression coverage, independently reviewed authority semantics |
 | QL-I02 | In-memory bootstrap, candidate API restart through existing controller, real worker handoff, native checkpoint, separately signed native activation, independent recovery key pin | Independently administered automatic promotion/recovery signer and automatic recovery reconciliation; exact runtime/lease behavior unqualified |
-| QL-I03 | Real existing Q4-005 and Q4-006 dispatch with Enhanced case resource owner, durable draft and independent signature import | Separate reviewer live artifact/readback custody and automated signing; effective pip egress enforcement |
+| QL-I03 | Real existing Q4-005 and Q4-006 dispatch with Enhanced case resource owner, durable draft, native P4 signed receipt and independent signature import | Separate reviewer live artifact/readback custody and automated signing; effective pip egress enforcement |
 | QL-I04 | Fresh current signed anchor read and independently pinned peer UID, public key and checkpoint | C3 service start/reuse, independent transition/rotation matrix and custody automation |
 | QL-I05 | Actual qualify/resume and live status, atomic stage records, uncertain-effect stop, read-only setup discovery | Unified end-to-end orchestration, automatic recovery and source-complete readiness |
 | QL-I06 | Added policy, driver, machine controller and backend regression source | Complete behavioral tests and R01 closure evidence; none executed |
@@ -275,7 +275,7 @@ promotion, recovery and evidence keys remain service-owned.
 | --- | --- | --- | --- | --- |
 | QL-I01 authority | Complete source binding across policy, principal, session, grant, runtime, target, artifact, revisions, resources, pins, expiry, one-shot operation and revocation | `qualification_machine_controller` -> `lite_lifecycle_release_machine` -> persisted OPA decision -> existing grant/worker owners | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V02 |
 | QL-I02 runtime | Complete unattended signer request, protected checkpoint/journal/state readback, native authorization materialization, cutover, recovery journal reconciliation and terminal revocation path | `qualification_controller` -> `qualification_machine_controller` -> `qualification_runtime_readback` -> `backend_runtime_promotion` / `coordinated_runtime_promotion` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V05 |
-| QL-I03 producers | Complete Q4-005/Q4-006 Enhanced collection, host egress routing, independent draft readback, receipt binding and evidence review under a run-scoped evidence authority | `run-r01-live-qualification` -> evidence-bound existing P4 case runner/generation -> `qualification_producer_review` -> independent authority -> runtime grant admission | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V03 |
+| QL-I03 producers | Complete Q4-005/Q4-006 Enhanced collection, host egress routing, existing P4 signed-case receipt verification, independent draft readback and evidence review under a run-scoped evidence authority | `run-r01-live-qualification` -> existing P4 case runner/generation/signing -> `qualification_producer_review.p4_receipt_readback` -> native P4 verifier -> independent authority -> runtime grant admission | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V03 |
 | QL-I04 external trust | Complete C3 discovery, current signed checkpoint readback, transition/reconcile path and candidate privileged-entrypoint rejection | `qualification_anchor` -> existing C3 client/ledger/socket owners | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V04 |
 | QL-I05 unified workflow | Complete setup, qualify, status, resume, stage fencing, evidence-first producer ordering, runtime-grant ordering, terminal JSON/human state and cleanup sequencing | `run-r01-live-qualification.py` -> `qualification_ql_i.RunState` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V01/QL-V05/QL-V06 |
 | QL-I06 regressions/evidence | Complete behavioral regression source, deferred Taskfile lanes, contracts and traceability | `tests/dev/test_dev_storage_qli_*.py`, `Taskfile.yml`, `contracts/dev-storage/qli-*` | `SOURCE_IMPLEMENTED_UNVALIDATED` | QL-V02–QL-V06 |
@@ -300,8 +300,10 @@ promotion, recovery and evidence keys remain service-owned.
   digests. `qualification_runtime_readback.py` is a purpose-limited observer
   with a distinct service identity and public-key pin; it derives the runtime
   root from the protected policy, re-reads the exact checkpoint/preflight,
-  deterministic grant journal and active-state projection, and signs a short-
-  lived observation for the signer. Promotion and recovery receipts carry the
+  deterministic grant journal and active-state projection, and reads the
+  backend-owned SQLite grant, policy decision, machine principal/session and
+  durable QL-I stage attempts in one read-only snapshot. It signs a short-lived
+  observation for the signer. Promotion and recovery receipts carry the
   readback, journal and state digests. The native owner still revalidates all
   files immediately before cutover or recovery.
 - The coordinated live owner now names its journal by the one-shot grant
@@ -570,3 +572,12 @@ The current continuation also adds the review-only Owner package path and
 socket-activation-aware readiness readback. These changes do not establish
 protected trust, issue persistent credentials, start services, execute a
 producer, promote/recover a runtime or run QL-V.
+
+The QL-I producer boundary now requires the existing P4 signer to have emitted
+the exact `Q4-005.signed.json` or `Q4-006.signed.json` receipt before the
+purpose-specific QL-I evidence signer is contacted. The reviewer reopens that
+receipt through `dev_storage_case_evidence._verify` and `verify_fixture`, then
+binds the native receipt digest into the QL-I claims. The two producer cases
+are not treated as a complete P4 aggregate; `dev_storage_case_runner.assemble`
+remains the existing full-catalog assembly owner. Missing, changed, unsigned
+or wrong-key P4 receipts remain blocked.

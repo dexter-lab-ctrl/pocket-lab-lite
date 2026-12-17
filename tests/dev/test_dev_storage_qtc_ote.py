@@ -10,10 +10,14 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 import json
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
 LITE = ROOT / "scripts/dev/lite"
+sys.path.insert(0, str(LITE))
+
+import qualification_host_enrollment as enrollment
 
 
 def _source(name: str) -> str:
@@ -39,6 +43,39 @@ def test_first_enrollment_has_explicit_root_reuse_and_no_generic_regeneration():
     assert "QTC_KEY_DESTINATION_CONFLICT" in source
     assert "os.O_NOFOLLOW" in source
     assert "QTC_ENROLLMENT_PLAN_CHANGED" in source
+
+
+def test_reenrollment_reverifies_protected_readiness_before_reuse(monkeypatch, tmp_path):
+    source = _source("qualification_host_enrollment.py")
+    assert "_reverify_existing_enrollment" in source
+    calls = []
+    plan = {"source_identity": {"commit": "a" * 40, "tree": "b" * 40}}
+    existing = {"policy_revision": "qtc-revision"}
+    qli_policy = {"source_head": "a" * 40, "source_tree": "b" * 40,
+                  "checkout": str(ROOT)}
+    protected_policy = {"policy_revision": "qtc-revision"}
+    checked = {"services": {}}
+
+    qli_path = tmp_path / "r01-live-qualification.json"
+    qli_path.write_text("fixture", encoding="utf-8")
+    monkeypatch.setattr(enrollment, "QLI_POLICY_PATH", qli_path)
+    monkeypatch.setattr(enrollment, "load", lambda: (qli_policy, "c" * 64))
+    monkeypatch.setattr(enrollment, "require_complete_qli_policy", lambda value: calls.append("qli"))
+    monkeypatch.setattr(enrollment.qtc, "load_provisioning_policy",
+                        lambda *args, **kwargs: (protected_policy, "d" * 64, checked))
+    monkeypatch.setattr(enrollment.qtc, "verify_trusted_bundle",
+                        lambda *args, **kwargs: calls.append("bundle"))
+    monkeypatch.setattr(enrollment.qtc, "_service_readiness",
+                        lambda *args, **kwargs: calls.append("readiness") or {
+                            "status": "READY", "units": {"fixture": "active"},
+                            "endpoints": ["fixture"], "protocol": {"status": "READY"},
+                        })
+
+    result = enrollment._reverify_existing_enrollment(plan, existing)
+    assert result["status"] == "READY"
+    assert calls == ["qli", "bundle", "readiness"]
+    assert result["production_access"] is False
+    assert result["qualification_execution"] == "not_started"
 
 
 def test_enrollment_transaction_preserves_uncertain_effects_and_excludes_replay():

@@ -76,8 +76,10 @@ a second lifecycle framework:
 - `OTE-F01`: `qualification_host_enrollment.py` distinguishes a genuinely
   empty protected state from an existing state, creates the administrator
   root only on the fresh path, reuses valid keys and preserves an interrupted
-  state for reconciliation. The protected enrollment state records phases,
-  effects and blockers.
+  state for reconciliation. Repeated enrollment re-reads the protected
+  policy, approved bundle, service endpoints and independent protocol
+  readiness before it reports reuse. The protected enrollment state records
+  phases, effects and blockers.
 - `OTE-F02`: `_initial_qli_policy` builds and parses the complete QL-I policy
   after checkout, native containment and role ledgers are established. An
   existing policy is loaded and verified instead of being silently replaced.

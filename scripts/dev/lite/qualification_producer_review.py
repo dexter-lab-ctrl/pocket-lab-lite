@@ -24,7 +24,7 @@ import struct
 
 import dev_storage_policy as p
 from dev_storage_fs import absolute_dir, require_private
-from dev_storage_receipts import atomic_record, record
+from dev_storage_receipts import atomic_record, exists, record
 from qualification_independent_authority import (SignerClient, request_document,
                                                   verify_response)
 
@@ -98,7 +98,8 @@ def _draft(output: Path, case: str, *, workspace_root: Path | None = None) -> di
 
 
 def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str,
-           reviewer_attestation: dict | None = None) -> dict:
+           reviewer_attestation: dict | None = None,
+           p4_receipt_digest: str | None = None) -> dict:
     if case not in CASES or not _hex(run_id, 32):
         _fail("QLI_PRODUCER_REVIEW_SCOPE_INVALID")
     payload = body["evidence_payload"]
@@ -109,9 +110,16 @@ def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str,
         _fail("QLI_PRODUCER_SOURCE_IDENTITY_INVALID")
     if not _hex(grant_id, 32):
         _fail("QLI_PRODUCER_GRANT_BINDING_INVALID")
+    receipt_digest = p4_receipt_digest or p.digest(body)
+    if not _hex(receipt_digest, 64):
+        _fail("QLI_P4_RECEIPT_DIGEST_INVALID")
     result = {
         "case_id": case,
-        "receipt_digest": p.digest(body),
+        # The independent QL-I authority signs the already authenticated P4
+        # case receipt, not a parallel draft-only receipt.  The fallback keeps
+        # this low-level claim helper compatible with isolated unit tests;
+        # review() always supplies the native P4 receipt digest.
+        "receipt_digest": receipt_digest,
         "artifact_digest": artifact_digest,
         "source_commit": body.get("source_head"),
         "source_tree": body.get("source_tree"),
@@ -127,6 +135,74 @@ def claims(policy: dict, run_id: str, case: str, body: dict, *, grant_id: str,
     return result
 
 
+def p4_receipt_readback(policy: dict, run_id: str, case: str, output: Path) -> dict:
+    """Reopen the native P4 signed receipt before creating a QL-I review.
+
+    QL-I owns the purpose-specific independent evidence review, but it must
+    not replace the existing P4 case receipt contract.  The P4 signer is
+    external to this process; this function only verifies its receipt and
+    reuses the existing P4 fixture verifier.  It intentionally validates one
+    Q4 case at a time because Q4-005/Q4-006 are not a complete P4 aggregate.
+    """
+    if case not in CASES or not _hex(run_id, 32):
+        _fail("QLI_P4_RECEIPT_SCOPE_INVALID")
+    import dev_storage_case_evidence as cases
+    from dev_storage_activation import binding_for_workspace
+    from dev_storage_summary_authority import _integration_digest
+
+    body = _draft(output, case, workspace_root=Path(policy["checkout"]))
+    with absolute_dir(output) as fd:
+        require_private(fd)
+        if not exists(fd, case + ".signed.json"):
+            _fail("QLI_P4_SIGNED_RECEIPT_REQUIRED")
+        signed = record(fd, case + ".signed.json",
+                        "p4-qualification-case-receipt", limit=MAX_RECEIPT)
+    try:
+        p.validate_schema("p4-qualification-case-receipt", signed)
+        signed_body = signed["body"]
+        catalog = cases.load_catalog()
+        definitions = [row for row in catalog["cases"] if row["case_id"] == case]
+        if len(definitions) != 1:
+            _fail("QLI_P4_CASE_DEFINITION_CHANGED")
+        definition = definitions[0]
+        expected_binding = binding_for_workspace(
+            policy["workspace"], "developer-tool-cache", _integration_digest(),
+            ["archive", "recover"], artifact_class="managed-cache-generation-payload")
+        expected_executor = hashlib.sha256(
+            bytes.fromhex(policy["reviewer_public_key"])).hexdigest()
+        if (signed_body != body
+                or signed_body.get("case_id") != case
+                or signed_body.get("qualification_run_id") != run_id
+                or signed_body.get("source_head") != policy["source_head"]
+                or signed_body.get("source_tree") != policy["source_tree"]
+                or signed_body.get("binding") != expected_binding
+                or signed_body.get("executor_id") != expected_executor
+                or signed_body.get("definition_digest") != p.digest(definition)
+                or signed_body.get("assurance_profile") != "enhanced"
+                or signed_body.get("assurance_classification") != "ENHANCED_REQUIRED"):
+            _fail("QLI_P4_SIGNED_RECEIPT_BINDING_INVALID")
+        # This is the established P4 cryptographic verifier and fixture
+        # verifier.  A digest-only envelope or the QLI custom review is not a
+        # substitute for the native receipt.
+        cases._verify(policy["reviewer_public_key"], signed["signature"], signed_body)
+        cases.verify_fixture(signed_body, definition, expected_binding, catalog=catalog)
+    except ReviewError:
+        raise
+    except (p.PolicyError, KeyError, TypeError, ValueError) as exc:
+        raise ReviewError(str(exc) or "QLI_P4_SIGNED_RECEIPT_INVALID") from exc
+    return {
+        "status": "p4_signed_receipt_verified",
+        "case_id": case,
+        "receipt_digest": p.digest(signed),
+        "receipt_schema": signed_body["schema_version"],
+        "verifier": "dev_storage_case_evidence._verify+verify_fixture",
+        "assembly_owner": "dev_storage_case_runner.assemble",
+        "assembly_scope": "full-catalog-only; Q4-005/Q4-006 are not assembled alone",
+        "production_access": False,
+        "sanitized": True,
+    }
+
+
 def review(policy: dict, policy_digest: str, run_id: str, case: str,
            output: Path, binding: dict, *, signer: SignerClient | None = None,
            reviewer_attestation: dict | None = None) -> dict:
@@ -137,6 +213,7 @@ def review(policy: dict, policy_digest: str, run_id: str, case: str,
             or body.get("source_head") != binding.get("candidate_commit")
             or body.get("source_tree") != binding.get("candidate_tree")):
         _fail("QLI_PRODUCER_SOURCE_BINDING_CHANGED")
+    p4_receipt = p4_receipt_readback(policy, run_id, case, output)
     artifact_digest = p.digest(body.get("fixture_observation"))
     seed = hashlib.sha256(("pocketlab-lite:qli-producer-evidence:" + run_id
                            + ":" + case + ":" + artifact_digest).encode()).hexdigest()
@@ -150,7 +227,8 @@ def review(policy: dict, policy_digest: str, run_id: str, case: str,
     }
     expected_claims = claims(policy, run_id, case, body,
                              grant_id=str(expected_binding["grant_identity"]),
-                             reviewer_attestation=reviewer_attestation)
+                             reviewer_attestation=reviewer_attestation,
+                             p4_receipt_digest=p4_receipt["receipt_digest"])
     expected_nonce = hashlib.sha256((seed + ":nonce").encode()).hexdigest()
     intent_path = output / (case + ".independent-signing-intent.json")
     request = None
@@ -197,6 +275,8 @@ def review(policy: dict, policy_digest: str, run_id: str, case: str,
             "observation_digest": p.digest(body["evidence_payload"]["resources"]),
             "observation": body["evidence_payload"]["resources"],
         },
+        "p4_receipt": p4_receipt,
+        "p4_receipt_digest": p4_receipt["receipt_digest"],
         "signer_response": result,
         "review_binding": evidence_binding,
         "sanitized": True,
@@ -450,13 +530,17 @@ def read_review(policy: dict, policy_digest: str, output: Path, case: str,
     with absolute_dir(output) as fd:
         require_private(fd)
         value = record(fd, case + ".independent-review.json", limit=MAX_RECEIPT)
+    p4_receipt = p4_receipt_readback(policy, run_id, case, output)
     if (value.get("schema_version") != "pocketlab-lite.qli-independent-producer-review/v1"
             or value.get("case_id") != case or value.get("qualification_run_id") != run_id
             or value.get("source_commit") != binding.get("candidate_commit")
             or value.get("source_tree") != binding.get("candidate_tree")
             or value.get("fresh_generation") is not True or value.get("enhanced") is not True
             or value.get("draft_digest") != p.digest(body)
-            or value.get("artifact_digest") != p.digest(body.get("fixture_observation"))):
+            or value.get("artifact_digest") != p.digest(body.get("fixture_observation"))
+            or not isinstance(value.get("p4_receipt"), dict)
+            or value.get("p4_receipt_digest") != p4_receipt["receipt_digest"]
+            or value.get("p4_receipt", {}).get("receipt_digest") != p4_receipt["receipt_digest"]):
         _fail("QLI_PRODUCER_REVIEW_BINDING_INVALID")
     response = value.get("signer_response")
     request = response.get("request") if isinstance(response, dict) else None
@@ -466,7 +550,7 @@ def read_review(policy: dict, policy_digest: str, output: Path, case: str,
         _fail("QLI_PRODUCER_REVIEW_SIGNATURE_BINDING_INVALID")
     if (request.get("binding") != review_binding
             or request.get("claims", {}).get("run_id") != run_id
-            or request.get("claims", {}).get("receipt_digest") != p.digest(body)
+            or request.get("claims", {}).get("receipt_digest") != p4_receipt["receipt_digest"]
             or request.get("claims", {}).get("artifact_digest") != p.digest(body.get("fixture_observation"))):
         _fail("QLI_PRODUCER_REVIEW_BINDING_INVALID")
     import qualification_trust_capsule as qtc

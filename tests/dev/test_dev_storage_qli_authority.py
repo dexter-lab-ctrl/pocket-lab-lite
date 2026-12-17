@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import copy
 import sys
 
 import pytest
@@ -11,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import qualification_independent_authority as authority
+import qualification_runtime_readback as runtime_readback
+import qualification_trust_capsule as qtc
 from qualification_ql_i import RunState, RunStateError
 
 
@@ -87,11 +90,127 @@ def test_purpose_limited_request_binds_all_claims():
     assert document["binding"]["purpose"] == "backend-runtime-promotion"
 
 
+def test_repository_and_slash_bearing_branch_identity_validation():
+    accepted = authority.request_document(
+        purpose="promotion", binding=binding(), claims=promotion_claims(), nonce="8" * 64)
+    assert accepted["binding"]["repository"] == "dexter-lab-ctrl/pocket-lab-lite"
+    assert accepted["binding"]["branch"] == "feat/dev-storage-p5-automated-maintenance"
+    for invalid in ("feat//bad", "feat/../bad", "refs heads/main", "feature with spaces"):
+        with pytest.raises(authority.AuthorityError, match="QLI_AUTHORITY_BRANCH_INVALID"):
+            authority.request_document(
+                purpose="promotion", binding=binding(branch=invalid),
+                claims=promotion_claims(), nonce="7" * 64)
+
+
 def test_evidence_request_uses_its_own_exact_claim_contract():
     document = authority.request_document(
         purpose="evidence", binding=evidence_binding(), claims=evidence_claims(), nonce="9" * 64)
     assert document["binding"]["purpose"] == "qualification-evidence"
     assert document["claims"]["artifact_digest"] == "2" * 64
+
+
+def test_signer_service_admission_signs_only_bound_exact_request(monkeypatch, tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    key = Ed25519PrivateKey.generate()
+    public_key = authority._public_hex(key)
+    value = binding(
+        policy_digest="0" * 64,
+        trusted_key_pins={"promotion": public_key},
+    )
+    policy_value = {
+        "repository": value["repository"], "branch": value["branch"],
+        "source_head": value["candidate_commit"], "source_tree": value["candidate_tree"],
+        "workspace": value["workspace_identity"], "runtime_identity": value["runtime_identity"],
+        "target_identity": value["target_identity"], "policy_revision": value["policy_revision"],
+        "authority_epoch": value["authority_epoch"],
+        "delegation_revision": value["delegation_revision"],
+        "resource_scope": value["resource_scope"], "trusted_key_pins": value["trusted_key_pins"],
+        "runtime": {"baseline_sha": value["baseline_commit"],
+                     "source_sha256": value["artifact_digest"]},
+        "authority": {"promotion_public_key": public_key,
+                       "policy_revision": value["policy_revision"],
+                       "authority_epoch": value["authority_epoch"],
+                       "delegation_revision": value["delegation_revision"]},
+    }
+    policy_digest = authority.p.digest(policy_value)
+    value["policy_digest"] = policy_digest
+    monkeypatch.setattr(authority, "require_complete_qli_policy", lambda _policy: None)
+    monkeypatch.setattr(runtime_readback, "request",
+                        lambda *_args, **_kwargs: {
+                            "observation_digest": "1" * 64,
+                            "journal_digest": "2" * 64,
+                            "state_digest": "3" * 64,
+                        })
+
+    request = authority.request_document(
+        purpose="promotion", binding=value, claims=promotion_claims(), nonce="9" * 64)
+    response = authority._server_request(
+        request, policy_value, policy_digest,
+        authority._Ledger(tmp_path / "signer.sqlite3"), {"promotion": key})
+    verified = authority.verify_response(
+        response, request=request, policy=policy_value, policy_digest=policy_digest)
+    assert verified["status"] == "signed"
+    assert verified["receipt"]["runtime_readback_digest"] == "1" * 64
+
+    altered = copy.deepcopy(request)
+    altered["claims"]["candidate_sha"] = "f" * 40
+    with pytest.raises(authority.AuthorityError, match="QLI_AUTHORITY_SOURCE_BINDING_INVALID"):
+        authority._server_request(
+            altered, policy_value, policy_digest,
+            authority._Ledger(tmp_path / "altered.sqlite3"), {"promotion": key})
+
+    tampered = copy.deepcopy(response)
+    tampered["signature"] = "invalid"
+    with pytest.raises(authority.AuthorityError, match="QLI_AUTHORITY_SIGNATURE_INVALID"):
+        authority.verify_response(
+            tampered, request=request, policy=policy_value, policy_digest=policy_digest)
+
+
+def test_evidence_admission_reaches_reviewer_boundary_and_requires_attestation(
+        monkeypatch, tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    key = Ed25519PrivateKey.generate()
+    public_key = authority._public_hex(key)
+    value = evidence_binding(trusted_key_pins={"evidence": public_key})
+    policy_value = {
+        "repository": value["repository"], "branch": value["branch"],
+        "source_head": value["candidate_commit"], "source_tree": value["candidate_tree"],
+        "workspace": value["workspace_identity"], "runtime_identity": value["runtime_identity"],
+        "target_identity": value["target_identity"], "policy_revision": value["policy_revision"],
+        "authority_epoch": value["authority_epoch"],
+        "delegation_revision": value["delegation_revision"],
+        "resource_scope": value["resource_scope"], "trusted_key_pins": value["trusted_key_pins"],
+        "runtime": {"baseline_sha": value["baseline_commit"],
+                     "source_sha256": value["artifact_digest"]},
+        "authority": {"evidence_public_key": public_key,
+                       "policy_revision": value["policy_revision"],
+                       "authority_epoch": value["authority_epoch"],
+                       "delegation_revision": value["delegation_revision"]},
+    }
+    policy_digest = authority.p.digest(policy_value)
+    value["policy_digest"] = policy_digest
+    observed = []
+    monkeypatch.setattr(authority, "require_complete_qli_policy", lambda _policy: None)
+    monkeypatch.setattr(qtc, "verify_reviewer_attestation",
+                        lambda policy, binding_value, claims: observed.append(
+                            (binding_value["qualification_run_id"], claims["case_id"])))
+    request = authority.request_document(
+        purpose="evidence", binding=value, claims=evidence_claims(), nonce="6" * 64)
+    response = authority._server_request(
+        request, policy_value, policy_digest,
+        authority._Ledger(tmp_path / "evidence.sqlite3"), {"evidence": key})
+    assert observed == [(value["qualification_run_id"], "Q4-005")]
+    assert authority.verify_response(
+        response, request=request, policy=policy_value, policy_digest=policy_digest)["status"] == "signed"
+
+    missing = copy.deepcopy(request)
+    missing["claims"]["reviewer_attestation"] = None
+    with pytest.raises(authority.AuthorityError, match="QLI_AUTHORITY_REVIEWER_OBSERVATION_REQUIRED"):
+        authority._server_request(
+            missing, policy_value, policy_digest,
+            authority._Ledger(tmp_path / "missing.sqlite3"), {"evidence": key})
 
 
 @pytest.mark.parametrize("changes,error", [

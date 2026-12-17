@@ -19,9 +19,11 @@ import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import stat
 import struct
 import time
+from urllib.parse import quote
 
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
@@ -153,6 +155,213 @@ def _read_json(root: Path, relative: str, *, required: bool = True) -> tuple[dic
     return value, hashlib.sha256(raw).hexdigest()
 
 
+def _future_timestamp(value: object, code: str) -> str:
+    """Validate a persisted UTC timestamp without exposing database details."""
+    try:
+        timestamp = p.instant(str(value)).timestamp()
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ReadbackError(code) from exc
+    if timestamp <= time.time():
+        _fail(code)
+    return str(value)
+
+
+def _read_authoritative_backend_state(root: Path, binding: dict, claims: dict,
+                                     *, artifact: str) -> dict:
+    """Read the backend-owned grant and QL-I state in one read-only snapshot.
+
+    The manifest, preflight and native journal are run-owned files.  They are
+    useful evidence, but they cannot independently establish the persisted
+    backend admission.  The candidate backend owns the SQLite records below;
+    this observer opens that database read-only and requires the records to
+    agree with the request before it signs any runtime observation.
+    """
+    database = _safe_file(root, "state/pocketlab-lite.sqlite3")
+    uri = "file:" + quote(str(database), safe="/") + "?mode=ro"
+    try:
+        connection = sqlite3.connect(uri, uri=True, timeout=2)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA query_only=ON")
+        connection.execute("BEGIN")
+        run_row = connection.execute(
+            "SELECT * FROM qli_qualification_runs WHERE run_id=?",
+            (binding["qualification_run_id"],),
+        ).fetchone()
+        grant_row = connection.execute(
+            """SELECT grant_id,owner_id,metadata_sha256,executor_principal,binding_json,
+                    binding_sha256,decision_id,issued_at,expires_at,state,handoff_sha256,
+                    revoked_at,reason_code,updated_at
+             FROM lite_lifecycle_release_execution WHERE grant_id=?""",
+            (binding["grant_identity"],),
+        ).fetchone()
+        decision_row = None
+        principal_row = None
+        session_row = None
+        stage_rows = []
+        if grant_row is not None:
+            decision_row = connection.execute(
+                """SELECT decision_id,actor_type,actor_id,action_id,target_type,target_id,
+                        target_revision,allow,reason_code,policy_revision,occurred_at
+                 FROM policy_decisions WHERE decision_id=?""",
+                (grant_row["decision_id"],),
+            ).fetchone()
+        principal_row = connection.execute(
+            """SELECT principal_id,principal_type,principal_class,enabled,environment_scope,
+                    target_scope,expires_at,revoked_at,revoke_reason
+             FROM synthetic_principals WHERE principal_id=?""",
+            (binding["principal_identity"],),
+        ).fetchone()
+        session_row = connection.execute(
+            """SELECT harness_session_id,principal_id,purpose,capability_profile,target_scope,
+                    runtime_id,started_at,expires_at,destructive_allowed,status,revoked_at,
+                    revoke_reason
+             FROM harness_sessions WHERE harness_session_id=?""",
+            (binding["session_identity"],),
+        ).fetchone()
+        stage_rows = connection.execute(
+            """SELECT stage_identity,attempt_identity,operation_identity,state,binding_digest,
+                    observation_digest,evidence_digest,recovery_reference,started_at,
+                    terminal_at,updated_at
+             FROM qli_stage_attempts WHERE run_id=? ORDER BY started_at,stage_identity""",
+            (binding["qualification_run_id"],),
+        ).fetchall()
+    except sqlite3.Error as exc:
+        raise ReadbackError("QLI_READBACK_BACKEND_STATE_UNAVAILABLE") from exc
+    finally:
+        try:
+            connection.close()
+        except UnboundLocalError:
+            pass
+
+    if run_row is None or grant_row is None or decision_row is None \
+            or principal_row is None or session_row is None:
+        _fail("QLI_READBACK_BACKEND_STATE_INCOMPLETE")
+
+    run = dict(run_row)
+    expected_run = {
+        "run_id": binding["qualification_run_id"],
+        "candidate_commit": binding["candidate_commit"],
+        "candidate_tree": binding["candidate_tree"],
+        "baseline_commit": binding["baseline_commit"],
+        "workspace_identity": binding["workspace_identity"],
+        "runtime_identity": binding["runtime_identity"],
+        "target_identity": binding["target_identity"],
+        "policy_digest": binding["policy_digest"],
+        "policy_revision": binding["policy_revision"],
+        "authority_epoch": binding["authority_epoch"],
+        "delegation_revision": binding["delegation_revision"],
+        "principal_identity": binding["principal_identity"],
+        "session_identity": binding["session_identity"],
+        "grant_identity": binding["grant_identity"],
+        "artifact_digest": binding["artifact_digest"],
+        "operation_id": binding["operation_id"],
+        "revocation_state": "active",
+    }
+    if any(run.get(key) != value for key, value in expected_run.items()):
+        _fail("QLI_READBACK_BACKEND_RUN_BINDING_CHANGED")
+    if run.get("artifact_digest") != artifact:
+        _fail("QLI_READBACK_BACKEND_ARTIFACT_CHANGED")
+    _future_timestamp(run.get("expires_at"), "QLI_READBACK_BACKEND_RUN_EXPIRED")
+
+    grant = dict(grant_row)
+    try:
+        backend_binding = json.loads(grant["binding_json"])
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise ReadbackError("QLI_READBACK_BACKEND_GRANT_INVALID") from exc
+    qli_binding = backend_binding.get("qli_binding") if isinstance(backend_binding, dict) else None
+    if (not isinstance(backend_binding, dict) or not isinstance(qli_binding, dict)
+            or p.digest(backend_binding) != grant.get("binding_sha256")
+            or grant.get("grant_id") != binding["grant_identity"]
+            or grant.get("owner_id") != binding["principal_identity"]
+            or grant.get("executor_principal") != "release-reconciler"
+            or grant.get("revoked_at") is not None
+            or grant.get("state") not in {"pending", "claimed", "prepared", "cutover_claimed"}
+            or any(qli_binding.get(key) != binding.get(key) for key in (
+                "candidate_commit", "candidate_tree", "baseline_commit", "workspace_identity",
+                "runtime_identity", "target_identity", "qualification_run_id",
+                "principal_identity", "session_identity", "grant_identity", "artifact_digest",
+                "policy_digest", "policy_revision", "authority_epoch", "delegation_revision",
+                "resource_scope", "trusted_key_pins", "operation_id", "revocation_state"))):
+        _fail("QLI_READBACK_BACKEND_GRANT_BINDING_CHANGED")
+    _future_timestamp(grant.get("expires_at"), "QLI_READBACK_BACKEND_GRANT_EXPIRED")
+
+    decision = dict(decision_row)
+    if (decision.get("decision_id") != grant.get("decision_id")
+            or decision.get("actor_type") != "synthetic_machine"
+            or decision.get("actor_id") != binding["principal_identity"]
+            or decision.get("action_id") != "lifecycle.release.prepare"
+            or decision.get("target_revision") != grant.get("binding_sha256")
+            or decision.get("allow") not in {1, True}
+            or decision.get("policy_revision") != binding["policy_revision"]):
+        _fail("QLI_READBACK_BACKEND_POLICY_DECISION_CHANGED")
+
+    principal = dict(principal_row)
+    if (principal.get("principal_id") != binding["principal_identity"]
+            or principal.get("principal_type") != "synthetic_machine"
+            or principal.get("principal_class") != "qualification"
+            or principal.get("enabled") not in {1, True}
+            or principal.get("revoked_at") is not None
+            or principal.get("target_scope") != "local_server_host_only"):
+        _fail("QLI_READBACK_BACKEND_PRINCIPAL_CHANGED")
+    _future_timestamp(principal.get("expires_at"), "QLI_READBACK_BACKEND_PRINCIPAL_EXPIRED")
+
+    session = dict(session_row)
+    if (session.get("harness_session_id") != binding["session_identity"]
+            or session.get("principal_id") != binding["principal_identity"]
+            or session.get("status") != "active"
+            or session.get("revoked_at") is not None
+            or session.get("destructive_allowed") not in {0, False}
+            or session.get("target_scope") != "local_server_host_only"):
+        _fail("QLI_READBACK_BACKEND_SESSION_CHANGED")
+    _future_timestamp(session.get("expires_at"), "QLI_READBACK_BACKEND_SESSION_EXPIRED")
+
+    stages = []
+    for row in stage_rows:
+        item = dict(row)
+        if (not HEX64.fullmatch(str(item.get("binding_digest") or ""))
+                or item.get("state") not in {"never_started", "started", "observed",
+                                              "uncertain", "reconciled"}):
+            _fail("QLI_READBACK_BACKEND_STAGE_INVALID")
+        stages.append({key: item.get(key) for key in (
+            "stage_identity", "attempt_identity", "operation_identity", "state",
+            "binding_digest", "observation_digest", "evidence_digest", "recovery_reference",
+            "started_at", "terminal_at", "updated_at")})
+
+    authoritative = {
+        "schema_version": "pocketlab-lite.ql-i-authoritative-runtime-state/v1",
+        "database": {"relative_path": "state/pocketlab-lite.sqlite3",
+                      "read_only": True, "query_only": True},
+        "qli_run": {key: run.get(key) for key in (
+            "run_id", "candidate_commit", "candidate_tree", "baseline_commit",
+            "workspace_identity", "runtime_identity", "target_identity", "policy_digest",
+            "policy_revision", "authority_epoch", "delegation_revision", "principal_identity",
+            "session_identity", "grant_identity", "artifact_identity", "artifact_digest",
+            "expires_at", "operation_id", "revocation_state", "stage_identity",
+            "attempt_identity", "state", "terminal_status", "terminal_reason", "updated_at")},
+        "grant": {key: grant.get(key) for key in (
+            "grant_id", "owner_id", "metadata_sha256", "executor_principal", "binding_sha256",
+            "decision_id", "issued_at", "expires_at", "state", "handoff_sha256", "revoked_at",
+            "reason_code", "updated_at")},
+        "opa_decision": {**{key: decision.get(key) for key in (
+            "decision_id", "actor_type", "actor_id", "action_id", "target_type", "target_id",
+            "target_revision", "reason_code", "policy_revision", "occurred_at")},
+                          "allow": bool(decision.get("allow"))},
+        "machine_principal": {key: principal.get(key) for key in (
+            "principal_id", "principal_type", "principal_class", "enabled", "environment_scope",
+            "target_scope", "expires_at", "revoked_at", "revoke_reason")},
+        "machine_session": {key: session.get(key) for key in (
+            "harness_session_id", "principal_id", "purpose", "capability_profile", "target_scope",
+            "runtime_id", "started_at", "expires_at", "destructive_allowed", "status",
+            "revoked_at", "revoke_reason")},
+        "stage_attempts": stages,
+        "revocation": {"grant": grant.get("revoked_at"),
+                        "run": run.get("revocation_state"),
+                        "principal": principal.get("revoked_at"),
+                        "session": session.get("revoked_at")},
+    }
+    return authoritative
+
+
 def _runtime_root(policy: dict, run_id: str) -> Path:
     if not HEX32.fullmatch(run_id):
         _fail("QLI_READBACK_RUN_INVALID")
@@ -268,14 +477,19 @@ def observe(policy: dict, request: dict) -> dict:
             or preflight.get("checkpoint_sha256") != checkpoint_digest
             or (expected_preflight and preflight_digest != expected_preflight)
             or preflight.get("scope", {}).get("source_commit") != binding["candidate_commit"]
-            or preflight.get("scope", {}).get("baseline_commit") != binding["baseline_commit"]):
+            or preflight.get("scope", {}).get("baseline_commit") != binding["baseline_commit"]
+            or preflight.get("scope", {}).get("source_sha256") != binding["artifact_digest"]):
         _fail("QLI_READBACK_CHECKPOINT_BINDING_CHANGED")
-    artifact = str(claims.get("artifact_sha256") or "")
+    artifact = str(claims.get("artifact_sha256") or binding["artifact_digest"] or "")
     backend_artifact = preflight.get("backend_artifact")
     if purpose == "promotion" and (
             not isinstance(backend_artifact, dict)
             or backend_artifact.get("artifact_sha256") != artifact):
         _fail("QLI_READBACK_ARTIFACT_BINDING_CHANGED")
+
+    authoritative_backend = _read_authoritative_backend_state(
+        run_root, binding, claims, artifact=artifact)
+    authoritative_backend_digest = p.digest(authoritative_backend)
 
     journal, journal_file_digest = _read_json(
         run_root, f"state/backend-runtime/promotions/{grant}/journal.json", required=False)
@@ -312,7 +526,25 @@ def observe(policy: dict, request: dict) -> dict:
         "active_digest": active_digest or None,
         "active_source_commit": active.get("source_commit") if active else None,
         "active_artifact_sha256": active.get("artifact_sha256") if active else None,
+        "authoritative_backend_digest": authoritative_backend_digest,
     }
+    convergence_state = "not_established"
+    if (journal is None and active is None):
+        convergence_state = "not_started"
+    elif (isinstance(journal, dict) and journal.get("phase") == "committed"
+          and journal.get("status") == "committed"
+          and isinstance(active, dict)
+          and active.get("source_commit") == binding["candidate_commit"]
+          and active.get("artifact_sha256") == artifact):
+        convergence_state = "observed_from_native_journal_and_backend_pointer"
+    newer_write_state = "not_applicable_before_recovery"
+    if journal is not None:
+        if journal.get("failure_code") == "post_promotion_writes_observed":
+            newer_write_state = "blocked_newer_writes_observed"
+        elif journal.get("phase") in {"rolled_back", "committed"}:
+            newer_write_state = "terminal_journal_requires_no_restore"
+        else:
+            newer_write_state = "must_be_excluded_before_checkpoint_restore"
     observation = {
         "schema_version": VERSION,
         "operation_id": request["operation_id"],
@@ -328,6 +560,11 @@ def observe(policy: dict, request: dict) -> dict:
         "journal_state": journal_state,
         "journal_phase": journal_phase,
         "journal_status": journal_status,
+        "authoritative_backend": authoritative_backend,
+        "authoritative_backend_digest": authoritative_backend_digest,
+        "recovery_chronology": authoritative_backend["stage_attempts"],
+        "newer_write_state": newer_write_state,
+        "convergence_state": convergence_state,
         "state_digest": p.digest(state_payload),
         "observed_at": _utc(),
         "sanitized": True,
@@ -390,6 +627,36 @@ def verify_response(response: dict, *, request: dict, policy: dict) -> dict:
                 and observation.get("preflight_sha256") != claims["preflight_sha256"])
             or (purpose == "promotion" and observation.get("artifact_sha256") != claims.get("artifact_sha256"))):
         _fail("QLI_READBACK_RESPONSE_BINDING_INVALID")
+    if (not isinstance(observation.get("authoritative_backend"), dict)
+            or observation.get("authoritative_backend_digest") != p.digest(
+                observation["authoritative_backend"])
+            or observation["authoritative_backend"].get("schema_version")
+            != "pocketlab-lite.ql-i-authoritative-runtime-state/v1"):
+        _fail("QLI_READBACK_AUTHORITATIVE_STATE_INVALID")
+    backend = observation["authoritative_backend"]
+    run = backend.get("qli_run") if isinstance(backend.get("qli_run"), dict) else {}
+    grant = backend.get("grant") if isinstance(backend.get("grant"), dict) else {}
+    decision = backend.get("opa_decision") if isinstance(backend.get("opa_decision"), dict) else {}
+    revocation = backend.get("revocation") if isinstance(backend.get("revocation"), dict) else {}
+    if (run.get("run_id") != binding["qualification_run_id"]
+            or run.get("candidate_commit") != binding["candidate_commit"]
+            or run.get("candidate_tree") != binding["candidate_tree"]
+            or run.get("baseline_commit") != binding["baseline_commit"]
+            or run.get("artifact_digest") != binding["artifact_digest"]
+            or run.get("policy_digest") != binding["policy_digest"]
+            or run.get("policy_revision") != binding["policy_revision"]
+            or run.get("authority_epoch") != binding["authority_epoch"]
+            or run.get("delegation_revision") != binding["delegation_revision"]
+            or run.get("principal_identity") != binding["principal_identity"]
+            or run.get("session_identity") != binding["session_identity"]
+            or run.get("grant_identity") != binding["grant_identity"]
+            or run.get("revocation_state") != "active"
+            or grant.get("grant_id") != binding["grant_identity"]
+            or grant.get("binding_sha256") != decision.get("target_revision")
+            or decision.get("allow") is not True
+            or decision.get("policy_revision") != binding["policy_revision"]
+            or revocation != {"grant": None, "run": "active", "principal": None, "session": None}):
+        _fail("QLI_READBACK_AUTHORITATIVE_STATE_BINDING_INVALID")
     try:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(expected_key)).verify(

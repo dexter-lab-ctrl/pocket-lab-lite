@@ -49,6 +49,7 @@ PROTECTED_BOOTSTRAP_ROOT = qtc.TRUST_ROOT / "bootstrap"
 PROTECTED_STAGED_SOURCE = PROTECTED_BOOTSTRAP_ROOT / "source"
 PROTECTED_PLAN = Path("/etc/pocketlab-lite/qtc-enrollment-plan.json")
 PROTECTED_STAGING_MANIFEST = PROTECTED_BOOTSTRAP_ROOT / "staging-manifest.json"
+QLI_POLICY_PATH = Path("/etc/pocketlab-lite/r01-live-qualification.json")
 ENROLLMENT_STATE = qtc.STATE_ROOT / "enrollment-state.json"
 ROOT_KEY_PATH = qtc.STATE_ROOT / "keys" / "administrator-root.key"
 ENROLLMENT_LOCK = PROTECTED_BOOTSTRAP_ROOT / ".qtc-enrollment.lock"
@@ -1646,6 +1647,33 @@ def _protected_parent(path: Path) -> None:
     qtc._directory(parent, owner=0, code="QTC_PROTECTED_CONFIGURATION_CUSTODY_INVALID")
 
 
+def _reverify_existing_enrollment(plan: dict, existing: dict) -> dict:
+    """Re-read the protected installation before reusing an enrolled state."""
+    if not (QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink()):
+        raise EnrollmentError("QTC_QLI_POLICY_REQUIRED_FOR_REENROLLMENT")
+    qli_policy, qli_digest = load()
+    require_complete_qli_policy(qli_policy)
+    source = plan["source_identity"]
+    if (qli_policy["source_head"] != source["commit"]
+            or qli_policy["source_tree"] != source["tree"]):
+        raise EnrollmentError("QTC_QLI_SOURCE_BINDING_INVALID")
+    policy, _, checked = qtc.load_provisioning_policy(
+        qli_policy, qli_digest, Path(qli_policy["checkout"]),
+        allow_administrator=True)
+    if existing.get("policy_revision") != policy["policy_revision"]:
+        raise EnrollmentError("QTC_ENROLLMENT_POLICY_REVISION_CHANGED")
+    qtc.verify_trusted_bundle(policy, checked)
+    readiness = qtc._service_readiness(policy, checked, include_administrator=True)
+    if not isinstance(readiness, dict) or readiness.get("status") != "READY":
+        raise EnrollmentError("QTC_SERVICE_READINESS_UNPROVED")
+    return {"status": "READY", "policy_revision": policy["policy_revision"],
+            "units": readiness.get("units", {}),
+            "endpoints": readiness.get("endpoints", []),
+            "protocol": readiness.get("protocol", {}),
+            "execution_authorization": False, "production_access": False,
+            "qualification_execution": "not_started", "sanitized": True}
+
+
 def enroll() -> dict:
     _protected_entrypoint()
     plan = _protected_plan()
@@ -1662,9 +1690,12 @@ def enroll() -> dict:
                 if existing.get("plan_id") != plan["plan_id"]:
                     raise EnrollmentError("QTC_ENROLLMENT_PLAN_CHANGED")
                 if existing.get("status") == "ENROLLED":
+                    state = existing
+                    readiness = _reverify_existing_enrollment(plan, existing)
                     return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
                                           "policy_revision": existing.get("policy_revision"),
-                                          "effects": ["enrollment_reused"],
+                                          "effects": ["enrollment_reused", "readiness_reverified"],
+                                          "infrastructure_readiness": readiness["status"],
                                           "production_access": False, "qualification_execution": "not_started",
                                           "reason_codes": ["QTC_ENROLLMENT_ALREADY_COMPLETE"], "sanitized": True})
                 if existing.get("status") not in {"ENROLLMENT_IN_PROGRESS", "ENROLLMENT_RECONCILIATION_REQUIRED"}:
@@ -1692,9 +1723,8 @@ def enroll() -> dict:
             _mark_phase(state, "01_trust", root_status, effects=["protected_root_pin"])
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
 
-            qli_path = Path("/etc/pocketlab-lite/r01-live-qualification.json")
             qli_policy = None
-            if qli_path.exists() or qli_path.is_symlink():
+            if QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink():
                 qli_policy, qli_digest = load()
                 require_complete_qli_policy(qli_policy)
                 if (qli_policy["source_head"] != source["commit"]
@@ -1727,11 +1757,11 @@ def enroll() -> dict:
                 parse(p.canonical(qli_policy))
                 require_complete_qli_policy(qli_policy)
                 qli_digest = p.digest(qli_policy)
-                _protected_parent(qli_path)
+                _protected_parent(QLI_POLICY_PATH)
                 # QL-I policy contains public integrity pins, not private
                 # material. Root owns it; authorized non-root observers need
                 # read access while the executor still cannot rewrite it.
-                _write_json(qli_path, qli_policy, owner=0, mode=0o644)
+                _write_json(QLI_POLICY_PATH, qli_policy, owner=0, mode=0o644)
                 state["effects"] = sorted(set([*(state.get("effects") or []),
                                                 "complete_qli_policy_created", *ledgers["effects"]]))
                 _mark_phase(state, "02_qli_policy", "CREATED", effects=["complete_qli_policy_created"])

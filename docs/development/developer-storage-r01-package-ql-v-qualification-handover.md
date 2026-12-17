@@ -86,8 +86,13 @@ human authority and synthetic provenance independently.
 
 ## QL-V03 — live producers (future)
 
-Use the real P4 collect/sign/assemble owners and exact Q4-005/Q4-006 Enhanced
-case contracts. Review resolved pinned versions/platform and independent egress
+Use the real P4 collect/sign owners and exact Q4-005/Q4-006 Enhanced case
+contracts. The QL-I producer reviewer requires each existing
+`p4-qualification-case-receipt` (`Q4-005.signed.json` and
+`Q4-006.signed.json`) and reopens it with the native P4 verifier before its
+purpose-specific evidence signature. `dev_storage_case_runner.assemble` remains
+the full-catalog assembly owner; do not assemble these two cases alone into a
+broader P4 result. Review resolved pinned versions/platform and independent egress
 limits. Demonstrate actual live generation, upstream digest and offline exact
 readback, fresh owner/run/terminal identity, pre-existing protected references,
 reservation terminal and actual accounting observations. The newly authored
@@ -246,6 +251,15 @@ proof; wrong-peer/key/workspace rejection; pending-state and checkpoint
 continuity; migration, rotation and revocation fencing; and independent
 reviewer evidence. Do not recreate persistent identities merely because a
 service is already present, and do not delete an unfamiliar approved service.
+
+The source-enforced `resume -- --stage QL-V04 --json` selector currently
+dispatches only the existing read-only anchor current-proof owner. It does not
+silently perform a C3 transition or credential mutation. The focused C3 lane
+and the explicit credential commands above remain separately supported owner
+operations; the transition effect is fenced to QL-V05 because it requires the
+existing runtime-preparation boundary, while terminal credential disposition
+is fenced to QL-V06. No standalone transition or credential operation is
+invented under the QL-V04 selector.
 
 ### QL-V05 — unattended coordinated runtime and recovery
 

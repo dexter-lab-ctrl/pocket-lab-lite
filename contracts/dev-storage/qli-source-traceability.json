@@ -338,11 +338,13 @@
       "source_symbols": [
         "scripts/dev/lite/run-r01-live-qualification.py#collect",
         "scripts/dev/lite/dev_storage_case_runner.py#collect",
+        "scripts/dev/lite/dev_storage_case_runner.py#sign_case",
         "scripts/dev/lite/dev_storage_cache_generation.py#regenerate",
-        "scripts/dev/lite/documentation_security_tools.py#download_file"
+        "scripts/dev/lite/documentation_security_tools.py#download_file",
+        "scripts/dev/lite/qualification_producer_review.py#p4_receipt_readback"
       ],
-      "execution_path": "reviewed GitHub scope -> Enhanced P4 collection -> host-controlled retrieval -> fresh Syft generation -> independent draft readback",
-      "explanation": "The coordinator reuses the real Q4-005 producer path and binds freshness, scope, preservation, resources and receipt review; no live download or Syft execution occurred."
+      "execution_path": "reviewed GitHub scope -> Enhanced P4 collection -> existing P4 sign_case receipt -> native P4 verifier -> QL-I independent review",
+      "explanation": "The QL-I reviewer now requires the separately produced Q4-005 p4-qualification-case-receipt and reuses the native P4 cryptographic and fixture verifiers before its own evidence authority is called; no live download or Syft execution occurred."
     },
     {
       "gate_id": "QLI-G11",
@@ -371,10 +373,11 @@
         "scripts/dev/lite/run-r01-live-qualification.py#collect",
         "scripts/dev/lite/dev_storage_pypi_generation.py#regenerate",
         "scripts/dev/lite/documentation_security_tools.py#request",
-        "scripts/dev/lite/qualification_egress.py#run_child"
+        "scripts/dev/lite/qualification_egress.py#run_child",
+        "scripts/dev/lite/qualification_producer_review.py#p4_receipt_readback"
       ],
-      "execution_path": "reviewed PyPI scope -> Enhanced P4 collection -> bounded metadata/tool retrieval -> host-launched Semgrep -> independent readback",
-      "explanation": "The source keeps Q4-006 Enhanced ownership and adds child-process egress routing and independent review; no PyPI or Semgrep process ran."
+      "execution_path": "reviewed PyPI scope -> Enhanced P4 collection -> existing P4 sign_case receipt -> native P4 verifier -> QL-I independent review",
+      "explanation": "The source keeps Q4-006 Enhanced ownership and requires its native P4 signed receipt before the QL-I evidence signature; no PyPI or Semgrep process ran."
     },
     {
       "gate_id": "QLI-G12",
@@ -484,7 +487,8 @@
         "scripts/dev/lite/qualification_service_entrypoints.py"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qli_authority.py::test_signer_service_admission_signs_only_bound_exact_request",
+        "tests/dev/test_dev_storage_qli_authority.py::test_evidence_admission_reaches_reviewer_boundary_and_requires_attestation",
         "tests/dev/test_dev_storage_qli_producers.py",
         "tests/dev/test_dev_storage_qli_c3_transition.py"
       ],
@@ -561,7 +565,8 @@
         "contracts/dev-storage/qtc-producer-review-attestation.schema.json"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_authority.py"
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qtc_source.py::test_credential_renewal_is_signed_run_bound_and_expiry_fenced"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V04 must rotate and revoke only supported roles using the approved custodian.",
@@ -771,6 +776,7 @@
         ,"tests/dev/test_dev_storage_qtc_owner_package.py"
         ,"tests/dev/test_dev_storage_qtc_readiness.py"
         ,"tests/dev/test_dev_storage_qli_c3_transition.py"
+        ,"tests/dev/test_dev_storage_qli_p4_receipts.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V02 through QL-V06 must execute the authored regression lanes.",
@@ -787,6 +793,7 @@
         "tests/dev/test_dev_storage_qtc_source.py#test_admin_request_has_fixed_shape",
         "tests/dev/test_dev_storage_qtc_enrollment.py#test_enrollment_is_fixed_owner_boundary",
         "tests/dev/test_dev_storage_qtc_ote.py#test_artifact_digests_require_independent_reviewer_observation",
+        "tests/dev/test_dev_storage_qli_p4_receipts.py#test_native_p4_signed_receipt_is_verified_for_each_qli_case",
         "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
         ,"scripts/dev/lite/run-r01-live-qualification.py#QL_V_STAGES"
       ],
@@ -840,7 +847,7 @@
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V03 must perform independent readback and reject changed evidence.",
-      "remaining_blocker": "No evidence receipt was signed or assembled.",
+      "remaining_blocker": "No authorized P4 receipt or complete-catalog assembly was executed; source-only fixtures cover receipt verification and preserve the full-assembly boundary.",
       "existing_infrastructure_reused": [
         "P4 receipt/readback owner",
         "independent evidence authority",
@@ -848,13 +855,16 @@
       ],
       "source_symbols": [
         "scripts/dev/lite/qualification_producer_review.py#_draft",
+        "scripts/dev/lite/qualification_producer_review.py#p4_receipt_readback",
         "scripts/dev/lite/qualification_producer_review.py#review",
         "scripts/dev/lite/qualification_producer_review.py#read_review",
+        "scripts/dev/lite/dev_storage_case_runner.py#assemble",
+        "scripts/dev/lite/dev_storage_case_evidence.py#verify_fixture",
         "scripts/dev/lite/qualification_independent_authority.py#_server_request",
         "scripts/dev/lite/qualification_trust_capsule.py#verify_reviewer_attestation"
       ],
-      "execution_path": "fresh draft readback -> exact source/run/artifact/resource/preservation reconciliation -> purpose-bound evidence signature -> assembled review",
-      "explanation": "The reviewer reopens the existing P4 namespace and rejects changed, stale, incomplete or downgraded evidence before the signer response is accepted."
+      "execution_path": "fresh draft readback -> native P4 signed receipt readback/verify_fixture -> exact source/run/artifact/resource/preservation reconciliation -> purpose-bound QL-I signature; full P4 assembly remains a complete-catalog owner",
+      "explanation": "The reviewer rejects missing, changed, unsigned, stale, incomplete or downgraded P4 evidence before the QL-I signer response is accepted. Q4-005 and Q4-006 are never falsely assembled as a complete P4 aggregate."
     },
     {
       "gate_id": "QLI-G26",
@@ -901,6 +911,7 @@
       "regression_source": [
         "QL-V handover command and evidence checklist"
         ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v03_dispatch_is_source_limited_to_producers"
+        ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v04_dispatch_is_source_limited_to_current_anchor_proof"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 through QL-V06 are the deferred execution sequence.",
