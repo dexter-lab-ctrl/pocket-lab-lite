@@ -61,17 +61,43 @@ def observe_once() -> dict:
     namespace = qtc._namespace_identity()
     if namespace != containment["network_namespace"] or namespace != namespace_path_identity:
         raise qtc.QTCError("QTC_CONTAINMENT_NETWORK_NAMESPACE_CHANGED")
-    enforcement.readback(allowed_hosts=containment["allowed_hosts"],
-                         expected_digest=containment["enforcement_config_sha256"])
+    readback = enforcement.readback(
+        allowed_hosts=containment["allowed_hosts"],
+        expected_digest=containment["enforcement_config_sha256"],
+        # systemd has already placed this independent observer in the fixed
+        # namespace.  Passing the path would require nsenter/CAP_SYS_ADMIN;
+        # the identity checks above prove that the current namespace is the
+        # administrator-owned path before direct nftables readback.
+        namespace_path=None,
+        expected_bindings=containment["destination_bindings"],
+    )
     cgroup_identity = qtc._cgroup_identity(Path(containment["cgroup_parent"]))
     if cgroup_identity != containment["cgroup_identity"]:
         raise qtc.QTCError("QTC_CONTAINMENT_CGROUP_CHANGED")
     run_id = os.environ.get("POCKETLAB_QLI_RUN_ID", "")
     if not qtc._hex(run_id, 32):
         raise qtc.QTCError("QTC_RUN_ID_REQUIRED")
-    from qualification_egress import require_effective
-    require_effective(qli_policy, run_id=run_id)
     now = datetime.now(timezone.utc)
+    # This short-lived legacy record is written by the independent observer,
+    # not by the producer.  In run-bound mode its digest is deliberately not a
+    # standing policy pin; the signed QTC observation below is the freshness
+    # and exact-run authority consumed by qualification_egress.
+    egress = qli_policy["egress"]
+    egress_attestation = {
+        "schema_version": "pocketlab-lite.qli-egress-attestation/v1",
+        "policy_digest": egress["policy_digest"],
+        "network_namespace": namespace,
+        "cgroup_identity": cgroup_identity,
+        "launcher_sha256": launcher_digest,
+        "status": "active",
+        "child_processes_contained": True,
+        "dns_contained": True,
+        "redirects_contained": True,
+        "observed_at": qtc._utc(now),
+        "run_id": run_id,
+    }
+    qtc._atomic_write(Path(egress["attestation_path"]), egress_attestation,
+                      owner=service["uid"], mode=0o644)
     observation = {
         "schema_version": "pocketlab-lite.qtc-containment-observation/v1",
         "observation_id": __import__("secrets").token_hex(16),
@@ -88,6 +114,7 @@ def observe_once() -> dict:
         "fresh_until": qtc._utc(now + timedelta(seconds=containment["freshness_seconds"])),
         "freshness_seconds": containment["freshness_seconds"],
         "allowed_hosts": sorted(containment["allowed_hosts"]),
+        "destination_bindings": readback["destination_bindings"],
         "child_processes_contained": True,
         "dns_contained": True,
         "redirects_contained": True,
@@ -105,7 +132,7 @@ def observe_once() -> dict:
     observation["signature"] = base64.urlsafe_b64encode(
         key.sign(p.canonical(qtc._signed_body(observation)))).decode("ascii").rstrip("=")
     output = checked["paths"]["containment_record"]
-    qtc._atomic_write(output, observation, owner=service["uid"])
+    qtc._atomic_write(output, observation, owner=service["uid"], mode=0o644)
     return {"status": "OBSERVED", "observation_id": observation["observation_id"],
             "run_id": run_id, "observation_digest": p.digest(observation),
             "production_access": False, "sanitized": True}

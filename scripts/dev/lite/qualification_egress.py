@@ -65,8 +65,19 @@ def _policy(policy: dict) -> dict:
     required = {"launcher", "launcher_sha256", "policy_digest", "network_namespace",
                 "cgroup_identity", "allowed_hosts", "max_response_bytes", "max_retries",
                 "total_seconds", "attestation_path", "attestation_sha256"}
-    if set(value) != required:
+    extended = required | {"destination_bindings"}
+    run_bound = extended | {"attestation_mode"}
+    if set(value) not in (required, extended, run_bound):
         _fail("QLI_EGRESS_POLICY_FIELDS_INVALID")
+    if "destination_bindings" in value:
+        bindings = value["destination_bindings"]
+        if (not isinstance(bindings, dict)
+                or set(bindings) != {"allowed_hosts", "ipv4", "ipv6", "dns_servers", "digest"}
+                or bindings["allowed_hosts"] != sorted(value["allowed_hosts"])
+                or not _hex(bindings["digest"])):
+            _fail("QLI_EGRESS_BINDINGS_INVALID")
+    if "attestation_mode" in value and value["attestation_mode"] != "qtc-run-bound-observer":
+        _fail("QLI_EGRESS_ATTESTATION_MODE_INVALID")
     return value
 
 
@@ -78,8 +89,10 @@ def _current_namespace() -> dict:
 def _read_attestation(policy: dict, *, run_id: str | None = None) -> dict:
     egress = _policy(policy)
     path = Path(egress["attestation_path"])
+    dynamic = egress.get("attestation_mode") == "qtc-run-bound-observer"
     if (not path.is_absolute() or ".." in path.parts or path.is_relative_to(Path("/mnt"))
-            or path.is_relative_to(Path("/data")) or _digest(path) != egress["attestation_sha256"]):
+            or path.is_relative_to(Path("/data"))
+            or (not dynamic and _digest(path) != egress["attestation_sha256"])):
         _fail("QLI_EGRESS_ATTESTATION_CHANGED")
     try:
         with absolute_dir(path.parent) as parent:
@@ -110,6 +123,17 @@ def _read_attestation(policy: dict, *, run_id: str | None = None) -> dict:
             or not re.fullmatch(r"[a-f0-9]{32}", value["run_id"])
             or run_id is not None and value["run_id"] != run_id):
         _fail("QLI_EGRESS_RUN_BINDING_INVALID")
+    if dynamic:
+        try:
+            import qualification_trust_capsule as qtc
+            qtc_digest = p.digest(policy)
+            qtc_policy, _, checked = qtc.load_provisioning_policy(
+                policy, qtc_digest, Path(policy["checkout"]))
+            qtc.verify_containment(qtc_policy, checked, qtc_digest, value["run_id"])
+        except Exception as exc:
+            if isinstance(exc, EgressError):
+                raise
+            raise EgressError("QLI_EGRESS_INDEPENDENT_OBSERVATION_INVALID") from exc
     try:
         observed_at = datetime.fromisoformat(value["observed_at"].replace("Z", "+00:00"))
     except (AttributeError, TypeError, ValueError) as exc:
@@ -244,19 +268,27 @@ def run_child(policy: dict, argv: list[str], *, cwd: Path, deadline: float,
     if not isinstance(argv, list) or not argv or any(not isinstance(item, str) or not item for item in argv):
         _fail("QLI_EGRESS_CHILD_COMMAND_INVALID")
     effective_run_id = run_id or (base_env or os.environ).get("POCKETLAB_QLI_RUN_ID")
-    observation = require_effective(policy, run_id=effective_run_id)
+    qtc_required = (base_env or os.environ).get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1"
     qtc_observation = None
-    if (base_env or os.environ).get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1":
+    if qtc_required:
         try:
             import qualification_trust_capsule as qtc
             qtc_run_id = effective_run_id
             if not isinstance(qtc_run_id, str):
                 _fail("QTC_RUN_ID_REQUIRED")
-            qtc_observation = qtc.require_run_containment(policy, qtc_run_id)
+            # The protected systemd launcher performs the local namespace and
+            # cgroup admission after it accepts this request.  The caller can
+            # verify the signed run-bound record here without pretending that
+            # its own developer namespace is the enforcement boundary.
+            qtc_observation = qtc.require_run_containment(
+                policy, qtc_run_id, require_local_identity=False)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             if isinstance(exc, EgressError):
                 raise
             raise EgressError("QTC_CONTAINMENT_UNPROVED") from exc
+        observation = qtc_observation
+    else:
+        observation = require_effective(policy, run_id=effective_run_id)
     egress = _policy(policy)
     launcher = Path(egress["launcher"])
     command = [str(launcher), "--policy-digest", egress["policy_digest"], "--", *argv]

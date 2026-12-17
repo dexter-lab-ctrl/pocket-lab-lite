@@ -217,7 +217,8 @@ Run:
 The coordinator must resolve current Q4-005 and Q4-006 catalog/tool metadata,
 reserve exact Enhanced resources, and generate fresh outputs through the
 existing P4 owners under the run-scoped qualification-evidence authority. The
-coordinator must route every child process through the host egress launcher,
+coordinator must route every child process through the protected
+socket-activated host egress launcher,
 verify upstream identity/digest/redirect/TLS/size/deadline/retry behavior,
 preserve protected artifacts and perform offline exact readback. The
 independent reviewer must reopen the draft, reconcile source/run/artifact/
@@ -340,10 +341,36 @@ Before QL-V01 effectful work, prepare the exact clean source plan with
 that plan, the exact source bundle and the independently pinned QL-I
 administrator root key in protected locations and personally execute the fixed
 no-argument `/opt/pocketlab-qualification/bootstrap/qli-enroll` command. The
-candidate session must not receive, relay or archive credentials or private
+owner-controlled staging must preserve the exact repository/branch/commit/tree,
+every required file digest, dependency closure, interpreter path and digest,
+architecture, fixed entrypoints and rollback rules in the root-owned
+`staging-manifest.json`; its `owner_reviewed` field must be true before
+enrollment. The protected source retains its `.git` metadata, has no writable
+parent or symlink substitution, and the plan is installed at
+`/etc/pocketlab-lite/qtc-enrollment-plan.json` with root-only write custody.
+The candidate session must not receive, relay or archive credentials or private
 keys. Missing staging, root pin, policy, native service manager, containment or
 resource delegation is a blocker; it is not a reason to use candidate
 privilege or to manufacture trust.
+
+The first-enrollment command is a single owner-authorized operation. On a fresh
+authorized host it creates or reuses the root pin, service identities and role
+ledgers, materializes the isolated qualification checkout, establishes the
+fixed native namespace/cgroup/nftables boundary, constructs and publishes the
+complete QL-I policy, signs the QTC policy and bundle approval, and reconciles
+the fixed services. On an existing host it verifies and reuses those objects;
+it does not regenerate a missing root, clear a ledger or overwrite unknown
+state. A failed or interrupted operation leaves
+`ENROLLMENT_RECONCILIATION_REQUIRED` and durable phase/effect records.
+
+Subsequent candidate authorization uses the purpose-limited delegated service.
+The service verifies exact source/tree/baseline, policy revision, authority
+epoch, delegation scope, expiry/revocation, active fencing and replay state.
+It asks the independent producer reviewer to reopen the approved bundle files
+and sign the fixed artifact manifest before publishing a candidate record.
+Eligible subsequent candidates therefore do not repeat Owner enrollment or
+trusted software installation; the protected trust root, ledgers and services
+remain persistent.
 
 The supported source interfaces are:
 
@@ -358,7 +385,7 @@ The first two are observation/readiness surfaces. The admin request is fixed
 purpose and may be used only after the protected installation and standing
 policy are independently established. The enrollment preparation command is
 unprivileged and review-only; it does not establish trust. The focused QTC
-source regression target was run with 31 passing tests and the directly
+ source regression target was run with 44 passing tests and the directly
 affected QL-I authority/runtime/producer/external/orchestration lane with 43
 passing tests, while broader and protected-runtime lanes remain deferred.
 Credential operations require

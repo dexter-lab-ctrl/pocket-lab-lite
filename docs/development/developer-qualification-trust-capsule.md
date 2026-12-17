@@ -19,8 +19,9 @@ This document records source implementation and bounded source-level regression
 only. No QTC installation, administrator operation, service start, credential
 operation, network change, producer workload, runtime cutover, device operation
 or effectful qualification command was executed for this continuation. The
-focused QTC source regression target and the directly affected QL-I source lane
-were executed; neither is evidence of host enrollment or runtime qualification.
+focused QTC/OTE source regression target and the directly affected QL-I source
+lane were executed; neither is evidence of host enrollment or runtime
+qualification.
 
 ## Operational establishment continuation (QTC-E0 through QTC-E7)
 
@@ -43,11 +44,13 @@ QTC bootstrap root and executes the fixed, no-argument command:
 
 The command is source-owned, rejects arguments, uses a sanitized interpreter
 environment and accepts no command, path, credential or key input. Its root
-invocation is the one consolidated Owner authorization; the command still
-requires an independently pinned administrator root key and complete QL-I
-policy. The executor never creates or receives that key. If the protected
-policy, staging, root pin or Owner boundary is absent, the result is a precise
-blocked disposition rather than self-established trust.
+invocation is the one consolidated Owner authorization. On a genuinely fresh
+authorized host it constructs the complete QL-I policy only after the fixed
+checkout, native containment and durable role ledgers exist; on an existing
+host it requires and verifies the complete protected QL-I policy before reuse.
+The executor never creates or receives the administrator root key. If the
+protected policy, staging, root pin or Owner boundary is absent, the result is
+a precise blocked disposition rather than self-established trust.
 
 Enrollment is durable and change-only. It preserves existing keys and ledgers,
 fences an in-progress or uncertain state, publishes a signed QTC policy and
@@ -65,6 +68,44 @@ states include `ENROLLMENT_PREPARED`, `OWNER_AUTHORIZATION_REQUIRED`,
 `INFRASTRUCTURE_READY`, `CONTAINMENT_UNPROVED`, and blocked dispositions.
 `QUALIFIED` is not produced by enrollment or readiness.
 
+## OTE-F01 through OTE-F06 first-enrollment closure
+
+The OTE continuation closes the first-enrollment source path without creating
+a second lifecycle framework:
+
+- `OTE-F01`: `qualification_host_enrollment.py` distinguishes a genuinely
+  empty protected state from an existing state, creates the administrator
+  root only on the fresh path, reuses valid keys and preserves an interrupted
+  state for reconciliation. The protected enrollment state records phases,
+  effects and blockers.
+- `OTE-F02`: `_initial_qli_policy` builds and parses the complete QL-I policy
+  after checkout, native containment and role ledgers are established. An
+  existing policy is loaded and verified instead of being silently replaced.
+- `OTE-F03`: `qualification_containment_enforcement.py` is the administrator
+  owner for the fixed Linux network namespace, fail-closed nftables table,
+  DNS destination sets and cgroup-v2 resource boundary. A socket-activated
+  systemd launcher owns namespace placement, validates the fixed child shape,
+  drops to the QL-I executor UID before spawning, and joins the fixed cgroup
+  before descendants run. The independent observer reads the actual namespace
+  and ruleset.
+- `OTE-F04`: enrollment initializes or reuses the signer, runtime observer,
+  producer reviewer, C3, credential custodian, containment observer and
+  delegated-authority identities, role keys and ledgers through their existing
+  service owners. No executor path receives a private key.
+- `OTE-F05`: the delegated authority requests a fixed artifact observation
+  from the independent producer reviewer. The reviewer reopens the approved
+  bundle file set, signs a fresh manifest and the candidate record binds that
+  manifest digest, source, baseline, policy revisions, expiry, revocation and
+  replay state.
+- `OTE-F06`: protected staging binds exact source/tree/file/dependency and
+  interpreter identities; enrollment uses an exclusive lock, fixed paths,
+  atomic records and active-transaction fences. Unknown custody, key mismatch,
+  ledger mismatch or populated incompatible cgroups block without repair.
+
+All six dispositions remain `SOURCE_IMPLEMENTED_UNVALIDATED`. Owner staging,
+privileged enrollment, service startup, live containment and qualification are
+environmental prerequisites for the later QL-V handover.
+
 ## Architecture
 
 ```mermaid
@@ -77,6 +118,7 @@ flowchart TD
     R --> T[Approved trusted bundle]
     R --> S[Protected service identities and units]
     S --> I[Signer, observer, reviewer, C3 and custodian]
+    I --> M[Reviewer-signed artifact manifest]
     H --> E[QL-I producer launcher]
     E --> O[Independent fresh containment observer]
     O --> E
@@ -177,12 +219,14 @@ flowchart TD
 ```
 
 Systemd unit definitions are source-owned under `services/systemd/`. The
-administrator service is the only privileged boundary and is fixed-purpose;
-the other units run under separate service identities with restricted paths,
-resources and address families. The actual systemd installation remains a
-future administrator action. If the host lacks compatible systemd support,
-the policy must identify an independently approved equivalent; the candidate
-does not invent a fallback process manager.
+administrator service and root-owned socket-activated containment launcher are
+fixed-purpose boundaries; the other units run under separate service
+identities with restricted paths, resources and address families. The launcher
+accepts only fixed producer/fetch shapes, verifies the executor peer UID, and
+drops to that UID before candidate code starts. The actual systemd installation
+remains a future administrator action. If the host lacks compatible systemd
+support, the policy must identify an independently approved equivalent; the
+candidate does not invent a fallback process manager.
 
 ## Existing infrastructure reused
 
@@ -216,10 +260,10 @@ platform:
 | TC0 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Repository, branch, host/storage observations and source gap ledger were inspected read-only. No protected trust material was read. |
 | TC1 | `SOURCE_IMPLEMENTED_UNVALIDATED` | `qualification_trust_capsule.py`, trusted-bundle manifest/contracts and fixed units verify external approval, exact files, architecture, policy revision and atomic version installation. No bundle was approved or installed. |
 | TC2 | `SOURCE_IMPLEMENTED_UNVALIDATED` | `reconcile`, `serve_admin`, fixed request client, state classification, change-only actions, transaction markers and rollback-preserving pointer updates implement the future autonomous path. No account, directory, service or policy was changed. |
-| TC3 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Fixed service entrypoints connect the existing signer, runtime observer, reviewer, C3 and credential owners. Private keys and live ledgers were not created or opened. |
-| TC4 | `SOURCE_IMPLEMENTED_UNVALIDATED` | The QTC containment observer, native nftables readback and unprivileged launcher bind run, host, fixed namespace, cgroup, launcher, policy, allowed destinations, child/DNS/redirect state, resource scope and freshness. No namespace, firewall, cgroup or network rule was changed. |
+| TC3 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Fixed service entrypoints connect the existing signer, runtime observer, reviewer, C3 and credential owners. First enrollment now initializes or reuses role-specific ledgers and keys through existing owners. Private keys and live ledgers were not created or opened. |
+| TC4 | `SOURCE_IMPLEMENTED_UNVALIDATED` | The administrator-only containment owner has source paths for the native namespace, nftables policy, DNS bindings and cgroup-v2 limits; the unprivileged launcher admits descendants into the fixed cgroup, while the observer binds fresh readback to run/host/namespace/cgroup/launcher/policy. No namespace, firewall, cgroup or network rule was changed. |
 | TC5 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Exact clean source, commit/tree, baseline, bundle approval, policy revisions, expiry/revocation and production denial are evaluated from an external signed candidate record. No candidate authorization was issued. |
-| TC6 | `SOURCE_IMPLEMENTED_UNVALIDATED` | QTC source regressions cover installation, privilege, reconciliation, identity, reviewer, custody, containment, resource, lifecycle and sequencing negative cases. The focused QTC lane passed 31 tests and the directly affected QL-I authority/runtime/producer/external/orchestration lane passed 43 tests; protected-runtime and broad lanes remain deferred. |
+| TC6 | `SOURCE_IMPLEMENTED_UNVALIDATED` | QTC/OTE source regressions cover first enrollment, policy sequencing, custody, artifact observation, reconciliation, identity, reviewer, containment, resource, lifecycle and sequencing negative cases. The focused QTC/OTE lane passed 44 tests and the directly affected QL-I authority/runtime/producer/external/orchestration lane passed 43 tests; protected-runtime and broad lanes remain deferred. |
 | TC7 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Host readiness, JSON/status contracts, traceability, QL-I implementation notes, QL-V handover and storage guidance are integrated. Publication readback is the only post-commit external confirmation; CI is not inspected. |
 
 ## Trusted installation and standing policy
@@ -259,6 +303,13 @@ its signed attestation is included in the exact evidence-signing request and is
 verified by the signer before a purpose-specific evidence receipt is accepted.
 An internally consistent executor claim is insufficient.
 
+For candidate eligibility, the reviewer also exposes only the fixed
+`observe-artifacts` operation to the delegated authority. It hashes the
+administrator-approved bundle files, writes the signed non-secret manifest
+with atomic replacement and returns its digest. The delegated authority keeps
+the request/replay ledger and never accepts a candidate-selected filesystem
+path.
+
 Credential rotation and revocation require a role-specific review attestation,
 current public-key match, one-use operation ID/nonce, durable state, replay
 ledger, signed response and trust-continuity readback. Initial role state and
@@ -279,21 +330,26 @@ egress observation and a fresh QTC observation with the exact run ID. The
 observation is rejected if it is stale, future-dated, replayed, from another
 host/namespace/cgroup/launcher/policy, missing child/DNS/redirect containment,
 or outside the approved destination/resource scope. The independent observer
-also checks the run-bound QL-I egress observation. The native enforcement owner
-performs bounded read-only verification of the administrator-owned fixed
-namespace and `inet/pocketlab_qtc` nftables table, including the fail-closed
-output chain, DNS containment chain, approved-host set and scope comments.
-Creating that namespace, table, cgroup or ruleset remains a future authorized
-installation/qualification requirement.
+also checks the run-bound QL-I egress observation. The administrator-only
+native enforcement owner establishes or reuses the fixed namespace, cgroup-v2
+limits and `inet/pocketlab_qtc` nftables table, including the fail-closed
+output chain, DNS containment chain, approved-host set and scope comments. A
+populated cgroup with incompatible limits, an unknown table or changed
+bindings blocks rather than being overwritten. The source path exists; its
+installation and actual readback remain future authorized operations.
 
 Candidate eligibility reads the protected external record at
 `/etc/pocketlab-lite/qtc-candidate-eligibility.json`. It requires exact
 repository, branch, clean checkout, candidate commit/tree, reviewed baseline,
 workspace identity, artifact and bundle digests, policy revisions, expiry,
 revocation state, development environment and qualification-not-started state.
-The candidate cannot write this record or the standing policy. GitHub
-provenance is not required; any future provenance input must remain an
-independently verified supplemental fact.
+Artifact digests are independently observed by the producer-reviewer service
+from the fixed approved bundle file set and are signed in
+`/var/lib/pocketlab-qualification/producer-reviewer/artifact-manifest.json`;
+the delegated service rejects a candidate claim that does not match that
+manifest. The candidate cannot write this record, the manifest or the standing
+policy. GitHub provenance is not required; any future provenance input must
+remain an independently verified supplemental fact.
 
 ## Developer interface and blocked states
 
@@ -386,14 +442,15 @@ logs may be removed only after ownership, inactivity, reference safety and
 retention are established. Plaintext credentials and private keys are never
 sent to ordinary NAS development archives.
 
-The source implementation session performed bounded storage inspection and
+The preceding QTC source session performed bounded storage inspection and
 removed only fourteen inactive, session-owned pytest scratch directories under
 the developer state root after ownership and reference checks; no logs,
-historical evidence or protected state was removed. The authorized
-Pocket-Lab-Lite-Dev NAS destination was available and verified, but no safe
-archive candidate was identified, so no NAS write was performed. Exact
-capacity, inode, footprint and reclamation observations are recorded in the
-external continuation report.
+historical evidence or protected state was removed. During this OTE
+continuation no additional deletion or archive write was justified: the
+working tree, protected evidence and unknown state were preserved. The
+authorized Pocket-Lab-Lite-Dev NAS destination was not used for this source
+publication. Exact capacity, inode, footprint and reclamation observations
+are recorded in the external continuation report.
 
 The trust model explicitly assumes that the WSL2 administrator/root boundary,
 protected Linux paths, systemd (where used), delegated namespace/cgroup and
@@ -405,8 +462,8 @@ trust.
 
 ## Deferred validation and rollback
 
-The focused QTC source regression target (31 tests) and directly affected QL-I
-source lane (43 tests) have been executed. Broad regression
+The focused QTC/OTE source regression target (44 tests) and directly affected
+QL-I source lane (43 tests) have been executed. Broad regression
 tasks, protected schema/readiness validation, builds, static checks, service
 starts, administrator operations, credential creation/rotation/revocation,
 network changes, namespace/cgroup changes, producer workloads, runtime cutover,

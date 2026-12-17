@@ -219,6 +219,9 @@ def test_traceability_is_deferred_and_complete():
     assert matrix["qualification_execution"] == "DEFERRED_EXECUTION"
     assert [row["id"] for row in matrix["acceptance"]] == [f"QTC-G{i:02d}" for i in range(1, 25)]
     assert all(row["source_disposition"] != "PASS" for row in matrix["acceptance"])
+    assert [row["id"] for row in matrix["ote_first_enrollment"]] == [f"OTE-F0{i}" for i in range(1, 7)]
+    assert all(row["source_disposition"] == "SOURCE_IMPLEMENTED_UNVALIDATED"
+               for row in matrix["ote_first_enrollment"])
 
 
 def test_handover_keeps_execution_deferred():

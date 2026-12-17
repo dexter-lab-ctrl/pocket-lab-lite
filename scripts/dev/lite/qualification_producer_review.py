@@ -273,6 +273,7 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
                         os.geteuid())
     if _reviewer_public_hex(key) != service["public_key"]:
         _fail("QLI_PRODUCER_REVIEWER_KEY_PIN_CHANGED")
+    bundle = qtc.verify_trusted_bundle(qtc_policy, checked)
     if socket_path.exists() or socket_path.is_symlink():
         _fail("QLI_PRODUCER_REVIEWER_SOCKET_EXISTS")
     parent = socket_path.parent
@@ -280,6 +281,11 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
         _fail("QLI_PRODUCER_REVIEWER_SOCKET_CUSTODY_INVALID")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(socket_path))
+        # The delegated authority is the only additional peer allowed to ask
+        # for an artifact observation.  The unit grants this service the
+        # delegated service group solely for this fixed socket ACL; peer UID
+        # checking below remains mandatory.
+        os.chown(socket_path, service["uid"], checked["services"]["delegated_authority"]["uid"])
         os.chmod(socket_path, 0o660)
         listener.listen(4)
         while True:
@@ -289,7 +295,8 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
                 try:
                     _, uid, _ = struct.unpack("3i", connection.getsockopt(
                         socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
-                    if uid != int(policy["executor_uid"]):
+                    if uid not in {int(policy["executor_uid"]),
+                                   int(checked["services"]["delegated_authority"]["uid"])}:
                         continue
                     header = connection.recv(4)
                     if len(header) != 4:
@@ -304,44 +311,105 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
                             raise ReviewError("QLI_PRODUCER_REVIEWER_REQUEST_INVALID")
                         raw.extend(chunk)
                     request = p.decode(bytes(raw))
-                    if (not isinstance(request, dict)
-                            or set(request) != {"schema_version", "operation", "case_id", "run_id",
-                                                 "source_commit", "source_tree", "policy_digest", "production_access"}
-                            or request["schema_version"] != "pocketlab-lite.qtc-producer-review-request/v1"
-                            or request["operation"] != "review" or request["case_id"] not in CASES
-                            or not _hex(request["run_id"], 32)
-                            or request["source_commit"] != policy["source_head"]
-                            or request["source_tree"] != policy["source_tree"]
-                            or request["policy_digest"] != policy_digest
-                            or request["production_access"] is not False):
+                    if not isinstance(request, dict):
                         raise ReviewError("QLI_PRODUCER_REVIEWER_REQUEST_INVALID")
-                    run_root = Path(policy["evidence_root"]) / "qli-runs" / request["run_id"]
-                    output = run_root / request["case_id"] / "output"
-                    body = _draft(output, request["case_id"], workspace_root=Path(policy["checkout"]))
-                    fixture = body["fixture_observation"]
-                    attestation = {
-                        "schema_version": "pocketlab-lite.qtc-producer-review-attestation/v1",
-                        "case_id": request["case_id"], "run_id": request["run_id"],
-                        "source_commit": body["source_head"], "source_tree": body["source_tree"],
-                        "draft_digest": p.digest(body),
-                        "artifact_digest": p.digest(fixture),
-                        "resource_observation_digest": p.digest(body["evidence_payload"]["resources"]),
-                        "preservation_digest": p.digest(fixture["preservation"]),
-                        "reviewer_identity": "qtc-producer-reviewer",
-                        "reviewer_key_id": service["unit"],
-                        "observed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                        "production_access": False, "signature": "", "sanitized": True,
-                    }
-                    attestation["signature"] = base64.urlsafe_b64encode(
-                        key.sign(p.canonical({key: value for key, value in attestation.items()
-                                              if key != "signature"}))).decode("ascii").rstrip("=")
-                    response = {
-                        "schema_version": "pocketlab-lite.qtc-producer-review-response/v1",
-                        "status": "observed", "case_id": request["case_id"], "run_id": request["run_id"],
-                        "attestation": attestation, "attestation_digest": p.digest(attestation),
-                        "fresh_generation": True, "enhanced": True, "production_access": False,
-                        "sanitized": True,
-                    }
+                    if request.get("operation") == "observe-artifacts":
+                        expected = {"schema_version", "operation", "request_id", "policy_digest",
+                                    "repository", "branch", "source_commit", "source_tree",
+                                    "baseline_commit", "trusted_bundle_digest", "artifact_names",
+                                    "production_access"}
+                        names = request.get("artifact_names")
+                        if (uid != int(checked["services"]["delegated_authority"]["uid"])
+                                or set(request) != expected
+                                or request["schema_version"] != "pocketlab-lite.qtc-artifact-observation-request/v1"
+                                or not _hex(request["request_id"], 32)
+                                or request["repository"] != qtc.REPOSITORY
+                                or request["branch"] != qtc.BRANCH
+                                or request["source_commit"] != policy["source_head"]
+                                or request["source_tree"] != policy["source_tree"]
+                                or request["baseline_commit"] != checked["candidate"]["baseline_commit"]
+                                or request["policy_digest"] != policy_digest
+                                or request["trusted_bundle_digest"] != bundle["approval_digest"]
+                                or not isinstance(names, list) or names != sorted(set(names))
+                                or not names or set(names) - set(bundle["file_digests"])
+                                or any(not qtc._safe_relative(name) for name in names)
+                                or request["production_access"] is not False):
+                            raise ReviewError("QLI_PRODUCER_ARTIFACT_OBSERVATION_REQUEST_INVALID")
+                        artifact_digests = {name: bundle["file_digests"][name] for name in names}
+                        now = datetime.now(timezone.utc)
+                        manifest = {
+                            "schema_version": "pocketlab-lite.qtc-artifact-observation/v1",
+                            "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+                            "candidate_commit": request["source_commit"],
+                            "candidate_tree": request["source_tree"],
+                            "baseline_commit": request["baseline_commit"],
+                            "artifact_digests": artifact_digests,
+                            "trusted_bundle_digest": bundle["approval_digest"],
+                            "policy_revision": qtc_policy["policy_revision"],
+                            "authority_epoch": qtc_policy["authority_epoch"],
+                            "delegation_revision": qtc_policy["delegation_revision"],
+                            "observed_at": qtc._utc(now),
+                            "fresh_until": qtc._utc(now + timedelta(minutes=15)),
+                            "observer_key_id": service["unit"],
+                            "observation_digest": "", "signature": "",
+                            "production_access": False,
+                            "qualification_execution": "not_started", "sanitized": True,
+                        }
+                        manifest["observation_digest"] = p.digest(
+                            {key: value for key, value in manifest.items()
+                             if key not in {"signature", "observation_digest"}})
+                        manifest["signature"] = base64.urlsafe_b64encode(
+                            key.sign(p.canonical({key: value for key, value in manifest.items()
+                                                  if key != "signature"}))).decode("ascii").rstrip("=")
+                        qtc._atomic_write(qtc.ARTIFACT_MANIFEST_PATH, manifest,
+                                          owner=service["uid"], mode=0o644)
+                        response = {
+                            "schema_version": "pocketlab-lite.qtc-artifact-observation-response/v1",
+                            "status": "observed", "request_id": request["request_id"],
+                            "manifest_digest": p.digest(manifest),
+                            "artifact_digests": artifact_digests,
+                            "production_access": False, "sanitized": True,
+                        }
+                    else:
+                        expected = {"schema_version", "operation", "case_id", "run_id",
+                                    "source_commit", "source_tree", "policy_digest", "production_access"}
+                        if (uid != int(policy["executor_uid"])
+                                or set(request) != expected
+                                or request["schema_version"] != "pocketlab-lite.qtc-producer-review-request/v1"
+                                or request["operation"] != "review" or request["case_id"] not in CASES
+                                or not _hex(request["run_id"], 32)
+                                or request["source_commit"] != policy["source_head"]
+                                or request["source_tree"] != policy["source_tree"]
+                                or request["policy_digest"] != policy_digest
+                                or request["production_access"] is not False):
+                            raise ReviewError("QLI_PRODUCER_REVIEWER_REQUEST_INVALID")
+                        run_root = Path(policy["evidence_root"]) / "qli-runs" / request["run_id"]
+                        output = run_root / request["case_id"] / "output"
+                        body = _draft(output, request["case_id"], workspace_root=Path(policy["checkout"]))
+                        fixture = body["fixture_observation"]
+                        attestation = {
+                            "schema_version": "pocketlab-lite.qtc-producer-review-attestation/v1",
+                            "case_id": request["case_id"], "run_id": request["run_id"],
+                            "source_commit": body["source_head"], "source_tree": body["source_tree"],
+                            "draft_digest": p.digest(body),
+                            "artifact_digest": p.digest(fixture),
+                            "resource_observation_digest": p.digest(body["evidence_payload"]["resources"]),
+                            "preservation_digest": p.digest(fixture["preservation"]),
+                            "reviewer_identity": "qtc-producer-reviewer",
+                            "reviewer_key_id": service["unit"],
+                            "observed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                            "production_access": False, "signature": "", "sanitized": True,
+                        }
+                        attestation["signature"] = base64.urlsafe_b64encode(
+                            key.sign(p.canonical({key: value for key, value in attestation.items()
+                                                  if key != "signature"}))).decode("ascii").rstrip("=")
+                        response = {
+                            "schema_version": "pocketlab-lite.qtc-producer-review-response/v1",
+                            "status": "observed", "case_id": request["case_id"], "run_id": request["run_id"],
+                            "attestation": attestation, "attestation_digest": p.digest(attestation),
+                            "fresh_generation": True, "enhanced": True, "production_access": False,
+                            "sanitized": True,
+                        }
                     encoded = p.canonical(response)
                     connection.sendall(struct.pack("!I", len(encoded)) + encoded)
                 except (ReviewError, OSError, TypeError, ValueError, KeyError):

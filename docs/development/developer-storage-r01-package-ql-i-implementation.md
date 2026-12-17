@@ -483,10 +483,21 @@ lifecycle, with the following additive protected boundary:
   the Stage Zero Owner-authorized enrollment handoff. The unprivileged
   `prepare` path records only a reviewable plan; the protected no-argument
   path requires root-owned staging, the pinned QL-I administrator root and a
-  sanitized environment before publishing QTC state.
+  sanitized environment before publishing QTC state. A fresh authorized host
+  materializes the exact checkout, establishes native containment, initializes
+  role ledgers and then constructs the complete QL-I policy; an existing host
+  must already have a complete, source-bound policy and valid trust state.
 - `qualification_delegated_authority.py` provides the narrow candidate-
   eligibility issuer with its own key, scope digest, expiry and replay ledger;
-  it cannot install software, alter policy or issue a privileged command.
+  it cannot install software, alter policy or issue a privileged command. Its
+  artifact claims are obtained through the fixed producer-reviewer observation
+  operation and signed manifest, never accepted from the candidate alone.
+- `qualification_containment_enforcement.py` contains the administrator-only
+  native namespace, nftables, DNS and cgroup-v2 establishment path. The
+  socket-activated systemd launcher owns namespace placement, verifies the
+  executor peer, drops to the executor UID, and attaches before child
+  creation so descendants remain in the delegated resource boundary; actual
+  establishment remains deferred.
 
 Finding 1 is corrected at source by making initial trust an explicit external
 prerequisite and by providing a fixed administrator boundary for routine
@@ -510,7 +521,7 @@ the QTC source seams for affected gates while preserving each historical
 `previous_disposition`; no historical Q/Q-R evidence was rewritten and no
 unrelated QL-I gate was closed.
 
-The focused QTC source regression target was executed with 31 passing tests and
+The focused QTC/OTE source regression target was executed with 44 passing tests and
 the directly affected QL-I authority/runtime/producer/external/orchestration
 lane was executed with 43 passing tests; broader QL-I/QL-V regressions remain
 `AUTHORED — NOT EXECUTED`. The existing

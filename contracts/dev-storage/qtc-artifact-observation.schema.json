@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC independently observed artifact manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "branch", "candidate_commit", "candidate_tree", "baseline_commit", "artifact_digests", "trusted_bundle_digest", "policy_revision", "authority_epoch", "delegation_revision", "observed_at", "fresh_until", "observer_key_id", "observation_digest", "signature", "production_access", "qualification_execution", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-artifact-observation/v1"},
+    "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+    "branch": {"const": "feat/dev-storage-p5-automated-maintenance"},
+    "candidate_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "candidate_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "artifact_digests": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+    "trusted_bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "policy_revision": {"type": "string", "minLength": 1},
+    "authority_epoch": {"type": "string", "minLength": 1},
+    "delegation_revision": {"type": "string", "minLength": 1},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "fresh_until": {"type": "string", "format": "date-time"},
+    "observer_key_id": {"const": "pocketlab-qualification-producer-reviewer.service"},
+    "observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "signature": {"type": "string", "minLength": 1},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}

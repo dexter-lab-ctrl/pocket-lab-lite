@@ -1,0 +1,37 @@
+[Unit]
+Description=Pocket Lab Lite fixed QL-I containment launcher
+Requires=pocketlab-qualification-containment-launcher.socket
+After=local-fs.target pocketlab-qualification-containment-launcher.socket
+ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve
+Environment=PATH=/usr/bin:/bin
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+NetworkNamespacePath=/run/netns/pocketlab-qualification
+BindReadOnlyPaths=/run/netns/pocketlab-qualification
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification /sys/fs/cgroup/pocketlab-qualification
+MemoryMax=768M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

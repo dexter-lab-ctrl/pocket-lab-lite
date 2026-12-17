@@ -150,6 +150,7 @@
         "scripts/dev/lite/qualification_egress.py",
         "scripts/dev/lite/qualification_containment_enforcement.py",
         "scripts/dev/lite/qualification_containment_observer.py",
+        "scripts/dev/lite/qualification_containment_launcher.py",
         "scripts/dev/lite/qualification_host_setup.py",
         "scripts/dev/lite/qualification_machine_controller.py",
         "scripts/dev/lite/dev_storage_r01_live_policy.py"
@@ -171,6 +172,7 @@
         "scripts/dev/lite/qualification_egress.py#run_child",
         "scripts/dev/lite/qualification_containment_enforcement.py#readback",
         "scripts/dev/lite/qualification_containment_observer.py#observe_once",
+        "scripts/dev/lite/qualification_containment_launcher.py#_attach_to_delegated_cgroup",
         "scripts/dev/lite/qualification_host_setup.py#discover",
         "scripts/dev/lite/qualification_machine_controller.py#prepare"
       ],
@@ -509,11 +511,13 @@
         "scripts/dev/lite/qualification_host_enrollment.py",
         "scripts/dev/lite/qualification_delegated_authority.py",
         "scripts/dev/lite/qli-enroll",
+        "tests/dev/test_dev_storage_qtc_ote.py",
         "Taskfile.yml"
       ],
       "regression_source": [
         "tests/dev/test_dev_storage_qli_orchestration.py",
-        "tests/dev/test_dev_storage_qtc_enrollment.py"
+        "tests/dev/test_dev_storage_qtc_enrollment.py",
+        "tests/dev/test_dev_storage_qtc_ote.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 must execute discovery and, if needed, the separately authorized administrator action.",
@@ -528,6 +532,7 @@
         "scripts/dev/lite/qualification_host_setup.py#prepare_unprivileged",
         "scripts/dev/lite/qualification_host_enrollment.py#prepare",
         "scripts/dev/lite/qualification_host_enrollment.py#enroll",
+        "scripts/dev/lite/qualification_host_enrollment.py#_initial_qli_policy",
         "scripts/dev/lite/qli-enroll",
         "scripts/dev/lite/qualification_trust_capsule.py#request_reconciliation",
         "Taskfile.yml#lite:dev:qualification:setup"
@@ -747,6 +752,7 @@
         "tests/dev/test_dev_storage_qli_orchestration.py",
         "tests/dev/test_dev_storage_qtc_source.py",
         "tests/dev/test_dev_storage_qtc_enrollment.py",
+        "tests/dev/test_dev_storage_qtc_ote.py",
         "Taskfile.yml"
       ],
       "regression_source": [
@@ -766,6 +772,7 @@
         "tests/dev/test_dev_storage_qli_orchestration.py#test_orchestration_recovery_marks_started_stage_uncertain",
         "tests/dev/test_dev_storage_qtc_source.py#test_admin_request_has_fixed_shape",
         "tests/dev/test_dev_storage_qtc_enrollment.py#test_enrollment_is_fixed_owner_boundary",
+        "tests/dev/test_dev_storage_qtc_ote.py#test_artifact_digests_require_independent_reviewer_observation",
         "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
       ],
       "execution_path": "focused QTC and authority/producer/signer/C3/runtime/recovery/CLI/storage lanes -> aggregate deferred QL-I suite",

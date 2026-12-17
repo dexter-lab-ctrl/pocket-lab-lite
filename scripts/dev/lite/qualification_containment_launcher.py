@@ -12,21 +12,33 @@ accepts a shell, executable path or policy path from a caller.
 from __future__ import annotations
 
 import os
+import base64
+import io
+import json
 from pathlib import Path
+import pwd
+import re
 import resource
 import socket
+import stat
+import struct
 import subprocess
 import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
 from qualification_egress import EgressError, require_effective, validate_url
 
 
 MAX_FETCH = 512 * 1024 * 1024
 MAX_ARGUMENTS = 64
+MAX_MESSAGE = 512 * 1024
+MAX_SERVER_DIAGNOSTIC = 16 * 1024
+LAUNCHER_PROTOCOL = "pocketlab-lite.qtc-containment-launcher/v1"
+LAUNCHER_SOCKET_PATH = Path("/run/pocketlab-qualification/containment-launcher.sock")
 ALLOWED_SCRIPTS = {
     "dev_storage_qualification_preflight.py",
     "dev_storage_case_runner.py",
@@ -68,7 +80,7 @@ def _limits(policy: dict) -> None:
         raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED") from exc
 
 
-def _environment(policy: dict) -> dict[str, str]:
+def _environment(policy: dict, run_id: str | None = None) -> dict[str, str]:
     egress = policy["egress"]
     allowed = {"LANG", "LC_ALL", "PATH", "PYTHONUNBUFFERED"}
     environment = {key: value for key, value in os.environ.items()
@@ -88,8 +100,8 @@ def _environment(policy: dict) -> dict[str, str]:
         "POCKETLAB_QLI_EGRESS_POLICY_DIGEST": egress["policy_digest"],
         "POCKETLAB_QLI_EGRESS_LAUNCHER_SHA256": egress["launcher_sha256"],
     })
-    if "POCKETLAB_QLI_RUN_ID" in os.environ:
-        environment["POCKETLAB_QLI_RUN_ID"] = os.environ["POCKETLAB_QLI_RUN_ID"]
+    if run_id is not None:
+        environment["POCKETLAB_QLI_RUN_ID"] = run_id
     if os.environ.get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1":
         environment["POCKETLAB_QTC_CONTAINMENT_REQUIRED"] = "1"
     return environment
@@ -120,12 +132,42 @@ def _fixed_child(policy: dict, argv: list[str]) -> None:
             _fail("QLI_LAUNCHER_SCRIPT_DENIED")
 
 
+def _attach_to_delegated_cgroup(policy: dict) -> None:
+    """Move this launcher into the one administrator-delegated cgroup.
+
+    The launcher is unprivileged and accepts no cgroup path from its caller.
+    Descendants inherit membership, so the fixed child and its pip/process
+    tree remain inside the same resource boundary.
+    """
+    path = Path(policy.get("cgroup_parent", ""))
+    if path != Path("/sys/fs/cgroup/pocketlab-qualification") or path.is_symlink() or not path.is_dir():
+        _fail("QLI_LAUNCHER_CGROUP_SCOPE_INVALID")
+    info = path.stat()
+    if (info.st_uid != os.geteuid() or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) & 0o022):
+        _fail("QLI_LAUNCHER_CGROUP_CUSTODY_INVALID")
+    target = path / "cgroup.procs"
+    if target.is_symlink() or not target.is_file():
+        _fail("QLI_LAUNCHER_CGROUP_UNAVAILABLE")
+    try:
+        fd = os.open(target, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            os.write(fd, str(os.getpid()).encode("ascii"))
+        finally:
+            os.close(fd)
+        members = (path / "cgroup.procs").read_text(encoding="ascii").split()
+    except (OSError, UnicodeError) as exc:
+        raise LauncherError("QLI_LAUNCHER_CGROUP_ADMISSION_FAILED") from exc
+    if str(os.getpid()) not in members:
+        _fail("QLI_LAUNCHER_CGROUP_ADMISSION_UNCONFIRMED")
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, response, code, msg, headers, newurl):
         raise LauncherError("QLI_LAUNCHER_REDIRECT_DENIED")
 
 
-def _fetch(policy: dict, argv: list[str]) -> int:
+def _fetch(policy: dict, argv: list[str], *, output: io.BytesIO | None = None) -> int:
     if len(argv) != 4 or argv[0] != "--fetch" or argv[2] != "--max-bytes":
         _fail("QLI_LAUNCHER_FETCH_SHAPE_INVALID")
     url = argv[1]
@@ -156,32 +198,38 @@ def _fetch(policy: dict, argv: list[str]) -> int:
         raise
     except (HTTPError, URLError, OSError, socket.timeout) as exc:
         raise LauncherError("QLI_LAUNCHER_FETCH_FAILED") from exc
-    sys.stdout.buffer.write(content)
-    sys.stdout.buffer.flush()
+    if output is None:
+        sys.stdout.buffer.write(content)
+        sys.stdout.buffer.flush()
+    else:
+        output.write(content)
     return 0
 
 
-def run(policy: dict, child: list[str]) -> int:
+def run(policy: dict, child: list[str], *, run_id: str | None = None,
+        require_qtc: bool = False, output: io.BytesIO | None = None) -> int:
     require_complete_qli_policy(policy)
     if policy.get("production_access") is not False:
         _fail("QLI_PRODUCTION_ACCESS_DENIED")
-    run_id = os.environ.get("POCKETLAB_QLI_RUN_ID")
+    run_id = run_id or os.environ.get("POCKETLAB_QLI_RUN_ID")
     _no_new_privs()
     _limits(policy)
     if os.geteuid() == 0:
         _fail("QLI_LAUNCHER_ROOT_DENIED")
     require_effective(policy, run_id=run_id)
-    if os.environ.get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1":
+    if require_qtc:
         import qualification_trust_capsule as qtc
         if not isinstance(run_id, str):
             _fail("QTC_RUN_ID_REQUIRED")
         qtc.require_run_containment(policy, run_id)
+    _attach_to_delegated_cgroup(policy)
     if child[:1] == ["--fetch"]:
-        return _fetch(policy, child)
+        return _fetch(policy, child, output=output)
     _fixed_child(policy, child)
     try:
-        result = subprocess.run(child, cwd=Path(policy["checkout"]), env=_environment(policy),
+        result = subprocess.run(child, cwd=Path(policy["checkout"]), env=_environment(policy, run_id),
                                 stdin=subprocess.DEVNULL, check=False,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 start_new_session=True,
                                 timeout=int(policy["egress"]["total_seconds"]))
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -189,9 +237,190 @@ def run(policy: dict, child: list[str]) -> int:
     return int(result.returncode)
 
 
+def _receive(connection: socket.socket) -> dict:
+    header = connection.recv(4)
+    if len(header) != 4:
+        _fail("QLI_LAUNCHER_PROTOCOL_INVALID")
+    size = struct.unpack("!I", header)[0]
+    if not 0 < size <= MAX_MESSAGE:
+        _fail("QLI_LAUNCHER_MESSAGE_LIMIT")
+    raw = bytearray()
+    while len(raw) < size:
+        chunk = connection.recv(size - len(raw))
+        if not chunk:
+            _fail("QLI_LAUNCHER_PROTOCOL_INVALID")
+        raw.extend(chunk)
+    value = p.decode(bytes(raw))
+    if not isinstance(value, dict):
+        _fail("QLI_LAUNCHER_REQUEST_INVALID")
+    return value
+
+
+def _send(connection: socket.socket, value: dict) -> None:
+    raw = p.canonical(value)
+    if len(raw) > MAX_MESSAGE:
+        _fail("QLI_LAUNCHER_RESPONSE_LIMIT")
+    connection.sendall(struct.pack("!I", len(raw)) + raw)
+
+
+def _encoded(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+
+
+def _decoded(value: object) -> bytes:
+    if not isinstance(value, str) or len(value) > MAX_MESSAGE:
+        _fail("QLI_LAUNCHER_RESPONSE_INVALID")
+    try:
+        return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    except (TypeError, ValueError) as exc:
+        raise LauncherError("QLI_LAUNCHER_RESPONSE_INVALID") from exc
+
+
+def _client(policy: dict, policy_digest: str, child: list[str]) -> int:
+    """Send one fixed child request to the namespace-owning systemd service."""
+    qtc_required = os.environ.get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1"
+    run_id = os.environ.get("POCKETLAB_QLI_RUN_ID", "")
+    if qtc_required and not re.fullmatch(r"[a-f0-9]{32}", run_id):
+        _fail("QTC_RUN_ID_REQUIRED")
+    capture_stdout = child[:1] == ["--fetch"]
+    maximum = 0
+    if capture_stdout:
+        if len(child) != 4 or child[2] != "--max-bytes":
+            _fail("QLI_LAUNCHER_FETCH_SHAPE_INVALID")
+        try:
+            maximum = int(child[3])
+        except (TypeError, ValueError) as exc:
+            raise LauncherError("QLI_LAUNCHER_RESPONSE_LIMIT_INVALID") from exc
+        if maximum <= 0 or maximum > min(int(policy["egress"]["max_response_bytes"]), MAX_FETCH):
+            _fail("QLI_LAUNCHER_RESPONSE_LIMIT_INVALID")
+    request = {
+        "schema_version": LAUNCHER_PROTOCOL,
+        "policy_digest": policy_digest,
+        "run_id": run_id,
+        "qtc_required": qtc_required,
+        "child": child,
+        "capture_stdout": capture_stdout,
+        "max_stdout": maximum,
+    }
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(10)
+        connection.connect(str(LAUNCHER_SOCKET_PATH))
+        _send(connection, request)
+        response = _receive(connection)
+    expected = {"schema_version", "status", "returncode", "stdout", "stderr", "sanitized"}
+    if (set(response) != expected or response["schema_version"] != LAUNCHER_PROTOCOL
+            or response["status"] not in {"completed", "blocked"}
+            or type(response["returncode"]) is not int or response["sanitized"] is not True):
+        _fail("QLI_LAUNCHER_RESPONSE_INVALID")
+    stdout = _decoded(response["stdout"])
+    stderr = _decoded(response["stderr"])
+    if len(stdout) > maximum:
+        _fail("QLI_LAUNCHER_RESPONSE_LIMIT")
+    if stdout:
+        sys.stdout.buffer.write(stdout)
+        sys.stdout.buffer.flush()
+    if stderr:
+        sys.stderr.buffer.write(stderr[:MAX_SERVER_DIAGNOSTIC])
+        sys.stderr.buffer.flush()
+    return response["returncode"]
+
+
+def _drop_to_executor(uid: int) -> None:
+    if os.geteuid() != 0 or type(uid) is not int or uid <= 0:
+        _fail("QLI_LAUNCHER_EXECUTOR_CUSTODY_INVALID")
+    try:
+        account = pwd.getpwuid(uid)
+        os.initgroups(account.pw_name, account.pw_gid)
+        os.setgid(account.pw_gid)
+        os.setuid(uid)
+    except (KeyError, OSError) as exc:
+        raise LauncherError("QLI_LAUNCHER_EXECUTOR_DROP_FAILED") from exc
+    if os.geteuid() != uid:
+        _fail("QLI_LAUNCHER_EXECUTOR_DROP_FAILED")
+
+
+def _serve_connection(connection: socket.socket, policy: dict) -> None:
+    try:
+        # The socket service may outlive a policy revision.  Reopen the
+        # protected policy for every request so expiry/revocation cannot wait
+        # for a service restart.
+        policy, _ = load()
+        require_complete_qli_policy(policy)
+        _, peer_uid, _ = struct.unpack(
+            "3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+        if peer_uid != int(policy["executor_uid"]):
+            _fail("QLI_LAUNCHER_CALLER_DENIED")
+        request = _receive(connection)
+        expected = {"schema_version", "policy_digest", "run_id", "qtc_required", "child",
+                    "capture_stdout", "max_stdout"}
+        if (set(request) != expected or request["schema_version"] != LAUNCHER_PROTOCOL
+                or request["policy_digest"] != policy["egress"]["policy_digest"]
+                or not isinstance(request["run_id"], str)
+                or type(request["qtc_required"]) is not bool
+                or not isinstance(request["child"], list)
+                or type(request["capture_stdout"]) is not bool
+                or type(request["max_stdout"]) is not int or request["max_stdout"] < 0
+                or (request["qtc_required"]
+                    and not re.fullmatch(r"[a-f0-9]{32}", request["run_id"]))
+                or (not request["qtc_required"] and request["run_id"]
+                    and not re.fullmatch(r"[a-f0-9]{32}", request["run_id"]))):
+            _fail("QLI_LAUNCHER_REQUEST_INVALID")
+        child = request["child"]
+        capture_stdout = request["capture_stdout"]
+        maximum = request["max_stdout"]
+        if capture_stdout != (child[:1] == ["--fetch"]):
+            _fail("QLI_LAUNCHER_REQUEST_INVALID")
+        if maximum > min(int(policy["egress"]["max_response_bytes"]), MAX_FETCH):
+            _fail("QLI_LAUNCHER_RESPONSE_LIMIT_INVALID")
+        _fixed_child(policy, child)
+        output = io.BytesIO() if capture_stdout else None
+        _drop_to_executor(int(policy["executor_uid"]))
+        returncode = run(policy, child, run_id=request["run_id"] or None,
+                         require_qtc=request["qtc_required"], output=output)
+        stdout = output.getvalue() if output is not None else b""
+        _send(connection, {"schema_version": LAUNCHER_PROTOCOL, "status": "completed",
+                           "returncode": returncode, "stdout": _encoded(stdout),
+                           "stderr": "", "sanitized": True})
+    except (EgressError, LauncherError, OSError, ValueError, TypeError, KeyError) as exc:
+        diagnostic = (str(exc) or "QLI_LAUNCHER_BLOCKED").encode("ascii", "replace")
+        _send(connection, {"schema_version": LAUNCHER_PROTOCOL, "status": "blocked",
+                           "returncode": 2, "stdout": "", "stderr": _encoded(diagnostic[:MAX_SERVER_DIAGNOSTIC]),
+                           "sanitized": True})
+
+
+def serve() -> None:
+    """Serve fixed child requests from systemd socket activation."""
+    if os.geteuid() != 0:
+        _fail("QLI_LAUNCHER_SERVICE_ROOT_REQUIRED")
+    policy, _ = load()
+    require_complete_qli_policy(policy)
+    if os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
+        _fail("QLI_LAUNCHER_SOCKET_ACTIVATION_REQUIRED")
+    listener = socket.socket(fileno=3)
+    try:
+        while True:
+            connection, _ = listener.accept()
+            pid = os.fork()
+            if pid == 0:
+                listener.close()
+                try:
+                    connection.settimeout(15)
+                    _serve_connection(connection, policy)
+                finally:
+                    connection.close()
+                os._exit(0)
+            connection.close()
+            os.waitpid(pid, 0)
+    finally:
+        listener.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     values = list(sys.argv[1:] if argv is None else argv)
     try:
+        if values[:1] == ["serve"] and len(values) == 1:
+            serve()
+            return 0
         if len(values) < 4 or values[0] != "--policy-digest" or values[2] != "--":
             _fail("QLI_LAUNCHER_ARGUMENTS_INVALID")
         policy_digest = values[1]
@@ -199,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
         policy, _ = load()
         if policy_digest != policy["egress"]["policy_digest"]:
             _fail("QLI_LAUNCHER_POLICY_DIGEST_INVALID")
-        return run(policy, child)
+        return _client(policy, policy_digest, child)
     except (EgressError, LauncherError, OSError, ValueError, TypeError, KeyError) as exc:
         print(str(exc) or "QLI_LAUNCHER_BLOCKED", file=sys.stderr)
         return 2

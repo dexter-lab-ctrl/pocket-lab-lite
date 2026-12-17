@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Read-only native Linux containment enforcement readback for QTC.
+"""Fixed native Linux containment establishment and readback for QTC.
 
-The module has one bounded purpose: verify the administrator-owned nftables
-table that is expected to be active inside the fixed qualification network
-namespace. It never creates a namespace, changes a rule, resolves a host or
-accepts a caller-selected command. A missing or semantically incomplete table
-is a blocker, not an attestation of enforcement.
+The module owns only the qualification-specific native boundary.  The
+administrator transaction may establish the fixed namespace, delegated cgroup
+and fail-closed nftables table; every later observer performs semantic
+readback.  No caller-selected command, namespace, firewall table or
+destination is accepted.
 """
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
+import socket
 import stat
 import subprocess
 
@@ -21,13 +23,21 @@ import dev_storage_policy as p
 
 NFT = Path("/usr/sbin/nft")
 NSENTER = Path("/usr/bin/nsenter")
+IP = Path("/usr/sbin/ip")
 NAMESPACE_PATH = Path("/run/netns/pocketlab-qualification")
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+CGROUP_PARENT = CGROUP_ROOT / "pocketlab-qualification"
 TABLE = "pocketlab_qtc"
 OUTPUT_CHAIN = "qtc_output"
 DNS_CHAIN = "qtc_dns"
 ALLOWED_SET = "qtc_allowed_hosts"
+ALLOWED_IPV4_SET = "qtc_allowed_ipv4"
+ALLOWED_IPV6_SET = "qtc_allowed_ipv6"
+DNS_SET = "qtc_dns_servers"
+DNS_IPV6_SET = "qtc_dns_servers_v6"
 MAX_OUTPUT = 256 * 1024
 VOLATILE_KEYS = {"counter", "handle"}
+HOST_RE = __import__("re").compile(r"^[a-z0-9.-]{1,253}$")
 
 
 class EnforcementError(ValueError):
@@ -58,6 +68,89 @@ def _nft_identity() -> None:
     if (info.st_uid != 0 or info.st_nlink != 1
             or stat.S_IMODE(info.st_mode) & 0o022):
         _fail("QTC_NFTABLES_CUSTODY_INVALID")
+
+
+def _root_binary(path: Path, code: str) -> None:
+    if path.is_symlink() or not path.is_file():
+        _fail(code)
+    info = path.stat()
+    if info.st_uid != 0 or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022:
+        _fail(code)
+
+
+def _validate_hosts(hosts: list[str], code: str = "QTC_NFTABLES_SCOPE_INVALID") -> list[str]:
+    if (not isinstance(hosts, list) or not hosts
+            or any(not isinstance(host, str) or not HOST_RE.fullmatch(host)
+                   for host in hosts)):
+        _fail(code)
+    result = sorted(set(hosts))
+    if len(result) != len(hosts):
+        _fail(code)
+    return result
+
+
+def _validate_ips(values: list[str], code: str) -> list[str]:
+    if not isinstance(values, list):
+        _fail(code)
+    result = []
+    for value in values:
+        try:
+            parsed = ipaddress.ip_address(value)
+        except ValueError:
+            _fail(code)
+        canonical = str(parsed)
+        if canonical in result:
+            _fail(code)
+        result.append(canonical)
+    return sorted(result, key=lambda item: (ipaddress.ip_address(item).version, ipaddress.ip_address(item)))
+
+
+def destination_bindings(allowed_hosts: list[str], dns_servers: list[str]) -> dict:
+    """Resolve only the administrator-approved names into a pinned binding.
+
+    This function is called only from the protected enrollment transaction or
+    a fixed administrator reconciliation operation.  It is never a candidate
+    input path and never follows redirects or downloads content.
+    """
+    hosts = _validate_hosts(allowed_hosts)
+    dns = _validate_ips(dns_servers, "QTC_NFTABLES_DNS_SCOPE_INVALID")
+    addresses: set[str] = set()
+    for host in hosts:
+        try:
+            records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise EnforcementError("QTC_NFTABLES_DESTINATION_RESOLUTION_FAILED") from exc
+        for record in records:
+            address = record[4][0]
+            try:
+                addresses.add(str(ipaddress.ip_address(address)))
+            except ValueError as exc:
+                raise EnforcementError("QTC_NFTABLES_DESTINATION_RESOLUTION_INVALID") from exc
+    if not addresses:
+        _fail("QTC_NFTABLES_DESTINATION_BINDINGS_EMPTY")
+    bindings = {
+        "allowed_hosts": hosts,
+        "ipv4": sorted(address for address in addresses if ":" not in address),
+        "ipv6": sorted(address for address in addresses if ":" in address),
+        "dns_servers": dns,
+    }
+    bindings["digest"] = _digest(bindings)
+    return bindings
+
+
+def _bindings_from_policy(value: dict) -> dict:
+    if not isinstance(value, dict) or set(value) != {"allowed_hosts", "ipv4", "ipv6", "dns_servers", "digest"}:
+        _fail("QTC_NFTABLES_BINDINGS_INVALID")
+    hosts = _validate_hosts(value["allowed_hosts"])
+    ipv4 = _validate_ips(value["ipv4"], "QTC_NFTABLES_BINDINGS_INVALID")
+    ipv6 = _validate_ips(value["ipv6"], "QTC_NFTABLES_BINDINGS_INVALID")
+    dns = _validate_ips(value["dns_servers"], "QTC_NFTABLES_DNS_SCOPE_INVALID")
+    if not ipv4 and not ipv6:
+        _fail("QTC_NFTABLES_DESTINATION_BINDINGS_EMPTY")
+    expected = {"allowed_hosts": hosts, "ipv4": ipv4, "ipv6": ipv6, "dns_servers": dns}
+    if value["digest"] != _digest(expected):
+        _fail("QTC_NFTABLES_BINDINGS_DIGEST_INVALID")
+    return {**expected, "digest": value["digest"]}
 
 
 def _namespace_identity(path: Path) -> dict:
@@ -97,10 +190,20 @@ def _ruleset(namespace_path: Path | None = None) -> dict:
     command = [str(NFT), "-j", "list", "table", "inet", TABLE]
     if namespace_path is not None:
         if os.geteuid() != 0:
-            _fail("QTC_CONTAINMENT_NAMESPACE_ENTRY_REQUIRES_ROOT")
-        _namespace_identity(namespace_path)
-        _nsenter_identity()
-        command = [str(NSENTER), "--net", str(namespace_path), "--", *command]
+            expected = _namespace_identity(namespace_path)
+            try:
+                current = os.stat("/proc/self/ns/net")
+            except OSError as exc:
+                raise EnforcementError("QTC_CONTAINMENT_NAMESPACE_ENTRY_UNAVAILABLE") from exc
+            if {"device": current.st_dev, "inode": current.st_ino} != expected:
+                _fail("QTC_CONTAINMENT_NAMESPACE_ENTRY_REQUIRES_ROOT")
+            # A service already launched with NetworkNamespacePath is in the
+            # fixed namespace and must not need CAP_SYS_ADMIN merely to read
+            # its own nftables table.
+        else:
+            _namespace_identity(namespace_path)
+            _nsenter_identity()
+            command = [str(NSENTER), "--net", str(namespace_path), "--", *command]
     try:
         result = subprocess.run(
             command,
@@ -121,10 +224,10 @@ def _ruleset(namespace_path: Path | None = None) -> dict:
     return value
 
 
-def _objects(value: dict) -> tuple[dict, dict[str, dict], set[str], dict[str, set[str]]]:
+def _objects(value: dict) -> tuple[dict, dict[str, dict], dict[str, dict], dict[str, set[str]]]:
     table = None
     chains: dict[str, dict] = {}
-    sets: set[str] = set()
+    sets: dict[str, dict] = {}
     comments: dict[str, set[str]] = {}
     for item in value["nftables"]:
         if not isinstance(item, dict):
@@ -145,7 +248,7 @@ def _objects(value: dict) -> tuple[dict, dict[str, dict], set[str], dict[str, se
             if item_set.get("family") == "inet" and item_set.get("table") == TABLE:
                 name = item_set.get("name")
                 if isinstance(name, str):
-                    sets.add(name)
+                    sets[name] = item_set
         if isinstance(item.get("rule"), dict):
             rule = item["rule"]
             chain_name = rule.get("chain")
@@ -158,8 +261,51 @@ def _objects(value: dict) -> tuple[dict, dict[str, dict], set[str], dict[str, se
     return table, chains, sets, comments
 
 
+def _set_values(value: dict) -> list[str]:
+    raw = value.get("elem", value.get("elements", []))
+    if not isinstance(raw, list):
+        _fail("QTC_NFTABLES_READBACK_INVALID")
+    result = []
+    for item in raw:
+        candidate = item.get("val") if isinstance(item, dict) else item
+        if isinstance(candidate, dict):
+            candidate = candidate.get("prefix", {}).get("addr")
+        if not isinstance(candidate, str):
+            _fail("QTC_NFTABLES_READBACK_INVALID")
+        result.append(candidate)
+    return sorted(set(result))
+
+
+def _semantic_bindings(sets: dict[str, dict], bindings: dict) -> dict:
+    actual = {
+        "allowed_hosts": bindings["allowed_hosts"],
+        "ipv4": _set_values(sets.get(ALLOWED_IPV4_SET, {})),
+        "ipv6": _set_values(sets.get(ALLOWED_IPV6_SET, {})),
+        "dns_servers": sorted(_set_values(sets.get(DNS_SET, {}))
+                               + _set_values(sets.get(DNS_IPV6_SET, {}))),
+    }
+    if (actual["ipv4"] != bindings["ipv4"]
+            or actual["ipv6"] != bindings["ipv6"]
+            or actual["dns_servers"] != bindings["dns_servers"]):
+        _fail("QTC_NFTABLES_DESTINATION_BINDINGS_CHANGED")
+    actual["digest"] = _digest(actual)
+    if actual["digest"] != bindings["digest"]:
+        _fail("QTC_NFTABLES_BINDINGS_DIGEST_INVALID")
+    return actual
+
+
+def _optional_ruleset(namespace_path: Path) -> dict | None:
+    """Return the fixed table when present, without treating absence as drift."""
+    try:
+        return _ruleset(namespace_path)
+    except EnforcementError as exc:
+        if str(exc) == "QTC_NFTABLES_READBACK_FAILED":
+            return None
+        raise
+
+
 def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
-             namespace_path: Path | None = None) -> dict:
+             namespace_path: Path | None = None, expected_bindings: dict | None = None) -> dict:
     """Verify one fixed, administrator-owned nftables containment shape."""
     if (not isinstance(allowed_hosts, list) or not allowed_hosts
             or any(not isinstance(host, str) for host in allowed_hosts)):
@@ -174,16 +320,197 @@ def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
     if (not isinstance(dns, dict) or dns.get("hook") != "output"
             or dns.get("policy") != "drop"):
         _fail("QTC_NFTABLES_DNS_FAIL_CLOSED")
-    if ALLOWED_SET not in sets:
+    if (ALLOWED_SET not in sets or ALLOWED_IPV4_SET not in sets
+            or ALLOWED_IPV6_SET not in sets or DNS_SET not in sets
+            or DNS_IPV6_SET not in sets):
         _fail("QTC_NFTABLES_ALLOWED_SET_MISSING")
     expected_comment = "pocketlab-qtc-allowed-hosts:" + p.digest(sorted(allowed_hosts))
+    destination_comment = "pocketlab-qtc-destination-bindings:"
     if (expected_comment not in comments.get(OUTPUT_CHAIN, set())
+            or destination_comment + p.digest(sorted(allowed_hosts)) not in comments.get(OUTPUT_CHAIN, set())
             or "pocketlab-qtc-dns-contained" not in comments.get(DNS_CHAIN, set())):
         _fail("QTC_NFTABLES_SCOPE_BINDING_INVALID")
+    bindings = _bindings_from_policy(expected_bindings) if expected_bindings is not None else None
+    observed_bindings = _semantic_bindings(sets, bindings) if bindings is not None else None
     digest = _digest(_stable(value))
     if expected_digest is not None and digest != expected_digest:
         _fail("QTC_NFTABLES_RULESET_CHANGED")
     return {"status": "ENFORCED", "backend": "nftables", "table": TABLE,
             "output_chain": OUTPUT_CHAIN, "dns_chain": DNS_CHAIN,
             "allowed_set": ALLOWED_SET, "ruleset_digest": digest,
+            "destination_bindings": observed_bindings,
+            "production_access": False, "sanitized": True}
+
+
+def _cgroup_text(path: Path, name: str) -> str:
+    target = path / name
+    if target.is_symlink() or not target.is_file():
+        _fail("QTC_CGROUP_CONTROL_UNAVAILABLE")
+    try:
+        return target.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError) as exc:
+        raise EnforcementError("QTC_CGROUP_CONTROL_UNAVAILABLE") from exc
+
+
+def _cgroup_write(path: Path, name: str, value: str) -> None:
+    target = path / name
+    if target.is_symlink() or not target.is_file():
+        _fail("QTC_CGROUP_CONTROL_UNAVAILABLE")
+    try:
+        fd = os.open(target, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, "w", encoding="ascii", closefd=True) as stream:
+            stream.write(value + "\n")
+            stream.flush()
+    except OSError as exc:
+        raise EnforcementError("QTC_CGROUP_DELEGATION_FAILED") from exc
+
+
+def establish_cgroup(*, executor_uid: int, resource_scope: dict) -> dict:
+    """Create or verify the one fixed delegated cgroup boundary."""
+    if os.geteuid() != 0:
+        _fail("QTC_CGROUP_ESTABLISHMENT_REQUIRES_ROOT")
+    if type(executor_uid) is not int or executor_uid <= 0:
+        _fail("QTC_CGROUP_EXECUTOR_INVALID")
+    _directory = CGROUP_ROOT
+    if _directory.is_symlink() or not _directory.is_dir() or not (_directory / "cgroup.controllers").is_file():
+        _fail("QTC_CGROUP_V2_REQUIRED")
+    parent = CGROUP_PARENT
+    if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+        _fail("QTC_CGROUP_CUSTODY_INVALID")
+    if not parent.exists():
+        try:
+            parent.mkdir(mode=0o750)
+        except OSError as exc:
+            raise EnforcementError("QTC_CGROUP_ESTABLISHMENT_FAILED") from exc
+    else:
+        info = parent.stat()
+        if (info.st_uid not in {0, executor_uid} or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) & 0o022):
+            _fail("QTC_CGROUP_CUSTODY_INVALID")
+    controllers = set(_cgroup_text(CGROUP_ROOT, "cgroup.controllers").split())
+    required = {"cpu", "memory", "pids"}
+    if not required.issubset(controllers):
+        _fail("QTC_CGROUP_CONTROLLERS_UNAVAILABLE")
+    enabled = set(_cgroup_text(CGROUP_ROOT, "cgroup.subtree_control").replace("+", "").split())
+    missing = sorted(required - enabled)
+    if missing:
+        _cgroup_write(CGROUP_ROOT, "cgroup.subtree_control", " ".join("+" + item for item in missing))
+    limits = {
+        "memory.max": int(resource_scope.get("memory_bytes", 1024 * 1024 * 1024)),
+        "memory.swap.max": 0,
+        "pids.max": int(resource_scope.get("processes", 128)),
+        "cpu.max": str(resource_scope.get("cpu_max", "90000 100000")),
+    }
+    populated = _cgroup_text(parent, "cgroup.events")
+    if "populated 1" in populated.splitlines():
+        current_limits = {name: _cgroup_text(parent, name) for name in limits}
+        if any(current_limits[name] != str(value) for name, value in limits.items()):
+            _fail("QTC_CGROUP_ACTIVE_TRANSACTION")
+        if parent.stat().st_uid != executor_uid:
+            _fail("QTC_CGROUP_CUSTODY_INVALID")
+        info = parent.stat()
+        return {"path": str(parent), "device": info.st_dev, "inode": info.st_ino,
+                "identity": p.digest({"device": info.st_dev, "inode": info.st_ino,
+                                       "mode": stat.S_IMODE(info.st_mode), "path": str(parent)}),
+                "resource_scope_digest": p.digest(resource_scope),
+                "populated": True}
+    for name, value in limits.items():
+        desired = str(value)
+        current = _cgroup_text(parent, name)
+        if current != desired:
+            _cgroup_write(parent, name, desired)
+    try:
+        os.chown(parent, executor_uid, -1)
+        os.chmod(parent, 0o750)
+    except OSError as exc:
+        raise EnforcementError("QTC_CGROUP_DELEGATION_FAILED") from exc
+    info = parent.stat()
+    return {"path": str(parent), "device": info.st_dev, "inode": info.st_ino,
+            "identity": p.digest({"device": info.st_dev, "inode": info.st_ino,
+                                   "mode": stat.S_IMODE(info.st_mode), "path": str(parent)}),
+            "resource_scope_digest": p.digest(resource_scope), "populated": False}
+
+
+def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid: int,
+              resource_scope: dict, expected_bindings: dict | None = None) -> dict:
+    """Establish the fixed namespace, cgroup and nftables boundary.
+
+    This is reachable only from the protected Owner enrollment/reconciliation
+    path.  The developer CLI never calls it and no arbitrary netlink or nft
+    input crosses that boundary.
+    """
+    if os.geteuid() != 0:
+        _fail("QTC_CONTAINMENT_ESTABLISHMENT_REQUIRES_ROOT")
+    _root_binary(IP, "QTC_IP_UNAVAILABLE")
+    _root_binary(NFT, "QTC_NFTABLES_UNAVAILABLE")
+    _root_binary(NSENTER, "QTC_NSENTER_UNAVAILABLE")
+    bindings = _bindings_from_policy(expected_bindings) if expected_bindings is not None else destination_bindings(allowed_hosts, dns_servers)
+    if (sorted(allowed_hosts) != bindings["allowed_hosts"]
+            or sorted(dns_servers) != bindings["dns_servers"]):
+        _fail("QTC_CONTAINMENT_SCOPE_BINDING_INVALID")
+    parent = NAMESPACE_PATH.parent
+    if parent.is_symlink() or not parent.is_dir():
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    parent_info = parent.stat()
+    if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    if not NAMESPACE_PATH.exists():
+        try:
+            subprocess.run([str(IP), "netns", "add", NAMESPACE_PATH.name], check=True,
+                           timeout=20, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL,
+                           env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise EnforcementError("QTC_CONTAINMENT_NAMESPACE_ESTABLISHMENT_FAILED") from exc
+    namespace = _namespace_identity(NAMESPACE_PATH)
+    cgroup = establish_cgroup(executor_uid=executor_uid, resource_scope=resource_scope)
+    def values(items: list[str]) -> str:
+        return ", ".join(items) if items else ""
+    existing = _optional_ruleset(NAMESPACE_PATH)
+    if existing is not None:
+        # An existing table is either the exact approved boundary or an
+        # administrator-visible drift.  Never flush an unknown table: doing so
+        # could destroy unrelated host policy during a retry.
+        observed = readback(allowed_hosts=sorted(bindings["allowed_hosts"]),
+                            namespace_path=NAMESPACE_PATH,
+                            expected_bindings=bindings)
+        return {"namespace": namespace, "cgroup": cgroup, "bindings": bindings,
+                "ruleset_digest": observed["ruleset_digest"], "status": "ENFORCED",
+                "production_access": False, "sanitized": True}
+    script = f'''table inet {TABLE} {{
+  set {ALLOWED_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["ipv4"])} }} }}
+  set {ALLOWED_IPV4_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["ipv4"])} }} }}
+  set {ALLOWED_IPV6_SET} {{ type ipv6_addr; flags interval; elements = {{ {values(bindings["ipv6"])} }} }}
+  set {DNS_SET} {{ type ipv4_addr; flags interval; elements = {{ {values([x for x in bindings["dns_servers"] if ":" not in x])} }} }}
+  set {DNS_IPV6_SET} {{ type ipv6_addr; flags interval; elements = {{ {values([x for x in bindings["dns_servers"] if ":" in x])} }} }}
+  chain {OUTPUT_CHAIN} {{
+    type filter hook output priority 0; policy drop;
+    oifname "lo" accept comment "pocketlab-qtc-loopback"
+    ct state established,related accept comment "pocketlab-qtc-established"
+    ip daddr @{ALLOWED_IPV4_SET} tcp dport 443 accept comment "pocketlab-qtc-allowed-hosts:{p.digest(sorted(allowed_hosts))}"
+    ip6 daddr @{ALLOWED_IPV6_SET} tcp dport 443 accept comment "pocketlab-qtc-destination-bindings:{p.digest(sorted(allowed_hosts))}"
+  }}
+  chain {DNS_CHAIN} {{
+    type filter hook output priority -10; policy drop;
+    oifname "lo" accept comment "pocketlab-qtc-loopback"
+    ct state established,related accept comment "pocketlab-qtc-established"
+    ip daddr @{ALLOWED_IPV4_SET} tcp dport 443 accept comment "pocketlab-qtc-allowed-hosts:{p.digest(sorted(allowed_hosts))}"
+    ip6 daddr @{ALLOWED_IPV6_SET} tcp dport 443 accept comment "pocketlab-qtc-destination-bindings:{p.digest(sorted(allowed_hosts))}"
+    ip daddr @{DNS_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip daddr @{DNS_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip6 daddr @{DNS_IPV6_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip6 daddr @{DNS_IPV6_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
+  }}
+}}'''.encode("utf-8")
+    command = [str(NSENTER), "--net", str(NAMESPACE_PATH), "--", str(NFT), "-f", "-"]
+    try:
+        subprocess.run(command, input=script, check=True, timeout=20,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnforcementError("QTC_NFTABLES_ESTABLISHMENT_FAILED") from exc
+    observed = readback(allowed_hosts=sorted(allowed_hosts), namespace_path=NAMESPACE_PATH,
+                        expected_bindings=bindings)
+    return {"namespace": namespace, "cgroup": cgroup, "bindings": bindings,
+            "ruleset_digest": observed["ruleset_digest"], "status": "ENFORCED",
             "production_access": False, "sanitized": True}

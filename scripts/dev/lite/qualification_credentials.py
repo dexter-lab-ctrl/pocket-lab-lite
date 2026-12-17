@@ -244,6 +244,43 @@ def discover(policy: dict, root: Path | None = None) -> dict:
     }
 
 
+def initialize_state_as_administrator(path: Path, service_uid: int,
+                                      role_public_keys: dict[str, str],
+                                      review_digest: str) -> Path:
+    """Initialize the existing custodian schema without exporting private keys."""
+    if os.geteuid() != 0 or type(service_uid) is not int or service_uid <= 0:
+        _fail("QLI_CREDENTIAL_ADMINISTRATOR_INITIALIZATION_REQUIRED")
+    if not _hex(review_digest) or not isinstance(role_public_keys, dict):
+        _fail("QLI_CREDENTIAL_INITIAL_STATE_INVALID")
+    if set(role_public_keys) != ROLES or any(not _hex(value) for value in role_public_keys.values()):
+        _fail("QLI_CREDENTIAL_INITIAL_STATE_INVALID")
+    path = Path(path)
+    if path.is_symlink() or not path.is_absolute() or path.exists():
+        _fail("QLI_CREDENTIAL_STATE_DESTINATION_CONFLICT")
+    if not path.parent.is_dir() or path.parent.is_symlink():
+        _fail("QLI_CREDENTIAL_STATE_PARENT_REQUIRED")
+    parent = path.parent.stat()
+    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+        _fail("QLI_CREDENTIAL_STATE_PARENT_CUSTODY_INVALID")
+    with sqlite3.connect(path) as database:
+        database.execute("""CREATE TABLE qtc_credential_state (
+            role TEXT PRIMARY KEY, public_key TEXT NOT NULL, state TEXT NOT NULL,
+            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL
+        )""")
+        database.execute("""CREATE TABLE qtc_credential_operations (
+            operation_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL
+        )""")
+        now = datetime.now(timezone.utc).isoformat()
+        database.executemany(
+            "INSERT INTO qtc_credential_state(role,public_key,state,generation,updated_at,review_digest) VALUES(?,?,?,?,?,?)",
+            [(role, role_public_keys[role], "active", 1, now, review_digest) for role in sorted(ROLES)],
+        )
+        database.commit()
+    os.chown(path, service_uid, -1)
+    os.chmod(path, 0o600)
+    return path
+
+
 def request(policy: dict, *, action: str, role: str, current_public_key: str,
             replacement_public_key: str | None, review_digest: str,
             review_attestation: dict | None = None) -> dict:

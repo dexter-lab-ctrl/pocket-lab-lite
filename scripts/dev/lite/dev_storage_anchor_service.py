@@ -368,6 +368,42 @@ def open_database(state_dir, workspace, *, initialize=False):
         return ledger
 
 
+def initialize_database_as_administrator(state_dir, workspace, service_uid):
+    """Create the empty C3 ledger once, then transfer custody to its service.
+
+    This narrow enrollment helper is not a general database initializer: it
+    accepts only the fixed administrator transaction, creates the exact
+    existing Ledger schema, and never imports a client-supplied checkpoint.
+    """
+    if os.geteuid() != 0 or type(service_uid) is not int or service_uid <= 0:
+        raise p.PolicyError("P4_ANCHOR_ADMINISTRATOR_INITIALIZATION_REQUIRED")
+    state_dir = Path(state_dir)
+    if state_dir.is_symlink() or not state_dir.is_dir():
+        raise p.PolicyError("P4_ANCHOR_STATE_DIRECTORY_INVALID")
+    info = state_dir.stat()
+    if info.st_uid != 0 or info.st_mode & 0o022:
+        raise p.PolicyError("P4_ANCHOR_STATE_DIRECTORY_CUSTODY_INVALID")
+    path = state_dir / DB
+    if path.exists() or path.is_symlink():
+        raise p.PolicyError("P4_ANCHOR_STATE_ALREADY_EXISTS")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    os.close(descriptor)
+    connection = None
+    try:
+        connection = sqlite3.connect(str(path), timeout=3)
+        connection.execute("PRAGMA synchronous=FULL")
+        connection.execute("PRAGMA journal_mode=DELETE")
+        Ledger.initialize(connection, workspace)
+        connection.close()
+        os.chown(path, service_uid, -1)
+        os.chmod(path, 0o600)
+    except BaseException:
+        if connection is not None:
+            connection.close()
+        raise
+    return path
+
+
 def serve(ledger, key, path, client_uid):
     if client_uid == os.geteuid() or not path.is_absolute() or ".." in path.parts:
         raise p.PolicyError("P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT")

@@ -102,6 +102,8 @@ def _record(policy: dict, qli_policy: dict, qli_digest: str, checked: dict,
             or any(not isinstance(name, str) or not qtc._hex(value, 64)
                    for name, value in artifacts.items())):
         raise qtc.QTCError("QTC_DELEGATED_ARTIFACTS_INVALID")
+    _, artifact_manifest_digest = qtc.request_artifact_observation(
+        qli_policy, qli_digest, policy, checked, source, artifacts, bundle)
     delegated = checked["delegated_authority"]
     now = datetime.now(timezone.utc)
     if delegated["revoked"] is not False or qtc._instant(delegated["expires_at"]) <= now:
@@ -128,11 +130,32 @@ def _record(policy: dict, qli_policy: dict, qli_digest: str, checked: dict,
         "qualification_execution": "not_started",
         "approver_key_id": delegated["key_id"],
         "delegation_scope_digest": delegated["scope_digest"],
+        "artifact_manifest_digest": artifact_manifest_digest,
         "signature": "",
     }
     record["signature"] = base64.urlsafe_b64encode(
         key.sign(p.canonical(qtc._signed_body(record)))).decode("ascii").rstrip("=")
     return record
+
+
+def initialize_ledger_as_administrator(path: Path, service_uid: int) -> Path:
+    """Create the fixed replay ledger before the delegated service starts."""
+    if os.geteuid() != 0 or type(service_uid) is not int or service_uid <= 0:
+        raise qtc.QTCError("QTC_DELEGATED_ADMINISTRATOR_INITIALIZATION_REQUIRED")
+    path = Path(path)
+    if path.is_symlink() or not path.is_absolute() or path.exists():
+        raise qtc.QTCError("QTC_DELEGATED_STATE_DESTINATION_CONFLICT")
+    if not path.parent.is_dir() or path.parent.is_symlink():
+        raise qtc.QTCError("QTC_DELEGATED_STATE_PARENT_REQUIRED")
+    parent = path.parent.stat()
+    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+        raise qtc.QTCError("QTC_DELEGATED_STATE_PARENT_CUSTODY_INVALID")
+    with sqlite3.connect(path) as ledger:
+        ledger.execute("CREATE TABLE qtc_delegated_requests (request_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL)")
+        ledger.commit()
+    os.chown(path, service_uid, -1)
+    os.chmod(path, 0o600)
+    return path
 
 
 def serve() -> None:

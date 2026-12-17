@@ -670,6 +670,32 @@ class _Ledger:
             raise AuthorityError("QLI_AUTHORITY_LEDGER_UNAVAILABLE") from exc
 
 
+def initialize_ledger_as_administrator(path: Path, service_uid: int) -> Path:
+    """Create the existing signer ledger under root, then transfer custody."""
+    if os.geteuid() != 0 or type(service_uid) is not int or service_uid <= 0:
+        _fail("QLI_AUTHORITY_ADMINISTRATOR_INITIALIZATION_REQUIRED")
+    path = Path(path)
+    if path.is_symlink() or not path.is_absolute() or path.exists():
+        _fail("QLI_AUTHORITY_LEDGER_DESTINATION_CONFLICT")
+    if not path.parent.is_dir() or path.parent.is_symlink():
+        _fail("QLI_AUTHORITY_LEDGER_PARENT_REQUIRED")
+    parent = path.parent.stat()
+    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+        _fail("QLI_AUTHORITY_LEDGER_PARENT_CUSTODY_INVALID")
+    ledger = _Ledger(path)
+    ledger.db.close()
+    os.chown(path, service_uid, -1)
+    os.chmod(path, 0o600)
+    for suffix in ("-wal", "-shm"):
+        sidecar = Path(str(path) + suffix)
+        if sidecar.exists() or sidecar.is_symlink():
+            if sidecar.is_symlink() or not sidecar.is_file() or sidecar.stat().st_nlink != 1:
+                _fail("QLI_AUTHORITY_LEDGER_CUSTODY_INVALID")
+            os.chown(sidecar, service_uid, -1)
+            os.chmod(sidecar, 0o600)
+    return path
+
+
 def _server_request(request: dict, policy: dict, policy_digest: str, ledger: _Ledger,
                     keys: dict[str, object]) -> dict:
     if (not isinstance(request, dict)

@@ -41,9 +41,10 @@
       "delegated_authority": {"$ref": "#/$defs/service", "properties": {"socket": {"const": "/run/pocketlab-qualification/delegated-authority/authority.sock"}, "unit": {"const": "pocketlab-qualification-delegated-authority.service"}}},
       "administrator": {"$ref": "#/$defs/service", "properties": {"uid": {"const": 0}, "socket": {"const": "/run/pocketlab-qualification/admin.sock"}, "unit": {"const": "pocketlab-qualification-admin.service"}}}
     }},
-    "allowed_actions": {"type": "array", "uniqueItems": true, "items": {"enum": ["ensure_directories", "ensure_service_identities", "install_approved_bundle", "publish_service_units", "enable_approved_services", "start_approved_services", "refresh_containment_observation"]}},
-    "candidate_eligibility": {"type": "object", "additionalProperties": false, "required": ["approval_record", "baseline_commit", "require_clean", "environment", "production_access", "qualification_execution"], "properties": {
+    "allowed_actions": {"type": "array", "uniqueItems": true, "items": {"enum": ["ensure_directories", "ensure_service_identities", "install_approved_bundle", "publish_service_units", "enable_approved_services", "start_approved_services", "establish_containment", "refresh_containment_observation"]}},
+    "candidate_eligibility": {"type": "object", "additionalProperties": false, "required": ["approval_record", "artifact_manifest", "baseline_commit", "require_clean", "environment", "production_access", "qualification_execution"], "properties": {
       "approval_record": {"const": "/etc/pocketlab-lite/qtc-candidate-eligibility.json"},
+      "artifact_manifest": {"const": "/var/lib/pocketlab-qualification/producer-reviewer/artifact-manifest.json"},
       "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
       "require_clean": {"const": true},
       "environment": {"const": "development-only"},

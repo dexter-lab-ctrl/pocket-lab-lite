@@ -1,0 +1,12 @@
+[Unit]
+Description=Pocket Lab Lite fixed QL-I containment launcher socket
+PartOf=pocketlab-qualification-containment-launcher.service
+
+[Socket]
+ListenStream=/run/pocketlab-qualification/containment-launcher.sock
+SocketMode=0600
+Service=pocketlab-qualification-containment-launcher.service
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

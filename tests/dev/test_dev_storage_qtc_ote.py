@@ -1,0 +1,192 @@
+"""Focused source regressions for QTC first-enrollment closure.
+
+These tests deliberately avoid protected installation, service management,
+network changes, credential creation and qualification execution.  They prove
+that the source contains the fixed owner boundary and the independent
+readback seams required by OTE-F01 through OTE-F06.
+"""
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+import json
+
+
+ROOT = Path(__file__).resolve().parents[2]
+LITE = ROOT / "scripts/dev/lite"
+
+
+def _source(name: str) -> str:
+    return (LITE / name).read_text(encoding="utf-8")
+
+
+def test_fresh_enrollment_constructs_qli_before_publishing_qtc_policy():
+    source = _source("qualification_host_enrollment.py")
+    assert 'if qli_policy is None:' in source
+    assert "_initial_qli_policy" in source
+    assert "require_complete_qli_policy(qli_policy)" in source
+    assert 'qtc._write_json' not in source
+    assert source.index("_initial_qli_policy") < source.index("_initial_policy")
+    enroll_body = source[source.index("def enroll") :]
+    assert enroll_body.index('if qli_policy is None:') < enroll_body.index("_initial_policy")
+
+
+def test_first_enrollment_has_explicit_root_reuse_and_no_generic_regeneration():
+    source = _source("qualification_host_enrollment.py")
+    assert "def _fresh_trust_state" in source
+    assert "QTC_ADMINISTRATOR_ROOT_REQUIRED_FOR_EXISTING_STATE" in source
+    assert "allow_create=fresh" in source
+    assert "QTC_KEY_DESTINATION_CONFLICT" in source
+    assert "os.O_NOFOLLOW" in source
+    assert "QTC_ENROLLMENT_PLAN_CHANGED" in source
+
+
+def test_enrollment_transaction_preserves_uncertain_effects_and_excludes_replay():
+    source = _source("qualification_host_enrollment.py")
+    assert "fcntl.flock" in source
+    assert "fcntl.LOCK_EX | fcntl.LOCK_NB" in source
+    assert "QTC_ENROLLMENT_CONCURRENT" in source
+    assert "QTC_ENROLLMENT_RECONCILIATION_REQUIRED" in source
+    assert "temporary" in source
+    assert "unknown state blocks" in source
+
+
+def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
+    enforcement = _source("qualification_containment_enforcement.py")
+    launcher = _source("qualification_containment_launcher.py")
+    observer = _source("qualification_containment_observer.py")
+    assert '"netns", "add"' in enforcement
+    assert "nft" in enforcement and "policy drop" in enforcement
+    assert "destination_bindings" in enforcement
+    assert "cgroup.events" in enforcement
+    assert "cgroup.procs" in launcher
+    assert "Descendants inherit membership" in launcher
+    assert "NetworkNamespacePath" in (
+        ROOT / "services/systemd/pocketlab-qualification-containment-observer.service"
+    ).read_text(encoding="utf-8")
+    assert "namespace_path=None" in observer
+    launcher_service = (ROOT / "services/systemd/pocketlab-qualification-containment-launcher.service").read_text(
+        encoding="utf-8"
+    )
+    launcher_socket = (ROOT / "services/systemd/pocketlab-qualification-containment-launcher.socket").read_text(
+        encoding="utf-8"
+    )
+    assert "NetworkNamespacePath=/run/netns/pocketlab-qualification" in launcher_service
+    assert "ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
+    assert "ListenStream=/run/pocketlab-qualification/containment-launcher.sock" in launcher_socket
+    assert "SO_PEERCRED" in launcher
+
+
+def test_containment_resource_and_scope_digests_are_cross_bound():
+    source = _source("qualification_trust_capsule.py")
+    assert "QTC_CONTAINMENT_RESOURCE_BINDING_INVALID" in source
+    assert 'resource_scope_digest' in source
+    assert 'QTC_CONTAINMENT_SCOPE_BINDING_INVALID' in _source(
+        "qualification_containment_enforcement.py"
+    )
+    assert 'QTC_CGROUP_ACTIVE_TRANSACTION' in _source(
+        "qualification_containment_enforcement.py"
+    )
+
+
+def test_artifact_digests_require_independent_reviewer_observation():
+    qtc = _source("qualification_trust_capsule.py")
+    delegated = _source("qualification_delegated_authority.py")
+    reviewer = _source("qualification_producer_review.py")
+    assert "request_artifact_observation" in qtc
+    assert "qtc-artifact-observation-request/v1" in reviewer
+    assert "qtc-artifact-observation-response/v1" in qtc
+    assert "qtc._artifact_manifest" not in delegated
+    assert "qtc.request_artifact_observation" in delegated
+    assert "verify_trusted_bundle" in reviewer
+    assert "artifact_names" in reviewer
+    assert "qtc._atomic_write(qtc.ARTIFACT_MANIFEST_PATH" in reviewer
+    assert "observer_key_id" in qtc
+
+
+def test_artifact_manifest_contract_is_fixed_to_reviewer_state():
+    schema = json.loads(
+        (ROOT / "contracts/dev-storage/qtc-artifact-observation.schema.json").read_text()
+    )
+    assert schema["properties"]["schema_version"]["const"] == (
+        "pocketlab-lite.qtc-artifact-observation/v1"
+    )
+    policy = json.loads(
+        (ROOT / "contracts/dev-storage/qtc-provisioning-policy.schema.json").read_text()
+    )
+    assert policy["properties"]["candidate_eligibility"]["properties"]["artifact_manifest"]["const"] == (
+        "/var/lib/pocketlab-qualification/producer-reviewer/artifact-manifest.json"
+    )
+
+
+def test_service_socket_keeps_peer_uid_boundary_for_reviewer_operation():
+    source = _source("qualification_producer_review.py")
+    unit = (ROOT / "services/systemd/pocketlab-qualification-producer-reviewer.service").read_text(
+        encoding="utf-8"
+    )
+    assert "uid not in" in source
+    assert "uid != int(checked[\"services\"][\"delegated_authority\"][\"uid\"])" in source
+    assert "SupplementaryGroups=pocketlab-qualification-delegated-authority" in unit
+    assert "RestrictAddressFamilies=AF_UNIX" in unit
+
+
+def test_initial_custody_has_role_specific_ledgers_and_keys():
+    enrollment = _source("qualification_host_enrollment.py")
+    credentials = _source("qualification_credentials.py")
+    c3 = _source("dev_storage_anchor_service.py")
+    signer = _source("qualification_independent_authority.py")
+    delegated = _source("qualification_delegated_authority.py")
+    assert "initialize_state_as_administrator" in enrollment
+    assert "initialize_database_as_administrator" in enrollment
+    assert "initialize_ledger_as_administrator" in enrollment
+    assert "qtc_credential_operations" in credentials
+    assert "CREATE TABLE qtc_delegated_requests" in delegated
+    assert "CREATE TABLE IF NOT EXISTS" in c3
+    assert "ledger.sqlite3" in signer or "initialize_ledger_as_administrator" in signer
+
+
+def test_cli_exposes_owner_and_reconciliation_phases_without_claiming_readiness():
+    cli = _source("qualification_cli.py")
+    enrollment = _source("qualification_host_enrollment.py")
+    assert "ENROLLMENT_PREPARED" in cli or "ENROLLMENT_PREPARED" in enrollment
+    assert "INDEPENDENT_REVIEW_REQUIRED" in cli
+    assert "OWNER_AUTHORIZATION_REQUIRED" in cli
+    assert "ENROLLMENT_IN_PROGRESS" in cli
+    assert "ENROLLMENT_RECONCILIATION_REQUIRED" in cli
+    assert "READY_FOR_QUALIFICATION" in cli or "READY_FOR_QUALIFICATION" in enrollment
+    assert "sudo /opt/pocketlab-qualification/bootstrap/qli-enroll" in cli
+
+
+def test_setup_and_enrollment_do_not_start_qualification():
+    setup = _source("qualification_host_setup.py")
+    enrollment = _source("qualification_host_enrollment.py")
+    assert '"qualification_execution": "not_started"' in setup
+    assert '"qualification_execution": "not_started"' in enrollment
+    assert "run-r01-live-qualification" not in enrollment
+    assert "native runtime promotion" not in setup.lower()
+
+
+def test_exact_staging_manifest_binds_package_dependency_and_owner_review():
+    enrollment = _source("qualification_host_enrollment.py")
+    manifest = json.loads(
+        (ROOT / "contracts/dev-storage/qtc-trusted-installation-manifest.json").read_text()
+    )
+    assert "_protected_staging" in enrollment
+    assert '"dependencies": plan["bundle"]["dependencies"]' in enrollment
+    assert "owner_reviewed" in enrollment
+    assert manifest["staging_origin"] == "independently-reviewed-owner-controlled-protected-staging"
+    assert manifest["owner_review"] == "staging-manifest-owner_reviewed-must-be-true-before-qli-enroll"
+    assert "qtc._trusted_interpreter()" in enrollment
+    assert "QTC_TRUSTED_INTERPRETER_REQUIRED" in enrollment
+
+
+def test_required_bundle_includes_artifact_observation_contract_and_service_unit():
+    qtc = _source("qualification_trust_capsule.py")
+    manifest = json.loads(
+        (ROOT / "contracts/dev-storage/qtc-trusted-installation-manifest.json").read_text()
+    )
+    assert "contracts/dev-storage/qtc-artifact-observation.schema.json" in qtc
+    assert "contracts/dev-storage/qtc-artifact-observation.schema.json" in manifest["required_files"]
+    assert "services/systemd/pocketlab-qualification-producer-reviewer.service" in manifest["required_files"]
+    assert "services/systemd/pocketlab-qualification-containment-launcher.service" in manifest["required_files"]
+    assert "services/systemd/pocketlab-qualification-containment-launcher.socket" in manifest["required_files"]

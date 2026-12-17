@@ -8,6 +8,7 @@ it never creates accounts, changes firewall policy, or elevates privileges.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -252,9 +253,15 @@ def parse(raw):
                 fail("QLI_POLICY_AUTHORITY_REVISION_INVALID")
     egress = value.get("egress")
     if egress is not None:
-        _keys(egress, "launcher launcher_sha256 policy_digest network_namespace cgroup_identity "
-              "allowed_hosts max_response_bytes max_retries total_seconds attestation_path "
-              "attestation_sha256")
+        egress_keys = ("launcher launcher_sha256 policy_digest network_namespace cgroup_identity "
+                       "allowed_hosts max_response_bytes max_retries total_seconds attestation_path "
+                       "attestation_sha256 destination_bindings attestation_mode")
+        legacy_egress_keys = set(egress_keys.split()) - {"destination_bindings"}
+        extended_egress_keys = set(egress_keys.split()) - {"attestation_mode"}
+        run_bound_egress_keys = set(egress_keys.split())
+        if set(egress) not in {legacy_egress_keys, extended_egress_keys,
+                               run_bound_egress_keys}:
+            fail("QLI_POLICY_FIELDS_INVALID")
         for key in ("launcher", "attestation_path"):
             _absolute(egress[key])
         for key in ("launcher_sha256", "policy_digest", "cgroup_identity", "attestation_sha256"):
@@ -276,6 +283,36 @@ def parse(raw):
                 or type(egress["total_seconds"]) is not int
                 or not 1 <= egress["total_seconds"] <= 3600):
             fail("QLI_POLICY_EGRESS_INVALID")
+        if "destination_bindings" in egress:
+            bindings = egress["destination_bindings"]
+            _keys(bindings, "allowed_hosts ipv4 ipv6 dns_servers digest")
+            try:
+                versions_valid = (
+                    all(ipaddress.ip_address(value).version == 4 for value in bindings["ipv4"])
+                    and all(ipaddress.ip_address(value).version == 6 for value in bindings["ipv6"])
+                    and all(isinstance(value, str) for value in bindings["dns_servers"])
+                )
+            except (TypeError, ValueError):
+                versions_valid = False
+            if (bindings["allowed_hosts"] != sorted(egress["allowed_hosts"])
+                    or any(not isinstance(value, str) for key in ("ipv4", "ipv6", "dns_servers")
+                           for value in bindings[key])
+                    or not versions_valid
+                    or any(not isinstance(value, str) for value in bindings["allowed_hosts"])
+                    or not _hex(bindings["digest"])):
+                fail("QLI_POLICY_EGRESS_BINDINGS_INVALID")
+            expected_bindings = {
+                "allowed_hosts": sorted(bindings["allowed_hosts"]),
+                "ipv4": sorted(bindings["ipv4"]),
+                "ipv6": sorted(bindings["ipv6"]),
+                "dns_servers": sorted(bindings["dns_servers"]),
+            }
+            if bindings["digest"] != hashlib.sha256(
+                    json.dumps(expected_bindings, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=True, allow_nan=False).encode()).hexdigest():
+                fail("QLI_POLICY_EGRESS_BINDINGS_DIGEST_INVALID")
+        if "attestation_mode" in egress and egress["attestation_mode"] != "qtc-run-bound-observer":
+            fail("QLI_POLICY_EGRESS_ATTESTATION_MODE_INVALID")
     c3 = value.get("c3")
     if c3 is not None:
         _keys(c3, "socket service_uid client_uid public_key workspace ledger_path "
