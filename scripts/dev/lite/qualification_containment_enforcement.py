@@ -160,7 +160,8 @@ def _namespace_identity(path: Path) -> dict:
     if parent.is_symlink() or not parent.is_dir():
         _fail("QTC_CONTAINMENT_NAMESPACE_PATH_INVALID")
     parent_info = parent.stat()
-    if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
         _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
     try:
         info = path.stat()
@@ -384,7 +385,8 @@ def establish_cgroup(*, executor_uid: int, resource_scope: dict) -> dict:
             raise EnforcementError("QTC_CGROUP_ESTABLISHMENT_FAILED") from exc
     else:
         info = parent.stat()
-        if (info.st_uid not in {0, executor_uid} or info.st_nlink != 1
+        if (info.st_uid not in {0, executor_uid} or info.st_nlink < 2
+                or not stat.S_ISDIR(info.st_mode)
                 or stat.S_IMODE(info.st_mode) & 0o022):
             _fail("QTC_CGROUP_CUSTODY_INVALID")
     controllers = set(_cgroup_text(CGROUP_ROOT, "cgroup.controllers").split())
@@ -452,7 +454,8 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     if parent.is_symlink() or not parent.is_dir():
         _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
     parent_info = parent.stat()
-    if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
         _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
     if not NAMESPACE_PATH.exists():
         try:

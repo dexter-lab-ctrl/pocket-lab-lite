@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -28,8 +28,11 @@ REVIEW_KEYS = {
     "replacement_public_key", "review_digest", "reviewed_at", "reviewer_identity",
     "reviewer_key_id", "production_access", "signature", "sanitized",
 }
+RENEW_REVIEW_KEYS = REVIEW_KEYS | {"requested_expires_at"}
 REVIEW_SCHEMA = "pocketlab-lite.qtc-credential-review/v1"
+RENEW_REVIEW_SCHEMA = "pocketlab-lite.qtc-credential-renewal-review/v1"
 REQUEST_SCHEMA = "pocketlab-lite.qtc-credential-request/v2"
+RENEW_REQUEST_SCHEMA = "pocketlab-lite.qtc-credential-request/v3"
 MAX_MESSAGE = 96 * 1024
 SOCKET_TIMEOUT = 5
 
@@ -56,9 +59,27 @@ def _decode(value: object) -> bytes:
 
 
 def _audit_digest(value: dict) -> str:
-    return p.digest({key: value[key] for key in (
+    fields = {key: value[key] for key in (
         "status", "action", "role", "current_public_key", "replacement_public_key",
-        "review_digest", "trust_continuity", "request_digest", "policy_digest")})
+        "review_digest", "trust_continuity", "request_digest", "policy_digest")}
+    if "expires_at" in value:
+        fields["expires_at"] = value["expires_at"]
+    return p.digest(fields)
+
+
+def _future_expiry(value: object) -> str:
+    if not isinstance(value, str):
+        _fail("QLI_CREDENTIAL_EXPIRY_INVALID")
+    try:
+        expiry = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise CredentialError("QLI_CREDENTIAL_EXPIRY_INVALID") from exc
+    if expiry.tzinfo is None or expiry.utcoffset() is None:
+        _fail("QLI_CREDENTIAL_EXPIRY_INVALID")
+    now = datetime.now(timezone.utc)
+    if expiry <= now or expiry > now + timedelta(minutes=15):
+        _fail("QLI_CREDENTIAL_EXPIRY_INVALID")
+    return expiry.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _config(policy: dict) -> dict:
@@ -76,6 +97,12 @@ def _config(policy: dict) -> dict:
 def _private_key(path: Path, owner: int):
     if path.is_symlink() or not path.is_file():
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_UNAVAILABLE")
+    if path.parent.is_symlink() or not path.parent.is_dir():
+        _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
+    parent_info = path.parent.lstat()
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != owner or stat.S_IMODE(parent_info.st_mode) & 0o022):
+        _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
     info = path.stat()
     if info.st_uid != owner or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
@@ -93,10 +120,18 @@ def _public_hex(key) -> str:
 
 def _verify_review(config: dict, request: dict) -> dict:
     review = request.get("review_attestation")
-    if not isinstance(review, dict) or set(review) != REVIEW_KEYS:
+    renewal = request.get("action") == "renew"
+    expected_keys = RENEW_REVIEW_KEYS if renewal else REVIEW_KEYS
+    if not isinstance(review, dict) or set(review) != expected_keys:
         _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_INVALID")
-    if (review["schema_version"] != REVIEW_SCHEMA
-            or review["operation_id"] != request["operation_id"]
+    expected_schema = RENEW_REVIEW_SCHEMA if renewal else REVIEW_SCHEMA
+    if review["schema_version"] != expected_schema:
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_BINDING_INVALID")
+    if (renewal and review.get("requested_expires_at") != request.get("requested_expires_at")):
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_BINDING_INVALID")
+    if (not renewal and review["schema_version"] != REVIEW_SCHEMA):
+        _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_BINDING_INVALID")
+    if (review["operation_id"] != request["operation_id"]
             or review["action"] != request["action"]
             or review["role"] != request["role"]
             or review["current_public_key"] != request["current_public_key"]
@@ -107,7 +142,7 @@ def _verify_review(config: dict, request: dict) -> dict:
             or review["production_access"] is not False
             or review["sanitized"] is not True
             or not _hex(review["review_digest"])
-            or not _hex(review["operation_id"])):
+            or not re.fullmatch(r"[a-f0-9]{32}", str(review["operation_id"]))):
         _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_BINDING_INVALID")
     try:
         observed = datetime.fromisoformat(review["reviewed_at"].replace("Z", "+00:00"))
@@ -132,19 +167,25 @@ def _verify_review(config: dict, request: dict) -> dict:
 
 
 def _server_request(policy: dict, config: dict, database: sqlite3.Connection, key, request: dict) -> dict:
-    expected = {"schema_version", "operation_id", "nonce", "action", "role",
+    common = {"schema_version", "operation_id", "nonce", "action", "role",
                 "current_public_key", "replacement_public_key", "review_digest",
                 "review_attestation", "policy_digest", "execution_authorization",
                 "production_access", "request_digest"}
-    if (not isinstance(request, dict) or set(request) != expected
-            or request["schema_version"] != REQUEST_SCHEMA
+    if not isinstance(request, dict):
+        _fail("QLI_CREDENTIAL_REQUEST_INVALID")
+    renewal = request.get("action") == "renew"
+    expected = common | ({"requested_expires_at"} if renewal else set())
+    if (set(request) != expected
+            or request["schema_version"] != (RENEW_REQUEST_SCHEMA if renewal else REQUEST_SCHEMA)
             or not re.fullmatch(r"[a-f0-9]{32}", str(request["operation_id"]))
             or not re.fullmatch(r"[a-f0-9]{64}", str(request["nonce"]))
-            or request["action"] not in {"rotate", "revoke"}
+            or request["action"] not in {"rotate", "revoke", "renew"}
             or request["role"] not in config["roles"]
             or not _hex(request["current_public_key"])
             or (request["action"] == "rotate" and not _hex(request["replacement_public_key"]))
             or (request["action"] == "revoke" and request["replacement_public_key"] is not None)
+            or (renewal and request["replacement_public_key"] is not None)
+            or (renewal and _future_expiry(request.get("requested_expires_at")) is None)
             or not _hex(request["review_digest"])
             or not _hex(request["request_digest"])
             or request["policy_digest"] != p.digest(policy)
@@ -164,19 +205,31 @@ def _server_request(policy: dict, config: dict, database: sqlite3.Connection, ke
             _fail("QLI_CREDENTIAL_OPERATION_REPLAY")
         return json.loads(prior[1])
     row = database.execute(
-        "SELECT public_key, state, generation FROM qtc_credential_state WHERE role=?",
+        "SELECT public_key, state, generation, expires_at FROM qtc_credential_state WHERE role=?",
         (request["role"],),
     ).fetchone()
     if row is None:
         _fail("QLI_CREDENTIAL_STATE_UNINITIALIZED")
-    if row[0] != request["current_public_key"] or row[1] != "active":
+    if row[0] != request["current_public_key"]:
         _fail("QLI_CREDENTIAL_CURRENT_KEY_MISMATCH")
+    try:
+        current_expiry = datetime.fromisoformat(str(row[3]).replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise CredentialError("QLI_CREDENTIAL_STATE_INVALID") from exc
+    expired = current_expiry <= datetime.now(timezone.utc)
+    if request["action"] == "renew" and (row[1] != "active" or expired):
+        _fail("QLI_CREDENTIAL_RENEWAL_AFTER_EXPIRY" if expired else "QLI_CREDENTIAL_RENEWAL_REVOKED")
+    if request["action"] == "rotate" and (row[1] != "active" or expired):
+        _fail("QLI_CREDENTIAL_EXPIRED" if expired else "QLI_CREDENTIAL_REVOKED")
+    if request["action"] == "revoke" and row[1] == "revoked":
+        _fail("QLI_CREDENTIAL_ALREADY_REVOKED")
     replacement = request["replacement_public_key"]
     if request["action"] == "rotate" and replacement == row[0]:
         _fail("QLI_CREDENTIAL_KEY_NOT_REPLACED")
-    status = "rotated" if request["action"] == "rotate" else "revoked"
+    status = {"rotate": "rotated", "revoke": "revoked", "renew": "renewed"}[request["action"]]
     next_key = replacement if status == "rotated" else row[0]
-    next_state = "active" if status == "rotated" else "revoked"
+    next_state = "active" if status in {"rotated", "renewed"} else "revoked"
+    next_expiry = request.get("requested_expires_at") if request["action"] == "renew" else row[3]
     response = {
         "status": status, "action": request["action"], "role": request["role"],
         "current_public_key": request["current_public_key"],
@@ -186,6 +239,8 @@ def _server_request(policy: dict, config: dict, database: sqlite3.Connection, ke
         "execution_authorization": False, "request_digest": request_digest,
         "policy_digest": request["policy_digest"], "signature": "", "public_key": "",
     }
+    if request["action"] == "renew":
+        response["expires_at"] = request["requested_expires_at"]
     response["audit_digest"] = _audit_digest(response)
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
     public_key = base64.urlsafe_b64encode(
@@ -196,9 +251,9 @@ def _server_request(policy: dict, config: dict, database: sqlite3.Connection, ke
         item: value for item, value in response.items() if item not in {"signature", "public_key"}
     }))).decode("ascii").rstrip("=")
     database.execute(
-        "UPDATE qtc_credential_state SET public_key=?, state=?, generation=?, updated_at=?, review_digest=? WHERE role=?",
+        "UPDATE qtc_credential_state SET public_key=?, state=?, generation=?, updated_at=?, review_digest=?, expires_at=? WHERE role=?",
         (next_key, next_state, int(row[2]) + 1, datetime.now(timezone.utc).isoformat(),
-         request["review_digest"], request["role"]),
+         request["review_digest"], next_expiry, request["role"]),
     )
     database.execute(
         "INSERT INTO qtc_credential_operations(operation_id, request_digest, response) VALUES(?,?,?)",
@@ -224,6 +279,7 @@ def discover(policy: dict, root: Path | None = None) -> dict:
         raise CredentialError("QLI_CREDENTIAL_CUSTODIAN_UNAVAILABLE") from exc
     if (not stat.S_ISSOCK(socket_info.st_mode)
             or socket_info.st_uid != int(config["service_uid"])
+            or not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
             or parent_info.st_uid != int(config["service_uid"])
             or stat.S_IMODE(parent_info.st_mode) & 0o022
             or int(config["service_uid"]) == os.geteuid()
@@ -260,20 +316,23 @@ def initialize_state_as_administrator(path: Path, service_uid: int,
     if not path.parent.is_dir() or path.parent.is_symlink():
         _fail("QLI_CREDENTIAL_STATE_PARENT_REQUIRED")
     parent = path.parent.stat()
-    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
+            or parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022):
         _fail("QLI_CREDENTIAL_STATE_PARENT_CUSTODY_INVALID")
     with sqlite3.connect(path) as database:
         database.execute("""CREATE TABLE qtc_credential_state (
             role TEXT PRIMARY KEY, public_key TEXT NOT NULL, state TEXT NOT NULL,
-            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL
+            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL,
+            expires_at TEXT NOT NULL
         )""")
         database.execute("""CREATE TABLE qtc_credential_operations (
             operation_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL
         )""")
         now = datetime.now(timezone.utc).isoformat()
+        expires_at = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
         database.executemany(
-            "INSERT INTO qtc_credential_state(role,public_key,state,generation,updated_at,review_digest) VALUES(?,?,?,?,?,?)",
-            [(role, role_public_keys[role], "active", 1, now, review_digest) for role in sorted(ROLES)],
+            "INSERT INTO qtc_credential_state(role,public_key,state,generation,updated_at,review_digest,expires_at) VALUES(?,?,?,?,?,?,?)",
+            [(role, role_public_keys[role], "active", 1, now, review_digest, expires_at) for role in sorted(ROLES)],
         )
         database.commit()
     os.chown(path, service_uid, -1)
@@ -283,10 +342,11 @@ def initialize_state_as_administrator(path: Path, service_uid: int,
 
 def request(policy: dict, *, action: str, role: str, current_public_key: str,
             replacement_public_key: str | None, review_digest: str,
-            review_attestation: dict | None = None) -> dict:
-    if action not in {"rotate", "revoke"} or role not in ROLES:
+            review_attestation: dict | None = None,
+            requested_expires_at: str | None = None) -> dict:
+    if action not in {"rotate", "revoke", "renew"} or role not in ROLES:
         _fail("QLI_CREDENTIAL_ROLE_UNSUPPORTED")
-    if action == "revoke" and replacement_public_key is not None:
+    if action in {"revoke", "renew"} and replacement_public_key is not None:
         _fail("QLI_CREDENTIAL_REPLACEMENT_UNEXPECTED")
     config = _config(policy)
     if role not in config["roles"]:
@@ -295,26 +355,34 @@ def request(policy: dict, *, action: str, role: str, current_public_key: str,
         _fail("QLI_CREDENTIAL_KEY_PIN_INVALID")
     if action == "rotate" and current_public_key == replacement_public_key:
         _fail("QLI_CREDENTIAL_KEY_NOT_REPLACED")
+    if action == "renew":
+        requested_expires_at = _future_expiry(requested_expires_at)
     if not _hex(review_digest):
         _fail("QLI_CREDENTIAL_REVIEW_REQUIRED")
     if not isinstance(review_attestation, dict):
         _fail("QLI_CREDENTIAL_REVIEW_ATTESTATION_REQUIRED")
-    payload = {"schema_version": REQUEST_SCHEMA, "operation_id": secrets.token_hex(16),
+    payload = {"schema_version": RENEW_REQUEST_SCHEMA if action == "renew" else REQUEST_SCHEMA,
+               "operation_id": secrets.token_hex(16),
                "nonce": secrets.token_hex(32),
                "action": action, "role": role, "current_public_key": current_public_key,
                "replacement_public_key": replacement_public_key if action == "rotate" else None,
                "review_digest": review_digest, "review_attestation": review_attestation,
                "policy_digest": p.digest(policy), "execution_authorization": False,
                "production_access": False}
+    if action == "renew":
+        payload["requested_expires_at"] = requested_expires_at
     payload["request_digest"] = p.digest(payload)
     response = _socket_exchange(Path(config["socket"]), payload,
                                 expected_uid=int(config["service_uid"]),
                                 root=Path(policy["checkout"]).expanduser().resolve(strict=True))
-    if (not isinstance(response, dict)
-            or set(response) != {"status", "action", "role", "current_public_key",
+    expected_response = {"status", "action", "role", "current_public_key",
                                  "replacement_public_key", "review_digest", "audit_digest",
                                  "trust_continuity", "execution_authorization", "request_digest",
                                  "policy_digest", "operation_id", "nonce", "signature", "public_key"}
+    if action == "renew":
+        expected_response.add("expires_at")
+    if (not isinstance(response, dict)
+            or set(response) != expected_response
             or response["action"] != action or response["role"] != role
             or response["current_public_key"] != current_public_key
             or response["review_digest"] != review_digest
@@ -325,9 +393,11 @@ def request(policy: dict, *, action: str, role: str, current_public_key: str,
             or response["execution_authorization"] is not False
             or response["trust_continuity"] is not True):
         _fail("QLI_CREDENTIAL_CUSTODIAN_RESPONSE_INVALID")
-    if (response["status"] != ("rotated" if action == "rotate" else "revoked")
+    expected_status = {"rotate": "rotated", "revoke": "revoked", "renew": "renewed"}[action]
+    if (response["status"] != expected_status
             or not _hex(response["audit_digest"])
-            or response["replacement_public_key"] != (None if action == "revoke" else replacement_public_key)):
+            or response["replacement_public_key"] != (None if action in {"revoke", "renew"} else replacement_public_key)
+            or (action == "renew" and response["expires_at"] != requested_expires_at)):
         _fail("QLI_CREDENTIAL_CUSTODIAN_RESPONSE_INVALID")
     if action == "rotate" and response["replacement_public_key"] != replacement_public_key:
         _fail("QLI_CREDENTIAL_REPLACEMENT_MISMATCH")
@@ -371,7 +441,9 @@ def serve() -> None:
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_PIN_CHANGED")
     state_path = checked["paths"]["credential_state"]
     parent = state_path.parent
-    if not parent.is_dir() or parent.stat().st_uid != os.geteuid() or stat.S_IMODE(parent.stat().st_mode) & 0o022:
+    if (not parent.is_dir() or not stat.S_ISDIR(parent.stat().st_mode)
+            or parent.stat().st_nlink < 2 or parent.stat().st_uid != os.geteuid()
+            or stat.S_IMODE(parent.stat().st_mode) & 0o022):
         _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
     if state_path.is_symlink():
         _fail("QLI_CREDENTIAL_STATE_CUSTODY_INVALID")
@@ -383,17 +455,24 @@ def serve() -> None:
     if socket_path.exists() or socket_path.is_symlink():
         _fail("QLI_CREDENTIAL_CUSTODIAN_SOCKET_EXISTS")
     socket_parent = socket_path.parent
-    if (not socket_parent.is_dir() or socket_parent.stat().st_uid != os.geteuid()
+    if (not socket_parent.is_dir() or not stat.S_ISDIR(socket_parent.stat().st_mode)
+            or socket_parent.stat().st_nlink < 2 or socket_parent.stat().st_uid != os.geteuid()
             or stat.S_IMODE(socket_parent.stat().st_mode) & 0o022):
         _fail("QLI_CREDENTIAL_CUSTODIAN_SOCKET_CUSTODY_INVALID")
     with sqlite3.connect(state_path) as database:
         database.execute("""CREATE TABLE IF NOT EXISTS qtc_credential_state (
             role TEXT PRIMARY KEY, public_key TEXT NOT NULL, state TEXT NOT NULL,
-            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL
+            generation INTEGER NOT NULL, updated_at TEXT NOT NULL, review_digest TEXT NOT NULL,
+            expires_at TEXT
         )""")
         database.execute("""CREATE TABLE IF NOT EXISTS qtc_credential_operations (
             operation_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL
         )""")
+        columns = {row[1] for row in database.execute("PRAGMA table_info(qtc_credential_state)")}
+        if "expires_at" not in columns:
+            database.execute("ALTER TABLE qtc_credential_state ADD COLUMN expires_at TEXT")
+        fallback = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+        database.execute("UPDATE qtc_credential_state SET expires_at=? WHERE expires_at IS NULL OR expires_at=''", (fallback,))
         database.commit()
     state_info = state_path.stat()
     if (state_info.st_uid != os.geteuid() or state_info.st_nlink != 1
@@ -448,12 +527,13 @@ def render(value: dict) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("rotate", "revoke", "serve"))
+    parser.add_argument("action", choices=("rotate", "revoke", "renew", "serve"))
     parser.add_argument("--role", choices=sorted(ROLES))
     parser.add_argument("--current-public-key")
     parser.add_argument("--replacement-public-key")
     parser.add_argument("--review-digest")
     parser.add_argument("--review-attestation", type=Path)
+    parser.add_argument("--expires-at")
     args = parser.parse_args(argv)
     try:
         policy, _ = load()
@@ -469,7 +549,8 @@ def main(argv=None) -> int:
                          current_public_key=args.current_public_key,
                          replacement_public_key=args.replacement_public_key,
                          review_digest=args.review_digest,
-                         review_attestation=review_attestation)
+                         review_attestation=review_attestation,
+                         requested_expires_at=args.expires_at)
         render(result)
         return 0
     except (CredentialError, OSError, ValueError, TypeError, KeyError) as exc:

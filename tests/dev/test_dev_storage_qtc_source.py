@@ -7,9 +7,14 @@ runtime and QL-V evidence remain separately deferred.
 from __future__ import annotations
 
 import ast
+import base64
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
+import sqlite3
 import sys
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "scripts/dev/lite") not in sys.path:
@@ -18,6 +23,8 @@ if str(ROOT / "scripts/dev/lite") not in sys.path:
 import qualification_trust_capsule as qtc
 import qualification_host_setup as host_setup
 import qualification_producer_review as producer_review
+import qualification_credentials as credentials
+import dev_storage_policy as policy
 
 
 def _source(name: str) -> str:
@@ -162,6 +169,69 @@ def test_custodian_requires_signed_review_and_durable_replay():
     assert "qtc_credential_operations" in source
     assert "QLI_CREDENTIAL_OPERATION_REPLAY" in source
     assert "QLI_CREDENTIAL_STATE_UNINITIALIZED" in source
+
+
+def test_credential_renewal_is_signed_run_bound_and_expiry_fenced():
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    reviewer = Ed25519PrivateKey.generate()
+    custodian = Ed25519PrivateKey.generate()
+    reviewer_public = reviewer.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    current_public = "b" * 64
+    policy_value = {"credentials": {"roles": ["anchor"], "reviewer_public_key": reviewer_public}}
+    config = {"roles": ["anchor"], "reviewer_public_key": reviewer_public}
+    expiry = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+    operation_id = "a" * 32
+    review = {
+        "schema_version": credentials.RENEW_REVIEW_SCHEMA,
+        "operation_id": operation_id, "action": "renew", "role": "anchor",
+        "current_public_key": current_public, "replacement_public_key": None,
+        "review_digest": "c" * 64,
+        "reviewed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "reviewer_identity": "qli-credential-reviewer",
+        "reviewer_key_id": "qli-credential-reviewer-v1",
+        "requested_expires_at": expiry, "production_access": False,
+        "signature": "", "sanitized": True,
+    }
+    review["signature"] = base64.urlsafe_b64encode(reviewer.sign(
+        policy.canonical({key: value for key, value in review.items() if key != "signature"})
+    )).decode("ascii").rstrip("=")
+    request = {
+        "schema_version": credentials.RENEW_REQUEST_SCHEMA,
+        "operation_id": operation_id, "nonce": "d" * 64, "action": "renew",
+        "role": "anchor", "current_public_key": current_public,
+        "replacement_public_key": None, "review_digest": "c" * 64,
+        "review_attestation": review, "requested_expires_at": expiry,
+        "policy_digest": policy.digest(policy_value), "execution_authorization": False,
+        "production_access": False,
+    }
+    request["request_digest"] = policy.digest(request)
+    database = sqlite3.connect(":memory:")
+    database.execute("CREATE TABLE qtc_credential_state (role TEXT PRIMARY KEY, public_key TEXT, state TEXT, generation INTEGER, updated_at TEXT, review_digest TEXT, expires_at TEXT)")
+    database.execute("CREATE TABLE qtc_credential_operations (operation_id TEXT PRIMARY KEY, request_digest TEXT, response TEXT)")
+    database.execute("INSERT INTO qtc_credential_state VALUES(?,?,?,?,?,?,?)",
+                     ("anchor", current_public, "active", 1, expiry, "c" * 64, expiry))
+    renewed = credentials._server_request(policy_value, config, database, custodian, request)
+    assert renewed["status"] == "renewed"
+    assert renewed["expires_at"] == expiry
+    assert credentials._server_request(policy_value, config, database, custodian, request) == renewed
+    database.execute("UPDATE qtc_credential_state SET expires_at=? WHERE role='anchor'",
+                     ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(),))
+    expired_request = dict(request)
+    expired_request["operation_id"] = "e" * 32
+    expired_request["nonce"] = "f" * 64
+    expired_review = dict(review)
+    expired_review["operation_id"] = expired_request["operation_id"]
+    expired_review["signature"] = ""
+    expired_review["signature"] = base64.urlsafe_b64encode(reviewer.sign(
+        policy.canonical({key: value for key, value in expired_review.items() if key != "signature"})
+    )).decode("ascii").rstrip("=")
+    expired_request["review_attestation"] = expired_review
+    expired_request["request_digest"] = policy.digest(
+        {key: value for key, value in expired_request.items() if key != "request_digest"})
+    with pytest.raises(credentials.CredentialError, match="QLI_CREDENTIAL_RENEWAL_AFTER_EXPIRY"):
+        credentials._server_request(policy_value, config, database, custodian, expired_request)
 
 
 def test_launcher_rejects_unapproved_child():

@@ -188,6 +188,8 @@ def guidance_for(value: dict[str, Any]) -> dict[str, Any]:
 
 def with_guidance(value: dict[str, Any]) -> dict[str, Any]:
     result = dict(value)
+    if not result.get("reason_codes") and result.get("reason_code"):
+        result["reason_codes"] = [result["reason_code"]]
     result["guidance"] = guidance_for(result)
     return result
 

@@ -2573,13 +2573,15 @@ developer-storage lifecycle may classify and dispose of eligible run-owned
 materials. This implementation session performed no removal and no archive
 publication; the existing authorized NAS destination was inspected read-only.
 
-All QL-I tests and validation tasks are authored as deferred source. No test,
-build, schema check, qualification workload, operational service, privileged
-host change, credential operation or device operation was executed here.
-Use the [Package QL-I implementation report](developer-storage-r01-package-ql-i-implementation.md)
+The CAC continuation executed only bounded, unprivileged source and behavioral
+regression selectors; it did not execute a qualification workload, operational
+service, privileged host change, credential operation or device operation.
+Schema syntax and the protected-bundle dependency closure were checked
+locally, while protected runtime/readiness remains deferred. Use the
+[Package QL-I implementation report](developer-storage-r01-package-ql-i-implementation.md)
 and [QL-V handover](developer-storage-r01-package-ql-v-qualification-handover.md)
-for the exact source boundary, future commands, evidence requirements,
-recovery rules and rollback guidance.
+for the exact source boundary, current session evidence, future commands,
+retention requirements, recovery rules and rollback guidance.
 
 ## QTC storage and retention boundary
 

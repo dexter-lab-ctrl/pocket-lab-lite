@@ -98,6 +98,10 @@ def absolute_dir(path):
             if part in ("", ".", ".."):
                 raise PolicyError("P3_ROOT_INVALID")
             new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            info = os.fstat(new)
+            if not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2:
+                os.close(new)
+                raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
             os.close(fd)
             fd = new
         yield fd
@@ -125,6 +129,9 @@ def relative_dir(root, relative, *, create=False, private=False):
                 raise
             try:
                 same_mount(new, root)
+                info = os.fstat(new)
+                if not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2:
+                    raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
                 if private:
                     require_private(new)
             except BaseException:
@@ -176,6 +183,8 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
     fd = os.open(name, flags, dir_fd=parent)
     try:
         after = os.fstat(fd)
+        if directory and (not stat.S_ISDIR(after.st_mode) or after.st_nlink < 2):
+            raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
         if stat_key(before) != stat_key(after):
             raise PolicyError("P3_SOURCE_CHANGED")
         if identity(parent) != parent_identity:

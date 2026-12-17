@@ -385,9 +385,13 @@ The first two are observation/readiness surfaces. The admin request is fixed
 purpose and may be used only after the protected installation and standing
 policy are independently established. The enrollment preparation command is
 unprivileged and review-only; it does not establish trust. The focused QTC
- source regression target was run with 44 passing tests and the directly
-affected QL-I authority/runtime/producer/external/orchestration lane with 43
-passing tests, while broader and protected-runtime lanes remain deferred.
+ source regression target belongs to the historical checkpoint (44 passing
+tests and a directly affected QL-I lane of 43 passing tests). The current CAC
+continuation re-executed the bounded QTC and QL-I selectors, including the
+focused CLI, managed-transport and machine-controller regressions; overlapping
+selections are not added together. The exact final command/count is recorded
+in the private session package, while broader and protected-runtime lanes
+remain deferred.
 Credential operations require
 their existing Taskfile command plus an independently signed review
 attestation, for example:

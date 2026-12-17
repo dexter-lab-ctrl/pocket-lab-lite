@@ -148,7 +148,8 @@ def initialize_ledger_as_administrator(path: Path, service_uid: int) -> Path:
     if not path.parent.is_dir() or path.parent.is_symlink():
         raise qtc.QTCError("QTC_DELEGATED_STATE_PARENT_REQUIRED")
     parent = path.parent.stat()
-    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
+            or parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022):
         raise qtc.QTCError("QTC_DELEGATED_STATE_PARENT_CUSTODY_INVALID")
     with sqlite3.connect(path) as ledger:
         ledger.execute("CREATE TABLE qtc_delegated_requests (request_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL)")
@@ -194,9 +195,26 @@ def serve() -> None:
                 try:
                     _, uid, _ = struct.unpack("3i", connection.getsockopt(
                         socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
-                    if uid != int(qli_policy["executor_uid"]):
-                        continue
                     request = _read_frame(connection)
+                    # Reopen both protected policies and the approved bundle
+                    # for every admission, including replay readback.  A
+                    # long-lived service must not keep stale authority,
+                    # delegation, expiry, revocation, or bundle state.
+                    live_qli_policy, live_qli_digest = load()
+                    require_complete_qli_policy(live_qli_policy)
+                    if uid != int(live_qli_policy["executor_uid"]):
+                        continue
+                    live_policy, live_policy_digest, live_checked = qtc.load_provisioning_policy(
+                        live_qli_policy, live_qli_digest,
+                        Path(live_qli_policy["checkout"]))
+                    if (live_checked["services"]["delegated_authority"]["uid"]
+                            != service["uid"]
+                            or live_checked["services"]["delegated_authority"]["public_key"]
+                            != service["public_key"]):
+                        raise qtc.QTCError("QTC_DELEGATED_SERVICE_BINDING_CHANGED")
+                    if request.get("policy_digest") != live_policy_digest:
+                        raise qtc.QTCError("QTC_DELEGATED_POLICY_CHANGED")
+                    live_bundle = qtc.verify_trusted_bundle(live_policy, live_checked)
                     with sqlite3.connect(ledger_path) as database:
                         request_digest = p.digest(request)
                         prior = database.execute(
@@ -207,11 +225,12 @@ def serve() -> None:
                                 raise qtc.QTCError("QTC_DELEGATED_REQUEST_REPLAY")
                             response = json.loads(prior[1])
                         else:
-                            record = _record(policy, qli_policy, qli_digest, checked, bundle, request, key)
+                            record = _record(live_policy, live_qli_policy, live_qli_digest,
+                                             live_checked, live_bundle, request, key)
                             response = {
                                 "schema_version": qtc.DELEGATED_RESPONSE_VERSION,
                                 "status": "ELIGIBLE", "request_id": request["request_id"],
-                                "policy_digest": policy_digest, "record": record,
+                                "policy_digest": live_policy_digest, "record": record,
                                 "execution_authorization": False, "production_access": False,
                                 "sanitized": True,
                             }

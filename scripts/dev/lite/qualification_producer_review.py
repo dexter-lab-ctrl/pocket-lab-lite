@@ -259,6 +259,22 @@ def _reviewer_public_hex(key) -> str:
     return key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
 
 
+def _fresh_bundle_digests(qtc, checked: dict, bundle: dict, names: list[str]) -> dict:
+    """Reopen the protected files at observation time; never echo the manifest."""
+    root = checked["paths"]["trusted_root"] / "versions" / bundle["bundle_version"]
+    observed = {}
+    for name in names:
+        path = root / name
+        if (not path.is_relative_to(root) or path.is_symlink()
+                or not path.is_file()):
+            raise ReviewError("QLI_PRODUCER_ARTIFACT_SCOPE_INVALID")
+        digest = qtc._file_digest(path)
+        if digest != bundle["file_digests"].get(name):
+            raise ReviewError("QLI_PRODUCER_ARTIFACT_CHANGED")
+        observed[name] = digest
+    return observed
+
+
 def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
     """Serve only fixed run/case review readback under the reviewer UID."""
     import qualification_trust_capsule as qtc
@@ -277,7 +293,9 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
     if socket_path.exists() or socket_path.is_symlink():
         _fail("QLI_PRODUCER_REVIEWER_SOCKET_EXISTS")
     parent = socket_path.parent
-    if not parent.is_dir() or parent.stat().st_uid != os.geteuid() or stat.S_IMODE(parent.stat().st_mode) & 0o022:
+    if (not parent.is_dir() or not stat.S_ISDIR(parent.stat().st_mode)
+            or parent.stat().st_nlink < 2 or parent.stat().st_uid != os.geteuid()
+            or stat.S_IMODE(parent.stat().st_mode) & 0o022):
         _fail("QLI_PRODUCER_REVIEWER_SOCKET_CUSTODY_INVALID")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(socket_path))
@@ -335,7 +353,7 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
                                 or any(not qtc._safe_relative(name) for name in names)
                                 or request["production_access"] is not False):
                             raise ReviewError("QLI_PRODUCER_ARTIFACT_OBSERVATION_REQUEST_INVALID")
-                        artifact_digests = {name: bundle["file_digests"][name] for name in names}
+                        artifact_digests = _fresh_bundle_digests(qtc, checked, bundle, names)
                         now = datetime.now(timezone.utc)
                         manifest = {
                             "schema_version": "pocketlab-lite.qtc-artifact-observation/v1",

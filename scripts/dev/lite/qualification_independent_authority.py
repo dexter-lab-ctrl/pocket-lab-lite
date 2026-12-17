@@ -105,7 +105,21 @@ def _expiry(value: str) -> float:
 
 
 def _safe_name(value: object, code: str) -> str:
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:@/-]{1,160}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,160}", value):
+        _fail(code)
+    return value
+
+
+def _safe_repository(value: object, code: str) -> str:
+    if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,160}(?:/[A-Za-z0-9_.:@-]{1,160})?", value)
+            or ".." in value):
+        _fail(code)
+    return value
+
+
+def _safe_branch(value: object, code: str) -> str:
+    if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.@-]{1,160}(?:/[A-Za-z0-9_.@-]{1,160})*", value)
+            or ".." in value):
         _fail(code)
     return value
 
@@ -124,8 +138,10 @@ def _validate_binding(binding: object) -> dict:
                 "artifact_digest", "policy_digest"):
         if not _hex(binding[key], 64):
             _fail("QLI_AUTHORITY_IDENTITY_BINDING_INVALID")
-    for key in ("repository", "branch", "capability", "purpose", "artifact_identity",
-                "policy_revision", "authority_epoch", "delegation_revision", "revocation_state"):
+    _safe_repository(binding["repository"], "QLI_AUTHORITY_REPOSITORY_INVALID")
+    _safe_branch(binding["branch"], "QLI_AUTHORITY_BRANCH_INVALID")
+    for key in ("capability", "purpose", "artifact_identity", "policy_revision",
+                "authority_epoch", "delegation_revision", "revocation_state"):
         _safe_name(binding[key], "QLI_AUTHORITY_BINDING_VALUE_INVALID")
     if not _hex(binding["qualification_run_id"], 32):
         _fail("QLI_AUTHORITY_IDENTITY_BINDING_INVALID")
@@ -407,14 +423,17 @@ def discover(policy: dict, root: Path | None = None) -> dict:
     except OSError as exc:
         raise AuthorityError("QLI_AUTHORITY_SERVICE_UNAVAILABLE") from exc
     if (not stat.S_ISSOCK(socket_info.st_mode) or socket_info.st_uid != service_uid
+            or not stat.S_ISDIR(socket_parent.st_mode) or socket_parent.st_nlink < 2
             or socket_parent.st_uid != service_uid or stat.S_IMODE(socket_parent.st_mode) & 0o022
             or not stat.S_ISSOCK(observer_socket_info.st_mode)
             or observer_socket_info.st_uid != observer_uid
+            or not stat.S_ISDIR(observer_socket_parent.st_mode) or observer_socket_parent.st_nlink < 2
             or observer_socket_parent.st_uid != observer_uid
             or stat.S_IMODE(observer_socket_parent.st_mode) & 0o022
             or ledger_path.is_symlink() or not stat.S_ISREG(ledger_info.st_mode)
             or ledger_info.st_uid != service_uid or ledger_info.st_nlink != 1
             or stat.S_IMODE(ledger_info.st_mode) & 0o077
+            or not stat.S_ISDIR(ledger_parent.st_mode) or ledger_parent.st_nlink < 2
             or ledger_parent.st_uid != service_uid or stat.S_IMODE(ledger_parent.st_mode) & 0o022):
         _fail("QLI_AUTHORITY_CUSTODY_INVALID")
     return {
@@ -680,7 +699,8 @@ def initialize_ledger_as_administrator(path: Path, service_uid: int) -> Path:
     if not path.parent.is_dir() or path.parent.is_symlink():
         _fail("QLI_AUTHORITY_LEDGER_PARENT_REQUIRED")
     parent = path.parent.stat()
-    if parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
+            or parent.st_uid != 0 or stat.S_IMODE(parent.st_mode) & 0o022):
         _fail("QLI_AUTHORITY_LEDGER_PARENT_CUSTODY_INVALID")
     ledger = _Ledger(path)
     ledger.db.close()

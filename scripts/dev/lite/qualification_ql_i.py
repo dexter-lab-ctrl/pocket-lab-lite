@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from contextlib import contextmanager
 import fcntl
 import os
 from pathlib import Path
@@ -21,6 +22,20 @@ STAGES = (
     "host", "authority", "runtime_prepare", "github", "pypi", "anchor", "anchor_transition",
     "runtime_promotion", "runtime_recovery", "reconcile", "credentials", "cleanup",
 )
+STAGE_PREREQUISITES = {
+    "host": (),
+    "authority": ("host",),
+    "github": ("host", "authority"),
+    "pypi": ("host", "authority"),
+    "anchor": ("host", "authority", "github", "pypi"),
+    "runtime_prepare": ("host", "authority", "github", "pypi", "anchor"),
+    "anchor_transition": ("runtime_prepare",),
+    "runtime_promotion": ("runtime_prepare", "anchor_transition"),
+    "runtime_recovery": ("runtime_promotion",),
+    "reconcile": ("runtime_promotion", "runtime_recovery"),
+    "credentials": ("reconcile",),
+    "cleanup": ("credentials",),
+}
 GATES = {
     f"QLI-G{index:02d}": {"workstream": workstream, "qualification": "deferred"}
     for index, workstream in enumerate((
@@ -37,6 +52,11 @@ GATES = {
 
 class RunStateError(ValueError):
     pass
+
+
+_TERMINAL_FAILURE_STATES = {
+    "blocked", "failed", "recovery-required", "uncertain", "incomplete",
+}
 
 
 def _fail(code: str):
@@ -162,6 +182,42 @@ def _owned_private_directory(path: Path, code: str) -> None:
         _fail(code)
 
 
+def _validate_terminal_observation(stage: str, observation: object) -> dict:
+    """Require a typed, sanitized stage outcome before recording readback."""
+    if stage not in STAGES or not isinstance(observation, dict):
+        _fail("QLI_STAGE_TERMINAL_INVALID")
+    status = observation.get("status")
+    if (not isinstance(status, str) or not status.strip()
+            or observation.get("production_access") is True
+            or observation.get("execution_authorization") is True
+            or observation.get("sanitized") is not True):
+        _fail("QLI_STAGE_TERMINAL_READBACK_INVALID")
+    return observation
+
+
+def _validate_success_observation(stage: str, observation: object) -> dict:
+    """Require a successful stage outcome for the COMPLETE disposition."""
+    value = _validate_terminal_observation(stage, observation)
+    if value["status"].casefold() in _TERMINAL_FAILURE_STATES:
+        _fail("QLI_TERMINAL_STAGE_NOT_SUCCESSFUL")
+    return value
+
+
+def _require_stage_admission(value: dict, stage: str, *, allow_unmet_prerequisites: bool) -> None:
+    """Fence effect admission to successful earlier stages of this run."""
+    if allow_unmet_prerequisites:
+        parent = value["stages"].get("runtime_promotion")
+        if stage != "runtime_recovery" or not isinstance(parent, dict) \
+                or parent.get("state") != "started":
+            _fail("QLI_STAGE_PREREQUISITE_INVALID")
+        return
+    for prerequisite in STAGE_PREREQUISITES[stage]:
+        item = value["stages"].get(prerequisite)
+        if not isinstance(item, dict) or item.get("state") != "observed":
+            _fail("QLI_STAGE_PREREQUISITE_INCOMPLETE")
+        _validate_success_observation(prerequisite, item.get("observation"))
+
+
 class RunState:
     """Single-writer, crash-safe state for the unified QL-I coordinator."""
 
@@ -174,6 +230,7 @@ class RunState:
         self.path = self.directory / "run-state.json"
         self.lock_path = self.directory / "run-state.lock"
         self.binding = binding
+        self._held_lock = None
         if create:
             if self.path.exists() or self.path.is_symlink():
                 _fail("QLI_EXISTING_RUN_USE_RESUME")
@@ -215,7 +272,11 @@ class RunState:
             _fail("QLI_RUN_STATE_BINDING_CHANGED")
         return value
 
+    @contextmanager
     def _with_lock(self):
+        if self._held_lock is not None:
+            yield self._held_lock
+            return
         if self.lock_path.is_symlink():
             _fail("QLI_RUN_STATE_LOCK_INVALID")
         try:
@@ -227,19 +288,32 @@ class RunState:
                 raise
         except OSError as exc:
             raise RunStateError("QLI_RUN_STATE_LOCK_INVALID") from exc
-        info = os.fstat(handle.fileno())
-        if (info.st_uid != os.geteuid() or info.st_nlink != 1
-                or info.st_mode & 0o077):
-            handle.close()
-            _fail("QLI_RUN_STATE_LOCK_CUSTODY_INVALID")
-        os.fchmod(handle.fileno(), 0o600)
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        return handle
+        held = False
+        try:
+            info = os.fstat(handle.fileno())
+            if (info.st_uid != os.geteuid() or info.st_nlink != 1
+                    or info.st_mode & 0o077):
+                _fail("QLI_RUN_STATE_LOCK_CUSTODY_INVALID")
+            os.fchmod(handle.fileno(), 0o600)
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            self._held_lock = handle
+            held = True
+            yield handle
+        finally:
+            if held:
+                self._held_lock = None
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                finally:
+                    handle.close()
+            else:
+                handle.close()
 
     def read(self) -> dict:
-        with self._with_lock() as handle:
-            del handle
-            return self._read()
+        # Atomic replacement makes the JSON snapshot coherent.  A status/read
+        # operation must not create a lock file, chmod it, or otherwise mutate
+        # protected state.
+        return self._read()
 
     def start(self, stage: str, *, operation_id: str | None = None) -> dict:
         if stage not in STAGES:
@@ -262,15 +336,17 @@ class RunState:
             return value
 
     def terminal(self, stage: str, observation: dict) -> dict:
-        if stage not in STAGES or not isinstance(observation, dict):
-            _fail("QLI_STAGE_TERMINAL_INVALID")
-        if observation.get("production_access") is True or observation.get("execution_authorization") is True:
+        if (isinstance(observation, dict)
+                and (observation.get("production_access") is True
+                     or observation.get("execution_authorization") is True)):
             _fail("QLI_PRODUCTION_BOUNDARY_VIOLATION")
+        observation = _validate_terminal_observation(stage, observation)
         with self._with_lock() as handle:
             del handle
             value = self._read()
             current = value["stages"][stage]
             if current.get("state") == "observed":
+                _validate_terminal_observation(stage, current.get("observation"))
                 if current.get("observation_digest") != p.digest(observation):
                     _fail("QLI_STAGE_READBACK_CHANGED")
                 return value
@@ -281,6 +357,43 @@ class RunState:
             value["updated_at"] = _utc()
             _atomic(self.path, value)
             return value
+
+    def _record_resource_observation_locked(self, value: dict, reservation: dict) -> None:
+        if not isinstance(reservation, dict):
+            _fail("QLI_RESOURCE_RESERVATION_INVALID")
+        case_id = reservation.get("case_id")
+        observation = reservation.get("observation")
+        if not _name(case_id) or not isinstance(observation, dict):
+            _fail("QLI_RESOURCE_RESERVATION_INVALID")
+        scope_identity = observation.get("scope_identity")
+        if (not _hex(scope_identity, 64) or reservation.get("scope_identity") != scope_identity
+                or observation.get("population_drained") is not True):
+            _fail("QLI_RESOURCE_OBSERVATION_INVALID")
+        schema_version = str(observation.get("schema_version") or "")
+        if not schema_version.startswith("pocketlab-lite.p4-case-resources/"):
+            _fail("QLI_RESOURCE_OBSERVATION_INVALID")
+        if len(p.canonical(observation)) > 256 * 1024:
+            _fail("QLI_RESOURCE_OBSERVATION_LIMIT")
+        observation_digest = p.digest(observation)
+        if reservation.get("observation_digest") != observation_digest:
+            _fail("QLI_RESOURCE_OBSERVATION_DIGEST_INVALID")
+        current = value.get("resource_reservation")
+        if (not isinstance(current, dict)
+                or current.get("scope_digest") != p.digest(value["binding"]["resource_scope"])):
+            _fail("QLI_RESOURCE_SCOPE_CHANGED")
+        observations = current.get("observations", {})
+        if not isinstance(observations, dict):
+            _fail("QLI_RESOURCE_RESERVATION_INVALID")
+        entry = {"case_id": case_id, "scope_identity": scope_identity,
+                 "observation_digest": observation_digest, "observation": observation}
+        prior = observations.get(case_id)
+        if prior is not None and prior != entry:
+            _fail("QLI_RESOURCE_OBSERVATION_CHANGED")
+        observations[case_id] = entry
+        value["resource_reservation"] = {
+            **current, "state": "observed", "observation": "enhanced_p4_readback",
+            "observations": observations,
+        }
 
     def reconcile(self) -> dict:
         with self._with_lock() as handle:
@@ -390,25 +503,61 @@ class RunState:
         with self._with_lock() as handle:
             del handle
             value = self._read()
-            current = value.get("resource_reservation")
-            if not isinstance(current, dict) or current.get("scope_digest") != p.digest(value["binding"]["resource_scope"]):
-                _fail("QLI_RESOURCE_SCOPE_CHANGED")
-            observations = current.get("observations", {})
-            if not isinstance(observations, dict):
-                _fail("QLI_RESOURCE_RESERVATION_INVALID")
-            entry = {"case_id": case_id, "scope_identity": scope_identity,
-                     "observation_digest": observation_digest, "observation": observation}
-            prior = observations.get(case_id)
-            if prior is not None and prior != entry:
-                _fail("QLI_RESOURCE_OBSERVATION_CHANGED")
-            observations[case_id] = entry
-            value["resource_reservation"] = {
-                **current, "state": "observed", "observation": "enhanced_p4_readback",
-                "observations": observations,
-            }
+            self._record_resource_observation_locked(value, reservation)
             value["updated_at"] = _utc()
             _atomic(self.path, value)
             return value
+
+    def effect(self, stage: str, action, *, before_effect=None,
+               operation_id: str | None = None, recovering: bool = False,
+               allow_unmet_prerequisites: bool = False) -> dict:
+        """Claim, execute, and terminally record one effect under one lock.
+
+        If ``action`` raises, the durable stage remains ``started`` and is
+        therefore recoverable as uncertain.  Nested RunState mutations reuse
+        this instance's held lock so existing owners keep their contracts.
+        """
+        if stage not in STAGES:
+            _fail("QLI_STAGE_UNSUPPORTED")
+        with self._with_lock() as handle:
+            del handle
+            value = self._read()
+            current = value["stages"][stage]
+            if current.get("state") == "observed":
+                return _validate_terminal_observation(stage, current.get("observation"))
+            _require_stage_admission(value, stage,
+                                     allow_unmet_prerequisites=allow_unmet_prerequisites)
+            if current.get("state") == "started":
+                if not recovering:
+                    _fail("QLI_STAGE_EFFECT_UNCERTAIN")
+                started = current
+            else:
+                if recovering:
+                    _fail("QLI_STAGE_NOT_STARTED")
+                operation_id = operation_id or secrets.token_hex(16)
+                if not OPERATION_RE.fullmatch(operation_id):
+                    _fail("QLI_OPERATION_ID_INVALID")
+                started = {"state": "started", "operation_id": operation_id,
+                           "started_at": _utc(), "binding_digest": p.digest(self.binding)}
+                value["stages"][stage] = started
+                value["updated_at"] = _utc()
+                _atomic(self.path, value)
+            if before_effect is not None:
+                before_effect(value)
+            observation = _validate_terminal_observation(stage, action())
+            reservation = observation.get("resource_reservation")
+            if isinstance(reservation, dict):
+                self._record_resource_observation_locked(value, reservation)
+            value["stages"][stage] = {**started, "state": "observed", "completed_at": _utc(),
+                                       "observation_digest": p.digest(observation),
+                                       "observation": observation}
+            value["updated_at"] = _utc()
+            _atomic(self.path, value)
+            return observation
+
+    def recover_effect(self, stage: str, action, *, before_effect=None) -> dict:
+        """Reconcile one already-started effect while holding run ownership."""
+        return self.effect(stage, action, before_effect=before_effect, recovering=True)
 
     def terminal_disposition(self, status: str, *, reason: str, cleanup: dict) -> dict:
         if status not in {"complete", "blocked", "failed", "recovery-required"}:
@@ -416,12 +565,20 @@ class RunState:
         with self._with_lock() as handle:
             del handle
             value = self._read()
+            if status == "complete":
+                for stage, item in value["stages"].items():
+                    if item.get("state") == "observed":
+                        _validate_success_observation(stage, item.get("observation"))
+                for item in value["stages"].values():
+                    if item.get("state") != "observed":
+                        _fail("QLI_TERMINAL_INCOMPLETE")
+                reservation = value.get("resource_reservation") or {}
+                if reservation.get("state") != "observed":
+                    _fail("QLI_TERMINAL_RESOURCE_READBACK_INCOMPLETE")
             existing = value.get("terminal")
             if existing is not None:
                 if (existing.get("status") in {"blocked", "recovery-required"}
                         and status == "complete"):
-                    if any(item.get("state") != "observed" for item in value["stages"].values()):
-                        _fail("QLI_TERMINAL_INCOMPLETE")
                     history = value.setdefault("terminal_history", [])
                     if not isinstance(history, list):
                         _fail("QLI_TERMINAL_HISTORY_INVALID")

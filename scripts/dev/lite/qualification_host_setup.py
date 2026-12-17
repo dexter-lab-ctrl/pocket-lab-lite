@@ -232,9 +232,12 @@ def prepare_unprivileged(root: Path, report: dict) -> dict:
     try:
         policy, _ = load()
         evidence_root = Path(policy["evidence_root"])
-        if (evidence_root.is_symlink() or not evidence_root.is_dir()
-                or evidence_root.stat().st_uid != os.geteuid()
-                or evidence_root.stat().st_mode & 0o077):
+        if evidence_root.is_symlink() or not evidence_root.is_dir():
+            raise SetupError("QLI_EVIDENCE_ROOT_CUSTODY_INVALID")
+        evidence_info = evidence_root.lstat()
+        if (not stat.S_ISDIR(evidence_info.st_mode) or evidence_info.st_nlink < 2
+                or evidence_info.st_uid != os.geteuid()
+                or evidence_info.st_mode & 0o077):
             raise SetupError("QLI_EVIDENCE_ROOT_CUSTODY_INVALID")
         run_root = evidence_root / "qli-runs"
         changed = False
@@ -245,7 +248,8 @@ def prepare_unprivileged(root: Path, report: dict) -> dict:
             run_root.mkdir(mode=0o700)
             changed = True
         info = run_root.stat()
-        if (info.st_uid != os.geteuid() or info.st_nlink != 1
+        if (info.st_uid != os.geteuid() or info.st_nlink < 2
+                or not stat.S_ISDIR(info.st_mode)
                 or info.st_mode & 0o077):
             raise SetupError("QLI_RUN_STATE_CUSTODY_INVALID")
     except (OSError, KeyError, TypeError, ValueError) as exc:

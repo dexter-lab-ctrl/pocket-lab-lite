@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import importlib.util
+import json
 import sys
 
 import pytest
@@ -48,6 +49,70 @@ def test_orchestration_recovery_marks_started_stage_uncertain(tmp_path):
     assert observed["uncertain_stages"] == ["runtime_recovery"]
 
 
+def test_run_state_read_does_not_create_or_modify_lock_state(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    assert not state.lock_path.exists()
+    state.read()
+    assert not state.lock_path.exists()
+
+
+def test_effect_records_success_and_does_not_replay_observed_stage(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    calls = []
+
+    def action():
+        calls.append("called")
+        return {"status": "ready", "production_access": False, "sanitized": True}
+
+    assert state.effect("host", action)["status"] == "ready"
+    assert state.effect("host", lambda: pytest.fail("observed effect replayed"))["status"] == "ready"
+    assert calls == ["called"]
+    assert state.read()["stages"]["host"]["state"] == "observed"
+
+
+def test_effect_failure_leaves_a_durable_uncertain_stage(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    with pytest.raises(RuntimeError, match="external effect failed"):
+        state.effect("host", lambda: (_ for _ in ()).throw(RuntimeError("external effect failed")))
+    assert state.read()["stages"]["host"]["state"] == "started"
+    with pytest.raises(RunStateError, match="QLI_STAGE_EFFECT_UNCERTAIN"):
+        state.effect("host", lambda: pytest.fail("uncertain effect replayed"))
+
+
+def test_producer_evidence_cannot_skip_runtime_preparation_or_anchor_review(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    for stage in ("host", "authority", "github", "pypi", "anchor"):
+        state.effect(stage, lambda: {"status": "ready", "production_access": False,
+                                     "sanitized": True})
+    with pytest.raises(RunStateError, match="QLI_STAGE_PREREQUISITE_INCOMPLETE"):
+        state.effect("runtime_promotion", lambda: pytest.fail("promotion bypassed prerequisites"))
+    assert state.read()["stages"]["runtime_promotion"]["state"] == "never_started"
+
+
+def test_recovery_reconciles_started_effect_under_exclusive_run_ownership(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    state.start("host", operation_id="a" * 32)
+    calls = []
+
+    def readback():
+        calls.append("readback")
+        assert state.read()["stages"]["host"]["state"] == "started"
+        return {"status": "reconciled", "production_access": False, "sanitized": True}
+
+    assert state.recover_effect("host", readback)["status"] == "reconciled"
+    assert calls == ["readback"]
+    assert state.read()["stages"]["host"]["state"] == "observed"
+    assert state.recover_effect("host", lambda: pytest.fail("recovery replayed"))["status"] == "reconciled"
+
+
+def test_terminal_disposition_does_not_equate_observed_blocked_with_success(tmp_path):
+    state = RunState(tmp_path, binding(), create=True)
+    state.start("host", operation_id="a" * 32)
+    state.terminal("host", {"status": "blocked", "reason": "fixture", "sanitized": True})
+    with pytest.raises(RunStateError, match="QLI_TERMINAL_STAGE_NOT_SUCCESSFUL"):
+        state.terminal_disposition("complete", reason="fixture", cleanup={"state": "done"})
+
+
 def test_resource_observation_is_durable_and_immutable(tmp_path):
     state = RunState(tmp_path, binding(), create=True)
     observation = {
@@ -85,6 +150,25 @@ def test_run_state_cannot_complete_before_all_stages_are_observed(tmp_path):
 def test_cli_status_does_not_execute_a_started_stage(monkeypatch):
     monkeypatch.setattr(driver, "orchestrate", lambda **kwargs: pytest.fail("status must be read-only"))
     assert driver.main(["status", "--json"]) in {0, 2}
+
+
+def test_cli_human_and_json_views_share_authoritative_guidance(monkeypatch, capsys):
+    report = {"status": "blocked", "reason_code": "QTC_ACTIVE_TRANSACTION",
+              "execution_authorization": False, "production_access": False,
+              "qualification_execution": "not_started", "sanitized": True}
+    monkeypatch.setattr(driver, "status", lambda root: report)
+    assert driver.main(["status", "--json"]) == 2
+    json_output = capsys.readouterr().out
+    json_view = json.loads(json_output)
+    assert json_view["guidance"]["preserve_evidence"] is True
+    assert "QTC_ACTIVE_TRANSACTION" in json_view["guidance"]["reason_codes"]
+    assert "\033[" not in json_output
+
+    assert driver.main(["status"]) == 2
+    human_view = capsys.readouterr().out
+    assert "NEXT STEPS" in human_view
+    assert "QTC_ACTIVE_TRANSACTION" in human_view
+    assert "Production access       denied" in human_view
 
 
 def test_host_setup_never_performs_privileged_preparation():

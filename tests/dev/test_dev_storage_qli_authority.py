@@ -128,9 +128,9 @@ def test_run_state_rejects_uncertain_stage_replay(tmp_path):
 def test_run_state_terminal_readback_is_immutable(tmp_path):
     state = RunState(tmp_path, binding(), create=True)
     state.start("host", operation_id="a" * 32)
-    state.terminal("host", {"status": "blocked", "reason": "fixture"})
+    state.terminal("host", {"status": "blocked", "reason": "fixture", "sanitized": True})
     with pytest.raises(RunStateError, match="QLI_STAGE_READBACK_CHANGED"):
-        state.terminal("host", {"status": "blocked", "reason": "changed"})
+        state.terminal("host", {"status": "blocked", "reason": "changed", "sanitized": True})
 
 
 def test_run_state_rejects_production_authorization_in_observation(tmp_path):

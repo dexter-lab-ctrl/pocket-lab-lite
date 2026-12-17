@@ -106,7 +106,7 @@ def _read_attestation(policy: dict, *, run_id: str | None = None) -> dict:
     if not isinstance(value, dict):
         _fail("QLI_EGRESS_ATTESTATION_INVALID")
     required = {"schema_version", "policy_digest", "network_namespace", "cgroup_identity",
-                "launcher_sha256", "status", "child_processes_contained", "dns_contained",
+                "launcher_sha256", "status", "observation_level", "child_processes_contained", "dns_contained",
                 "redirects_contained", "observed_at", "run_id"}
     if set(value) != required or value["schema_version"] != "pocketlab-lite.qli-egress-attestation/v1":
         _fail("QLI_EGRESS_ATTESTATION_INVALID")
@@ -115,6 +115,7 @@ def _read_attestation(policy: dict, *, run_id: str | None = None) -> dict:
             or value["cgroup_identity"] != egress["cgroup_identity"]
             or value["launcher_sha256"] != egress["launcher_sha256"]
             or value["status"] != "active"
+            or value.get("observation_level") != "behaviorally_observed"
             or value["child_processes_contained"] is not True
             or value["dns_contained"] is not True
             or value["redirects_contained"] is not True):

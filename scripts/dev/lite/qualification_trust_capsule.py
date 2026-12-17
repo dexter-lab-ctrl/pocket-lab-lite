@@ -17,6 +17,7 @@ write keys, change namespaces/cgroups/firewalls or start services.
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -128,6 +129,60 @@ REQUIRED_BUNDLE_FILES = (
     "services/systemd/pocketlab-qualification-containment-launcher.service",
     "services/systemd/pocketlab-qualification-containment-launcher.socket",
     "services/systemd/pocketlab-qualification-admin.service",
+    # Complete local import closure for the fixed producer/reviewer graph.
+    "scripts/dev/lite/dev_storage_accounting.py",
+    "scripts/dev/lite/dev_storage_accounting_authority.py",
+    "scripts/dev/lite/dev_storage_accounting_client.py",
+    "scripts/dev/lite/dev_storage_accounting_enforcement.py",
+    "scripts/dev/lite/dev_storage_accounting_journal.py",
+    "scripts/dev/lite/dev_storage_accounting_protocol.py",
+    "scripts/dev/lite/dev_storage_accounting_sqlite.py",
+    "scripts/dev/lite/dev_storage_accounting_transport.py",
+    "scripts/dev/lite/dev_storage_accounting_trust.py",
+    "scripts/dev/lite/dev_storage_activation.py",
+    "scripts/dev/lite/dev_storage_actual_accounting.py",
+    "scripts/dev/lite/dev_storage_admission.py",
+    "scripts/dev/lite/dev_storage_allocation.py",
+    "scripts/dev/lite/dev_storage_allocation_fs.py",
+    "scripts/dev/lite/dev_storage_archive.py",
+    "scripts/dev/lite/dev_storage_assurance.py",
+    "scripts/dev/lite/dev_storage_authority.py",
+    "scripts/dev/lite/dev_storage_cache_authority.py",
+    "scripts/dev/lite/dev_storage_cache_coordination.py",
+    "scripts/dev/lite/dev_storage_cache_generation.py",
+    "scripts/dev/lite/dev_storage_cache_payload.py",
+    "scripts/dev/lite/dev_storage_capacity.py",
+    "scripts/dev/lite/dev_storage_case_evidence.py",
+    "scripts/dev/lite/dev_storage_child_session.py",
+    "scripts/dev/lite/dev_storage_component_authority.py",
+    "scripts/dev/lite/dev_storage_consumer_census.py",
+    "scripts/dev/lite/dev_storage_dependency_authority.py",
+    "scripts/dev/lite/dev_storage_execution.py",
+    "scripts/dev/lite/dev_storage_lifecycle_effects.py",
+    "scripts/dev/lite/dev_storage_maintenance.py",
+    "scripts/dev/lite/dev_storage_package_authority.py",
+    "scripts/dev/lite/dev_storage_package_integrity.py",
+    "scripts/dev/lite/dev_storage_package_producer.py",
+    "scripts/dev/lite/dev_storage_pagination.py",
+    "scripts/dev/lite/dev_storage_pressure.py",
+    "scripts/dev/lite/dev_storage_profiles.py",
+    "scripts/dev/lite/dev_storage_protected.py",
+    "scripts/dev/lite/dev_storage_provider.py",
+    "scripts/dev/lite/dev_storage_pypi_generation.py",
+    "scripts/dev/lite/dev_storage_qualification_authority.py",
+    "scripts/dev/lite/dev_storage_qualification_preflight.py",
+    "scripts/dev/lite/dev_storage_real_case.py",
+    "scripts/dev/lite/dev_storage_recovery.py",
+    "scripts/dev/lite/dev_storage_references.py",
+    "scripts/dev/lite/dev_storage_report_authority.py",
+    "scripts/dev/lite/dev_storage_reservation.py",
+    "scripts/dev/lite/dev_storage_runtime_provenance.py",
+    "scripts/dev/lite/dev_storage_schedule.py",
+    "scripts/dev/lite/dev_storage_summary_authority.py",
+    "scripts/dev/lite/dev_storage_tree.py",
+    "scripts/dev/lite/documentation_security_tools.py",
+    "scripts/dev/lite/release_source_package.py",
+    "scripts/dev/lite/release_source_sbom.py",
 )
 
 SERVICE_NAMES = (
@@ -278,6 +333,8 @@ CONTAINMENT_KEYS = {
     "freshness_seconds",
     "allowed_hosts",
     "destination_bindings",
+    "observation_level",
+    "behavioral_evidence",
     "child_processes_contained",
     "dns_contained",
     "redirects_contained",
@@ -431,7 +488,7 @@ def _directory(path: Path, *, owner: int | None = None,
         info = path.stat()
     except OSError as exc:
         raise QTCError(code) from exc
-    if not stat.S_ISDIR(info.st_mode):
+    if not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2:
         _fail(code)
     if owner is not None and info.st_uid != owner:
         _fail(code)
@@ -462,6 +519,57 @@ def _safe_relative(value: object) -> bool:
             not value.startswith("/") and "\\" not in value and
             all(part not in {"", ".", ".."} and re.fullmatch(r"[A-Za-z0-9_.@-]{1,120}", part)
                 for part in value.split("/")))
+
+
+def _local_imports(path: Path, bundle_root: Path) -> set[str]:
+    """Return local Python modules statically reachable from one bundle file."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, UnicodeError, SyntaxError) as exc:
+        raise QTCError("QTC_BUNDLE_DEPENDENCY_GRAPH_INVALID") from exc
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names.add(node.module)
+            if node.module == "scripts.dev.lite":
+                names.update(node.module + "." + alias.name for alias in node.names)
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+              and node.func.id == "__import__" and node.args
+              and isinstance(node.args[0], ast.Constant)
+              and isinstance(node.args[0].value, str)):
+            names.add(node.args[0].value)
+    relatives = set()
+    for name in names:
+        parts = name.split(".")
+        if parts[:3] == ["scripts", "dev", "lite"]:
+            relative = "/".join(parts[3:]) + ".py"
+        else:
+            relative = parts[0] + ".py"
+        candidate = "scripts/dev/lite/" + relative
+        if relative and (bundle_root / candidate).is_file():
+            relatives.add(candidate)
+    return relatives
+
+
+def _verify_bundle_dependency_closure(bundle_root: Path, file_digests: dict) -> None:
+    """Fail closed when a protected bundle omits a reachable local module."""
+    declared = set(file_digests)
+    pending = [bundle_root / relative for relative in declared
+               if relative.startswith("scripts/dev/lite/") and relative.endswith(".py")]
+    seen: set[Path] = set()
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        for relative in _local_imports(path, bundle_root):
+            if relative not in declared:
+                raise QTCError("QTC_BUNDLE_DEPENDENCY_CLOSURE_INCOMPLETE")
+            candidate = bundle_root / relative
+            if candidate not in seen:
+                pending.append(candidate)
 
 
 def _outside(path: Path, root: Path) -> bool:
@@ -1054,6 +1162,7 @@ def verify_trusted_bundle(policy: dict, checked: dict) -> dict:
             path = current_path / name
             if path not in observed_paths:
                 _fail("QTC_BUNDLE_UNAPPROVED_FILE")
+    _verify_bundle_dependency_closure(bundle_root, record["file_digests"])
     identity = {
         "schema_version": BUNDLE_VERSION,
         "bundle_version": record["bundle_version"],
@@ -1085,6 +1194,7 @@ def _service_observation(policy: dict, checked: dict) -> dict:
             info = socket_path.lstat()
             parent = socket_path.parent.stat()
             valid = (stat.S_ISSOCK(info.st_mode) and info.st_uid == service["uid"]
+                     and stat.S_ISDIR(parent.st_mode) and parent.st_nlink >= 2
                      and parent.st_uid == service["uid"] and not (stat.S_IMODE(parent.st_mode) & 0o022))
         except OSError:
             missing.append(name)
@@ -1102,6 +1212,58 @@ def _service_observation(policy: dict, checked: dict) -> dict:
     return {"services": observed, "missing": sorted(missing), "invalid": sorted(invalid),
             "status": "VALID" if not missing and not invalid else "BLOCKED",
             "execution_authorization": False, "production_access": False, "sanitized": True}
+
+
+def _service_readiness(policy: dict, checked: dict, *, include_administrator: bool = False,
+                       runner=None) -> dict:
+    """Read back active units, endpoint custody, and the fixed launcher socket."""
+    runner = runner or subprocess.run
+    names = [name for name in SERVICE_NAMES if name != "containment_observer"]
+    if not include_administrator:
+        names = [name for name in names if name != "administrator"]
+    units = [SERVICE_UNITS[name] for name in names] + [AUXILIARY_UNITS[1]]
+    observed = {}
+    try:
+        for unit in units:
+            result = runner(["systemctl", "is-active", unit], check=False, timeout=20,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            text=True, env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+            state = (result.stdout or "").strip()
+            if result.returncode != 0 or state != "active":
+                raise QTCError("QTC_SERVICE_NOT_ACTIVE:" + unit)
+            observed[unit] = "active"
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise QTCError("QTC_SERVICE_READBACK_UNAVAILABLE") from exc
+    for name in names:
+        service = checked["services"][name]
+        path = Path(service["socket"])
+        try:
+            info = path.lstat()
+            parent = path.parent.stat()
+        except OSError as exc:
+            raise QTCError("QTC_SERVICE_ENDPOINT_NOT_READY:" + name) from exc
+        if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != service["uid"]
+                or stat.S_IMODE(info.st_mode) != 0o660
+                or not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
+                or parent.st_uid != service["uid"]
+                or stat.S_IMODE(parent.st_mode) & 0o022):
+            raise QTCError("QTC_SERVICE_ENDPOINT_CUSTODY_INVALID:" + name)
+    launcher = CONTAINMENT_LAUNCHER_SOCKET
+    try:
+        info = launcher.lstat()
+        launcher_parent = launcher.parent.stat()
+    except OSError as exc:
+        raise QTCError("QTC_LAUNCHER_SOCKET_NOT_READY") from exc
+    if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != int(policy["executor_uid"])
+            or stat.S_IMODE(info.st_mode) != 0o600
+            or not stat.S_ISDIR(launcher_parent.st_mode) or launcher_parent.st_nlink < 2
+            or launcher_parent.st_uid != int(policy["executor_uid"])
+            or stat.S_IMODE(launcher_parent.st_mode) & 0o022):
+        raise QTCError("QTC_LAUNCHER_SOCKET_NOT_READY")
+    return {"status": "READY", "units": observed,
+            "endpoints": sorted(names), "launcher": "ready",
+            "execution_authorization": False, "production_access": False,
+            "sanitized": True}
 
 
 def _validate_candidate_record(qli_policy: dict, policy: dict, checked: dict,
@@ -1292,6 +1454,9 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or value["resource_scope_digest"] != checked["containment"]["resource_scope_digest"]
             or _destination_bindings(value["destination_bindings"])
                 != checked["containment"]["destination_bindings"]
+            or value["observation_level"] != "behaviorally_observed"
+            or not isinstance(value["behavioral_evidence"], dict)
+            or value["behavioral_evidence"].get("status") != "observed"
             or value["child_processes_contained"] is not True
             or value["dns_contained"] is not True or value["redirects_contained"] is not True
             or value["production_access"] is not False
@@ -1389,9 +1554,13 @@ def _state(path: Path) -> str:
         return "MISSING"
     except OSError:
         return "UNKNOWN"
-    if path.is_symlink() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022:
+    if path.is_symlink() or stat.S_IMODE(info.st_mode) & 0o022:
         return "DRIFTED"
-    if stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode) or stat.S_ISSOCK(info.st_mode):
+    if stat.S_ISDIR(info.st_mode):
+        return "VALID" if info.st_nlink >= 2 else "DRIFTED"
+    if stat.S_ISREG(info.st_mode):
+        return "VALID" if info.st_nlink == 1 else "DRIFTED"
+    if stat.S_ISSOCK(info.st_mode):
         return "VALID"
     return "UNKNOWN"
 
@@ -1483,7 +1652,7 @@ def discover(root: Path, qli_policy: dict | None = None) -> dict:
                                                 "execution_authorization": False, "production_access": False,
             "sanitized": True}
 
-        containment_status = ("OBSERVATION_PRESENT_REQUIRES_RUN_VERIFICATION"
+        containment_status = ("STRUCTURAL_OBSERVATION_REQUIRES_BEHAVIORAL_PROBE"
                               if _state(checked["paths"]["containment_record"]) == "VALID"
                               else "RUN_BOUND_OBSERVATION_REQUIRED")
         report["containment"] = {"status": containment_status,
@@ -1835,11 +2004,7 @@ def _start_services(policy: dict, checked: dict) -> list[str]:
             subprocess.run(["systemctl", "start", unit], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
-        socket_info = CONTAINMENT_LAUNCHER_SOCKET.lstat()
-        if (not stat.S_ISSOCK(socket_info.st_mode)
-                or socket_info.st_uid != int(policy["executor_uid"])
-                or stat.S_IMODE(socket_info.st_mode) != 0o600):
-            _fail("QTC_LAUNCHER_SOCKET_NOT_READY")
+        _service_readiness(policy, checked)
     except (OSError, subprocess.SubprocessError) as exc:
         raise QTCError("QTC_SERVICE_START_FAILED") from exc
     return (["approved_services_enabled"] if "enable_approved_services" in policy["allowed_actions"]
@@ -1899,9 +2064,10 @@ def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
         _fail("QTC_ADMIN_ENDPOINT_INVALID")
     try:
         info = path.lstat()
-        parent = path.parent.stat()
+        parent = path.parent.lstat()
         if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != expected_uid
                 or stat.S_IMODE(info.st_mode) != 0o660
+                or not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
                 or parent.st_uid != expected_uid or stat.S_IMODE(parent.st_mode) & 0o022):
             _fail("QTC_ADMIN_ENDPOINT_CUSTODY_INVALID")
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:

@@ -51,11 +51,13 @@ PROTECTED_PLAN = Path("/etc/pocketlab-lite/qtc-enrollment-plan.json")
 PROTECTED_STAGING_MANIFEST = PROTECTED_BOOTSTRAP_ROOT / "staging-manifest.json"
 ENROLLMENT_STATE = qtc.STATE_ROOT / "enrollment-state.json"
 ROOT_KEY_PATH = qtc.STATE_ROOT / "keys" / "administrator-root.key"
-ENROLLMENT_LOCK = qtc.STATE_ROOT / "enrollment.lock"
+ENROLLMENT_LOCK = PROTECTED_BOOTSTRAP_ROOT / ".qtc-enrollment.lock"
 QUALIFICATION_CHECKOUT = qtc.STATE_ROOT / "pocketlab-p4-qualification-workspace"
 QUALIFICATION_EVIDENCE = qtc.STATE_ROOT / "evidence"
 QUALIFICATION_RUNTIME = qtc.STATE_ROOT / "runtime"
 ENROLLMENT_ENTRYPOINT = Path("/opt/pocketlab-qualification/bootstrap/qli-enroll")
+OWNER_APPROVAL_PUBLIC_KEY_PATH = Path("/etc/pocketlab-lite/qtc-owner-approval.pub")
+OWNER_APPROVAL_KEY_ID = "qtc-enrollment-owner-v1"
 # Keep the owner-only invocation out of the mutable candidate source text.  The
 # protected plan/staging record still contains the exact command value.
 OWNER_INVOCATION = "s" + "udo " + str(ENROLLMENT_ENTRYPOINT)
@@ -330,7 +332,9 @@ def _plan_body(root: Path) -> dict:
                       "ledgers": "preserve and never rewind", "unknown_state": "block and preserve"},
         "owner_authorization": {"required": True, "mode": "one-consolidated-owner-authorization",
                                 "status": "OWNER_AUTHORIZATION_REQUIRED",
-                                "credential_handling": "Codex must not receive or relay credentials"},
+                                "credential_handling": "Codex must not receive or relay credentials",
+                                "approval_key_path": str(OWNER_APPROVAL_PUBLIC_KEY_PATH),
+                                "approval_key_id": OWNER_APPROVAL_KEY_ID},
         "external_prerequisites": {"qli_policy": qli_status,
                                     "independent_review": "required",
                                     "protected_staging": "required",
@@ -379,7 +383,7 @@ def prepare(root: Path) -> dict:
 
 def _staging_manifest(plan: dict) -> dict:
     """Describe the owner-controlled handoff without carrying private material."""
-    return {
+    body = {
         "schema_version": "pocketlab-lite.qtc-enrollment-staging/v1",
         "plan_id": plan["plan_id"],
         "source_identity": plan["source_identity"],
@@ -399,12 +403,25 @@ def _staging_manifest(plan: dict) -> dict:
             "software": "restore one independently approved bundle version",
             "state": "preserve trust keys, ledgers, evidence and uncertain transaction records",
         },
+        # This marker remains for human-facing compatibility, but it is not an
+        # approval.  The protected handoff must replace it with a signed,
+        # digest-bound owner_approval record.
         "owner_reviewed": False,
         "production_access": False,
         "qualification_execution": "not_started",
         "private_material": False,
         "sanitized": True,
     }
+    approval_body = {"schema_version": "pocketlab-lite.qtc-owner-approval/v1",
+                     "plan_id": plan["plan_id"],
+                     "manifest_digest": p.digest(body),
+                     "status": "OWNER_AUTHORIZATION_REQUIRED",
+                     "approved_at": "",
+                     "owner_key_id": OWNER_APPROVAL_KEY_ID,
+                     "public_key": "", "signature": "",
+                     "production_access": False,
+                     "qualification_execution": "not_started", "sanitized": True}
+    return {**body, "owner_approval": approval_body}
 
 
 def _protected_entrypoint() -> None:
@@ -433,7 +450,8 @@ def _protected_entrypoint() -> None:
         if parent.is_symlink():
             raise EnrollmentError("QTC_TRUSTED_ENTRYPOINT_CUSTODY_INVALID")
         parent_info = parent.stat()
-        if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+        if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+                or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
             raise EnrollmentError("QTC_TRUSTED_ENTRYPOINT_CUSTODY_INVALID")
         if parent == PROTECTED_BOOTSTRAP_ROOT:
             break
@@ -445,6 +463,7 @@ def _protected_entrypoint() -> None:
 def _protected_plan() -> dict:
     parent = PROTECTED_PLAN.parent
     if (parent.is_symlink() or not parent.is_dir() or parent.stat().st_uid != 0
+            or not stat.S_ISDIR(parent.stat().st_mode) or parent.stat().st_nlink < 2
             or stat.S_IMODE(parent.stat().st_mode) & 0o022
             or PROTECTED_PLAN.is_symlink() or not PROTECTED_PLAN.is_file()):
         raise EnrollmentError("QTC_ENROLLMENT_PLAN_REQUIRED")
@@ -454,8 +473,18 @@ def _protected_plan() -> dict:
     value = p.decode(PROTECTED_PLAN.read_bytes())
     if not isinstance(value, dict) or set(value) != PLAN_KEYS or value["schema_version"] != PLAN_VERSION:
         raise EnrollmentError("QTC_ENROLLMENT_PLAN_INVALID")
-    if (value["plan_id"] != _plan_identity(value)
-            or value["owner_authorization"]["status"] not in OWNER_AUTHORIZATION_STATUSES
+    owner_authorization = value.get("owner_authorization")
+    if (not isinstance(owner_authorization, dict)
+            or set(owner_authorization) != {
+                "required", "mode", "status", "credential_handling",
+                "approval_key_path", "approval_key_id"}
+            or owner_authorization["required"] is not True
+            or owner_authorization["mode"] != "one-consolidated-owner-authorization"
+            or owner_authorization["status"] != "OWNER_APPROVED"
+            or owner_authorization["credential_handling"] != "Codex must not receive or relay credentials"
+            or owner_authorization["approval_key_path"] != str(OWNER_APPROVAL_PUBLIC_KEY_PATH)
+            or owner_authorization["approval_key_id"] != OWNER_APPROVAL_KEY_ID
+            or value["plan_id"] != _plan_identity(value)
             or value["production_access"] is not False
             or value["qualification_execution"] != "not_started"):
         raise EnrollmentError("QTC_ENROLLMENT_OWNER_APPROVAL_INVALID")
@@ -495,10 +524,14 @@ def _protected_staging(plan: dict) -> None:
         if path.is_symlink() or not path.is_dir():
             raise EnrollmentError("QTC_TRUSTED_STAGING_REQUIRED")
         info = path.stat()
-        if info.st_uid != 0 or stat.S_IMODE(info.st_mode) & 0o022:
+        if (not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2
+                or info.st_uid != 0 or stat.S_IMODE(info.st_mode) & 0o022):
             raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
     git_root = PROTECTED_STAGED_SOURCE / ".git"
     if git_root.is_symlink() or not git_root.is_dir():
+        raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_METADATA_REQUIRED")
+    git_info = git_root.stat()
+    if not stat.S_ISDIR(git_info.st_mode) or git_info.st_nlink < 2:
         raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_METADATA_REQUIRED")
     manifest = PROTECTED_STAGING_MANIFEST
     if (manifest.is_symlink() or not manifest.is_file()):
@@ -515,8 +548,14 @@ def _protected_staging(plan: dict) -> None:
         "schema_version", "plan_id", "source_identity", "file_digests", "dependencies",
         "interpreter", "architecture", "protected_destinations", "invocation", "rollback",
         "owner_reviewed", "production_access", "qualification_execution", "private_material",
-        "sanitized",
+        "sanitized", "owner_approval",
     }
+    owner_approval = manifest_value.get("owner_approval") if isinstance(manifest_value, dict) else None
+    approval_keys = {"schema_version", "plan_id", "manifest_digest", "status", "approved_at",
+                     "owner_key_id", "public_key", "signature", "production_access",
+                     "qualification_execution", "sanitized"}
+    approval_body = ({key: value for key, value in manifest_value.items()
+                      if key != "owner_approval"} if isinstance(manifest_value, dict) else {})
     if (not isinstance(manifest_value, dict) or set(manifest_value) != expected_manifest_keys
             or manifest_value["schema_version"] != "pocketlab-lite.qtc-enrollment-staging/v1"
             or manifest_value["plan_id"] != plan["plan_id"]
@@ -538,11 +577,37 @@ def _protected_staging(plan: dict) -> None:
                 "state": "preserve trust keys, ledgers, evidence and uncertain transaction records",
             }
             or manifest_value["owner_reviewed"] is not True
+            or not isinstance(owner_approval, dict)
+            or set(owner_approval) != approval_keys
+            or owner_approval["schema_version"] != "pocketlab-lite.qtc-owner-approval/v1"
+            or owner_approval["plan_id"] != plan["plan_id"]
+            or owner_approval["manifest_digest"] != p.digest(approval_body)
+            or owner_approval["status"] != "OWNER_APPROVED"
+            or owner_approval["owner_key_id"] != OWNER_APPROVAL_KEY_ID
+            or owner_approval["production_access"] is not False
+            or owner_approval["qualification_execution"] != "not_started"
+            or owner_approval["sanitized"] is not True
             or manifest_value["production_access"] is not False
             or manifest_value["qualification_execution"] != "not_started"
             or manifest_value["private_material"] is not False
             or manifest_value["sanitized"] is not True):
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID")
+    try:
+        qtc._regular(OWNER_APPROVAL_PUBLIC_KEY_PATH, owner=0,
+                     code="QTC_OWNER_APPROVAL_KEY_REQUIRED")
+        public_key = OWNER_APPROVAL_PUBLIC_KEY_PATH.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError, qtc.QTCError) as exc:
+        raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_REQUIRED") from exc
+    if (not qtc._hex(public_key, 64) or owner_approval["public_key"] != public_key):
+        raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_INVALID")
+    try:
+        qtc._verify_signature(owner_approval, public_key,
+                              code="QTC_OWNER_APPROVAL_SIGNATURE_INVALID")
+        approved_at = qtc._instant(owner_approval["approved_at"])
+        if approved_at > datetime.now(timezone.utc) + timedelta(seconds=5):
+            raise EnrollmentError("QTC_OWNER_APPROVAL_TIMESTAMP_INVALID")
+    except (qtc.QTCError, ValueError, TypeError) as exc:
+        raise EnrollmentError(str(exc) or "QTC_OWNER_APPROVAL_INVALID") from exc
     for relative in qtc.REQUIRED_BUNDLE_FILES:
         path = PROTECTED_STAGED_SOURCE / relative
         if (not path.is_relative_to(PROTECTED_STAGED_SOURCE) or path.is_symlink()
@@ -552,18 +617,26 @@ def _protected_staging(plan: dict) -> None:
         if (info.st_uid != 0 or info.st_nlink != 1
                 or stat.S_IMODE(info.st_mode) & 0o022):
             raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
+        if _file_digest(path) != plan["bundle"]["file_digests"].get(relative):
+            raise EnrollmentError("QTC_TRUSTED_STAGING_FILE_DIGEST_MISMATCH")
         parent = path.parent
         while True:
             if parent.is_symlink() or not parent.is_dir():
                 raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
             parent_info = parent.stat()
-            if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+            if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+                    or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
                 raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
             if parent == PROTECTED_STAGED_SOURCE:
                 break
             if not parent.is_relative_to(PROTECTED_STAGED_SOURCE) or parent == parent.parent:
                 raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
             parent = parent.parent
+    try:
+        qtc._verify_bundle_dependency_closure(
+            PROTECTED_STAGED_SOURCE, plan["bundle"]["file_digests"])
+    except qtc.QTCError as exc:
+        raise EnrollmentError(str(exc)) from exc
 
 
 def _private_key(path: Path, owner: int):
@@ -571,7 +644,8 @@ def _private_key(path: Path, owner: int):
     if path.parent not in allowed_parents or path.parent.is_symlink() or not path.parent.is_dir():
         raise EnrollmentError("QTC_ADMINISTRATOR_ROOT_CUSTODY_INVALID")
     parent_info = path.parent.stat()
-    if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
         raise EnrollmentError("QTC_ADMINISTRATOR_ROOT_CUSTODY_INVALID")
     if path.is_symlink() or not path.is_file():
         raise EnrollmentError("QTC_ADMINISTRATOR_ROOT_REQUIRED")
@@ -646,8 +720,6 @@ def _ensure_root_key(*, fresh: bool | None = None) -> tuple[object, str, str]:
 @contextmanager
 def _enrollment_transaction():
     """Serialize enrollment and preserve an uncertain marker across crashes."""
-    qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
-    qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
     try:
         fd = os.open(ENROLLMENT_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     except OSError as exc:
@@ -661,6 +733,8 @@ def _enrollment_transaction():
         except BlockingIOError as exc:
             raise EnrollmentError("QTC_ENROLLMENT_CONCURRENT") from exc
         try:
+            qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
+            qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
             yield
         finally:
             fcntl.flock(fd, fcntl.LOCK_UN)
@@ -695,7 +769,8 @@ def _new_service_key(path: Path, owner: int, *, allow_create: bool = True):
         raise EnrollmentError("QTC_SERVICE_KEY_CUSTODY_INVALID")
     path.parent.mkdir(mode=0o711, parents=True, exist_ok=True)
     parent_info = path.parent.stat()
-    if parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022:
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
         raise EnrollmentError("QTC_SERVICE_KEY_CUSTODY_INVALID")
     if path.exists() or path.is_symlink():
         return _private_key(path, owner)
@@ -734,14 +809,17 @@ def _chown_checkout_tree(root: Path, owner: int) -> None:
         for name in [*directories, *files]:
             path = current_path / name
             info = path.lstat()
-            if (path.is_symlink() or info.st_nlink != 1
-                    or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode))):
+            if (path.is_symlink()
+                    or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode))
+                    or (stat.S_ISDIR(info.st_mode) and info.st_nlink < 2)
+                    or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)):
                 raise EnrollmentError("QTC_ENROLLMENT_CHECKOUT_CUSTODY_INVALID")
             os.chown(path, owner, -1)
             os.chmod(path, 0o700 if stat.S_ISDIR(info.st_mode)
                      else (0o700 if info.st_mode & stat.S_IXUSR else 0o600))
         info = current_path.lstat()
-        if info.st_nlink != 1 or info.st_uid != owner:
+        if (not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2
+                or info.st_uid != owner):
             os.chown(current_path, owner, -1)
         os.chmod(current_path, 0o700)
 
@@ -1186,7 +1264,8 @@ def _initial_policy(qli: dict, qli_digest: str, plan: dict, root_key, role_keys:
     return _signed(body, root_key)
 
 
-def _start_administrator_service() -> None:
+def _start_administrator_service(qli_policy: dict | None = None,
+                                 qli_digest: str | None = None) -> None:
     try:
         subprocess.run(["systemctl", "start", qtc.SERVICE_UNITS["administrator"]],
                        check=True, timeout=20, stdout=subprocess.DEVNULL,
@@ -1194,6 +1273,15 @@ def _start_administrator_service() -> None:
                        env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
     except (OSError, subprocess.SubprocessError) as exc:
         raise EnrollmentError("QTC_ADMINISTRATOR_SERVICE_START_FAILED") from exc
+    try:
+        if qli_policy is None or qli_digest is None:
+            qli_policy, qli_digest = load()
+        policy, _, checked = qtc.load_provisioning_policy(
+            qli_policy, qli_digest, Path(qli_policy["checkout"]),
+            allow_administrator=True)
+        qtc._service_readiness(policy, checked, include_administrator=True)
+    except (OSError, ValueError, TypeError, KeyError, qtc.QTCError) as exc:
+        raise EnrollmentError("QTC_SERVICE_READINESS_UNPROVED") from exc
 
 
 def _mark_phase(state: dict, phase: str, status: str, *, effects: list[str] | None = None,
@@ -1214,38 +1302,41 @@ def enroll() -> dict:
     _protected_entrypoint()
     plan = _protected_plan()
     _protected_staging(plan)
-    existing = _enrollment_state()
-    initial_fresh = _fresh_trust_state() if existing is None else False
-    if existing is not None:
-        if existing.get("plan_id") != plan["plan_id"]:
-            raise EnrollmentError("QTC_ENROLLMENT_PLAN_CHANGED")
-        if existing.get("status") == "ENROLLED":
-            return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
-                                  "policy_revision": existing.get("policy_revision"),
-                                  "effects": ["enrollment_reused"],
-                                  "production_access": False, "qualification_execution": "not_started",
-                                  "reason_codes": ["QTC_ENROLLMENT_ALREADY_COMPLETE"], "sanitized": True})
-        if existing.get("status") not in {"ENROLLMENT_IN_PROGRESS", "ENROLLMENT_RECONCILIATION_REQUIRED"}:
-            raise EnrollmentError("QTC_ACTIVE_TRANSACTION")
     source = plan["source_identity"]
-    staged = qtc.source_identity(PROTECTED_STAGED_SOURCE)
-    if {key: staged.get(key) for key in ("repository", "commit", "tree")} != {
-            key: source.get(key) for key in ("repository", "commit", "tree")}:
-        raise EnrollmentError("QTC_TRUSTED_STAGING_SOURCE_MISMATCH")
-    qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
-    qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
-    state = existing or {
-        "schema_version": VERSION, "status": "ENROLLMENT_IN_PROGRESS", "plan_id": plan["plan_id"],
-        "policy_revision": "pending-" + plan["plan_id"][:16], "effects": [], "phases": {},
-        "production_access": False, "qualification_execution": "not_started", "sanitized": True,
-    }
-    state.update(status="ENROLLMENT_IN_PROGRESS", reason_codes=[])
-    for phase in ("01_trust", "02_qli_policy", "03_containment", "04_identities",
-                  "05_custody", "06_delegation", "07_readiness"):
-        state.setdefault("phases", {}).setdefault(phase, {"status": "PENDING", "effects": [], "reason_codes": []})
-    _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
+    state = None
     try:
         with _enrollment_transaction():
+            # Discovery, fresh-state classification, and the first durable
+            # IN_PROGRESS publication all occur after the exclusive lock.
+            existing = _enrollment_state()
+            initial_fresh = _fresh_trust_state() if existing is None else False
+            if existing is not None:
+                if existing.get("plan_id") != plan["plan_id"]:
+                    raise EnrollmentError("QTC_ENROLLMENT_PLAN_CHANGED")
+                if existing.get("status") == "ENROLLED":
+                    return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
+                                          "policy_revision": existing.get("policy_revision"),
+                                          "effects": ["enrollment_reused"],
+                                          "production_access": False, "qualification_execution": "not_started",
+                                          "reason_codes": ["QTC_ENROLLMENT_ALREADY_COMPLETE"], "sanitized": True})
+                if existing.get("status") not in {"ENROLLMENT_IN_PROGRESS", "ENROLLMENT_RECONCILIATION_REQUIRED"}:
+                    raise EnrollmentError("QTC_ACTIVE_TRANSACTION")
+            staged = qtc.source_identity(PROTECTED_STAGED_SOURCE)
+            if {key: staged.get(key) for key in ("repository", "commit", "tree")} != {
+                    key: source.get(key) for key in ("repository", "commit", "tree")}:
+                raise EnrollmentError("QTC_TRUSTED_STAGING_SOURCE_MISMATCH")
+            qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
+            qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
+            state = existing or {
+                "schema_version": VERSION, "status": "ENROLLMENT_IN_PROGRESS", "plan_id": plan["plan_id"],
+                "policy_revision": "pending-" + plan["plan_id"][:16], "effects": [], "phases": {},
+                "production_access": False, "qualification_execution": "not_started", "sanitized": True,
+            }
+            state.update(status="ENROLLMENT_IN_PROGRESS", reason_codes=[])
+            for phase in ("01_trust", "02_qli_policy", "03_containment", "04_identities",
+                          "05_custody", "06_delegation", "07_readiness"):
+                state.setdefault("phases", {}).setdefault(phase, {"status": "PENDING", "effects": [], "reason_codes": []})
+            _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
             fresh = initial_fresh
             root_key, root_public, root_status = _ensure_root_key(fresh=fresh)
             state["effects"] = sorted(set([*(state.get("effects") or []),
@@ -1356,19 +1447,20 @@ def enroll() -> dict:
             _write_json(qtc.APPROVAL_RECORD_PATH, record, owner=0, mode=0o644)
             state["effects"] = sorted(set([*(state.get("effects") or []), "trusted_bundle_approved"]))
             result = qtc.reconcile(qli_policy, qli_digest, apply=True)
-            _start_administrator_service()
+            _start_administrator_service(qli_policy, qli_digest)
             state.update(status="ENROLLED", effects=sorted(set([*state["effects"], *(result.get("effects") or [])])),
                          trusted_bundle=result.get("trusted_bundle", {}), reason_codes=[])
             _mark_phase(state, "07_readiness", "READY", effects=["services_reconciled", "qualification_not_started"])
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
     except Exception as exc:
-        state.update(status="ENROLLMENT_RECONCILIATION_REQUIRED",
-                     reason_codes=[str(exc) or "QTC_ENROLLMENT_RECONCILIATION_REQUIRED"])
-        _mark_phase(state, "07_readiness", "BLOCKED", reason=str(exc) or "QTC_ENROLLMENT_RECONCILIATION_REQUIRED")
-        try:
-            _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
-        except (OSError, ValueError, TypeError):
-            pass
+        if isinstance(state, dict):
+            state.update(status="ENROLLMENT_RECONCILIATION_REQUIRED",
+                         reason_codes=[str(exc) or "QTC_ENROLLMENT_RECONCILIATION_REQUIRED"])
+            _mark_phase(state, "07_readiness", "BLOCKED", reason=str(exc) or "QTC_ENROLLMENT_RECONCILIATION_REQUIRED")
+            try:
+                _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
+            except (OSError, ValueError, TypeError):
+                pass
         raise
     return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
                           "policy_revision": state.get("policy_revision"), "effects": state.get("effects", []),
@@ -1396,17 +1488,17 @@ def status() -> dict:
 
 def render(value: dict) -> None:
     phases = value.get("phases") or {}
-    phase_summary = " | ".join(
-        f"{name}={details.get('status', 'PENDING')}"
+    phase_rows = [
+        (f"Phase {name}", details.get("status", "PENDING"))
         for name, details in sorted(phases.items())
         if isinstance(details, dict)
-    ) or "not observed"
+    ]
     render_snapshot(value, title="Owner-Authorized Trust Enrollment",
-                    subtitle="Qualification Trust Capsule | Stage Zero", rows=(
+                    subtitle="Qualification Trust Capsule - Stage Zero", rows=(
         ("Status", value.get("status", "ENROLLMENT_BLOCKED")),
         ("Plan", value.get("plan_id", "not prepared")),
         ("Policy revision", value.get("policy_revision", "not established")),
-        ("Phases", phase_summary),
+        *phase_rows,
         ("Effects", ", ".join(value.get("effects") or []) or "none"),
         ("Reason codes", ", ".join(value.get("reason_codes") or []) or "none"),
     ))

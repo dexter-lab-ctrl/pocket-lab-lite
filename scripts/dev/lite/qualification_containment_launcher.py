@@ -143,7 +143,8 @@ def _attach_to_delegated_cgroup(policy: dict) -> None:
     if path != Path("/sys/fs/cgroup/pocketlab-qualification") or path.is_symlink() or not path.is_dir():
         _fail("QLI_LAUNCHER_CGROUP_SCOPE_INVALID")
     info = path.stat()
-    if (info.st_uid != os.geteuid() or info.st_nlink != 1
+    if (info.st_uid != os.geteuid() or info.st_nlink < 2
+            or not stat.S_ISDIR(info.st_mode)
             or stat.S_IMODE(info.st_mode) & 0o022):
         _fail("QLI_LAUNCHER_CGROUP_CUSTODY_INVALID")
     target = path / "cgroup.procs"

@@ -521,13 +521,24 @@ the QTC source seams for affected gates while preserving each historical
 `previous_disposition`; no historical Q/Q-R evidence was rewritten and no
 unrelated QL-I gate was closed.
 
-The focused QTC/OTE source regression target was executed with 44 passing tests and
-the directly affected QL-I authority/runtime/producer/external/orchestration
-lane was executed with 43 passing tests; broader QL-I/QL-V regressions remain
-`AUTHORED — NOT EXECUTED`. The existing
-setup command remains read-only with respect to privileged state and continues
-to stop before qualification. Stage Zero preparation and status are exposed
-through `lite:dev:qualification:qtc:enrollment:prepare` and
+The 44-test QTC/OTE and 43-test directly affected QL-I counts above are
+historical checkpoint evidence. The current CAC continuation re-executed the
+repository's bounded QTC and QL-I selectors, including authority, producer,
+external-trust, runtime-readback, orchestration/recovery, CLI, managed
+transport and machine-controller behavior; overlapping selections are not
+added together. The exact final command/count is recorded in the private
+session package. The existing setup command remains read-only with respect to
+privileged state and continues to stop before qualification. Stage Zero
+preparation and status are exposed through
+`lite:dev:qualification:qtc:enrollment:prepare` and
 `lite:dev:qualification:qtc:enrollment:status`; a future authorized
 administrator request is separately represented by
 `task lite:dev:qualification:qtc:admin-request -- --json`.
+
+The CAC continuation also adds explicit stage prerequisites and single-owner
+reconciliation for interrupted effects, truthful typed stage failures,
+read-only status behavior, signed credential renewal with expiry fencing,
+complete trusted-bundle dependency closure, and phase-by-phase shared CLI
+presentation. This remains `SOURCE_IMPLEMENTED_UNVALIDATED`: no privileged
+installation, operational service, live producer, external trust operation,
+runtime cutover or QL-V execution occurred.

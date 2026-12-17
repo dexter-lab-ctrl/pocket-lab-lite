@@ -263,7 +263,7 @@ platform:
 | TC3 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Fixed service entrypoints connect the existing signer, runtime observer, reviewer, C3 and credential owners. First enrollment now initializes or reuses role-specific ledgers and keys through existing owners. Private keys and live ledgers were not created or opened. |
 | TC4 | `SOURCE_IMPLEMENTED_UNVALIDATED` | The administrator-only containment owner has source paths for the native namespace, nftables policy, DNS bindings and cgroup-v2 limits; the unprivileged launcher admits descendants into the fixed cgroup, while the observer binds fresh readback to run/host/namespace/cgroup/launcher/policy. No namespace, firewall, cgroup or network rule was changed. |
 | TC5 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Exact clean source, commit/tree, baseline, bundle approval, policy revisions, expiry/revocation and production denial are evaluated from an external signed candidate record. No candidate authorization was issued. |
-| TC6 | `SOURCE_IMPLEMENTED_UNVALIDATED` | QTC/OTE source regressions cover first enrollment, policy sequencing, custody, artifact observation, reconciliation, identity, reviewer, containment, resource, lifecycle and sequencing negative cases. The focused QTC/OTE lane passed 44 tests and the directly affected QL-I authority/runtime/producer/external/orchestration lane passed 43 tests; protected-runtime and broad lanes remain deferred. |
+| TC6 | `SOURCE_IMPLEMENTED_UNVALIDATED` | QTC/OTE source regressions cover first enrollment, policy sequencing, custody, artifact observation, reconciliation, identity, reviewer, containment, resource, lifecycle and sequencing negative cases. The 44/43 counts are retained as historical checkpoint evidence; the current CAC closure is bound to the final bounded lanes recorded below. Protected-runtime and broad lanes remain deferred. |
 | TC7 | `SOURCE_IMPLEMENTED_UNVALIDATED` | Host readiness, JSON/status contracts, traceability, QL-I implementation notes, QL-V handover and storage guidance are integrated. Publication readback is the only post-commit external confirmation; CI is not inspected. |
 
 ## Trusted installation and standing policy
@@ -462,13 +462,41 @@ trust.
 
 ## Deferred validation and rollback
 
-The focused QTC/OTE source regression target (44 tests) and directly affected
-QL-I source lane (43 tests) have been executed. Broad regression
-tasks, protected schema/readiness validation, builds, static checks, service
-starts, administrator operations, credential creation/rotation/revocation,
-network changes, namespace/cgroup changes, producer workloads, runtime cutover,
-device operations and Server Phone operations remain deferred. The future QL-V
-handover lists the required positive and negative evidence.
+The earlier 44-test QTC/OTE and 43-test directly affected QL-I counts are
+retained as historical checkpoint evidence. The current CAC closure uses the
+repository's bounded QTC target plus the deduplicated current-candidate union
+of QTC/OTE, QL-I authority/producer/external/orchestration/runtime, managed
+transport, driver and machine-controller tests; the exact final count and
+commands are recorded in the private session package. Protected schema/readiness
+validation, builds, service starts, administrator operations, credential
+creation/rotation/revocation, network changes, namespace/cgroup changes,
+producer workloads, runtime cutover, device operations and Server Phone
+operations remain deferred. The future QL-V handover lists the required
+positive and negative evidence.
+
+## CAC-00 through CAC-05 source closure
+
+The current source correction reuses the existing owners and closes the
+reviewed implementation seams: native directories require directory custody
+semantics while regular files retain single-link custody; the protected bundle
+and manifest include the complete local Python import closure; protected
+staging requires a signed, digest-bound Owner approval; enrollment locks before
+state discovery/publication; service readiness reads every fixed unit and
+endpoint; structural containment cannot be promoted to behavioral containment;
+delegated and producer-reviewer paths refresh policy and artifact bytes; and
+credential renewal is signed, bounded and expiry-fenced.
+
+QL-I effect admission now fences runtime preparation, C3 transition, promotion,
+recovery, reconciliation, credential disposition and cleanup to successful
+prior-stage readback. Status remains snapshot-only. New effects persist intent
+before execution, recovery reconciles an already-started effect under the same
+run lock, and terminal completion rejects blocked, failed, incomplete or
+resource-unobserved stages. The shared CLI renderer presents phase rows and
+guidance from the same authoritative JSON result.
+
+These are source and focused behavioral results only. Privileged enrollment,
+service convergence, effective network/cgroup containment, live producers,
+external trust, runtime promotion/recovery and QL-V remain deferred.
 
 Rollback of this source continuation is a reviewed revert of the additive
 source commits on the existing feature branch. Future trusted-bundle rollback

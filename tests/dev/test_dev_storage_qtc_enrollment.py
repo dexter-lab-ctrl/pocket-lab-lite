@@ -74,6 +74,28 @@ def test_enrollment_status_and_guidance_are_truthful():
     assert all("private" not in str(action).lower() for action in guidance["next_actions"])
 
 
+def test_enrollment_renderer_presents_phases_without_pipe_summary(capsys):
+    enrollment.render({
+        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "plan_id": "plan-1",
+        "policy_revision": "pending",
+        "phases": {
+            "01_trust": {"status": "PRESERVED"},
+            "02_qli_policy": {"status": "PENDING"},
+        },
+        "effects": ["protected_root_pin"],
+        "reason_codes": ["QTC_ACTIVE_TRANSACTION"],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    })
+    output = capsys.readouterr().out
+    assert "Phase 01_trust" in output
+    assert "Phase 02_qli_policy" in output
+    assert " | " not in output
+    assert "NEXT STEPS" in output
+
+
 def test_contracts_and_task_wiring_include_stage_zero():
     taskfile = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
     assert "lite:dev:qualification:qtc:enrollment:prepare" in taskfile

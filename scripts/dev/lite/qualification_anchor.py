@@ -27,8 +27,10 @@ def _require_custodied_file(path: Path, owner: int, code: str) -> None:
         info = path.stat()
     except OSError as exc:
         raise AnchorError(code) from exc
-    if (parent.st_uid != owner or stat.S_IMODE(parent.st_mode) & 0o022
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
+            or parent.st_uid != owner or stat.S_IMODE(parent.st_mode) & 0o022
             or info.st_uid != owner or info.st_nlink != 1
+            or not stat.S_ISREG(info.st_mode)
             or stat.S_IMODE(info.st_mode) & 0o077):
         _fail(code)
 
@@ -49,11 +51,12 @@ def discover(policy: dict, root: Path) -> dict:
     if socket_path != Path(anchor["socket"]):
         _fail("QLI_C3_SOCKET_PIN_INVALID")
     try:
-        info = socket_path.stat()
-        parent = socket_path.parent.stat()
+        info = socket_path.lstat()
+        parent = socket_path.parent.lstat()
     except OSError as exc:
         raise AnchorError("QLI_C3_SERVICE_UNAVAILABLE") from exc
     if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != c3["service_uid"]
+            or not stat.S_ISDIR(parent.st_mode) or parent.st_nlink < 2
             or parent.st_uid != c3["service_uid"] or stat.S_IMODE(parent.st_mode) & 0o022):
         _fail("QLI_C3_SOCKET_CUSTODY_INVALID")
     c3_ledger = Path(c3["ledger_path"])

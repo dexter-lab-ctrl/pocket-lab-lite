@@ -72,6 +72,9 @@ def selected(rows: list, ids: tuple, key: str, status_key: str) -> dict:
 
 
 def historical(root: Path) -> dict:
+    top = Path(git(root, "rev-parse", "--show-toplevel")).resolve()
+    if top != root.resolve():
+        raise ValueError("QLI_WORKSPACE_ROOT_INVALID")
     summary = historical_record(root, "qr-qualification-summary.json")
     requirements = historical_record(root, "qr-requirement-qualification.json")
     gates = historical_record(root, "qr-closure-gates.json")
@@ -117,6 +120,9 @@ def status(root: Path = ROOT) -> dict:
         "next_action": "Complete missing QL-I source and obtain independent qualification authorization.",
     }
     try:
+        top = Path(git(root, "rev-parse", "--show-toplevel")).resolve()
+        if top != root.resolve():
+            raise ValueError("QLI_WORKSPACE_ROOT_INVALID")
         head = oid(git(root, "rev-parse", "HEAD"))
         tree = oid(git(root, "rev-parse", head + "^{tree}"))
         # Compare tracked changes only; no unbounded untracked-directory walk.

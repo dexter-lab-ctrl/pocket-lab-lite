@@ -87,7 +87,8 @@
         "scripts/dev/lite/qualification_machine_controller.py"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_authority.py"
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qtc_source.py::test_credential_renewal_is_signed_run_bound_and_expiry_fenced"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V02 must prove synthetic-to-human escalation denial.",
@@ -571,8 +572,8 @@
         "scripts/dev/lite/qualification_credentials.py#serve",
         "Taskfile.yml#lite:dev:qualification:credentials:rotate"
       ],
-      "execution_path": "role selection -> current identity/custody verification -> reviewed replacement/revocation request -> custodian response and audit disposition",
-      "explanation": "Only protected-policy roles are accepted and unsupported rotations remain blocked; no persistent credential operation was executed."
+      "execution_path": "role selection -> current identity/custody verification -> reviewed replacement/revocation/renewal request -> custodian response and audit disposition",
+      "explanation": "Only protected-policy roles are accepted, renewal is independently reviewed and expiry-fenced, and unsupported rotations remain blocked; no persistent credential operation was executed."
     },
     {
       "gate_id": "QLI-G18",

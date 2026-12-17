@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import time
@@ -40,6 +41,7 @@ from dev_storage_r01_live_status import ROOT as SOURCE_ROOT, git, historical, oi
 from dev_storage_trust_anchor import Client, _socket_exchange
 from qualification_ql_i import (RunState, RunStateError, STAGES, binding_for,
                                 require_policy_binding)
+from qualification_cli import render_snapshot, with_guidance
 
 VERSION = "pocketlab-lite.r01-live-run/v2"
 LIMIT = 64 * 1024
@@ -391,13 +393,14 @@ def _reject_unresolved_run(runs: Path) -> None:
             raise Blocked("QLI_RUN_ALREADY_ACTIVE_OR_UNRESOLVED")
 
 
-def _fence_stage(state, policy, digest, *, allow_expired_authority=False):
+def _fence_stage(state, policy, digest, *, allow_expired_authority=False,
+                 state_value=None):
     """Revalidate source, policy and any already-bound runtime authority."""
     current, current_digest = load()
     if current_digest != digest:
         raise Blocked("QLI_POLICY_CHANGED")
     require_complete_qli_policy(current)
-    value = state.read()
+    value = state_value if state_value is not None else state.read()
     require_policy_binding(current, current_digest, value["binding"])
     authority = value.get("authority_binding") or value["binding"]
     try:
@@ -458,7 +461,8 @@ def _new_state(policy, digest):
         root_info = evidence_root.stat()
     except OSError as exc:
         raise Blocked("QLI_EVIDENCE_ROOT_INVALID") from exc
-    if (root_info.st_uid != os.geteuid() or root_info.st_nlink != 1
+    if (root_info.st_uid != os.geteuid() or not stat.S_ISDIR(root_info.st_mode)
+            or root_info.st_nlink < 2
             or root_info.st_mode & 0o077):
         raise Blocked("QLI_EVIDENCE_ROOT_CUSTODY_INVALID")
     runs = evidence_root / "qli-runs"
@@ -468,7 +472,8 @@ def _new_state(policy, digest):
     else:
         runs.mkdir(mode=0o700)
     runs_info = runs.stat()
-    if (runs_info.st_uid != os.geteuid() or runs_info.st_nlink != 1
+    if (runs_info.st_uid != os.geteuid() or not stat.S_ISDIR(runs_info.st_mode)
+            or runs_info.st_nlink < 2
             or runs_info.st_mode & 0o077):
         raise Blocked("QLI_RUN_STATE_CUSTODY_INVALID")
     with _admission_lock(runs):
@@ -496,7 +501,8 @@ def _load_state(directory, policy=None, digest=None):
     return RunState(Path(directory), value["binding"]), value
 
 
-def _state_stage(state, stage, action, *, policy=None, digest=None):
+def _state_stage(state, stage, action, *, policy=None, digest=None,
+                 allow_unmet_prerequisites=False):
     value = state.read()
     current = value["stages"][stage]
     current_state = current.get("state")
@@ -513,16 +519,14 @@ def _state_stage(state, stage, action, *, policy=None, digest=None):
         )
     if current_state == "observed":
         return current["observation"]
-    state.start(stage)
-    if policy is not None and digest is not None:
-        _fence_stage(state, policy, digest,
-                     allow_expired_authority=allow_expired_authority)
-    observation = action()
-    resource_reservation = observation.get("resource_reservation") if isinstance(observation, dict) else None
-    if isinstance(resource_reservation, dict):
-        state.record_resource_observation(resource_reservation)
-    state.terminal(stage, observation)
-    return observation
+    def fence(current):
+        if policy is not None and digest is not None:
+            _fence_stage(state, policy, digest,
+                         allow_expired_authority=allow_expired_authority,
+                         state_value=current)
+
+    return state.effect(stage, action, before_effect=fence,
+                        allow_unmet_prerequisites=allow_unmet_prerequisites)
 
 
 def _host(policy):
@@ -814,7 +818,8 @@ def _credentials(state_value):
     if manifest.get("phase") not in {"committed", "recovered"}:
         raise Blocked("QLI_TERMINAL_REVOCATION_NOT_PERMITTED")
     with _runtime_authorization_environment(state_value["binding"]["qualification_run_id"]):
-        return machine.revoke(manifest)
+        result = machine.revoke(manifest)
+    return {**result, "production_access": False, "sanitized": True}
 
 
 def _cleanup(state_value):
@@ -951,76 +956,81 @@ def _recover_started(state, directory):
     if len(uncertain) != 1:
         raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
     stage = uncertain[0]
-    value = state.read()
     policy, digest = load()
-    _fence_stage(state, policy, digest, allow_expired_authority=True)
+    def recover(action):
+        def fence(current):
+            _fence_stage(state, policy, digest, allow_expired_authority=True,
+                         state_value=current)
+        return state.recover_effect(stage, action, before_effect=fence)
+
+    value = state.read()
     if stage == "host":
-        state.terminal("host", _host(policy))
+        recover(lambda: _host(policy))
         return state.reconcile()
     if stage == "authority":
-        state.terminal("authority", _authority(policy, state.binding["qualification_run_id"]))
+        recover(lambda: _authority(policy, state.binding["qualification_run_id"]))
         return state.reconcile()
     if stage == "runtime_prepare":
-        state.terminal("runtime_prepare", _reconcile_runtime_prepare(state, policy, digest))
+        recover(lambda: _reconcile_runtime_prepare(state, policy, digest))
         return state.reconcile()
     if stage in {"github", "pypi"}:
         case = "Q4-005" if stage == "github" else "Q4-006"
-        observation = _reconcile_producer(policy, digest, state, directory, case)
-        if isinstance(observation.get("resource_reservation"), dict):
-            state.record_resource_observation(observation["resource_reservation"])
-        state.terminal(stage, observation)
+        recover(lambda: _reconcile_producer(policy, digest, state, directory, case))
         return state.reconcile()
     if stage == "anchor":
-        state.terminal("anchor", __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
+        recover(lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
         return state.reconcile()
     if stage == "anchor_transition":
         from qualification_anchor import reconcile_transition
         authority_binding = value.get("authority_binding")
         if not isinstance(authority_binding, dict):
             raise Blocked("QLI_RUNTIME_AUTHORITY_BINDING_UNPROVED")
-        intent = value["stages"]["anchor_transition"].get("intent")
-        if isinstance(intent, dict) and isinstance(intent.get("review"), dict):
-            observation = reconcile_transition(policy, ROOT, authority_binding, intent)
-        else:
+        def transition():
+            current = state.read()
+            intent = current["stages"]["anchor_transition"].get("intent")
+            if isinstance(intent, dict) and isinstance(intent.get("review"), dict):
+                return reconcile_transition(policy, ROOT, authority_binding, intent)
             # The durable request intent exists before independent evidence
             # signing. Re-submit that exact request, then continue the normal
             # C3 prepare/commit path without replaying an already observed
             # ledger transition.
-            observation = _anchor_transition(policy, value, authority_binding, state=state)
-        state.terminal("anchor_transition", observation)
+            return _anchor_transition(policy, current, authority_binding, state=state)
+        recover(transition)
         return state.reconcile()
     if stage == "runtime_recovery":
-        state.terminal("runtime_recovery", _runtime_recovery(value))
+        recover(lambda: _runtime_recovery(state.read()))
         return state.reconcile()
     if stage == "credentials":
-        state.terminal("credentials", _reconcile_credentials(value))
+        recover(lambda: _reconcile_credentials(state.read()))
         return state.reconcile()
     if stage == "cleanup":
-        state.terminal("cleanup", _cleanup(value))
+        recover(lambda: _cleanup(state.read()))
         return state.reconcile()
     if stage == "reconcile":
-        state.terminal("reconcile", {"status": "readback", "stages": {
+        recover(lambda: {"status": "readback", "stages": {
             key: item.get("state") for key, item in value["stages"].items()
         }, "production_access": False, "sanitized": True})
         return state.reconcile()
     if stage == "runtime_promotion":
-        manifest = _runtime_manifest(value)
-        phase = manifest.get("phase")
-        if phase in {"recovery_required", "machine_cutover_started", "cutover_started", "cutover_unproved"}:
-            recovery = _state_stage(state, "runtime_recovery", lambda: _runtime_recovery(state.read()))
-            state.terminal("runtime_promotion", {"status": "uncertain_effect_reconciled", "recovery": recovery,
-                                                 "production_access": False, "sanitized": True})
-        elif phase in {"machine_checkpoint_ready", "machine_authority_started"}:
-            # No native cutover has started. Resume the exact signer request
-            # intent (or create it once) and let the existing promotion owner
-            # advance the checkpoint without replaying a cutover effect.
-            promoted = _runtime_promote(state.read())
-            state.terminal("runtime_promotion", promoted)
-        elif phase in {"committed", "recovered"}:
-            state.terminal("runtime_promotion", {"status": "committed_readback_no_replay",
-                                                 "production_access": False, "sanitized": True})
-        else:
+        def promotion_recovery():
+            manifest = _runtime_manifest(state.read())
+            phase = manifest.get("phase")
+            if phase in {"recovery_required", "machine_cutover_started", "cutover_started", "cutover_unproved"}:
+                recovery = _state_stage(
+                    state, "runtime_recovery", lambda: _runtime_recovery(state.read()),
+                    allow_unmet_prerequisites=True)
+                return {"status": "uncertain_effect_reconciled", "recovery": recovery,
+                        "production_access": False, "sanitized": True}
+            if phase in {"machine_checkpoint_ready", "machine_authority_started"}:
+                # No native cutover has started. Resume the exact signer request
+                # intent (or create it once) and let the existing promotion owner
+                # advance the checkpoint without replaying a cutover effect.
+                return _runtime_promote(state.read())
+            if phase in {"committed", "recovered"}:
+                return {"status": "committed_readback_no_replay",
+                        "production_access": False, "sanitized": True}
             raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
+        recover(promotion_recovery)
         return state.reconcile()
     raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
 
@@ -1122,19 +1132,22 @@ def status(root=SOURCE_ROOT):
 
 
 def render(report, command):
-    print("POCKET LAB LITE")
-    print("QL-I unattended qualification source workflow" if command != "setup" else "QL-I host setup")
-    print("-" * 60)
-    print("Status:", str(report.get("status", "blocked")).upper())
-    print("Host readiness:", str(report.get("host_readiness", "not_established")).replace("_", " "))
-    if report.get("run_id"):
-        print("Run:", report["run_id"])
-    if report.get("reason_code"):
-        print("Reason:", report["reason_code"])
-    for stage, value in (report.get("stages") or {}).items():
-        print(stage + ":", str(value.get("status") or value.get("state") or "not started").replace("_", " "))
-    print("Production access: denied")
-    print("Qualification claim: source path only until independently executed")
+    value = with_guidance(report)
+    rows = [
+        ("Status", value.get("status", "blocked")),
+        ("Host readiness", value.get("host_readiness", "not_established")),
+    ]
+    if value.get("run_id"):
+        rows.append(("Run", value["run_id"]))
+    if value.get("reason_code"):
+        rows.append(("Reason", value["reason_code"]))
+    rows.extend((stage, item.get("status") or item.get("state") or "not started")
+                for stage, item in (value.get("stages") or {}).items())
+    render_snapshot(value,
+                    title="QL-I unattended qualification source workflow" if command != "setup"
+                    else "QL-I host setup",
+                    subtitle="Source implementation and readback only; live qualification remains deferred",
+                    rows=rows)
 
 
 def main(argv=None):
@@ -1157,7 +1170,7 @@ def main(argv=None):
                   "reason_code": code(exc), "execution_authorization": False,
                   "production_access": False, "qualification_execution": "not_established", "sanitized": True}
     if args.json:
-        print(p.canonical(report).decode())
+        print(p.canonical(with_guidance(report)).decode())
     else:
         render(report, args.command)
     return 0 if report.get("status") == "complete" else 2

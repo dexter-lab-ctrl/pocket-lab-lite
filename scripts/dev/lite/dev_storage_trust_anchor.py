@@ -60,6 +60,7 @@ def _socket_exchange(root, path, request, *, expected_uid=None):
             info = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
             if (not stat.S_ISSOCK(info.st_mode) or info.st_uid == os.geteuid()
                     or (expected_uid is not None and info.st_uid != expected_uid)
+                    or not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
                     or parent_info.st_uid != info.st_uid or parent_info.st_mode & 0o022):
                 raise p.PolicyError("P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT")
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:

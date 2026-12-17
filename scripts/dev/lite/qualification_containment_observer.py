@@ -83,21 +83,12 @@ def observe_once() -> dict:
     # standing policy pin; the signed QTC observation below is the freshness
     # and exact-run authority consumed by qualification_egress.
     egress = qli_policy["egress"]
-    egress_attestation = {
-        "schema_version": "pocketlab-lite.qli-egress-attestation/v1",
-        "policy_digest": egress["policy_digest"],
-        "network_namespace": namespace,
-        "cgroup_identity": cgroup_identity,
-        "launcher_sha256": launcher_digest,
-        "status": "active",
-        "child_processes_contained": True,
-        "dns_contained": True,
-        "redirects_contained": True,
-        "observed_at": qtc._utc(now),
-        "run_id": run_id,
+    structural_digest = p.digest(readback)
+    behavioral_evidence = {
+        "status": "not_observed",
+        "reason": "fixed launcher behavioral probe required",
+        "structural_readback_digest": structural_digest,
     }
-    qtc._atomic_write(Path(egress["attestation_path"]), egress_attestation,
-                      owner=service["uid"], mode=0o644)
     observation = {
         "schema_version": "pocketlab-lite.qtc-containment-observation/v1",
         "observation_id": __import__("secrets").token_hex(16),
@@ -115,9 +106,14 @@ def observe_once() -> dict:
         "freshness_seconds": containment["freshness_seconds"],
         "allowed_hosts": sorted(containment["allowed_hosts"]),
         "destination_bindings": readback["destination_bindings"],
-        "child_processes_contained": True,
-        "dns_contained": True,
-        "redirects_contained": True,
+        "observation_level": "structurally_verified",
+        "behavioral_evidence": behavioral_evidence,
+        # The nftables/cgroup/namespace facts above are structural facts.  The
+        # observer must not promote them to effective containment without a
+        # separate fixed launcher probe and its readback.
+        "child_processes_contained": False,
+        "dns_contained": False,
+        "redirects_contained": False,
         "production_access": False,
         "resource_scope_digest": containment["resource_scope_digest"],
         "observer_uid": service["uid"],
@@ -133,8 +129,9 @@ def observe_once() -> dict:
         key.sign(p.canonical(qtc._signed_body(observation)))).decode("ascii").rstrip("=")
     output = checked["paths"]["containment_record"]
     qtc._atomic_write(output, observation, owner=service["uid"], mode=0o644)
-    return {"status": "OBSERVED", "observation_id": observation["observation_id"],
+    return {"status": "STRUCTURAL_OBSERVED", "observation_id": observation["observation_id"],
             "run_id": run_id, "observation_digest": p.digest(observation),
+            "behavioral_observation": "required",
             "production_access": False, "sanitized": True}
 
 
@@ -154,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         print("QTC containment observation:", result.get("status", "BLOCKED"))
         if result.get("reason_code"):
             print("Reason:", result["reason_code"])
-    return 0 if result.get("status") == "OBSERVED" else 2
+    return 0 if result.get("status") in {"STRUCTURAL_OBSERVED", "BEHAVIORALLY_OBSERVED"} else 2
 
 
 if __name__ == "__main__":
