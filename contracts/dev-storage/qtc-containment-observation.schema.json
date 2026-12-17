@@ -3,13 +3,14 @@
   "title": "Pocket Lab Lite QTC containment policy and observation",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "observation_id", "run_id", "host_identity", "network_namespace", "cgroup_identity", "launcher_sha256", "enforcement_config_sha256", "policy_digest", "qli_policy_digest", "observed_at", "fresh_until", "freshness_seconds", "allowed_hosts", "child_processes_contained", "dns_contained", "redirects_contained", "production_access", "resource_scope_digest", "observer_uid", "observer_key_id", "signature", "sanitized"],
+  "required": ["schema_version", "observation_id", "run_id", "host_identity", "network_namespace", "network_namespace_path", "cgroup_identity", "launcher_sha256", "enforcement_config_sha256", "policy_digest", "qli_policy_digest", "observed_at", "fresh_until", "freshness_seconds", "allowed_hosts", "child_processes_contained", "dns_contained", "redirects_contained", "production_access", "resource_scope_digest", "observer_uid", "observer_key_id", "signature", "sanitized"],
   "properties": {
     "schema_version": {"const": "pocketlab-lite.qtc-containment-observation/v1"},
     "observation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "host_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "network_namespace": {"$ref": "#/$defs/namespace"},
+    "network_namespace_path": {"const": "/run/netns/pocketlab-qualification"},
     "cgroup_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "launcher_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "enforcement_config_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
@@ -31,6 +32,6 @@
   },
   "$defs": {
     "namespace": {"type": "object", "additionalProperties": false, "required": ["device", "inode"], "properties": {"device": {"type": "integer", "minimum": 1}, "inode": {"type": "integer", "minimum": 1}}},
-    "policy": {"type": "object", "additionalProperties": false, "required": ["launcher", "launcher_sha256", "enforcement_config_sha256", "attestation_path", "observer_public_key", "observer_key_id", "cgroup_parent", "allowed_hosts", "network_namespace", "cgroup_identity", "max_response_bytes", "freshness_seconds", "resource_scope_digest"], "properties": {"launcher": {"type": "string", "pattern": "^/"}, "launcher_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "enforcement_config_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "attestation_path": {"type": "string", "pattern": "^/"}, "observer_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "observer_key_id": {"type": "string"}, "cgroup_parent": {"type": "string", "pattern": "^/"}, "allowed_hosts": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "network_namespace": {"$ref": "#/$defs/namespace"}, "cgroup_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "max_response_bytes": {"type": "integer", "minimum": 1}, "freshness_seconds": {"type": "integer", "minimum": 1, "maximum": 900}, "resource_scope_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}}
+    "policy": {"type": "object", "additionalProperties": false, "required": ["launcher", "launcher_sha256", "enforcement_config_sha256", "attestation_path", "observer_public_key", "observer_key_id", "cgroup_parent", "allowed_hosts", "network_namespace", "network_namespace_path", "cgroup_identity", "max_response_bytes", "freshness_seconds", "resource_scope_digest"], "properties": {"launcher": {"type": "string", "pattern": "^/"}, "launcher_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "enforcement_config_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "attestation_path": {"type": "string", "pattern": "^/"}, "observer_public_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "observer_key_id": {"type": "string"}, "cgroup_parent": {"type": "string", "pattern": "^/"}, "allowed_hosts": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "network_namespace": {"$ref": "#/$defs/namespace"}, "network_namespace_path": {"const": "/run/netns/pocketlab-qualification"}, "cgroup_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "max_response_bytes": {"type": "integer", "minimum": 1}, "freshness_seconds": {"type": "integer", "minimum": 1, "maximum": 900}, "resource_scope_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}}
   }
 }

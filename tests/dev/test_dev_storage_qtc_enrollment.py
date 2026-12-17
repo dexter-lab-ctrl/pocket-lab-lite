@@ -1,0 +1,87 @@
+"""Bounded source regressions for QTC Stage Zero Owner enrollment."""
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT / "scripts/dev/lite") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+
+import qualification_cli as cli
+import qualification_host_enrollment as enrollment
+
+
+def _source(name: str) -> str:
+    return (ROOT / "scripts/dev/lite" / name).read_text(encoding="utf-8")
+
+
+def test_stage_zero_plan_is_reviewable_and_sanitized():
+    source = _source("qualification_host_enrollment.py")
+    assert "OWNER_AUTHORIZATION_REQUIRED" in source
+    assert "one-consolidated-owner-authorization" in source
+    assert "Codex must not receive or relay credentials" in source
+    assert '"private_material": False' in source
+    assert '"production_access": False' in source
+    assert '"qualification_execution": "not_started"' in source
+
+
+def test_enrollment_is_fixed_owner_boundary():
+    tree = ast.parse(_source("qualification_host_enrollment.py"))
+    enroll = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                  and node.name == "enroll")
+    assert not enroll.args.args
+    source = _source("qualification_host_enrollment.py")
+    assert "PROTECTED_PLAN" in source
+    assert "PROTECTED_STAGED_SOURCE" in source
+    assert 'qtc.STATE_ROOT / "keys"' in source
+    assert "QTC_TRUSTED_ENVIRONMENT_REQUIRED" in source
+    assert "QTC_ACTIVE_TRANSACTION" in source
+    assert "shell=True" not in source
+    assert "sudo" not in source.lower()
+
+
+def test_owner_wrapper_rejects_arguments_and_sanitizes_environment():
+    source = _source("qli-enroll")
+    assert '"$#" -ne 0' in source
+    assert "env -i" in source
+    assert "PYTHONNOUSERSITE=1" in source
+    assert "qualification_host_enrollment.py enroll" in source
+    assert "$1" not in source
+
+
+def test_delegated_authority_is_purpose_limited_and_replayed_durably():
+    source = _source("qualification_delegated_authority.py")
+    assert "candidate-eligibility" in source
+    assert "qtc_delegated_requests" in source
+    assert "QTC_DELEGATED_REQUEST_SCOPE_INVALID" in source
+    assert "production_access\"] is not False" in source
+    assert "qualification_execution\"] != \"not_started\"" in source
+    assert "request_digest" in source
+    assert "QTC_DELEGATED_REQUEST_REPLAY" in source
+    assert "shell=True" not in source
+
+
+def test_enrollment_status_and_guidance_are_truthful():
+    value = enrollment.status()
+    assert value["status"] in {"INITIAL_TRUST_REQUIRED", "ENROLLMENT_BLOCKED"}
+    assert value["production_access"] is False
+    assert value["qualification_execution"] == "not_started"
+    guidance = cli.guidance_for(value)
+    assert guidance["sanitized"] is True
+    assert guidance["authorization_required"] is True
+    assert all("private" not in str(action).lower() for action in guidance["next_actions"])
+
+
+def test_contracts_and_task_wiring_include_stage_zero():
+    taskfile = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
+    assert "lite:dev:qualification:qtc:enrollment:prepare" in taskfile
+    assert "lite:dev:qualification:qtc:enrollment:status" in taskfile
+    assert "test_dev_storage_qtc_enrollment.py" in taskfile
+    manifest = (ROOT / "contracts/dev-storage/qtc-trusted-installation-manifest.json").read_text(encoding="utf-8")
+    assert "qli-enroll" in manifest
+    assert "qtc-enrollment-plan.schema.json" in manifest
+    policy = (ROOT / "contracts/dev-storage/qtc-provisioning-policy.schema.json").read_text(encoding="utf-8")
+    assert "delegated_authority" in policy
+    assert "enable_approved_services" in policy

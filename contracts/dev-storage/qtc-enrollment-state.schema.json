@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC enrollment state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "plan_id", "policy_revision", "effects", "production_access", "qualification_execution", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-enrollment/v1"},
+    "status": {"enum": ["ENROLLMENT_IN_PROGRESS", "ENROLLMENT_RECONCILIATION_REQUIRED", "ENROLLED"]},
+    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "policy_revision": {"type": "string", "minLength": 1},
+    "effects": {"type": "array", "items": {"type": "string"}},
+    "reason_codes": {"type": "array", "items": {"type": "string"}},
+    "trusted_bundle": {"type": "object"},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}

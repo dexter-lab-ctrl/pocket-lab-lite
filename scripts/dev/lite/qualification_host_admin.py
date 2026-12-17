@@ -4,7 +4,8 @@
 ``request-reconcile`` is an unprivileged client operation.  ``serve`` is only
 valid from the independently installed trusted bundle and accepts one fixed
 reconciliation request over the protected Unix socket.  This file never
-accepts a command, executable path, destination, environment or sudo option.
+accepts an arbitrary command, executable path, destination, environment or
+privilege option.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import sys
 
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load
+from qualification_cli import render_snapshot, with_guidance
 import qualification_trust_capsule as qtc
 
 
@@ -43,15 +45,18 @@ def main(argv: list[str] | None = None) -> int:
                   "reason_codes": [str(exc) or "QTC_ADMIN_REQUEST_BLOCKED"],
                   "execution_authorization": False, "production_access": False,
                   "sanitized": True}
+        result = with_guidance(result)
+    if args.command == "request-reconcile":
+        result = with_guidance(result)
     if args.json:
         print(p.canonical(result).decode())
     else:
-        print("POCKET LAB LITE")
-        print("QTC administrator request:", result.get("status", "BLOCKED"))
-        for reason in result.get("reason_codes") or []:
-            print("Reason:", reason)
-        print("Production access: denied")
-        print("Qualification execution: not started")
+        render_snapshot(result, title="QTC Administrator Reconciliation",
+                        subtitle="Fixed-purpose protected operation", rows=(
+            ("Status", result.get("status", "BLOCKED")),
+            ("Effects", ", ".join(result.get("effects") or []) or "none"),
+            ("Reason codes", ", ".join(result.get("reason_codes") or []) or "none"),
+        ))
     return 0 if result.get("status") in {"RECONCILED", "VALID"} else 2
 
 

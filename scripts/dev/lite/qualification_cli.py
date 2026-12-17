@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Small shared, truthful terminal presentation for QTC and QL-I commands."""
+from __future__ import annotations
+
+import os
+import re
+import sys
+from typing import Any, Iterable
+
+
+_ANSI = {
+    "blue": "\033[36m",
+    "green": "\033[32m",
+    "amber": "\033[33m",
+    "red": "\033[31m",
+    "muted": "\033[2m",
+    "reset": "\033[0m",
+}
+
+_LABELS = {
+    "AUTHORIZED": "READY",
+    "VALID": "VERIFIED",
+    "ELIGIBLE": "AUTHORIZED",
+    "RECONCILED": "RECONCILED",
+    "READY_FOR_QUALIFICATION": "READY",
+    "INFRASTRUCTURE_READY": "READY",
+    "ENROLLED": "ENROLLED",
+    "BLOCKED": "BLOCKED",
+    "INITIAL_TRUST_REQUIRED": "PENDING",
+    "TRUSTED_INSTALLATION_REQUIRED": "PENDING",
+    "HOST_PREPARATION_BLOCKED": "BLOCKED",
+    "CANDIDATE_NOT_ELIGIBLE": "BLOCKED",
+    "CONTAINMENT_UNPROVED": "BLOCKED",
+    "OWNER_AUTHORIZATION_REQUIRED": "PENDING",
+    "ENROLLMENT_PREPARED": "PENDING",
+    "ENROLLMENT_RECONCILIATION_REQUIRED": "PENDING",
+    "ENROLLMENT_BLOCKED": "BLOCKED",
+    "QUALIFICATION_NOT_STARTED": "NOT STARTED",
+}
+
+_GUIDANCE = {
+    "QTC_INITIAL_TRUST_REQUIRED": (
+        "Independent Owner-authorized enrollment is required before protected QTC state can be used.",
+        [{"description": "Prepare the exact reviewable enrollment plan.",
+          "command": "task lite:dev:qualification:qtc:enrollment:prepare",
+          "effect": "read_write_developer_state", "authorization_required": False}],
+        False, True, True,
+    ),
+    "QTC_POLICY_CUSTODY_INVALID": (
+        "Protected policy custody is invalid; stop and preserve the diagnostic state.",
+        [{"description": "Inspect read-only QTC status.",
+          "command": "task lite:dev:qualification:qtc:status",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QTC_QLI_POLICY_REQUIRED": (
+        "The protected QL-I policy is unavailable; no QTC authority can be inferred from the checkout.",
+        [{"description": "Inspect the read-only enrollment status.",
+          "command": "task lite:dev:qualification:qtc:enrollment:status",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QTC_TRUSTED_INSTALLATION_REQUIRED": (
+        "The independently approved QTC bundle is not installed or cannot be verified.",
+        [{"description": "Prepare the exact Owner-reviewable enrollment plan.",
+          "command": "task lite:dev:qualification:qtc:enrollment:prepare",
+          "effect": "read_write_developer_state", "authorization_required": False}],
+        False, True, True,
+    ),
+    "QTC_CONTAINMENT_UNPROVED": (
+        "Effective containment has not been independently observed for the requested run.",
+        [{"description": "Request one fixed run-scoped containment observation after authorization.",
+          "command": "task lite:dev:qualification:qtc:admin-request",
+          "effect": "effectful_reconciliation", "authorization_required": True}],
+        False, True, True,
+    ),
+    "QTC_CONTAINMENT_NAMESPACE_PATH_INVALID": (
+        "The protected containment namespace path is not the approved fixed boundary.",
+        [{"description": "Inspect status and preserve the protected configuration for Owner review.",
+          "command": "task lite:dev:qualification:qtc:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QLI_ADMINISTRATOR_POLICY_REQUIRED": (
+        "The protected administrator policy is unavailable; routine setup remains blocked.",
+        [{"description": "Prepare the exact reviewable enrollment plan.",
+          "command": "task lite:dev:qualification:qtc:enrollment:prepare",
+          "effect": "read_write_developer_state", "authorization_required": False}],
+        False, True, True,
+    ),
+    "QTC_CANDIDATE_NOT_ELIGIBLE": (
+        "The current source or protected eligibility record is not authorized.",
+        [{"description": "Inspect the exact source and eligibility observation.",
+          "command": "task lite:dev:qualification:qtc:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QTC_CONTAINMENT_OBSERVATION_STALE": (
+        "Current run-bound containment evidence is stale and cannot authorize execution.",
+        [{"description": "Inspect infrastructure without starting qualification.",
+          "command": "task lite:dev:qualification:qtc:status",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QTC_INDEPENDENT_SERVICE_UNAVAILABLE": (
+        "An independently controlled qualification service is unavailable.",
+        [{"description": "Request only the fixed administrator reconciliation operation.",
+          "command": "task lite:dev:qualification:qtc:admin-request",
+          "effect": "effectful_reconciliation", "authorization_required": True}],
+        True, True, True,
+    ),
+    "QTC_ACTIVE_TRANSACTION": (
+        "An active or uncertain transaction is present; blind replay is unsafe.",
+        [{"description": "Inspect status and preserve transaction evidence.",
+          "command": "task lite:dev:qualification:qtc:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+}
+
+
+def _safe(value: object, limit: int = 180) -> str:
+    text = str(value if value is not None else "-")
+    text = re.sub(r"[\x00-\x1f\x7f]", " ", text)
+    return text[:limit]
+
+
+def status_label(status: object) -> str:
+    value = _safe(status, 80).upper().replace("-", "_")
+    return _LABELS.get(value, value or "BLOCKED")
+
+
+def guidance_for(value: dict[str, Any]) -> dict[str, Any]:
+    reasons = [str(item) for item in value.get("reason_codes") or []]
+    status = str(value.get("status") or "BLOCKED").upper()
+    selected = None
+    for reason in reasons:
+        if reason in _GUIDANCE:
+            selected = _GUIDANCE[reason]
+            break
+    if selected is None and status in {"READY_FOR_QUALIFICATION", "INFRASTRUCTURE_READY", "ENROLLED"}:
+        selected = (
+            "The protected result is ready for its separately authorized next stage.",
+            [{"description": "Inspect the current readiness record before any effectful stage.",
+              "command": "task lite:dev:qualification:qtc:status -- --json",
+              "effect": "read_only", "authorization_required": False}],
+            False, False, False,
+        )
+    if selected is None:
+        selected = (
+            "No safe automatic action is available from the current disposition.",
+            [{"description": "Inspect the current QTC status.",
+              "command": "task lite:dev:qualification:qtc:status",
+              "effect": "read_only", "authorization_required": False}],
+            False, status not in {"VALID", "READY_FOR_QUALIFICATION"}, False,
+        )
+    summary, actions, retry_safe, preserve, authorization = selected
+    return {"summary": summary, "next_actions": actions, "retry_safe": retry_safe,
+            "preserve_evidence": preserve, "authorization_required": authorization,
+            "reason_codes": reasons, "sanitized": True}
+
+
+def with_guidance(value: dict[str, Any]) -> dict[str, Any]:
+    result = dict(value)
+    result["guidance"] = guidance_for(result)
+    return result
+
+
+def _color_enabled() -> bool:
+    return bool(getattr(sys.stdout, "isatty", lambda: False)()) and not os.environ.get("NO_COLOR") \
+        and os.environ.get("TERM") != "dumb"
+
+
+def _paint(text: str, color: str) -> str:
+    return f"{_ANSI[color]}{text}{_ANSI['reset']}" if _color_enabled() else text
+
+
+def _semantic_color(label: str) -> str:
+    if label in {"READY", "VERIFIED", "AUTHORIZED", "RECONCILED", "ENROLLED", "CREATED", "REUSED"}:
+        return "green"
+    if label in {"PENDING", "NOT STARTED", "SKIPPED"}:
+        return "amber"
+    if label in {"BLOCKED", "FAILED"}:
+        return "red"
+    return "blue"
+
+
+def render_snapshot(value: dict[str, Any], *, title: str, subtitle: str,
+                    rows: Iterable[tuple[str, object]]) -> None:
+    line = "=" * 72
+    print(_paint(line, "blue"))
+    print(_paint("  POCKET LAB LITE", "blue"))
+    print(f"  {title}")
+    print(f"  {subtitle}")
+    print(_paint(line, "blue"))
+    for name, raw in rows:
+        text = _safe(raw)
+        label = status_label(raw) if name.lower() == "status" else text
+        if name.lower() == "status":
+            label = _paint(f"[{label}]", _semantic_color(label))
+            print(f"  {name:<24} {label}")
+        else:
+            print(f"  {name:<24} {text}")
+    print("-")
+    guidance = value.get("guidance") or guidance_for(value)
+    print(_paint("  NEXT STEPS", "blue"))
+    print(f"  {_safe(guidance.get('summary'))}")
+    for index, action in enumerate(guidance.get("next_actions") or [], 1):
+        print(f"  {index}. {_safe(action.get('description'))}")
+        print(f"     {_safe(action.get('command'))} [{_safe(action.get('effect'))}]")
+    if guidance.get("preserve_evidence"):
+        print(_paint("  IMPORTANT  Preserve diagnostic evidence; do not bypass the boundary.", "amber"))
+    print("  Production access       denied")
+    print("  Qualification execution not started")
+    print(_paint(line, "blue"))

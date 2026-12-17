@@ -234,6 +234,18 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}'
 
+  lite:dev:qualification:qtc:enrollment:prepare:
+    desc: Prepare a bounded reviewable Stage Zero Owner-enrollment plan without privileged effects
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:enrollment:status:
+    desc: Read-only Stage Zero Owner-enrollment status
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py status {{.CLI_ARGS}}'
+
   lite:dev:qualification:qtc:admin-request:
     desc: Request only the fixed administrator QTC reconciliation operation
     silent: true
@@ -285,7 +297,7 @@ tasks:
   lite:dev:qualification:regression:qtc:
     desc: Deferred QTC trusted-installation, reconciliation, custody, containment, authorization and sequencing regressions
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py'
+      - 'PYTHONPATH=scripts/dev/lite:tests/dev PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_enrollment.py'
 
   lite:dev:qualification:regression:authority:
     desc: Deferred backend authority, OPA, bootstrap and one-shot grant regressions

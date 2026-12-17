@@ -157,7 +157,7 @@ def _owned_private_directory(path: Path, code: str) -> None:
         info = path.stat()
     except OSError as exc:
         raise RunStateError(code) from exc
-    if (info.st_uid != os.geteuid() or info.st_nlink != 1
+    if (info.st_uid != os.geteuid() or info.st_nlink < 2
             or info.st_mode & 0o077):
         _fail(code)
 

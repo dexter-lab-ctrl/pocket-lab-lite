@@ -21,6 +21,7 @@
         "scripts/dev/lite/qualification_ql_i.py",
         "scripts/dev/lite/run-r01-live-qualification.py",
         "scripts/dev/lite/qualification_trust_capsule.py",
+        "scripts/dev/lite/qualification_delegated_authority.py",
         "contracts/dev-storage/qtc-candidate-eligibility.schema.json"
       ],
       "regression_source": [
@@ -114,6 +115,8 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py",
         "scripts/dev/lite/qualification_host_setup.py",
         "scripts/dev/lite/qualification_trust_capsule.py",
+        "scripts/dev/lite/qualification_host_enrollment.py",
+        "scripts/dev/lite/qli-enroll",
         "contracts/dev-storage/qtc-provisioning-policy.schema.json"
       ],
       "regression_source": [
@@ -145,6 +148,8 @@
       "previous_disposition": "Static resource and scope checks existed; host observation was incomplete.",
       "implementation_paths": [
         "scripts/dev/lite/qualification_egress.py",
+        "scripts/dev/lite/qualification_containment_enforcement.py",
+        "scripts/dev/lite/qualification_containment_observer.py",
         "scripts/dev/lite/qualification_host_setup.py",
         "scripts/dev/lite/qualification_machine_controller.py",
         "scripts/dev/lite/dev_storage_r01_live_policy.py"
@@ -164,6 +169,8 @@
       "source_symbols": [
         "scripts/dev/lite/qualification_egress.py#require_effective",
         "scripts/dev/lite/qualification_egress.py#run_child",
+        "scripts/dev/lite/qualification_containment_enforcement.py#readback",
+        "scripts/dev/lite/qualification_containment_observer.py#observe_once",
         "scripts/dev/lite/qualification_host_setup.py#discover",
         "scripts/dev/lite/qualification_machine_controller.py#prepare"
       ],
@@ -499,14 +506,18 @@
         "scripts/dev/lite/qualification_host_setup.py",
         "scripts/dev/lite/qualification_host_admin.py",
         "scripts/dev/lite/qualification_trust_capsule.py",
+        "scripts/dev/lite/qualification_host_enrollment.py",
+        "scripts/dev/lite/qualification_delegated_authority.py",
+        "scripts/dev/lite/qli-enroll",
         "Taskfile.yml"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
+        "tests/dev/test_dev_storage_qli_orchestration.py",
+        "tests/dev/test_dev_storage_qtc_enrollment.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 must execute discovery and, if needed, the separately authorized administrator action.",
-      "remaining_blocker": "Privileged installation remains intentionally deferred.",
+      "remaining_blocker": "Owner enrollment and privileged installation remain intentionally deferred.",
       "existing_infrastructure_reused": [
         "host readiness discovery",
         "Taskfile public task ownership",
@@ -515,11 +526,14 @@
       "source_symbols": [
         "scripts/dev/lite/qualification_host_setup.py#discover",
         "scripts/dev/lite/qualification_host_setup.py#prepare_unprivileged",
+        "scripts/dev/lite/qualification_host_enrollment.py#prepare",
+        "scripts/dev/lite/qualification_host_enrollment.py#enroll",
+        "scripts/dev/lite/qli-enroll",
         "scripts/dev/lite/qualification_trust_capsule.py#request_reconciliation",
         "Taskfile.yml#lite:dev:qualification:setup"
       ],
-      "execution_path": "discovery-first readiness -> bounded unprivileged preparation when safe -> one consolidated administrator action when protected setup is missing",
-      "explanation": "Setup is idempotent and does not install sudo rules, services, accounts, namespaces or keys; privileged preparation remains a separately authorized source-defined action."
+      "execution_path": "discovery-first readiness -> bounded Stage Zero plan -> one fixed Owner authorization -> protected reconciliation when standing setup is missing",
+      "explanation": "Setup and plan preparation are idempotent/read-only with respect to protected state; the fixed Owner boundary establishes the separately authorized source-defined installation path without a candidate sudo wrapper."
     },
     {
       "gate_id": "QLI-G17",
@@ -531,6 +545,7 @@
         "Taskfile.yml",
         "scripts/dev/lite/qualification_independent_authority.py",
         "scripts/dev/lite/qualification_trust_capsule.py",
+        "scripts/dev/lite/qualification_service_entrypoints.py",
         "contracts/dev-storage/qtc-producer-review-attestation.schema.json"
       ],
       "regression_source": [
@@ -564,14 +579,18 @@
         "scripts/dev/lite/qualification_host_setup.py",
         "scripts/dev/lite/qualification_trust_capsule.py",
         "scripts/dev/lite/qualification_host_admin.py",
+        "scripts/dev/lite/qualification_cli.py",
+        "scripts/dev/lite/qualification_host_enrollment.py",
         "Taskfile.yml"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
+        "tests/dev/test_dev_storage_qli_orchestration.py",
+        "tests/dev/test_dev_storage_qtc_source.py",
+        "tests/dev/test_dev_storage_qtc_enrollment.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V06 must read back deterministic JSON and exit-code behavior.",
-      "remaining_blocker": "No CLI command was executed.",
+      "remaining_blocker": "Read-only setup/status and focused source lanes were executed; protected readiness and QL-V effectful commands remain deferred.",
       "existing_infrastructure_reused": [
         "R01 CLI/status entrypoints",
         "Taskfile public interface",
@@ -582,6 +601,8 @@
         "scripts/dev/lite/run-r01-live-qualification.py#orchestrate",
         "scripts/dev/lite/run-r01-live-qualification.py#status",
         "scripts/dev/lite/qualification_trust_capsule.py#discover",
+        "scripts/dev/lite/qualification_cli.py#render_snapshot",
+        "scripts/dev/lite/qualification_host_enrollment.py#status",
         "Taskfile.yml#lite:dev:storage:p5:r01:live:qualify"
       ],
       "execution_path": "setup/status/qualify/resume CLI -> discovery and stage coordinator -> JSON or human report with authoritative exit code",
@@ -683,15 +704,20 @@
       "previous_disposition": "Status output was limited to partial prerequisites and historical observations.",
       "implementation_paths": [
         "scripts/dev/lite/run-r01-live-qualification.py",
+        "scripts/dev/lite/qualification_cli.py",
+        "scripts/dev/lite/qualification_host_setup.py",
+        "scripts/dev/lite/qualification_host_enrollment.py",
         "contracts/dev-storage/qli-host-readiness.schema.json",
+        "contracts/dev-storage/qtc-host-readiness.schema.json",
         "contracts/dev-storage/qli-run-state.schema.json"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
+        "tests/dev/test_dev_storage_qli_orchestration.py",
+        "tests/dev/test_dev_storage_qtc_enrollment.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V06 must compare human and JSON readback from the same run.",
-      "remaining_blocker": "No status command was executed.",
+      "remaining_blocker": "Read-only blocked status was observed; enrolled-host human/JSON equivalence and future run evidence remain deferred.",
       "existing_infrastructure_reused": [
         "JSON status contract",
         "human-readable status renderer",
@@ -700,6 +726,8 @@
       "source_symbols": [
         "scripts/dev/lite/run-r01-live-qualification.py#_report",
         "scripts/dev/lite/run-r01-live-qualification.py#render",
+        "scripts/dev/lite/qualification_cli.py#render_snapshot",
+        "scripts/dev/lite/qualification_host_enrollment.py#status",
         "contracts/dev-storage/qli-host-readiness.schema.json",
         "contracts/dev-storage/qli-run-state.schema.json"
       ],
@@ -718,14 +746,15 @@
         "tests/dev/test_dev_storage_qli_external.py",
         "tests/dev/test_dev_storage_qli_orchestration.py",
         "tests/dev/test_dev_storage_qtc_source.py",
+        "tests/dev/test_dev_storage_qtc_enrollment.py",
         "Taskfile.yml"
       ],
       "regression_source": [
-        "Taskfile.yml deferred QL-I regression tasks"
+        "Taskfile.yml focused QTC and QL-I regression tasks"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V02 through QL-V06 must execute the authored regression lanes.",
-      "remaining_blocker": "Tests were authored but deliberately not executed.",
+      "remaining_blocker": "Focused QTC source tests and the directly affected QL-I lane passed; broader and protected-runtime lanes remain deferred.",
       "existing_infrastructure_reused": [
         "R01 regression helpers and fixtures",
         "tests/dev source layout",
@@ -736,10 +765,11 @@
         "tests/dev/test_dev_storage_qli_producers.py#test_upstream_scope_rejects_unapproved_destinations",
         "tests/dev/test_dev_storage_qli_orchestration.py#test_orchestration_recovery_marks_started_stage_uncertain",
         "tests/dev/test_dev_storage_qtc_source.py#test_admin_request_has_fixed_shape",
+        "tests/dev/test_dev_storage_qtc_enrollment.py#test_enrollment_is_fixed_owner_boundary",
         "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
       ],
-      "execution_path": "focused authority/producer/signer/C3/runtime/recovery/CLI/storage lanes -> aggregate deferred QL-I suite",
-      "explanation": "Behavioral regression source covers the required positive and negative boundaries and is deliberately authored but unexecuted in this implementation session."
+      "execution_path": "focused QTC and authority/producer/signer/C3/runtime/recovery/CLI/storage lanes -> aggregate deferred QL-I suite",
+      "explanation": "Behavioral regression source covers the required positive and negative boundaries; the bounded source lanes were executed without protected runtime effects, while the aggregate and QL-V lanes remain deferred."
     },
     {
       "gate_id": "QLI-G24",
@@ -813,6 +843,7 @@
         "docs/development/developer-storage-r01-package-ql-i-implementation.md",
         "contracts/dev-storage/qli-source-traceability.json",
         "docs/development/developer-qualification-trust-capsule.md",
+        "docs/development/developer-storage-r01-package-ql-v-qualification-handover.md",
         "contracts/dev-storage/qtc-source-traceability.json"
       ],
       "regression_source": [
@@ -946,7 +977,7 @@
       ],
       "source_disposition": "DEFERRED_EXECUTION",
       "deferred_activity": "Execute only in a separately authorized QL-V session and report observed results independently.",
-      "remaining_blocker": "Tests, builds, qualification workloads, services and privileged setup are intentionally unexecuted.",
+      "remaining_blocker": "Builds, qualification workloads, protected services, privileged setup and QL-V evidence are intentionally unexecuted; only bounded source lanes ran.",
       "existing_infrastructure_reused": [
         "source-only status language",
         "deferred validation task contract",
@@ -960,7 +991,7 @@
         "contracts/dev-storage/qtc-source-traceability.json#qualification_execution"
       ],
       "execution_path": "source implementation report -> explicit deferred execution marker -> future QL-V handover and independent observed-result recording",
-      "explanation": "The implementation marks source completion separately from qualification and records zero executed tests, builds, services, privileges, credentials, devices and workloads."
+      "explanation": "The implementation marks source completion separately from qualification and records bounded focused source tests separately from zero builds, protected services, privileges, credentials, devices and workloads."
     }
   ]
 }

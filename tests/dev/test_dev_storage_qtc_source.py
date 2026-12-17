@@ -1,20 +1,23 @@
-"""Deferred QTC source regressions.
+"""Bounded QTC source regressions.
 
-This suite is authored for the separately authorized QL-V session.  It is
-intentionally not executed by the source implementation session.
+These checks inspect source contracts and fail-closed seams without installing
+QTC, changing protected state or executing qualification workloads. Protected
+runtime and QL-V evidence remain separately deferred.
 """
 from __future__ import annotations
 
 import ast
 from pathlib import Path
 import json
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT / "scripts/dev/lite") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import qualification_trust_capsule as qtc
 import qualification_host_setup as host_setup
 import qualification_producer_review as producer_review
-
-
-ROOT = Path(__file__).resolve().parents[2]
 
 
 def _source(name: str) -> str:
@@ -25,9 +28,12 @@ def test_bundle_approval_is_external_and_not_candidate_generated():
     assert qtc.APPROVAL_RECORD_PATH == Path("/etc/pocketlab-lite/qtc-approved-bundle.json")
     assert qtc.CANDIDATE_RECORD_PATH == Path("/etc/pocketlab-lite/qtc-candidate-eligibility.json")
     source = _source("qualification_trust_capsule.py")
-    assert "candidate-generated" in source
+    assert "candidate_claims" in source
+    assert "independent_approval" in source
     assert "_verify_signature(record, record[\"approver_public_key\"]" in source
     assert "_trusted_interpreter" in source
+    assert "QTC_DEPENDENCY_CHANGED" in source
+    assert "QTC_ADMIN_REQUEST_REPLAY" in source
 
 
 def test_reconciliation_plan_is_change_only():
@@ -111,13 +117,29 @@ def test_candidate_self_approval_is_rejected():
     assert "independent_approval" in source
     assert "QTC_CANDIDATE_SOURCE_BINDING_INVALID" in source
     assert "QTC_POLICY_SIGNATURE_INVALID" in source
-    assert "candidate-generated" in source
+    assert "candidate_claims" in source
+    assert "delegation_scope_digest" in source
+    assert "publish-candidate-eligibility" in source
+    assert "candidate_eligibility_published" in source
 
 
 def test_stale_containment_is_rejected():
     assert "QTC_CONTAINMENT_OBSERVATION_STALE" in _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_BINDING_INVALID" in _source("qualification_trust_capsule.py")
     assert "QTC_RUN_ID_REQUIRED" in _source("qualification_egress.py")
+
+
+def test_containment_readback_binds_fixed_namespace_and_effective_rules():
+    enforcement = _source("qualification_containment_enforcement.py")
+    observer = _source("qualification_containment_observer.py")
+    unit = (ROOT / "services/systemd/pocketlab-qualification-containment-observer.service").read_text(encoding="utf-8")
+    assert "QTC_NFTABLES_OUTPUT_FAIL_CLOSED" in enforcement
+    assert "QTC_NFTABLES_DNS_FAIL_CLOSED" in enforcement
+    assert "QTC_NFTABLES_SCOPE_BINDING_INVALID" in enforcement
+    assert "namespace_path" in observer
+    assert "expected_digest=containment[\"enforcement_config_sha256\"]" in observer
+    assert "NetworkNamespacePath=/run/netns/pocketlab-qualification" in unit
+    assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK" in unit
 
 
 def test_reviewer_attestation_is_required_before_evidence_signing():
@@ -131,7 +153,7 @@ def test_reviewer_attestation_is_run_bound():
     source = _source("qualification_trust_capsule.py")
     assert 'value["run_id"] != run_id' in source
     assert 'attestation["source_commit"] != qli_policy["source_head"]' in source
-    assert 'attestation["artifact_digest"] != claims.get("artifact_digest")' in source
+    assert 'attestation.get("artifact_digest") != claims.get("artifact_digest")' in source
 
 
 def test_custodian_requires_signed_review_and_durable_replay():
@@ -203,4 +225,4 @@ def test_handover_keeps_execution_deferred():
     taskfile = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
     assert "lite:dev:qualification:regression:qtc" in taskfile
     assert "test_dev_storage_qtc_source.py" in taskfile
-    assert "Qualification execution: not started" in _source("qualification_trust_capsule.py")
+    assert '"qualification_execution": "not_started"' in _source("qualification_trust_capsule.py")

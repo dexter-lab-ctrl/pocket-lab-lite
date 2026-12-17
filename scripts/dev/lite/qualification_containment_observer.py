@@ -16,6 +16,7 @@ import stat
 
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
+import qualification_containment_enforcement as enforcement
 import qualification_trust_capsule as qtc
 
 
@@ -49,13 +50,19 @@ def observe_once() -> dict:
     if os.geteuid() != service["uid"]:
         raise qtc.QTCError("QTC_CONTAINMENT_OBSERVER_UID_REQUIRED")
     containment = checked["containment"]
+    namespace_path = Path(containment["network_namespace_path"])
+    if namespace_path != enforcement.NAMESPACE_PATH:
+        raise qtc.QTCError("QTC_CONTAINMENT_NAMESPACE_PATH_CHANGED")
+    namespace_path_identity = enforcement.namespace_identity(namespace_path)
     launcher = Path(containment["launcher"])
     launcher_digest = qtc._file_digest(launcher)
     if launcher_digest != containment["launcher_sha256"]:
         raise qtc.QTCError("QTC_CONTAINMENT_LAUNCHER_CHANGED")
     namespace = qtc._namespace_identity()
-    if namespace != containment["network_namespace"]:
+    if namespace != containment["network_namespace"] or namespace != namespace_path_identity:
         raise qtc.QTCError("QTC_CONTAINMENT_NETWORK_NAMESPACE_CHANGED")
+    enforcement.readback(allowed_hosts=containment["allowed_hosts"],
+                         expected_digest=containment["enforcement_config_sha256"])
     cgroup_identity = qtc._cgroup_identity(Path(containment["cgroup_parent"]))
     if cgroup_identity != containment["cgroup_identity"]:
         raise qtc.QTCError("QTC_CONTAINMENT_CGROUP_CHANGED")
@@ -71,6 +78,7 @@ def observe_once() -> dict:
         "run_id": run_id,
         "host_identity": qtc._host_identity(),
         "network_namespace": namespace,
+        "network_namespace_path": str(namespace_path),
         "cgroup_identity": cgroup_identity,
         "launcher_sha256": launcher_digest,
         "enforcement_config_sha256": containment["enforcement_config_sha256"],

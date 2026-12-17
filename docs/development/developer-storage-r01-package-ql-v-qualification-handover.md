@@ -287,8 +287,9 @@ historical R01-001/R01-016/R01-026 and F002/F003/F004/Q-G08/Q-G13/Q-G28/
 QR-G11/QR-G17 evidence. Bind every result to the actual final commit/tree,
 policy digest/revision, run identity, resource observation, independent
 receipt and cleanup disposition. Record unresolved state as blocked or
-recovery-required; never convert absent evidence into PASS. Tests and
-qualification results from this source-only session remain zero.
+recovery-required; never convert absent evidence into PASS. Protected host,
+producer, runtime, recovery and qualification results from this source-only
+session remain zero; only the bounded QTC source regression target ran.
 
 ### Evidence and cleanup checklist
 
@@ -311,6 +312,9 @@ historical, protected and unresolved artifacts.
   `scripts/dev/lite/qualification_runtime_readback.py`
 - Host/egress/C3: `qualification_host_setup.py`, `qualification_egress.py`,
   `qualification_anchor.py`
+- QTC enrollment/delegation: `qualification_host_enrollment.py`,
+  `qualification_delegated_authority.py`, `qualification_cli.py` and the
+  fixed `qli-enroll` wrapper
 - Credential lifecycle: `qualification_credentials.py`
 - Gate ledger: `contracts/dev-storage/qli-source-traceability.json`
 - Deferred tests/tasks: `tests/dev/test_dev_storage_qli_*.py` and `Taskfile.yml`
@@ -331,17 +335,33 @@ effective containment, resource ownership, exact candidate eligibility and an
 authorized evidence destination. A WSL2 host with unrestricted candidate/root
 authority does not satisfy independent custody merely because Unix UIDs differ.
 
+Before QL-V01 effectful work, prepare the exact clean source plan with
+`task lite:dev:qualification:qtc:enrollment:prepare`. An Owner must then stage
+that plan, the exact source bundle and the independently pinned QL-I
+administrator root key in protected locations and personally execute the fixed
+no-argument `/opt/pocketlab-qualification/bootstrap/qli-enroll` command. The
+candidate session must not receive, relay or archive credentials or private
+keys. Missing staging, root pin, policy, native service manager, containment or
+resource delegation is a blocker; it is not a reason to use candidate
+privilege or to manufacture trust.
+
 The supported source interfaces are:
 
     task lite:dev:qualification:setup -- --json
     task lite:dev:qualification:qtc:status -- --json
+    task lite:dev:qualification:qtc:enrollment:prepare
+    task lite:dev:qualification:qtc:enrollment:status -- --json
     task lite:dev:qualification:qtc:admin-request -- --json
     task lite:dev:qualification:regression:qtc
 
 The first two are observation/readiness surfaces. The admin request is fixed
 purpose and may be used only after the protected installation and standing
-policy are independently established. The regression task is authored for
-later execution and was not run in this session. Credential operations require
+policy are independently established. The enrollment preparation command is
+unprivileged and review-only; it does not establish trust. The focused QTC
+source regression target was run with 31 passing tests and the directly
+affected QL-I authority/runtime/producer/external/orchestration lane with 43
+passing tests, while broader and protected-runtime lanes remain deferred.
+Credential operations require
 their existing Taskfile command plus an independently signed review
 attestation, for example:
 

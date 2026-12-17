@@ -48,6 +48,10 @@ def run(command: str) -> None:
         from qualification_credentials import serve
         serve()
         return
+    if command == "delegated-authority":
+        from qualification_delegated_authority import serve
+        serve()
+        return
     if command == "containment-observer":
         from qualification_containment_observer import observe_once
         result = observe_once()
@@ -85,7 +89,8 @@ def run(command: str) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("signer", "runtime-observer", "producer-reviewer",
-                                              "credential-custodian", "containment-observer", "c3"))
+                                              "credential-custodian", "delegated-authority",
+                                              "containment-observer", "c3"))
     args = parser.parse_args(argv)
     try:
         run(args.command)

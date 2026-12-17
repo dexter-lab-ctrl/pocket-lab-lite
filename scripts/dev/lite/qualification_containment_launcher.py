@@ -6,8 +6,8 @@ independently approved QTC bundle.  Host administration owns the network
 namespace, delegated cgroup and destination firewall; this process verifies
 those pins, removes inherited proxy/secret state, applies bounded process
 limits and admits only the fixed producer/fetch shapes used by QL-I.  It is
-not a privileged command broker and never accepts a shell, executable path or
-policy path from a caller.
+not a privileged command broker, keeps production access False and never
+accepts a shell, executable path or policy path from a caller.
 """
 from __future__ import annotations
 
@@ -163,6 +163,8 @@ def _fetch(policy: dict, argv: list[str]) -> int:
 
 def run(policy: dict, child: list[str]) -> int:
     require_complete_qli_policy(policy)
+    if policy.get("production_access") is not False:
+        _fail("QLI_PRODUCTION_ACCESS_DENIED")
     run_id = os.environ.get("POCKETLAB_QLI_RUN_ID")
     _no_new_privs()
     _limits(policy)

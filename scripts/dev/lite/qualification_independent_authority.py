@@ -64,7 +64,7 @@ RECOVERY_CLAIMS = {
 }
 EVIDENCE_CLAIMS = {
     "case_id", "receipt_digest", "artifact_digest", "source_commit", "source_tree", "run_id",
-    "grant_id", "target_identity", "reviewer_attestation",
+    "grant_id", "target_identity", "reviewer_attestation", "audit_identity",
 }
 
 
@@ -105,7 +105,7 @@ def _expiry(value: str) -> float:
 
 
 def _safe_name(value: object, code: str) -> str:
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,160}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:@/-]{1,160}", value):
         _fail(code)
     return value
 

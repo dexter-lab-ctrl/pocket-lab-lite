@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC Stage Zero enrollment plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan_id", "prepared_at", "source_identity", "bundle", "scope", "paths", "service_definitions", "required_operations", "denied_capabilities", "persistent_state", "rollback", "owner_authorization", "external_prerequisites", "production_access", "qualification_execution", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-enrollment-plan/v1"},
+    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "prepared_at": {"type": "string", "format": "date-time"},
+    "source_identity": {"$ref": "#/$defs/source"},
+    "bundle": {"type": "object", "additionalProperties": true, "required": ["source_identity", "file_digests", "dependencies", "interpreter", "architecture", "entrypoints"], "properties": {"source_identity": {"$ref": "#/$defs/source"}, "file_digests": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "dependencies": {"type": "array"}, "interpreter": {"type": "object"}, "architecture": {"type": "string"}, "entrypoints": {"type": "object"}}},
+    "scope": {"type": "object", "required": ["repository", "branch", "environment", "purpose"], "properties": {"repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"}, "branch": {"const": "feat/dev-storage-p5-automated-maintenance"}, "environment": {"const": "development-only"}, "purpose": {"const": "qtc-stage-zero-enrollment"}}},
+    "paths": {"type": "object", "required": ["trusted_root", "state_root", "run_root", "policy", "protected_plan", "staged_source"], "properties": {"trusted_root": {"const": "/opt/pocketlab-qualification"}, "state_root": {"const": "/var/lib/pocketlab-qualification"}, "run_root": {"const": "/run/pocketlab-qualification"}, "policy": {"const": "/etc/pocketlab-lite/qtc-provisioning.json"}, "protected_plan": {"const": "/etc/pocketlab-lite/qtc-enrollment-plan.json"}, "staged_source": {"const": "/opt/pocketlab-qualification/bootstrap/source"}}},
+    "service_definitions": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+    "required_operations": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "denied_capabilities": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "persistent_state": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "rollback": {"type": "object", "required": ["software", "ledgers", "unknown_state"], "properties": {"software": {"type": "string"}, "ledgers": {"type": "string"}, "unknown_state": {"type": "string"}}},
+    "owner_authorization": {"type": "object", "required": ["required", "mode", "status", "credential_handling"], "properties": {"required": {"const": true}, "mode": {"const": "one-consolidated-owner-authorization"}, "status": {"enum": ["OWNER_AUTHORIZATION_REQUIRED", "OWNER_APPROVED"]}, "credential_handling": {"const": "Codex must not receive or relay credentials"}}},
+    "external_prerequisites": {"type": "object", "required": ["qli_policy", "independent_review", "protected_staging", "administrator_root_key"], "properties": {"qli_policy": {"type": "string"}, "independent_review": {"const": "required"}, "protected_staging": {"const": "required"}, "administrator_root_key": {"const": "must be protected and independently pinned"}}},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  },
+  "$defs": {
+    "source": {"type": "object", "additionalProperties": false, "required": ["repository", "branch", "commit", "tree", "dirty"], "properties": {"repository": {"type": ["string", "null"]}, "branch": {"type": ["string", "null"]}, "commit": {"type": ["string", "null"]}, "tree": {"type": ["string", "null"]}, "dirty": {"type": ["boolean", "null"]}}}
+  }
+}

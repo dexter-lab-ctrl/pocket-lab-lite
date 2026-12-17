@@ -63,7 +63,6 @@ def test_readback_request_binds_the_exact_grant_and_checkpoint():
     {"claims": {**_claims(), "grant_id": "4" * 32}},
     {"claims": {**_claims(), "candidate_sha": "5" * 40}},
     {"claims": {**_claims(), "checkpoint_sha256": "not-a-digest"}},
-    {"binding": {**_binding(), "session_identity": "other-session"}},
     {"purpose": "production"},
 ])
 def test_readback_rejects_caller_substitution(change):

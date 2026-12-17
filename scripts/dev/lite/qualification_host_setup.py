@@ -21,6 +21,7 @@ import sys
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import POLICY_PATH, load, readiness, require_complete_qli_policy
 from dev_storage_r01_live_status import git, oid
+from qualification_cli import render_snapshot, with_guidance
 
 
 class SetupError(ValueError):
@@ -82,6 +83,17 @@ def discover(root: Path) -> dict:
         "production_access": False, "required_admin_action": None,
         "status": "blocked", "reason_codes": [], "sanitized": True,
     }
+    try:
+        from qualification_host_enrollment import status as enrollment_status
+        report["qtc"]["enrollment"] = enrollment_status()
+    except (OSError, ValueError, TypeError, KeyError, ImportError) as exc:
+        report["qtc"]["enrollment"] = {
+            "status": "ENROLLMENT_STATUS_UNAVAILABLE",
+            "reason_codes": [str(exc) or "QTC_ENROLLMENT_STATUS_UNAVAILABLE"],
+            "production_access": False,
+            "qualification_execution": "not_started",
+            "sanitized": True,
+        }
     try:
         policy, policy_digest = load()
         report["policy"] = {"status": "loaded", "digest": policy_digest,
@@ -191,10 +203,21 @@ def discover(root: Path) -> dict:
         report["required_admin_action"] = {"action": "qli-admin-preparation",
             "steps": ["install the independently reviewed protected QL-I policy and trust services"],
             "candidate_can_not_self_approve": True, "no_broad_sudo_or_root_shell": True}
+    try:
+        from qualification_host_enrollment import status as enrollment_status
+        report["qtc"]["enrollment"] = enrollment_status()
+    except (OSError, ValueError, TypeError, KeyError, ImportError) as exc:
+        report["qtc"]["enrollment"] = {
+            "status": "ENROLLMENT_STATUS_UNAVAILABLE",
+            "reason_codes": [str(exc) or "QTC_ENROLLMENT_STATUS_UNAVAILABLE"],
+            "production_access": False,
+            "qualification_execution": "not_started",
+            "sanitized": True,
+        }
     if report["status"] != "ready_for_qualification":
         report["status"] = "blocked"
     report["reason_codes"] = sorted(set(report["reason_codes"]))
-    return report
+    return with_guidance(report)
 
 
 def prepare_unprivileged(root: Path, report: dict) -> dict:
@@ -235,22 +258,24 @@ def prepare_unprivileged(root: Path, report: dict) -> dict:
 
 
 def render(report: dict) -> None:
-    print("POCKET LAB LITE")
-    print("QL-I developer qualification host setup")
-    print("-" * 56)
-    print("Status:", str(report.get("status", "blocked")).upper())
-    print("Policy:", report.get("policy", {}).get("status", "unavailable"))
-    print("Capacity:", report.get("workspace", {}).get("capacity", {}).get("status", "unavailable"))
-    print("C3:", "ready" if report.get("c3", {}).get("reusable") else "not established")
-    print("Independent provisioning:", report.get("qtc", {}).get("standing_policy", {}).get("status", "not established"))
-    print("Trusted software:", report.get("qtc", {}).get("trusted_installation", {}).get("status", "not established"))
-    print("Candidate eligibility:", report.get("candidate_eligibility", {}).get("status", "not established"))
-    print("Effective egress:", "ready" if report.get("egress", {}).get("effective") else "not established")
-    print("Production access: denied")
-    if report.get("required_admin_action"):
-        print("Next: one consolidated administrator preparation action is required.")
-    else:
-        print("Next: use the exact QL-I qualification command after independent review.")
+    qtc = report.get("qtc") or {}
+    enrollment = qtc.get("enrollment") or {}
+    render_snapshot(report, title="Pocket Lab Lite Qualification Host",
+                    subtitle="QL-I and Autonomous Qualification Trust Capsule readiness",
+                    rows=(
+        ("Status", report.get("status", "blocked")),
+        ("Native Linux filesystem", report.get("workspace", {}).get("capacity", {}).get("status", "unavailable")),
+        ("Independent provisioning", qtc.get("standing_policy", {}).get("status", "not established")),
+        ("Enrollment", enrollment.get("status", "not observed")),
+        ("Trusted software", qtc.get("trusted_installation", {}).get("status", "not established")),
+        ("Independent signer", "ready" if report.get("authority", {}).get("ready") else "not established"),
+        ("C3 trust infrastructure", "ready" if report.get("c3", {}).get("reusable") else "not established"),
+        ("Network containment", "ready" if report.get("egress", {}).get("effective") else "not established"),
+        ("Exact-source authorization", report.get("candidate_eligibility", {}).get("status", "not established")),
+        ("Reason codes", ", ".join(report.get("reason_codes") or []) or "none"),
+        ("Production access", "denied"),
+        ("Execution state", report.get("qualification_execution", "not_started")),
+    ))
 
 
 def main(argv=None) -> int:

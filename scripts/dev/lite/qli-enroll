@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 0 ]; then
+    echo "qli-enroll accepts no arguments" >&2
+    exit 2
+fi
+
+exec env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 \
+    /usr/bin/python3 \
+    /opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_host_enrollment.py enroll

@@ -479,6 +479,14 @@ lifecycle, with the following additive protected boundary:
 - `qualification_service_entrypoints.py` and the native unit definitions
   connect the existing signer, runtime observer, producer reviewer, C3 and
   credential owners under separate policy-pinned identities.
+- `qualification_host_enrollment.py` and the fixed `qli-enroll` wrapper add
+  the Stage Zero Owner-authorized enrollment handoff. The unprivileged
+  `prepare` path records only a reviewable plan; the protected no-argument
+  path requires root-owned staging, the pinned QL-I administrator root and a
+  sanitized environment before publishing QTC state.
+- `qualification_delegated_authority.py` provides the narrow candidate-
+  eligibility issuer with its own key, scope digest, expiry and replay ledger;
+  it cannot install software, alter policy or issue a privileged command.
 
 Finding 1 is corrected at source by making initial trust an explicit external
 prerequisite and by providing a fixed administrator boundary for routine
@@ -502,8 +510,13 @@ the QTC source seams for affected gates while preserving each historical
 `previous_disposition`; no historical Q/Q-R evidence was rewritten and no
 unrelated QL-I gate was closed.
 
-All new tests and regression tasks are `AUTHORED — NOT EXECUTED`. The
-existing setup command remains read-only with respect to privileged state and
-continues to stop before qualification. A future authorized administrator
-request is separately represented by
+The focused QTC source regression target was executed with 31 passing tests and
+the directly affected QL-I authority/runtime/producer/external/orchestration
+lane was executed with 43 passing tests; broader QL-I/QL-V regressions remain
+`AUTHORED — NOT EXECUTED`. The existing
+setup command remains read-only with respect to privileged state and continues
+to stop before qualification. Stage Zero preparation and status are exposed
+through `lite:dev:qualification:qtc:enrollment:prepare` and
+`lite:dev:qualification:qtc:enrollment:status`; a future authorized
+administrator request is separately represented by
 `task lite:dev:qualification:qtc:admin-request -- --json`.

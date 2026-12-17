@@ -20,6 +20,7 @@ import argparse
 import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,8 @@ POLICY_VERSION = "pocketlab-lite.qtc-provisioning-policy/v1"
 BUNDLE_VERSION = "pocketlab-lite.qtc-trusted-bundle/v1"
 REQUEST_VERSION = "pocketlab-lite.qtc-admin-request/v1"
 RESPONSE_VERSION = "pocketlab-lite.qtc-admin-response/v1"
+DELEGATED_REQUEST_VERSION = "pocketlab-lite.qtc-delegated-request/v1"
+DELEGATED_RESPONSE_VERSION = "pocketlab-lite.qtc-delegated-response/v1"
 REPOSITORY = "dexter-lab-ctrl/pocket-lab-lite"
 BRANCH = "feat/dev-storage-p5-automated-maintenance"
 MAX_RECORD = 512 * 1024
@@ -60,16 +63,23 @@ RUN_ROOT = Path("/run/pocketlab-qualification")
 POLICY_PATH = Path("/etc/pocketlab-lite/qtc-provisioning.json")
 RUN_ENV_PATH = Path("/etc/pocketlab-lite/qtc-run.env")
 DEFAULT_ADMIN_SOCKET = RUN_ROOT / "admin.sock"
+DELEGATED_AUTHORITY_SOCKET = RUN_ROOT / "delegated-authority" / "authority.sock"
 APPROVAL_RECORD_PATH = Path("/etc/pocketlab-lite/qtc-approved-bundle.json")
 CANDIDATE_RECORD_PATH = Path("/etc/pocketlab-lite/qtc-candidate-eligibility.json")
+CONTAINMENT_NETNS_PATH = Path("/run/netns/pocketlab-qualification")
 
 REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/qualification_host_setup.py",
     "scripts/dev/lite/qualification_host_admin.py",
+    "scripts/dev/lite/qualification_host_enrollment.py",
+    "scripts/dev/lite/qli-enroll",
+    "scripts/dev/lite/qualification_delegated_authority.py",
     "scripts/dev/lite/qualification_trust_capsule.py",
+    "scripts/dev/lite/qualification_cli.py",
     "scripts/dev/lite/qualification_containment_observer.py",
     "scripts/dev/lite/qualification_containment_launcher.py",
     "scripts/dev/lite/qualification_service_entrypoints.py",
+    "scripts/dev/lite/qualification_containment_enforcement.py",
     "scripts/dev/lite/qualification_independent_authority.py",
     "scripts/dev/lite/qualification_runtime_readback.py",
     "scripts/dev/lite/qualification_producer_review.py",
@@ -92,6 +102,8 @@ REQUIRED_BUNDLE_FILES = (
     "contracts/dev-storage/qtc-candidate-eligibility.schema.json",
     "contracts/dev-storage/qtc-containment-observation.schema.json",
     "contracts/dev-storage/qtc-credential-lifecycle.schema.json",
+    "contracts/dev-storage/qtc-enrollment-plan.schema.json",
+    "contracts/dev-storage/qtc-enrollment-state.schema.json",
     "contracts/dev-storage/qtc-host-readiness.schema.json",
     "contracts/dev-storage/qtc-producer-review-attestation.schema.json",
     "contracts/dev-storage/qtc-provisioning-policy.schema.json",
@@ -104,6 +116,7 @@ REQUIRED_BUNDLE_FILES = (
     "services/systemd/pocketlab-qualification-producer-reviewer.service",
     "services/systemd/pocketlab-qualification-c3.service",
     "services/systemd/pocketlab-qualification-credential-custodian.service",
+    "services/systemd/pocketlab-qualification-delegated-authority.service",
     "services/systemd/pocketlab-qualification-containment-observer.service",
     "services/systemd/pocketlab-qualification-admin.service",
 )
@@ -115,6 +128,7 @@ SERVICE_NAMES = (
     "c3",
     "credential_custodian",
     "containment_observer",
+    "delegated_authority",
     "administrator",
 )
 
@@ -125,6 +139,7 @@ SERVICE_UNITS = {
     "c3": "pocketlab-qualification-c3.service",
     "credential_custodian": "pocketlab-qualification-credential-custodian.service",
     "containment_observer": "pocketlab-qualification-containment-observer.service",
+    "delegated_authority": "pocketlab-qualification-delegated-authority.service",
     "administrator": "pocketlab-qualification-admin.service",
 }
 
@@ -135,6 +150,7 @@ SERVICE_ACCOUNTS = {
     "c3": "pocketlab-qualification-c3",
     "credential_custodian": "pocketlab-qualification-credential-custodian",
     "containment_observer": "pocketlab-qualification-containment-observer",
+    "delegated_authority": "pocketlab-qualification-delegated-authority",
     "administrator": "pocketlab-qualification-admin",
 }
 
@@ -147,6 +163,7 @@ PATH_NAMES = (
     "candidate_record",
     "containment_record",
     "credential_state",
+    "delegated_state",
     "approved_bundle_root",
 )
 
@@ -162,6 +179,8 @@ POLICY_KEYS = {
     "expires_at",
     "revoked",
     "administrator",
+    "root_of_trust",
+    "delegated_authority",
     "executor_uid",
     "paths",
     "services",
@@ -215,6 +234,7 @@ CANDIDATE_KEYS = {
     "production_access",
     "qualification_execution",
     "approver_key_id",
+    "delegation_scope_digest",
     "signature",
 }
 
@@ -224,6 +244,7 @@ CONTAINMENT_KEYS = {
     "run_id",
     "host_identity",
     "network_namespace",
+    "network_namespace_path",
     "cgroup_identity",
     "launcher_sha256",
     "enforcement_config_sha256",
@@ -242,6 +263,15 @@ CONTAINMENT_KEYS = {
     "observer_key_id",
     "signature",
     "sanitized",
+}
+
+ROOT_OF_TRUST_KEYS = {
+    "key_id", "public_key", "custody", "private_key_access", "offline_after_enrollment"
+}
+
+DELEGATED_AUTHORITY_KEYS = {
+    "key_id", "public_key", "purpose", "scope_digest", "issued_by", "expires_at", "revoked",
+    "service_uid", "socket", "unit",
 }
 
 REVIEWER_ATTESTATION_KEYS = {
@@ -421,6 +451,16 @@ def _architecture() -> str:
         platform.machine().lower(), "unsupported")
 
 
+def _dependency_identity(name: str) -> dict:
+    try:
+        distribution = importlib.metadata.distribution(name)
+        record = distribution.read_text("RECORD") or ""
+        return {"name": name, "version": distribution.version,
+                "digest": p.digest(record)}
+    except (importlib.metadata.PackageNotFoundError, OSError, TypeError, ValueError) as exc:
+        raise QTCError("QTC_DEPENDENCY_UNAVAILABLE:" + name) from exc
+
+
 def source_identity(root: Path) -> dict:
     """Read candidate identity without treating it as an approval."""
     root = Path(root).expanduser().resolve(strict=True)
@@ -487,13 +527,15 @@ def _policy_paths(policy: dict) -> dict[str, Path]:
         if not isinstance(value, str) or not value.startswith("/") or ".." in Path(value).parts:
             _fail("QTC_POLICY_PATHS_INVALID")
         result[name] = Path(value)
-    if result["admin_socket"].name != "admin.sock":
+    if result["admin_socket"] != DEFAULT_ADMIN_SOCKET:
         _fail("QTC_ADMIN_ENDPOINT_INVALID")
     if not _outside(result["trusted_root"], Path.home()) or result["trusted_root"] != TRUST_ROOT:
         _fail("QTC_TRUST_ROOT_INVALID")
     if result["state_root"] != STATE_ROOT or result["run_root"] != RUN_ROOT:
         _fail("QTC_STATE_ROOT_INVALID")
-    for name in ("bundle_record", "candidate_record", "containment_record", "credential_state"):
+    if result["delegated_state"] != STATE_ROOT / "delegated":
+        _fail("QTC_DELEGATION_STATE_SCOPE_INVALID")
+    for name in ("bundle_record", "candidate_record", "containment_record", "credential_state", "delegated_state"):
         if name in {"bundle_record", "candidate_record"} and result[name] in {
                 APPROVAL_RECORD_PATH, CANDIDATE_RECORD_PATH}:
             continue
@@ -523,12 +565,15 @@ def _validate_services(policy: dict, qli_policy: dict) -> dict:
         "runtime_observer": (qli_authority.get("runtime_observer_service_uid"), qli_authority.get("runtime_observer_socket")),
         "c3": (qli_c3.get("service_uid"), qli_c3.get("socket")),
         "credential_custodian": (qli_credentials.get("service_uid"), qli_credentials.get("socket")),
+        "delegated_authority": (policy.get("delegated_authority", {}).get("service_uid"),
+                                policy.get("delegated_authority", {}).get("socket")),
     }
     expected_keys = {
         "signer": qli_authority.get("evidence_public_key"),
         "runtime_observer": qli_authority.get("runtime_observer_public_key"),
         "c3": qli_c3.get("public_key"),
         "credential_custodian": qli_credentials.get("reviewer_public_key"),
+        "delegated_authority": policy.get("delegated_authority", {}).get("public_key"),
         "administrator": policy.get("administrator", {}).get("public_key"),
     }
     uids = []
@@ -543,6 +588,10 @@ def _validate_services(policy: dict, qli_policy: dict) -> dict:
             _fail("QTC_SERVICE_IDENTITY_INVALID")
         if not isinstance(value["socket"], str) or not Path(value["socket"]).is_absolute():
             _fail("QTC_SERVICE_ENDPOINT_INVALID")
+        if name == "administrator" and Path(value["socket"]) != DEFAULT_ADMIN_SOCKET:
+            _fail("QTC_ADMIN_ENDPOINT_INVALID")
+        if name == "delegated_authority" and Path(value["socket"]) != DELEGATED_AUTHORITY_SOCKET:
+            _fail("QTC_DELEGATED_ENDPOINT_INVALID")
         if value["unit"] != SERVICE_UNITS[name] or type(value["enabled"]) is not bool:
             _fail("QTC_SERVICE_POLICY_INVALID")
         if not _hex(value["public_key"], 64):
@@ -564,7 +613,7 @@ def _validate_containment(policy: dict, qli_policy: dict) -> dict:
     value = policy.get("containment")
     required = {"launcher", "launcher_sha256", "enforcement_config_sha256", "attestation_path",
                 "observer_public_key", "observer_key_id", "cgroup_parent", "allowed_hosts",
-                "network_namespace", "cgroup_identity", "max_response_bytes", "freshness_seconds",
+                "network_namespace", "network_namespace_path", "cgroup_identity", "max_response_bytes", "freshness_seconds",
                 "resource_scope_digest"}
     if not isinstance(value, dict) or set(value) != required:
         _fail("QTC_CONTAINMENT_POLICY_INVALID")
@@ -573,9 +622,11 @@ def _validate_containment(policy: dict, qli_policy: dict) -> dict:
         length = 64 if key != "observer_public_key" else 64
         if not _hex(value[key], length):
             _fail("QTC_CONTAINMENT_POLICY_INVALID")
-    for key in ("launcher", "attestation_path", "cgroup_parent"):
+    for key in ("launcher", "attestation_path", "cgroup_parent", "network_namespace_path"):
         if not isinstance(value[key], str) or not Path(value[key]).is_absolute() or ".." in Path(value[key]).parts:
             _fail("QTC_CONTAINMENT_POLICY_INVALID")
+    if Path(value["network_namespace_path"]) != CONTAINMENT_NETNS_PATH:
+        _fail("QTC_CONTAINMENT_NAMESPACE_PATH_INVALID")
     if (not isinstance(value["network_namespace"], dict)
             or set(value["network_namespace"]) != {"device", "inode"}
             or type(value["network_namespace"]["device"]) is not int
@@ -615,6 +666,19 @@ def _validate_candidate_policy(policy: dict) -> dict:
     return value
 
 
+def delegation_scope(policy: dict) -> str:
+    """Return the fixed, non-expanding scope that a delegated issuer may use."""
+    return p.digest({
+        "repository": policy.get("repository"),
+        "branch": policy.get("branch"),
+        "environment": policy.get("environment"),
+        "purpose": "candidate-eligibility",
+        "operations": ["candidate-eligibility"],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    })
+
+
 def _validate_policy(policy: dict, qli_policy: dict, qli_digest: str, *, verify_signature: bool = True) -> dict:
     if not isinstance(policy, dict) or set(policy) != POLICY_KEYS:
         _fail("QTC_POLICY_FIELDS_INVALID")
@@ -635,9 +699,33 @@ def _validate_policy(policy: dict, qli_policy: dict, qli_digest: str, *, verify_
     administrator = policy.get("administrator")
     if (not isinstance(administrator, dict)
             or set(administrator) != {"uid", "public_key", "key_id"}
-            or type(administrator["uid"]) is not int or administrator["uid"] < 0
+            or administrator["uid"] != 0
             or not _hex(administrator["public_key"], 64)):
         _fail("QTC_ADMINISTRATOR_IDENTITY_INVALID")
+    root = policy.get("root_of_trust")
+    if (not isinstance(root, dict) or set(root) != ROOT_OF_TRUST_KEYS
+            or root["key_id"] != administrator["key_id"]
+            or root["public_key"] != administrator["public_key"]
+            or root["custody"] != "owner-controlled"
+            or root["private_key_access"] != "administrator-only"
+            or root["offline_after_enrollment"] is not True):
+        _fail("QTC_ROOT_OF_TRUST_INVALID")
+    delegated = policy.get("delegated_authority")
+    if (not isinstance(delegated, dict) or set(delegated) != DELEGATED_AUTHORITY_KEYS
+            or not _name(delegated["key_id"], "QTC_DELEGATION_ID_INVALID")
+            or not _hex(delegated["public_key"], 64)
+            or delegated["key_id"] == administrator["key_id"]
+            or delegated["public_key"] == administrator["public_key"]
+            or delegated["purpose"] != "candidate-eligibility"
+            or delegated["scope_digest"] != delegation_scope(policy)
+            or delegated["issued_by"] != administrator["key_id"]
+            or type(delegated["service_uid"]) is not int or delegated["service_uid"] <= 0
+            or not isinstance(delegated["socket"], str) or not Path(delegated["socket"]).is_absolute()
+            or delegated["unit"] != SERVICE_UNITS["delegated_authority"]
+            or delegated["revoked"] is not False
+            or _instant(delegated["expires_at"]) <= datetime.now(timezone.utc)
+            or _instant(delegated["expires_at"]) > _instant(policy["expires_at"])):
+        _fail("QTC_DELEGATED_AUTHORITY_INVALID")
     c3 = qli_policy.get("c3") or {}
     if c3.get("administrator_public_key") != administrator["public_key"]:
         _fail("QTC_ADMINISTRATOR_PIN_INVALID")
@@ -649,7 +737,8 @@ def _validate_policy(policy: dict, qli_policy: dict, qli_digest: str, *, verify_
     candidate = _validate_candidate_policy(policy)
     actions = policy.get("allowed_actions")
     allowed = {"ensure_directories", "ensure_service_identities", "install_approved_bundle",
-               "publish_service_units", "start_approved_services", "refresh_containment_observation"}
+               "publish_service_units", "enable_approved_services", "start_approved_services",
+               "refresh_containment_observation"}
     if not isinstance(actions, list) or not actions or not set(actions).issubset(allowed):
         _fail("QTC_ALLOWED_ACTIONS_INVALID")
     resource_scope = policy.get("resource_scope")
@@ -660,7 +749,8 @@ def _validate_policy(policy: dict, qli_policy: dict, qli_digest: str, *, verify_
     if verify_signature:
         _verify_signature(policy, administrator["public_key"], code="QTC_POLICY_SIGNATURE_INVALID")
     return {"paths": paths, "services": services, "containment": containment, "candidate": candidate,
-            "administrator": administrator, "resource_scope": resource_scope}
+            "administrator": administrator, "root_of_trust": root,
+            "delegated_authority": delegated, "resource_scope": resource_scope}
 
 
 def load_provisioning_policy(qli_policy: dict, qli_digest: str, root: Path | None = None,
@@ -723,6 +813,9 @@ def _bundle_record(policy: dict, checked: dict) -> tuple[dict, Path]:
                    or not _name(item["name"]) or not _name(item["version"])
                    or not _hex(item["digest"], 64) for item in record["dependencies"])):
         _fail("QTC_BUNDLE_DEPENDENCIES_INVALID")
+    for dependency in record["dependencies"]:
+        if _dependency_identity(dependency["name"]) != dependency:
+            _fail("QTC_DEPENDENCY_CHANGED")
     interpreter = record["interpreter"]
     if (not isinstance(interpreter, dict) or set(interpreter) != {"path", "resolved_path", "sha256"}
             or interpreter["path"] != str(INTERPRETER_PATH)
@@ -814,14 +907,18 @@ def _service_observation(policy: dict, checked: dict) -> dict:
             "execution_authorization": False, "production_access": False, "sanitized": True}
 
 
-def _candidate_record(qli_policy: dict, policy: dict, checked: dict) -> dict:
-    path = Path(checked["candidate"]["approval_record"])
-    if not _outside(path, Path.home()):
-        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
-    record = _read_record(path, owner=checked["administrator"]["uid"],
-                          code="QTC_CANDIDATE_NOT_ELIGIBLE")
+def _validate_candidate_record(qli_policy: dict, policy: dict, checked: dict,
+                               record: dict, *, current_source: dict | None = None,
+                               bundle_digest: str | None = None,
+                               allow_expired: bool = False,
+                               signature_code: str = "QTC_CANDIDATE_SIGNATURE_INVALID") -> dict:
     if set(record) != CANDIDATE_KEYS or record["schema_version"] != "pocketlab-lite.qtc-candidate-eligibility/v1":
         _fail("QTC_CANDIDATE_RECORD_INVALID")
+    source_mismatch = current_source is not None and (
+        record["candidate_commit"] != current_source.get("commit")
+        or record["candidate_tree"] != current_source.get("tree")
+        or current_source.get("dirty") is not False)
+    bundle_mismatch = bundle_digest is not None and record["trusted_bundle_digest"] != bundle_digest
     if (record["repository"] != REPOSITORY or record["branch"] != BRANCH
             or not _hex(record["candidate_commit"], 40)
             or not _hex(record["candidate_tree"], 40)
@@ -837,18 +934,33 @@ def _candidate_record(qli_policy: dict, policy: dict, checked: dict) -> dict:
             or record["authority_epoch"] != policy["authority_epoch"]
             or record["delegation_revision"] != policy["delegation_revision"]
             or record["baseline_commit"] != checked["candidate"]["baseline_commit"]
-            or record["approver_key_id"] != checked["administrator"]["key_id"]
+            or record["approver_key_id"] != checked["delegated_authority"]["key_id"]
+            or record["delegation_scope_digest"] != checked["delegated_authority"]["scope_digest"]
             or record["revoked"] is not False or record["production_access"] is not False
-            or record["qualification_execution"] != "not_started"):
+            or record["qualification_execution"] != "not_started"
+            or source_mismatch or bundle_mismatch):
         _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
-    if _instant(record["expires_at"]) <= datetime.now(timezone.utc):
+    if not allow_expired and _instant(record["expires_at"]) <= datetime.now(timezone.utc):
         _fail("QTC_CANDIDATE_AUTHORITY_EXPIRED")
-    _verify_signature(record, checked["administrator"]["public_key"], code="QTC_CANDIDATE_SIGNATURE_INVALID")
+    if checked["delegated_authority"]["revoked"] is not False:
+        _fail("QTC_DELEGATION_REVOKED")
+    _verify_signature(record, checked["delegated_authority"]["public_key"],
+                      code=signature_code)
     return record
 
 
+def _candidate_record(qli_policy: dict, policy: dict, checked: dict) -> dict:
+    path = Path(checked["candidate"]["approval_record"])
+    if not _outside(path, Path.home()):
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    record = _read_record(path, owner=checked["administrator"]["uid"],
+                          code="QTC_CANDIDATE_NOT_ELIGIBLE")
+    return _validate_candidate_record(qli_policy, policy, checked, record)
+
+
 def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: dict,
-                        checked: dict, bundle_identity: dict) -> dict:
+                        checked: dict, bundle_identity: dict,
+                        candidate_claims: dict | None = None) -> dict:
     """Evaluate exact-source eligibility; never writes the standing policy."""
     source = source_identity(root)
     if (source["repository"] not in {REPOSITORY, "https://github.com/" + REPOSITORY}
@@ -860,9 +972,22 @@ def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: d
     try:
         record = _candidate_record(qli_policy, policy, checked)
     except QTCError as exc:
-        return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
-                "reason_codes": [str(exc)], "execution_authorization": False,
-                "production_access": False, "sanitized": True}
+        if candidate_claims is not None and str(exc) in {
+                "QTC_CANDIDATE_NOT_ELIGIBLE", "QTC_CANDIDATE_RECORD_INVALID",
+                "QTC_CANDIDATE_RECORD_SCOPE_INVALID"}:
+            try:
+                record = request_candidate_authorization(
+                    qli_policy, qli_digest, policy, checked, source,
+                    bundle_identity, candidate_claims)
+            except QTCError as delegated_exc:
+                return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
+                        "reason_codes": [str(delegated_exc)],
+                        "execution_authorization": False, "production_access": False,
+                        "sanitized": True}
+        else:
+            return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
+                    "reason_codes": [str(exc)], "execution_authorization": False,
+                    "production_access": False, "sanitized": True}
     if (record["candidate_commit"] != source["commit"] or record["candidate_tree"] != source["tree"]
             or record["trusted_bundle_digest"] != bundle_identity["approval_digest"]):
         return {"status": "CANDIDATE_NOT_ELIGIBLE", "source": source,
@@ -876,6 +1001,57 @@ def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: d
             "authority_epoch": policy["authority_epoch"],
             "delegation_revision": policy["delegation_revision"],
             "execution_authorization": False, "production_access": False, "sanitized": True}
+
+
+def request_candidate_authorization(qli_policy: dict, qli_digest: str, policy: dict,
+                                    checked: dict, source: dict, bundle_identity: dict,
+                                    claims: dict) -> dict:
+    """Ask only the fixed delegated issuer for an exact-source claim."""
+    if not isinstance(claims, dict) or set(claims) != {"artifact_digests"}:
+        _fail("QTC_DELEGATED_CLAIMS_INVALID")
+    artifacts = claims["artifact_digests"]
+    if (not isinstance(artifacts, dict) or not artifacts
+            or any(not isinstance(name, str) or not _hex(value, 64)
+                   for name, value in artifacts.items())):
+        _fail("QTC_DELEGATED_ARTIFACTS_INVALID")
+    service = checked["services"]["delegated_authority"]
+    request = {
+        "schema_version": DELEGATED_REQUEST_VERSION,
+        "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
+        "policy_digest": p.digest(policy),
+        "repository": REPOSITORY,
+        "branch": BRANCH,
+        "candidate_source": source,
+        "baseline_commit": checked["candidate"]["baseline_commit"],
+        "artifact_digests": artifacts,
+        "trusted_bundle_digest": bundle_identity["approval_digest"],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    response = _socket_exchange(Path(service["socket"]), request, expected_uid=service["uid"])
+    expected = {"schema_version", "status", "request_id", "policy_digest", "record",
+                "execution_authorization", "production_access", "sanitized"}
+    if (set(response) != expected or response["schema_version"] != DELEGATED_RESPONSE_VERSION
+            or response["request_id"] != request["request_id"]
+            or response["policy_digest"] != request["policy_digest"]
+            or response["status"] != "ELIGIBLE"
+            or response["execution_authorization"] is not False
+            or response["production_access"] is not False
+            or response["sanitized"] is not True):
+        _fail("QTC_DELEGATED_RESPONSE_INVALID")
+    record = response["record"]
+    if not isinstance(record, dict) or set(record) != CANDIDATE_KEYS:
+        _fail("QTC_DELEGATED_RESPONSE_INVALID")
+    if (record["candidate_commit"] != source["commit"]
+            or record["candidate_tree"] != source["tree"]
+            or record["artifact_digests"] != artifacts):
+        _fail("QTC_DELEGATED_SOURCE_BINDING_INVALID")
+    _validate_candidate_record(qli_policy, policy, checked, record,
+                               current_source=source,
+                               bundle_digest=bundle_identity["approval_digest"],
+                               signature_code="QTC_DELEGATED_SIGNATURE_INVALID")
+    publish_candidate_authorization(qli_policy, qli_digest, policy, checked, source, record)
+    return record
 
 
 def _containment_record(policy: dict, checked: dict) -> dict:
@@ -897,6 +1073,7 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or value["host_identity"] != _host_identity()
             or value["network_namespace"] != _namespace_identity()
             or value["network_namespace"] != checked["containment"]["network_namespace"]
+            or value["network_namespace_path"] != checked["containment"]["network_namespace_path"]
             or value["observer_uid"] != checked["services"]["containment_observer"]["uid"]
             or value["launcher_sha256"] != checked["containment"]["launcher_sha256"]
             or value["enforcement_config_sha256"] != checked["containment"]["enforcement_config_sha256"]
@@ -1017,7 +1194,8 @@ def reconciliation_plan(policy: dict, checked: dict, *, bundle: dict | None,
     if states["trusted_installation"] == "MISSING":
         actions.append("install_approved_bundle")
     if services["missing"]:
-        actions.extend(["ensure_directories", "publish_service_units", "start_approved_services"])
+        actions.extend(["ensure_directories", "publish_service_units", "enable_approved_services",
+                        "start_approved_services"])
     if containment != "VALID":
         actions.append("refresh_containment_observation")
     if states["persistent_state"] == "MISSING" or states["transient_state"] == "MISSING":
@@ -1055,7 +1233,8 @@ def discover(root: Path, qli_policy: dict | None = None) -> dict:
             qli_policy, qli_digest = load()
         except (OSError, ValueError, TypeError, KeyError) as exc:
             report["reason_codes"] = ["QTC_QLI_POLICY_REQUIRED", str(exc) or "QLI_POLICY_REQUIRED"]
-            return report
+            from qualification_cli import with_guidance
+            return with_guidance(report)
     else:
         qli_digest = p.digest(qli_policy)
     try:
@@ -1066,6 +1245,9 @@ def discover(root: Path, qli_policy: dict | None = None) -> dict:
             "revision": policy["policy_revision"], "authority_epoch": policy["authority_epoch"],
             "delegation_revision": policy["delegation_revision"],
             "administrator_key_id": checked["administrator"]["key_id"],
+            "root_key_id": checked["root_of_trust"]["key_id"],
+            "delegated_authority_key_id": checked["delegated_authority"]["key_id"],
+            "delegated_authority_scope_digest": checked["delegated_authority"]["scope_digest"],
         }
         try:
             bundle = verify_trusted_bundle(policy, checked)
@@ -1083,7 +1265,8 @@ def discover(root: Path, qli_policy: dict | None = None) -> dict:
         else:
             report["candidate_eligibility"] = {"status": "BLOCKED", "reason_codes": ["QTC_TRUSTED_INSTALLATION_REQUIRED"],
                                                 "execution_authorization": False, "production_access": False,
-                                                "sanitized": True}
+            "sanitized": True}
+
         containment_status = ("OBSERVATION_PRESENT_REQUIRES_RUN_VERIFICATION"
                               if _state(checked["paths"]["containment_record"]) == "VALID"
                               else "RUN_BOUND_OBSERVATION_REQUIRED")
@@ -1110,7 +1293,8 @@ def discover(root: Path, qli_policy: dict | None = None) -> dict:
     except QTCError as exc:
         report["reason_codes"] = [str(exc)]
         report["status"] = "INITIAL_TRUST_REQUIRED" if str(exc).startswith("QTC_INITIAL_TRUST") else "HOST_PREPARATION_BLOCKED"
-    return report
+    from qualification_cli import with_guidance
+    return with_guidance(report)
 
 
 def _atomic_write(path: Path, value: dict, *, owner: int, mode: int = 0o600) -> None:
@@ -1181,6 +1365,14 @@ def _ensure_directories(policy: dict, checked: dict) -> list[str]:
         credential_parent.mkdir(mode=0o750, parents=True)
         os.chown(credential_parent, checked["services"]["credential_custodian"]["uid"], -1)
         changed.append("credential_state_parent")
+    delegated_parent = checked["paths"]["delegated_state"]
+    if delegated_parent.exists() or delegated_parent.is_symlink():
+        _directory(delegated_parent, owner=checked["services"]["delegated_authority"]["uid"],
+                   code="QTC_DELEGATION_STATE_CUSTODY_INVALID")
+    else:
+        delegated_parent.mkdir(mode=0o750, parents=True)
+        os.chown(delegated_parent, checked["services"]["delegated_authority"]["uid"], -1)
+        changed.append("delegated_state_parent")
     return changed
 
 
@@ -1340,18 +1532,24 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
 def _start_services(policy: dict, checked: dict) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
-    allowed = [SERVICE_UNITS[name] for name in SERVICE_NAMES if name != "administrator"]
+    allowed = [SERVICE_UNITS[name] for name in SERVICE_NAMES
+               if name not in {"administrator", "containment_observer"}]
     try:
         subprocess.run(["systemctl", "daemon-reload"], check=True, timeout=20,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+        if "enable_approved_services" in policy["allowed_actions"]:
+            subprocess.run(["systemctl", "enable", *allowed], check=True, timeout=20,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
         for unit in allowed:
             subprocess.run(["systemctl", "start", unit], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
     except (OSError, subprocess.SubprocessError) as exc:
         raise QTCError("QTC_SERVICE_START_FAILED") from exc
-    return allowed
+    return (["approved_services_enabled"] if "enable_approved_services" in policy["allowed_actions"]
+            else []) + allowed
 
 
 def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False) -> dict:
@@ -1442,6 +1640,39 @@ def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
         raise QTCError("QTC_ADMIN_UNAVAILABLE") from exc
 
 
+def publish_candidate_authorization(qli_policy: dict, qli_digest: str,
+                                    policy: dict, checked: dict,
+                                    source: dict, record: dict) -> dict:
+    """Persist one delegated exact-source record through the fixed admin boundary."""
+    if not isinstance(record, dict) or set(record) != CANDIDATE_KEYS:
+        _fail("QTC_DELEGATED_RESPONSE_INVALID")
+    request = {
+        "schema_version": REQUEST_VERSION,
+        "operation": "publish-candidate-eligibility",
+        "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
+        "policy_digest": p.digest(policy),
+        "repository": REPOSITORY,
+        "branch": BRANCH,
+        "candidate_source": source,
+        "candidate_record": record,
+        "production_access": False,
+    }
+    response = _socket_exchange(checked["paths"]["admin_socket"], request,
+                                expected_uid=checked["administrator"]["uid"])
+    expected = {"schema_version", "status", "request_id", "policy_digest",
+                "plan_digest", "effects", "execution_authorization",
+                "production_access", "sanitized"}
+    if (set(response) != expected or response["schema_version"] != RESPONSE_VERSION
+            or response["request_id"] != request["request_id"]
+            or response["policy_digest"] != request["policy_digest"]
+            or response["status"] != "CANDIDATE_ELIGIBILITY_PUBLISHED"
+            or response["execution_authorization"] is not False
+            or response["production_access"] is not False
+            or response["sanitized"] is not True):
+        _fail("QTC_ADMIN_RESPONSE_INVALID")
+    return response
+
+
 def request_reconciliation(qli_policy: dict, qli_digest: str) -> dict:
     """Request the one fixed admin operation; no candidate path or command crosses the socket."""
     policy, policy_digest, checked = load_provisioning_policy(qli_policy, qli_digest,
@@ -1488,6 +1719,25 @@ def request_containment_observation(qli_policy: dict, qli_digest: str, run_id: s
     return response
 
 
+def _publish_candidate_record(qli_policy: dict, policy: dict, checked: dict,
+                              record: dict) -> list[str]:
+    """Atomically retain one delegated record without replacing unknown state."""
+    path = checked["candidate"]["approval_record"]
+    if path != CANDIDATE_RECORD_PATH or path.is_symlink():
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    if path.exists():
+        existing = _read_record(path, owner=checked["administrator"]["uid"],
+                                code="QTC_CANDIDATE_RECORD_INVALID")
+        _validate_candidate_record(qli_policy, policy, checked, existing,
+                                   allow_expired=True)
+        if existing == record:
+            return ["candidate_eligibility_reused"]
+        if _instant(existing["expires_at"]) > datetime.now(timezone.utc):
+            _fail("QTC_CANDIDATE_RECORD_ACTIVE")
+    _atomic_write(path, record, owner=checked["administrator"]["uid"])
+    return ["candidate_eligibility_published"]
+
+
 def serve_admin(qli_policy: dict, qli_digest: str) -> None:
     """Serve only the fixed reconciliation request from the protected bundle."""
     policy, policy_digest, checked = load_provisioning_policy(
@@ -1501,7 +1751,10 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
     ledger_path = checked["paths"]["state_root"] / "admin-requests.sqlite3"
     _directory(ledger_path.parent, owner=os.geteuid(), code="QTC_STATE_CUSTODY_INVALID")
     with sqlite3.connect(ledger_path) as ledger:
-        ledger.execute("CREATE TABLE IF NOT EXISTS qtc_requests (request_id TEXT PRIMARY KEY, response TEXT NOT NULL)")
+        ledger.execute("CREATE TABLE IF NOT EXISTS qtc_requests (request_id TEXT PRIMARY KEY, request_digest TEXT NOT NULL, response TEXT NOT NULL)")
+        columns = {row[1] for row in ledger.execute("PRAGMA table_info(qtc_requests)")}
+        if "request_digest" not in columns:
+            ledger.execute("ALTER TABLE qtc_requests ADD COLUMN request_digest TEXT")
         ledger.commit()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(path))
@@ -1531,25 +1784,34 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                     request = p.decode(bytes(data))
                     common = {"schema_version", "operation", "request_id", "policy_digest",
                               "repository", "branch", "candidate_source", "production_access"}
-                    expected = common | ({"run_id"} if isinstance(request, dict)
-                                         and request.get("operation") == "refresh-containment" else set())
+                    operation = request.get("operation") if isinstance(request, dict) else None
+                    extra = {"run_id"} if operation == "refresh-containment" else (
+                        {"candidate_record"} if operation == "publish-candidate-eligibility" else set())
+                    expected = common | extra
                     if (not isinstance(request, dict)
                             or set(request) != expected
                             or request["schema_version"] != REQUEST_VERSION
-                            or request["operation"] not in {"reconcile", "refresh-containment"}
+                            or request["operation"] not in {"reconcile", "refresh-containment",
+                                                             "publish-candidate-eligibility"}
                             or not _hex(request["request_id"], 32)
                             or request["policy_digest"] != policy_digest
                             or request["repository"] != REPOSITORY or request["branch"] != BRANCH
                             or request["candidate_source"] != source_identity(Path(qli_policy["checkout"]))
                             or (request["operation"] == "refresh-containment"
                                 and not _hex(request.get("run_id"), 32))
+                            or (request["operation"] == "publish-candidate-eligibility"
+                                and (not isinstance(request.get("candidate_record"), dict)
+                                     or set(request["candidate_record"]) != CANDIDATE_KEYS))
                             or request["production_access"] is not False):
                         raise QTCError("QTC_ADMIN_REQUEST_INVALID")
                     with sqlite3.connect(ledger_path) as database:
-                        prior = database.execute("SELECT response FROM qtc_requests WHERE request_id=?",
+                        request_digest = p.digest(request)
+                        prior = database.execute("SELECT request_digest,response FROM qtc_requests WHERE request_id=?",
                                                  (request["request_id"],)).fetchone()
                         if prior is not None:
-                            response = json.loads(prior[0])
+                            if prior[0] != request_digest:
+                                raise QTCError("QTC_ADMIN_REQUEST_REPLAY")
+                            response = json.loads(prior[1])
                         else:
                             if request["operation"] == "refresh-containment":
                                 if "refresh_containment_observation" not in policy["allowed_actions"]:
@@ -1583,6 +1845,19 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                                         environment.unlink()
                                 result = {"status": "CONTAINMENT_REFRESHED",
                                           "effects": ["containment_observation_refreshed"]}
+                            elif request["operation"] == "publish-candidate-eligibility":
+                                bundle = verify_trusted_bundle(policy, checked)
+                                source = source_identity(Path(qli_policy["checkout"]))
+                                record = request["candidate_record"]
+                                _validate_candidate_record(
+                                    qli_policy, policy, checked, record,
+                                    current_source=source,
+                                    bundle_digest=bundle["approval_digest"])
+                                result = {
+                                    "status": "CANDIDATE_ELIGIBILITY_PUBLISHED",
+                                    "effects": _publish_candidate_record(
+                                        qli_policy, policy, checked, record),
+                                }
                             else:
                                 result = reconcile(qli_policy, qli_digest, apply=True)
                             response = {"schema_version": RESPONSE_VERSION, "status": result["status"],
@@ -1590,8 +1865,9 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                                         "plan_digest": p.digest(result), "effects": result["effects"],
                                         "execution_authorization": False, "production_access": False,
                                         "sanitized": True}
-                            database.execute("INSERT INTO qtc_requests(request_id,response) VALUES(?,?)",
-                                             (request["request_id"], json.dumps(response, sort_keys=True)))
+                            database.execute("INSERT INTO qtc_requests(request_id,request_digest,response) VALUES(?,?,?)",
+                                             (request["request_id"], request_digest,
+                                              json.dumps(response, sort_keys=True)))
                             database.commit()
                     raw = p.canonical(response)
                     connection.sendall(struct.pack("!I", len(raw)) + raw)
@@ -1600,19 +1876,17 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
 
 
 def render(value: dict) -> None:
-    print("POCKET LAB LITE")
-    print("Autonomous Qualification Trust Capsule")
-    print("-" * 58)
-    print("Status:", str(value.get("status", "BLOCKED")))
-    print("Independent provisioning:", value.get("standing_policy", {}).get("status", "blocked"))
-    print("Trusted software:", value.get("trusted_installation", {}).get("status", "blocked"))
-    print("Independent services:", value.get("services", {}).get("status", "blocked"))
-    print("Candidate eligibility:", value.get("candidate_eligibility", {}).get("status", "blocked"))
-    print("Containment:", value.get("containment", {}).get("status", "unproved"))
-    print("Production access: denied")
-    print("Qualification execution: not started")
-    for reason in value.get("reason_codes") or []:
-        print("Reason:", reason)
+    from qualification_cli import render_snapshot
+    render_snapshot(value, title="Autonomous Qualification Trust Capsule",
+                    subtitle="Readiness and independent-authority observation", rows=(
+        ("Status", value.get("status", "BLOCKED")),
+        ("Standing authority", value.get("standing_policy", {}).get("status", "not established")),
+        ("Trusted installation", value.get("trusted_installation", {}).get("status", "not established")),
+        ("Independent services", value.get("services", {}).get("status", "not established")),
+        ("Candidate eligibility", value.get("candidate_eligibility", {}).get("status", "not established")),
+        ("Containment", value.get("containment", {}).get("status", "not observed")),
+        ("Reason codes", ", ".join(value.get("reason_codes") or []) or "none"),
+    ))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1635,6 +1909,8 @@ def main(argv: list[str] | None = None) -> int:
         result = {"schema_version": VERSION, "status": "BLOCKED",
                   "reason_codes": [str(exc) or "QTC_BLOCKED"],
                   "execution_authorization": False, "production_access": False, "sanitized": True}
+        from qualification_cli import with_guidance
+        result = with_guidance(result)
     if args.json:
         print(p.canonical(result).decode())
     else:
