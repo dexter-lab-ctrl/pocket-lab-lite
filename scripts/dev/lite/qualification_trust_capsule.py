@@ -56,6 +56,7 @@ MAX_RECORD = 512 * 1024
 MAX_MESSAGE = 96 * 1024
 SOCKET_TIMEOUT = 5
 FRESHNESS_SKEW_SECONDS = 5
+CONTAINMENT_PROBE_ID = "qtc-containment-fixed-v1"
 
 TRUST_ROOT = Path("/opt/pocketlab-qualification")
 APPROVED_BUNDLE_ROOT = TRUST_ROOT / "approved"
@@ -344,6 +345,15 @@ CONTAINMENT_KEYS = {
     "observer_key_id",
     "signature",
     "sanitized",
+}
+
+CONTAINMENT_BEHAVIORAL_KEYS = {
+    "status", "probe_id", "run_id", "qtc_policy_digest", "qli_policy_digest",
+    "network_namespace", "cgroup_identity", "resource_scope_digest",
+    "destination_bindings_digest", "observed_at", "structural_readback_digest",
+    "child_processes_contained", "descendants_contained", "approved_connectivity",
+    "dns_contained", "redirects_contained", "destination_restriction",
+    "host_isolation", "production_isolation", "resource_scope_observed",
 }
 
 ROOT_OF_TRUST_KEYS = {
@@ -1214,14 +1224,59 @@ def _service_observation(policy: dict, checked: dict) -> dict:
             "execution_authorization": False, "production_access": False, "sanitized": True}
 
 
+def _independent_service_protocol_observation(policy: dict, checked: dict) -> dict:
+    """Perform bounded read-only observations across the existing service owners."""
+    from qualification_anchor import discover as discover_anchor, read_transition_view
+    from qualification_credentials import discover as discover_credentials
+    from qualification_independent_authority import discover as discover_authority
+
+    root = Path(policy["checkout"])
+    authority = discover_authority(policy, root)
+    credentials = discover_credentials(policy, root)
+    anchor = discover_anchor(policy, root)
+    # This is the C3 service's existing read-only operation.  It may return a
+    # pending or empty state during first establishment; the service boundary
+    # must still be reachable and the result must not be treated as success.
+    transition = read_transition_view(policy, root)
+    expected_pins = {
+        "signer": policy["authority"]["evidence_public_key"],
+        "runtime_observer": policy["authority"]["runtime_observer_public_key"],
+        "c3": policy["c3"]["public_key"],
+        "credential_custodian": policy["credentials"]["reviewer_public_key"],
+        "delegated_authority": policy["delegated_authority"]["public_key"],
+        "administrator": policy["administrator"]["public_key"],
+    }
+    observed_pins = {name: checked["services"][name]["public_key"]
+                     for name in expected_pins}
+    if observed_pins != expected_pins:
+        raise QTCError("QTC_SERVICE_KEY_PIN_AGREEMENT_INVALID")
+    return {
+        "status": "READY",
+        "policy_digest": p.digest(policy),
+        "policy_agreement": True,
+        "key_pin_agreement": True,
+        "ledger_accessibility": True,
+        "authority": authority,
+        "credentials": credentials,
+        "anchor": anchor,
+        "transition": {"status": transition.get("status"),
+                        "pending": transition.get("pending") is not None,
+                        "current_observed": isinstance(transition.get("current"), dict)},
+        "execution_authorization": False,
+        "production_access": False,
+        "sanitized": True,
+    }
+
+
 def _service_readiness(policy: dict, checked: dict, *, include_administrator: bool = False,
-                       runner=None) -> dict:
-    """Read back active units, endpoint custody, and the fixed launcher socket."""
+                       runner=None, protocol_observer=None) -> dict:
+    """Read back active units, endpoint custody, policy pins and fixed protocols."""
     runner = runner or subprocess.run
+    protocol_observer = protocol_observer or _independent_service_protocol_observation
     names = [name for name in SERVICE_NAMES if name != "containment_observer"]
     if not include_administrator:
         names = [name for name in names if name != "administrator"]
-    units = [SERVICE_UNITS[name] for name in names] + [AUXILIARY_UNITS[1]]
+    units = [SERVICE_UNITS[name] for name in names] + list(AUXILIARY_UNITS)
     observed = {}
     try:
         for unit in units:
@@ -1230,6 +1285,15 @@ def _service_readiness(policy: dict, checked: dict, *, include_administrator: bo
                             text=True, env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
             state = (result.stdout or "").strip()
             if result.returncode != 0 or state != "active":
+                if unit == AUXILIARY_UNITS[0]:
+                    socket_result = runner(["systemctl", "is-active", AUXILIARY_UNITS[1]],
+                                           check=False, timeout=20, stdout=subprocess.PIPE,
+                                           stderr=subprocess.DEVNULL, text=True,
+                                           env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+                    socket_state = (socket_result.stdout or "").strip()
+                    if socket_result.returncode == 0 and socket_state == "active":
+                        observed[unit] = "socket-activated"
+                        continue
                 raise QTCError("QTC_SERVICE_NOT_ACTIVE:" + unit)
             observed[unit] = "active"
     except (OSError, subprocess.SubprocessError) as exc:
@@ -1254,14 +1318,22 @@ def _service_readiness(policy: dict, checked: dict, *, include_administrator: bo
         launcher_parent = launcher.parent.stat()
     except OSError as exc:
         raise QTCError("QTC_LAUNCHER_SOCKET_NOT_READY") from exc
-    if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != int(policy["executor_uid"])
-            or stat.S_IMODE(info.st_mode) != 0o600
+    administrator_uid = int(checked["administrator"]["uid"])
+    if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != administrator_uid
+            or stat.S_IMODE(info.st_mode) != 0o660
             or not stat.S_ISDIR(launcher_parent.st_mode) or launcher_parent.st_nlink < 2
-            or launcher_parent.st_uid != int(policy["executor_uid"])
+            or launcher_parent.st_uid != administrator_uid
             or stat.S_IMODE(launcher_parent.st_mode) & 0o022):
         raise QTCError("QTC_LAUNCHER_SOCKET_NOT_READY")
+    protocol = protocol_observer(policy, checked)
+    if (not isinstance(protocol, dict) or protocol.get("status") != "READY"
+            or protocol.get("policy_agreement") is not True
+            or protocol.get("key_pin_agreement") is not True
+            or protocol.get("ledger_accessibility") is not True):
+        raise QTCError("QTC_SERVICE_PROTOCOL_READBACK_UNPROVED")
     return {"status": "READY", "units": observed,
             "endpoints": sorted(names), "launcher": "ready",
+            "protocol": protocol,
             "execution_authorization": False, "production_access": False,
             "sanitized": True}
 
@@ -1438,6 +1510,26 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
     value = _containment_record(policy, checked)
     if set(value) != CONTAINMENT_KEYS or value["schema_version"] != "pocketlab-lite.qtc-containment-observation/v1":
         _fail("QTC_CONTAINMENT_OBSERVATION_INVALID")
+    behavioral = value["behavioral_evidence"]
+    if (not isinstance(behavioral, dict)
+            or set(behavioral) != CONTAINMENT_BEHAVIORAL_KEYS
+            or behavioral["status"] != "observed"
+            or behavioral["probe_id"] != CONTAINMENT_PROBE_ID
+            or behavioral["run_id"] != run_id
+            or behavioral["qtc_policy_digest"] != value["policy_digest"]
+            or behavioral["qli_policy_digest"] != qli_digest
+            or behavioral["network_namespace"] != value["network_namespace"]
+            or behavioral["cgroup_identity"] != value["cgroup_identity"]
+            or behavioral["resource_scope_digest"] != value["resource_scope_digest"]
+            or behavioral["destination_bindings_digest"] != p.digest(value["destination_bindings"])
+            or behavioral["observed_at"] != value["observed_at"]
+            or not _hex(behavioral["structural_readback_digest"], 64)
+            or any(behavioral[key] is not True for key in (
+                "child_processes_contained", "descendants_contained",
+                "approved_connectivity", "dns_contained", "redirects_contained",
+                "destination_restriction", "host_isolation", "production_isolation",
+                "resource_scope_observed"))):
+        _fail("QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID")
     if (value["run_id"] != run_id or value["policy_digest"] != p.digest(policy)
             or value["qli_policy_digest"] != qli_digest
             or value["host_identity"] != _host_identity()
@@ -1455,8 +1547,6 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or _destination_bindings(value["destination_bindings"])
                 != checked["containment"]["destination_bindings"]
             or value["observation_level"] != "behaviorally_observed"
-            or not isinstance(value["behavioral_evidence"], dict)
-            or value["behavioral_evidence"].get("status") != "observed"
             or value["child_processes_contained"] is not True
             or value["dns_contained"] is not True or value["redirects_contained"] is not True
             or value["production_access"] is not False
@@ -1956,15 +2046,17 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
         launcher_dropin.mkdir(mode=0o755)
         os.chown(launcher_dropin, 0, -1)
     try:
-        executor_name = pwd.getpwuid(int(policy["executor_uid"])).pw_name
+        observer_name = SERVICE_ACCOUNTS["containment_observer"]
+        pwd.getpwnam(observer_name)
     except (KeyError, TypeError, ValueError) as exc:
         raise QTCError("QTC_LAUNCHER_EXECUTOR_IDENTITY_REQUIRED") from exc
-    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", executor_name):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", observer_name):
         _fail("QTC_LAUNCHER_EXECUTOR_IDENTITY_INVALID")
     override = launcher_dropin / "10-executor-custody.conf"
     desired = ("[Socket]\n"
-               "SocketUser=" + executor_name + "\n"
-               "SocketMode=0600\n").encode("ascii")
+               "SocketUser=root\n"
+               "SocketGroup=" + observer_name + "\n"
+               "SocketMode=0660\n").encode("ascii")
     if override.exists() or override.is_symlink():
         _regular(override, owner=0, code="QTC_LAUNCHER_SOCKET_CUSTODY_INVALID")
         if override.read_bytes() != desired:

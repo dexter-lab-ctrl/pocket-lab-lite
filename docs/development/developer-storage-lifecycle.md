@@ -2604,3 +2604,20 @@ raw paths or secrets. NAS archive publication, local deletion and any future
 retention action must use the existing authorized `Pocket-Lab-Lite-Dev`
 lifecycle and must first verify the intended mount and destination; an absent
 or ambiguous NAS leaves protected artifacts local.
+
+## CAC residual continuation — evidence and owner boundary
+
+The current source campaign keeps private assurance reports and the Owner
+review package outside Git. The package is a bounded, unprivileged preparation
+artifact; it is not protected staging, an Owner authorization, enrollment or
+qualification evidence. Its digest ledger binds the exact plan, bundle,
+staging template, dependency inventory and supported invocation. A future
+Owner-controlled workflow must verify those values before protected staging,
+then invoke the fixed no-argument enrollment entrypoint. Interrupted or
+unknown state remains preserved for reconciliation.
+
+The QL-I coordinator's status path reads durable state without creating a lock
+or changing a terminal record. Stage-limited execution is source-fenced and
+reports a non-qualification disposition. The original QL-V01–QL-V06 purposes
+remain the authoritative future sequence; no fixture or local source result is
+operational qualification.

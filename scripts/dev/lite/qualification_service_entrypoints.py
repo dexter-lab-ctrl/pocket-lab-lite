@@ -68,6 +68,24 @@ def run(command: str) -> None:
             raise ValueError("QTC_C3_SERVICE_UID_REQUIRED")
         state_dir = Path(c3["ledger_path"]).parent
         ledger = open_database(state_dir, c3["workspace"], initialize=False)
+        runtime = policy["runtime"]
+        ledger.configure_transition_review({
+            "repository": policy["repository"],
+            "branch": policy["branch"],
+            "candidate_commit": policy["source_head"],
+            "candidate_tree": policy["source_tree"],
+            "baseline_commit": runtime["baseline_sha"],
+            "workspace_identity": policy["workspace"],
+            "runtime_identity": policy["runtime_identity"],
+            "target_identity": policy["target_identity"],
+            "policy_digest": digest,
+            "policy_revision": policy["policy_revision"],
+            "authority_epoch": policy["authority_epoch"],
+            "delegation_revision": policy["delegation_revision"],
+            "resource_scope": policy["resource_scope"],
+            "trusted_key_pins": policy["trusted_key_pins"],
+            "reviewer_public_key": policy["authority"]["evidence_public_key"],
+        })
         key_path = keys / "c3.key"
         if key_path.is_symlink() or not key_path.is_file():
             raise ValueError("QTC_C3_KEY_UNAVAILABLE")

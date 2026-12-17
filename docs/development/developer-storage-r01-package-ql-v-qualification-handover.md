@@ -441,3 +441,35 @@ included in that same commit. After publication, the external PR continuation
 report must record the final commit and tree and read back the existing PR's
 open/draft/unmerged state. Any later documentation change that alters the tree
 requires a new external binding.
+
+### Current source-enforced stage dispatch
+
+The six original stage purposes above are preserved. The existing coordinator
+now accepts a stage selector only on `qualify` or `resume`:
+
+    task lite:dev:storage:p5:r01:live:qualify -- --stage QL-V01 --json
+    task lite:dev:storage:p5:r01:live:resume -- --stage QL-V02 --json
+    task lite:dev:storage:p5:r01:live:resume -- --stage QL-V03 --json
+    task lite:dev:storage:p5:r01:live:resume -- --stage QL-V04 --json
+    task lite:dev:storage:p5:r01:live:resume -- --stage QL-V05 --json
+    task lite:dev:storage:p5:r01:live:resume -- --stage QL-V06 --json
+
+These are supported source interfaces, not authorization to run them in this
+session. QL-V01 dispatches only `host`; QL-V02 only `authority`; QL-V03 only
+the existing `github` and `pypi` producer owners; QL-V04 only the existing
+read-only `anchor` current-proof owner; QL-V05 dispatches
+`runtime_prepare`, `anchor_transition`, `runtime_promotion` and
+`runtime_recovery`; and QL-V06 dispatches `reconcile`, `credentials` and
+`cleanup`. The current source does not claim that QL-V04 has a standalone
+transition or credential command: C3 transition is fenced by runtime
+preparation, and terminal credential disposition is fenced by runtime
+completion. Those effects remain in their existing owners and are not moved
+to a competing coordinator.
+
+Every stage-limited run retains the exact source/tree/policy/run binding,
+checks durable prerequisites, blocks effects outside the selected set and
+cannot write full terminal qualification. An uncertain effect outside the
+requested stage blocks recovery rather than replaying it. `status` and
+`setup` reject `--stage` and do not create run state. Full `qualify` remains
+the only path that can write the complete terminal disposition, and it remains
+deferred here.

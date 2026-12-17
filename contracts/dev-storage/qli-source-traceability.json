@@ -158,7 +158,8 @@
       ],
       "regression_source": [
         "tests/dev/test_dev_storage_qli_producers.py",
-        "tests/dev/test_dev_storage_qli_authority.py"
+        "tests/dev/test_dev_storage_qli_authority.py",
+        "tests/dev/test_dev_storage_qtc_containment.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 must obtain fresh containment evidence and QL-V02 must exercise escape denials.",
@@ -174,6 +175,8 @@
         "scripts/dev/lite/qualification_containment_enforcement.py#readback",
         "scripts/dev/lite/qualification_containment_observer.py#observe_once",
         "scripts/dev/lite/qualification_containment_launcher.py#_attach_to_delegated_cgroup",
+        "scripts/dev/lite/qualification_containment_launcher.py#behavioral_probe",
+        "scripts/dev/lite/qualification_containment_observer.py#observe_once",
         "scripts/dev/lite/qualification_host_setup.py#discover",
         "scripts/dev/lite/qualification_machine_controller.py#prepare"
       ],
@@ -417,7 +420,8 @@
         "scripts/dev/lite/qualification_service_entrypoints.py"
       ],
       "regression_source": [
-        "tests/dev/test_dev_storage_qli_external.py"
+        "tests/dev/test_dev_storage_qli_external.py",
+        "tests/dev/test_dev_storage_qli_c3_transition.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 and QL-V04 must inspect the actual approved C3 service and signer boundary.",
@@ -431,6 +435,7 @@
         "scripts/dev/lite/qualification_anchor.py#discover",
         "scripts/dev/lite/qualification_host_setup.py#discover",
         "scripts/dev/lite/qualification_independent_authority.py#discover"
+        ,"scripts/dev/lite/dev_storage_anchor_service.py#_require_transition_review"
       ],
       "execution_path": "host setup -> C3/service/signer identity discovery -> UID/socket/ledger/key-custody checks -> reusable-service decision",
       "explanation": "The source discovers reusable approved infrastructure and verifies distinct identities and custody without recreating or deleting persistent services."
@@ -480,7 +485,8 @@
       ],
       "regression_source": [
         "tests/dev/test_dev_storage_qli_authority.py",
-        "tests/dev/test_dev_storage_qli_producers.py"
+        "tests/dev/test_dev_storage_qli_producers.py",
+        "tests/dev/test_dev_storage_qli_c3_transition.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V02, QL-V03 and QL-V05 must verify key custody, observer readback, request binding, signature verification and replay denial.",
@@ -591,8 +597,10 @@
       ],
       "regression_source": [
         "tests/dev/test_dev_storage_qli_orchestration.py",
+        "tests/dev/test_dev_storage_qli_c3_transition.py",
         "tests/dev/test_dev_storage_qtc_source.py",
-        "tests/dev/test_dev_storage_qtc_enrollment.py"
+        "tests/dev/test_dev_storage_qtc_enrollment.py",
+        "tests/dev/test_dev_storage_qtc_readiness.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V06 must read back deterministic JSON and exit-code behavior.",
@@ -719,7 +727,8 @@
       ],
       "regression_source": [
         "tests/dev/test_dev_storage_qli_orchestration.py",
-        "tests/dev/test_dev_storage_qtc_enrollment.py"
+        "tests/dev/test_dev_storage_qtc_enrollment.py",
+        "tests/dev/test_dev_storage_qtc_owner_package.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V06 must compare human and JSON readback from the same run.",
@@ -758,6 +767,10 @@
       ],
       "regression_source": [
         "Taskfile.yml focused QTC and QL-I regression tasks"
+        ,"tests/dev/test_dev_storage_qtc_containment.py"
+        ,"tests/dev/test_dev_storage_qtc_owner_package.py"
+        ,"tests/dev/test_dev_storage_qtc_readiness.py"
+        ,"tests/dev/test_dev_storage_qli_c3_transition.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V02 through QL-V06 must execute the authored regression lanes.",
@@ -775,6 +788,7 @@
         "tests/dev/test_dev_storage_qtc_enrollment.py#test_enrollment_is_fixed_owner_boundary",
         "tests/dev/test_dev_storage_qtc_ote.py#test_artifact_digests_require_independent_reviewer_observation",
         "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
+        ,"scripts/dev/lite/run-r01-live-qualification.py#QL_V_STAGES"
       ],
       "execution_path": "focused QTC and authority/producer/signer/C3/runtime/recovery/CLI/storage lanes -> aggregate deferred QL-I suite",
       "explanation": "Behavioral regression source covers the required positive and negative boundaries; the bounded source lanes were executed without protected runtime effects, while the aggregate and QL-V lanes remain deferred."
@@ -886,6 +900,7 @@
       ],
       "regression_source": [
         "QL-V handover command and evidence checklist"
+        ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v03_dispatch_is_source_limited_to_producers"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 through QL-V06 are the deferred execution sequence.",

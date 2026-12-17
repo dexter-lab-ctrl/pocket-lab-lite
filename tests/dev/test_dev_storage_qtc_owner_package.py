@@ -1,0 +1,173 @@
+"""Unprivileged QTC Owner-review package and approval-helper fixtures."""
+from __future__ import annotations
+
+from pathlib import Path
+import os
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+LITE = ROOT / "scripts/dev/lite"
+if str(LITE) not in sys.path:
+    sys.path.insert(0, str(LITE))
+
+import dev_storage_policy as p
+import qualification_host_enrollment as enrollment
+import qualification_trust_capsule as qtc
+
+
+def _fake_plan() -> dict:
+    source = {
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "commit": "a" * 40,
+        "tree": "b" * 40,
+        "dirty": False,
+    }
+    bundle = {
+        "source_identity": source,
+        "file_digests": {"scripts/fixed.py": "c" * 64},
+        "dependencies": [{"name": "fixture", "version": "1", "digest": "d" * 64}],
+        "interpreter": {"path": "/usr/bin/python3", "resolved_path": "/usr/bin/python3",
+                        "sha256": "e" * 64},
+        "architecture": "x86_64",
+        "entrypoints": {"fixture": "fixture.service"},
+    }
+    plan = {
+        "schema_version": enrollment.PLAN_VERSION,
+        "plan_id": "",
+        "prepared_at": "2026-12-17T21:00:00Z",
+        "source_identity": source,
+        "bundle": bundle,
+        "scope": {"repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+                   "environment": "development-only", "purpose": "fixture"},
+        "paths": {"trusted_root": "/opt/pocketlab-qualification",
+                  "state_root": "/var/lib/pocketlab-qualification",
+                  "run_root": "/run/pocketlab-qualification",
+                  "policy": "/etc/pocketlab-lite/qtc-provisioning.json",
+                  "protected_plan": "/etc/pocketlab-lite/qtc-enrollment-plan.json",
+                  "staged_source": "/opt/pocketlab-qualification/bootstrap/source",
+                  "staging_manifest": "/opt/pocketlab-qualification/bootstrap/staging-manifest.json"},
+        "service_definitions": [],
+        "required_operations": ["verify exact fixture"],
+        "denied_capabilities": ["production access", "arbitrary command"],
+        "persistent_state": ["keys and ledgers"],
+        "rollback": {"software": "restore one approved version", "state": "preserve ledgers"},
+        "owner_authorization": {"required": True, "mode": "one-consolidated-owner-authorization",
+                                "status": "OWNER_AUTHORIZATION_REQUIRED",
+                                "credential_handling": "Codex must not receive or relay credentials",
+                                "approval_key_path": str(enrollment.OWNER_APPROVAL_PUBLIC_KEY_PATH),
+                                "approval_key_id": enrollment.OWNER_APPROVAL_KEY_ID},
+        "external_prerequisites": {"independent_review": "required"},
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "first_enrollment": {"fixture": True},
+        "sanitized": True,
+    }
+    plan["plan_id"] = enrollment._plan_identity(plan)
+    return plan
+
+
+def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
+    monkeypatch, tmp_path
+):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/fixed.py").write_text("fixed\n", encoding="utf-8")
+    monkeypatch.setattr(qtc, "REQUIRED_BUNDLE_FILES", ("scripts/fixed.py",))
+    plan = _fake_plan()
+    plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
+        repo / "scripts/fixed.py")
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    package_parent = Path("/tmp")
+    package = package_parent / f"pocketlab-qtc-fixture-{os.getpid()}"
+    if package.exists():
+        pytest.fail("fixture package collision")
+    try:
+        result = enrollment.prepare_review_package(repo, package)
+        assert result["status"] == "REVIEW_PACKAGE_PREPARED"
+        assert (package / "bundle/scripts/fixed.py").read_text() == "fixed\n"
+        assert (package / "owner-approval-template.json").exists()
+        assert (package / "dependency-inventory.json").exists()
+        assert "NOT AN AUTHORIZATION" in (package / "owner-procedure.md").read_text()
+        staging = p.decode((package / "proposed-staging-manifest.json").read_bytes())
+        assert staging["owner_reviewed"] is False
+        assert staging["owner_approval"]["status"] == "OWNER_AUTHORIZATION_REQUIRED"
+        assert staging["owner_approval"]["manifest_digest"] == p.digest(
+            {**{key: value for key, value in staging.items() if key != "owner_approval"},
+             "owner_reviewed": False})
+    finally:
+        if package.exists():
+            import shutil
+            shutil.rmtree(package)
+
+
+def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
+    monkeypatch, tmp_path
+):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/fixed.py").write_text("fixed\n", encoding="utf-8")
+    monkeypatch.setattr(qtc, "REQUIRED_BUNDLE_FILES", ("scripts/fixed.py",))
+    plan = _fake_plan()
+    plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
+        repo / "scripts/fixed.py")
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    package = Path("/tmp") / f"pocketlab-qtc-owner-{os.getpid()}"
+    if package.exists():
+        pytest.fail("fixture package collision")
+    private_path = tmp_path / "owner.key"
+    public_path = tmp_path / "owner.pub"
+    output = tmp_path / "authorized-staging-manifest.json"
+    try:
+        result = enrollment.prepare_review_package(repo, package)
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+        key = Ed25519PrivateKey.generate()
+        private_path.write_bytes(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption()))
+        os.chmod(private_path, 0o600)
+        public_path.write_text(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                               encoding="ascii")
+        os.chmod(public_path, 0o600)
+        approved = enrollment.authorize_review(package, public_path, private_path, output)
+        assert approved["status"] == "OWNER_APPROVAL_PREPARED"
+        manifest = p.decode(output.read_bytes())
+        assert manifest["owner_reviewed"] is True
+        assert manifest["owner_approval"]["status"] == "OWNER_APPROVED"
+        assert manifest["owner_approval"]["expires_at"]
+        qtc._verify_signature(manifest["owner_approval"],
+                              public_path.read_text(encoding="ascii"),
+                              code="fixture")
+
+        changed = p.decode((package / "proposed-staging-manifest.json").read_bytes())
+        changed["file_digests"]["scripts/fixed.py"] = "f" * 64
+        (package / "proposed-staging-manifest.json").write_bytes(p.canonical(changed))
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BINDING_INVALID"):
+            enrollment.authorize_review(package, public_path, private_path,
+                                        tmp_path / "changed.json")
+
+        import shutil
+        shutil.rmtree(package)
+        enrollment.prepare_review_package(repo, package)
+        bundle_file = package / "bundle/scripts/fixed.py"
+        bundle_file.write_bytes(bundle_file.read_bytes() + b"changed\n")
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BUNDLE_INVALID"):
+            enrollment.authorize_review(package, public_path, private_path,
+                                        tmp_path / "changed-bundle.json")
+
+        shutil.rmtree(package)
+        enrollment.prepare_review_package(repo, package)
+        dependency_path = package / "dependency-inventory.json"
+        dependency = p.decode(dependency_path.read_bytes())
+        dependency["architecture"] = "changed"
+        dependency_path.write_bytes(p.canonical(dependency))
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BINDING_INVALID"):
+            enrollment.authorize_review(package, public_path, private_path,
+                                        tmp_path / "changed-dependency.json")
+    finally:
+        if package.exists():
+            import shutil
+            shutil.rmtree(package)

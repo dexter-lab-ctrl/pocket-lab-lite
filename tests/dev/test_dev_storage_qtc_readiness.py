@@ -1,0 +1,99 @@
+"""Bounded readiness fixtures; no systemd unit or protected service is started."""
+from pathlib import Path
+from types import SimpleNamespace
+import os
+import shutil
+import socket
+import sys
+import tempfile
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
+
+import qualification_trust_capsule as qtc
+
+
+def _socket_set(_tmp_path):
+    tmp_path = Path(tempfile.mkdtemp(prefix="qtc-rdy-", dir="/tmp"))
+    sockets = []
+    values = {}
+    uid = os.geteuid()
+    for name in qtc.SERVICE_NAMES:
+        directory = tmp_path / name
+        directory.mkdir()
+        path = directory / "service.sock"
+        stream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        stream.bind(str(path))
+        os.chmod(path, 0o660)
+        sockets.append(stream)
+        values[name] = {"socket": str(path), "uid": uid, "public_key": "a" * 64}
+    launcher_dir = tmp_path / "launcher"
+    launcher_dir.mkdir()
+    launcher = launcher_dir / "containment-launcher.sock"
+    launcher_stream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    launcher_stream.bind(str(launcher))
+    os.chmod(launcher, 0o660)
+    sockets.append(launcher_stream)
+    return sockets, values, launcher, tmp_path
+
+
+def test_readiness_requires_protocol_readback_and_accepts_socket_activation(tmp_path):
+    sockets, services, launcher, root = _socket_set(tmp_path)
+    try:
+        policy = {"executor_uid": os.geteuid(), "checkout": str(tmp_path)}
+        checked = {"services": services, "administrator": {"uid": os.geteuid()}}
+        calls = []
+
+        def runner(command, **_kwargs):
+            if command[-1] == qtc.AUXILIARY_UNITS[0]:
+                return SimpleNamespace(returncode=1, stdout="inactive\n")
+            if command[-1] == qtc.AUXILIARY_UNITS[1]:
+                return SimpleNamespace(returncode=0, stdout="active\n")
+            return SimpleNamespace(returncode=0, stdout="active\n")
+
+        def protocol(policy_value, checked_value):
+            calls.append((policy_value, checked_value))
+            return {"status": "READY", "policy_agreement": True,
+                    "key_pin_agreement": True, "ledger_accessibility": True}
+
+        original = qtc.CONTAINMENT_LAUNCHER_SOCKET
+        qtc.CONTAINMENT_LAUNCHER_SOCKET = launcher
+        try:
+            result = qtc._service_readiness(policy, checked, runner=runner,
+                                            protocol_observer=protocol)
+        finally:
+            qtc.CONTAINMENT_LAUNCHER_SOCKET = original
+        assert result["status"] == "READY"
+        assert result["units"][qtc.AUXILIARY_UNITS[0]] == "socket-activated"
+        assert result["protocol"]["ledger_accessibility"] is True
+        assert len(calls) == 1
+    finally:
+        for stream in sockets:
+            stream.close()
+        shutil.rmtree(root)
+
+
+def test_readiness_rejects_manager_only_or_unproved_protocol_state(tmp_path):
+    sockets, services, launcher, root = _socket_set(tmp_path)
+    try:
+        policy = {"executor_uid": os.geteuid(), "checkout": str(tmp_path)}
+        checked = {"services": services, "administrator": {"uid": os.geteuid()}}
+        runner = lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout="active\n")
+        original = qtc.CONTAINMENT_LAUNCHER_SOCKET
+        qtc.CONTAINMENT_LAUNCHER_SOCKET = launcher
+        try:
+            with pytest.raises(qtc.QTCError, match="QTC_SERVICE_PROTOCOL_READBACK_UNPROVED"):
+                qtc._service_readiness(
+                    policy, checked, runner=runner,
+                    protocol_observer=lambda *_args: {
+                        "status": "READY", "policy_agreement": True,
+                        "key_pin_agreement": False, "ledger_accessibility": True,
+                    })
+        finally:
+            qtc.CONTAINMENT_LAUNCHER_SOCKET = original
+    finally:
+        for stream in sockets:
+            stream.close()
+        shutil.rmtree(root)

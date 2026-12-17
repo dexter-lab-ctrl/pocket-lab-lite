@@ -4,7 +4,9 @@ PartOf=pocketlab-qualification-containment-launcher.service
 
 [Socket]
 ListenStream=/run/pocketlab-qualification/containment-launcher.sock
-SocketMode=0600
+SocketUser=root
+SocketGroup=pocketlab-qualification-containment-observer
+SocketMode=0660
 Service=pocketlab-qualification-containment-launcher.service
 RemoveOnStop=yes
 

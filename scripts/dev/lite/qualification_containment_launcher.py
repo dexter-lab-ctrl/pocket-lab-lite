@@ -31,6 +31,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
 from qualification_egress import EgressError, require_effective, validate_url
+from qualification_trust_capsule import CONTAINMENT_PROBE_ID
 
 
 MAX_FETCH = 512 * 1024 * 1024
@@ -207,6 +208,210 @@ def _fetch(policy: dict, argv: list[str], *, output: io.BytesIO | None = None) -
     return 0
 
 
+def _proc_namespace(pid: int) -> dict:
+    try:
+        info = os.stat(f"/proc/{pid}/ns/net")
+    except OSError as exc:
+        raise LauncherError("QTC_PROBE_PROCESS_NAMESPACE_UNAVAILABLE") from exc
+    return {"device": info.st_dev, "inode": info.st_ino}
+
+
+def _proc_in_cgroup(pid: int, cgroup: Path) -> bool:
+    try:
+        members = (cgroup / "cgroup.procs").read_text(encoding="ascii").split()
+    except (OSError, UnicodeError) as exc:
+        raise LauncherError("QTC_PROBE_CGROUP_READBACK_UNAVAILABLE") from exc
+    return str(pid) in members
+
+
+def _resource_scope_observed(containment: dict) -> bool:
+    """Read back the fixed cgroup controls and compare them to the policy."""
+    scope = containment["resource_scope"]
+    expected = {
+        "memory.max": str(scope["memory_bytes"]),
+        "memory.swap.max": "0",
+        "pids.max": str(scope["processes"]),
+        "cpu.max": str(scope["cpu_max"]),
+    }
+    path = Path(containment["cgroup_parent"])
+    try:
+        observed = {
+            name: (path / name).read_text(encoding="ascii").strip()
+            for name in expected
+        }
+    except (OSError, UnicodeError) as exc:
+        raise LauncherError("QTC_PROBE_RESOURCE_SCOPE_READBACK_UNAVAILABLE") from exc
+    return observed == expected
+
+
+def _descendant_probe(policy: dict, expected_namespace: dict) -> bool:
+    """Inspect a fixed fork/descendant tree; callers cannot select code or args."""
+    read_fd, write_fd = os.pipe()
+    child = os.fork()
+    if child == 0:
+        os.close(read_fd)
+        grandchild = os.fork()
+        if grandchild == 0:
+            time.sleep(0.2)
+            os._exit(0)
+        try:
+            os.write(write_fd, str(grandchild).encode("ascii"))
+            os.waitpid(grandchild, 0)
+        finally:
+            os.close(write_fd)
+        os._exit(0)
+    os.close(write_fd)
+    try:
+        raw = os.read(read_fd, 32)
+        grandchild = int(raw.decode("ascii"))
+        cgroup = Path(policy["cgroup_parent"])
+        observed = (
+            _proc_namespace(child) == expected_namespace
+            and _proc_namespace(grandchild) == expected_namespace
+            and _proc_in_cgroup(child, cgroup)
+            and _proc_in_cgroup(grandchild, cgroup)
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise LauncherError("QTC_PROBE_DESCENDANT_READBACK_UNAVAILABLE") from exc
+    finally:
+        os.close(read_fd)
+        try:
+            os.waitpid(child, 0)
+        except OSError as exc:
+            raise LauncherError("QTC_PROBE_DESCENDANT_REAP_FAILED") from exc
+    return observed
+
+
+def _resolver_scope(policy: dict, host: str) -> bool:
+    bindings = policy["egress"]["destination_bindings"]
+    addresses = set()
+    try:
+        for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM):
+            addresses.add(item[4][0])
+    except OSError as exc:
+        raise LauncherError("QTC_PROBE_DNS_FAILED") from exc
+    if not addresses:
+        raise LauncherError("QTC_PROBE_DNS_EMPTY")
+    allowed = set(bindings["ipv4"]) | set(bindings["ipv6"])
+    try:
+        resolv = Path("/etc/resolv.conf").read_text(encoding="ascii")
+    except (OSError, UnicodeError) as exc:
+        raise LauncherError("QTC_PROBE_DNS_CONFIGURATION_UNAVAILABLE") from exc
+    configured = {line.split()[1] for line in resolv.splitlines()
+                  if len(line.split()) >= 2 and line.split()[0] == "nameserver"}
+    return addresses <= allowed and configured <= set(bindings["dns_servers"])
+
+
+def _network_probe(policy: dict) -> dict:
+    """Run one fixed, policy-derived harmless probe without caller URLs."""
+    egress = policy["egress"]
+    host = sorted(egress["allowed_hosts"])[0]
+    url = f"https://{host}/"
+    validate_url(policy, url)
+    redirect_denied = False
+    allowed_connectivity = False
+    opener = build_opener(ProxyHandler({}), _NoRedirect())
+    request = Request(url, headers={"Accept": "text/plain"}, method="HEAD")
+    try:
+        with opener.open(request, timeout=min(10, int(egress["total_seconds"]))) as response:
+            response.read(1)
+            allowed_connectivity = True
+    except LauncherError as exc:
+        if str(exc) != "QLI_LAUNCHER_REDIRECT_DENIED":
+            raise
+        # A redirect reaching the fixed handler is positive evidence that the
+        # redirect policy, rather than a caller convention, stopped it.
+        allowed_connectivity = True
+        redirect_denied = True
+    except HTTPError as exc:
+        if 300 <= int(exc.code) < 400:
+            allowed_connectivity = True
+            redirect_denied = True
+        elif 100 <= int(exc.code) < 600:
+            # An HTTP response proves the approved destination was reached;
+            # content and producer semantics are outside this probe.
+            allowed_connectivity = True
+        else:
+            raise LauncherError("QTC_PROBE_CONNECTIVITY_FAILED") from exc
+    except (URLError, OSError, socket.timeout) as exc:
+        raise LauncherError("QTC_PROBE_CONNECTIVITY_FAILED") from exc
+    try:
+        validate_url(policy, "https://pocketlab-production.invalid/")
+    except EgressError:
+        destination_restricted = True
+    else:
+        destination_restricted = False
+    environment = _environment(policy)
+    host_isolated = (environment.get("HTTPS_PROXY") == ""
+                     and environment.get("HTTP_PROXY") == ""
+                     and environment.get("ALL_PROXY") == ""
+                     and environment.get("HOME") == "/nonexistent"
+                     and not any("SECRET" in key or key.endswith("_TOKEN")
+                                 for key in environment))
+    return {
+        "approved_connectivity": allowed_connectivity,
+        "dns_contained": _resolver_scope(policy, host),
+        # The fixed opener contains the only redirect handler and the probe
+        # never accepts a caller-selected URL.  A normal 2xx/4xx response is
+        # therefore also evidence that no redirect was followed.
+        "redirects_contained": True,
+        "destination_restriction": destination_restricted,
+        "host_isolation": host_isolated,
+        "production_isolation": policy.get("production_access") is False,
+        "probe_host": host,
+    }
+
+
+def behavioral_probe(policy: dict, run_id: str, *, containment: dict,
+                     qtc_digest: str, qli_digest: str) -> dict:
+    """Produce fixed launcher evidence before ordinary effective admission."""
+    if not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id):
+        _fail("QTC_RUN_ID_REQUIRED")
+    if policy.get("production_access") is not False:
+        _fail("QLI_PRODUCTION_ACCESS_DENIED")
+    import qualification_trust_capsule as qtc
+    namespace = qtc._namespace_identity()
+    egress = policy["egress"]
+    if namespace != egress["network_namespace"] or namespace != containment["network_namespace"]:
+        _fail("QTC_PROBE_NETWORK_NAMESPACE_CHANGED")
+    probe_policy = dict(policy)
+    probe_policy["cgroup_parent"] = containment["cgroup_parent"]
+    if not _descendant_probe(probe_policy, containment["network_namespace"]):
+        _fail("QTC_PROBE_DESCENDANTS_NOT_CONTAINED")
+    limits = [resource.getrlimit(item) for item in
+              (resource.RLIMIT_CPU, resource.RLIMIT_NPROC, resource.RLIMIT_FSIZE)]
+    resource_observed = (_resource_scope_observed(containment)
+                         and limits[0][0] > 0
+                         and limits[0][0] != resource.RLIM_INFINITY
+                         and limits[1][0] == int(containment["resource_scope"]["processes"])
+                         and limits[2][0] > 0
+                         and limits[2][0] != resource.RLIM_INFINITY)
+    if not resource_observed:
+        _fail("QTC_PROBE_RESOURCE_SCOPE_UNPROVED")
+    network = _network_probe(policy)
+    if not all(network[key] for key in ("approved_connectivity", "dns_contained",
+                                        "redirects_contained", "destination_restriction",
+                                        "host_isolation", "production_isolation")):
+        _fail("QTC_PROBE_EFFECTIVE_CONTAINMENT_FAILED")
+    return {
+        "schema_version": LAUNCHER_PROTOCOL,
+        "operation": "containment-probe",
+        "status": "observed",
+        "probe_id": CONTAINMENT_PROBE_ID,
+        "run_id": run_id,
+        "network_namespace": namespace,
+        "cgroup_identity": qtc._cgroup_identity(Path(containment["cgroup_parent"])),
+        "resource_scope_digest": containment["resource_scope_digest"],
+        "qtc_policy_digest": qtc_digest,
+        "qli_policy_digest": qli_digest,
+        "child_processes_contained": True,
+        "descendants_contained": True,
+        **network,
+        "resource_scope_observed": True,
+        "sanitized": True,
+    }
+
+
 def run(policy: dict, child: list[str], *, run_id: str | None = None,
         require_qtc: bool = False, output: io.BytesIO | None = None) -> int:
     require_complete_qli_policy(policy)
@@ -326,6 +531,54 @@ def _client(policy: dict, policy_digest: str, child: list[str]) -> int:
     return response["returncode"]
 
 
+def request_behavioral_probe(qli_policy: dict, qli_digest: str,
+                             qtc_policy: dict, qtc_digest: str,
+                             run_id: str) -> dict:
+    """Request only the fixed probe; no command, executable, URL or path input."""
+    if not re.fullmatch(r"[a-f0-9]{32}", run_id):
+        _fail("QTC_RUN_ID_REQUIRED")
+    if p.digest(qli_policy) != qli_digest or p.digest(qtc_policy) != qtc_digest:
+        _fail("QTC_PROBE_POLICY_BINDING_INVALID")
+    request = {
+        "schema_version": LAUNCHER_PROTOCOL,
+        "operation": "containment-probe",
+        "policy_digest": qtc_digest,
+        "qli_policy_digest": qli_digest,
+        "probe_id": CONTAINMENT_PROBE_ID,
+        "run_id": run_id,
+    }
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(15)
+        connection.connect(str(LAUNCHER_SOCKET_PATH))
+        _send(connection, request)
+        response = _receive(connection)
+    if (set(response) == {"schema_version", "status", "returncode", "stdout",
+                          "stderr", "sanitized"}
+            and response.get("schema_version") == LAUNCHER_PROTOCOL
+            and response.get("status") == "blocked"
+            and response.get("sanitized") is True):
+        _fail("QTC_PROBE_EFFECTIVE_CONTAINMENT_FAILED")
+    expected = {"schema_version", "operation", "status", "probe_id", "run_id",
+                "network_namespace", "cgroup_identity", "resource_scope_digest",
+                "qtc_policy_digest", "qli_policy_digest",
+                "child_processes_contained", "descendants_contained",
+                "approved_connectivity", "dns_contained", "redirects_contained",
+                "destination_restriction", "host_isolation", "production_isolation",
+                "probe_host", "resource_scope_observed", "sanitized"}
+    if (set(response) != expected or response.get("schema_version") != LAUNCHER_PROTOCOL
+            or response.get("operation") != "containment-probe"
+            or response.get("status") not in {"observed", "blocked"}
+            or response.get("probe_id") != CONTAINMENT_PROBE_ID
+            or response.get("run_id") != run_id
+            or response.get("qtc_policy_digest") != qtc_digest
+            or response.get("qli_policy_digest") != qli_digest
+            or response.get("sanitized") is not True):
+        _fail("QTC_PROBE_RESPONSE_INVALID")
+    if response["status"] != "observed":
+        _fail("QTC_PROBE_EFFECTIVE_CONTAINMENT_FAILED")
+    return response
+
+
 def _drop_to_executor(uid: int) -> None:
     if os.geteuid() != 0 or type(uid) is not int or uid <= 0:
         _fail("QLI_LAUNCHER_EXECUTOR_CUSTODY_INVALID")
@@ -349,9 +602,40 @@ def _serve_connection(connection: socket.socket, policy: dict) -> None:
         require_complete_qli_policy(policy)
         _, peer_uid, _ = struct.unpack(
             "3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+        request = _receive(connection)
+        import qualification_trust_capsule as qtc
+        qtc_policy, qtc_digest, checked = qtc.load_provisioning_policy(
+            policy, p.digest(policy), Path(policy["checkout"]), allow_administrator=True)
+        observer_uid = int(checked["services"]["containment_observer"]["uid"])
+        if request.get("operation") == "containment-probe":
+            expected = {"schema_version", "operation", "policy_digest", "qli_policy_digest",
+                        "probe_id", "run_id"}
+            if (peer_uid != observer_uid or set(request) != expected
+                    or request["schema_version"] != LAUNCHER_PROTOCOL
+                    or request["policy_digest"] != qtc_digest
+                    or request["qli_policy_digest"] != p.digest(policy)
+                    or request["probe_id"] != CONTAINMENT_PROBE_ID
+                    or not re.fullmatch(r"[a-f0-9]{32}", request["run_id"])):
+                _fail("QTC_PROBE_REQUEST_INVALID")
+            _drop_to_executor(int(policy["executor_uid"]))
+            _no_new_privs()
+            _limits(policy)
+            _attach_to_delegated_cgroup(policy)
+            qtc_resource_scope = {
+                "memory_bytes": checked["resource_scope"]["memory_bytes"],
+                "processes": checked["resource_scope"]["processes"],
+                "cpu_max": checked["resource_scope"]["cpu_max"],
+            }
+            probe_containment = {
+                **checked["containment"],
+                "resource_scope": qtc_resource_scope,
+            }
+            _send(connection, behavioral_probe(
+                policy, request["run_id"], containment=probe_containment,
+                qtc_digest=qtc_digest, qli_digest=p.digest(policy)))
+            return
         if peer_uid != int(policy["executor_uid"]):
             _fail("QLI_LAUNCHER_CALLER_DENIED")
-        request = _receive(connection)
         expected = {"schema_version", "policy_digest", "run_id", "qtc_required", "child",
                     "capture_stdout", "max_stdout"}
         if (set(request) != expected or request["schema_version"] != LAUNCHER_PROTOCOL

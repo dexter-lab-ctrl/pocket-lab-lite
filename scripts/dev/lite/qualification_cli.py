@@ -36,6 +36,11 @@ _LABELS = {
     "ENROLLMENT_PREPARED": "PENDING",
     "ENROLLMENT_IN_PROGRESS": "PENDING",
     "ENROLLMENT_RECONCILIATION_REQUIRED": "PENDING",
+    "REVIEW_PACKAGE_PREPARED": "PENDING",
+    "OWNER_APPROVAL_PREPARED": "PENDING",
+    "stage-complete": "COMPLETE",
+    "recovery-required": "PENDING",
+    "incomplete": "PENDING",
     "TRUST_CUSTODY_INVALID": "BLOCKED",
     "ACTIVE_TRANSACTION_BLOCKED": "BLOCKED",
     "INDEPENDENT_SERVICE_UNAVAILABLE": "BLOCKED",
@@ -142,6 +147,34 @@ _GUIDANCE = {
           "effect": "read_only", "authorization_required": False}],
         False, True, False,
     ),
+    "OWNER_AUTHORIZATION_REQUIRED": (
+        "The review package is prepared, but independent Owner authorization and protected staging are still required.",
+        [{"description": "Review the generated package and use the fixed review-only helper; do not execute enrollment.",
+          "command": "task lite:dev:qualification:qtc:enrollment:review-package -- --output <unprivileged-review-directory>",
+          "effect": "read_write_developer_state", "authorization_required": False}],
+        False, True, True,
+    ),
+    "QLI_STAGE_LIMIT_ENFORCED": (
+        "The selected QL-V stage completed its bounded source path; full qualification was not started.",
+        [{"description": "Inspect the stage-limited readback before any separately authorized next stage.",
+          "command": "task lite:dev:storage:p5:r01:live:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QLI_STAGE_RUN_REQUIRED": (
+        "A later QL-V stage requires an existing exact run; setup or an earlier authorized stage must establish it.",
+        [{"description": "Inspect the current read-only QL-I status.",
+          "command": "task lite:dev:storage:p5:r01:live:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, False,
+    ),
+    "QLI_STAGE_EFFECT_UNCERTAIN": (
+        "A started effect has no terminal readback; recovery must reconcile the exact transaction before retry.",
+        [{"description": "Inspect the durable run without replaying the effect.",
+          "command": "task lite:dev:storage:p5:r01:live:status -- --json",
+          "effect": "read_only", "authorization_required": False}],
+        False, True, True,
+    ),
 }
 
 
@@ -171,6 +204,16 @@ def guidance_for(value: dict[str, Any]) -> dict[str, Any]:
               "command": "task lite:dev:qualification:qtc:status -- --json",
               "effect": "read_only", "authorization_required": False}],
             False, False, False,
+        )
+    if selected is None and status == "REVIEW_PACKAGE_PREPARED":
+        selected = _GUIDANCE["OWNER_AUTHORIZATION_REQUIRED"]
+    if selected is None and status == "OWNER_APPROVAL_PREPARED":
+        selected = (
+            "The Owner approval artifact is prepared for verification only; protected staging and enrollment remain unexecuted.",
+            [{"description": "Have the independently controlled staging owner verify the exact signed manifest.",
+              "command": "Protected staging required before sudo /opt/pocketlab-qualification/bootstrap/qli-enroll",
+              "effect": "owner_controlled_staging", "authorization_required": True}],
+            False, True, True,
         )
     if selected is None:
         selected = (
@@ -223,8 +266,10 @@ def render_snapshot(value: dict[str, Any], *, title: str, subtitle: str,
     print(_paint(line, "blue"))
     for name, raw in rows:
         text = _safe(raw)
-        label = status_label(raw) if name.lower() == "status" else text
-        if name.lower() == "status":
+        statusish = (name.lower() == "status" or text.upper() in _LABELS
+                     or text.lower() in {"stage-complete", "recovery-required", "incomplete"})
+        label = status_label(raw) if statusish else text
+        if statusish:
             label = _paint(f"[{label}]", _semantic_color(label))
             print(f"  {name:<24} {label}")
         else:

@@ -503,3 +503,36 @@ source commits on the existing feature branch. Future trusted-bundle rollback
 must preserve the independent policy, key pins, signer/C3/custody ledgers,
 active transactions and historical evidence; it must not be implemented as a
 filesystem reset or generic deletion.
+
+## CAC residual continuation — current source boundary
+
+The fixed containment path now has one source-owned producer and consumer:
+`qualification_containment_observer.py` requests the constrained
+`containment-probe` operation from the socket-activated
+`qualification_containment_launcher.py`; the launcher accepts only the fixed
+probe id, current QL-I/QTC digests and run id. It performs no caller-selected
+command, executable, URL, destination or privileged operation. The probe reads
+the current namespace, descendant process membership, cgroup controls,
+resource limits, approved DNS/destination scope, redirect handler and
+production-denial environment, and the observer binds those facts into the
+existing signed QTC observation and `qli-egress-attestation/v1`. Structural
+readback alone remains rejected by `verify_containment`.
+
+The socket is root-owned and group-bound to the existing containment-observer
+identity so the independent observer can make the fixed request. Readiness
+checks the socket-activation state, endpoint custody, pinned service keys,
+ledger accessibility and the existing C3 read-only protocol view. This is a
+source and fixture boundary; actual namespace, cgroup, nftables, DNS and
+network execution remains deferred.
+
+The unprivileged Owner-review command is:
+
+    task lite:dev:qualification:qtc:enrollment:review-package -- --output <unprivileged-review-directory>
+
+It emits the exact bundle, manifest, dependency/interpreter/architecture
+inventory, unsigned staging manifest, canonical approval template, digest
+ledger, protected destinations, effects and rollback procedure. The fixed
+review helper reopens every package file and bundled digest before preparing a
+disposable review artifact; it never stages, creates an Owner key, changes
+protected state or invokes `qli-enroll`. The package status is explicitly
+`PREPARED FOR INDEPENDENT REVIEW — NOT AN AUTHORIZATION TO EXECUTE`.

@@ -542,3 +542,31 @@ complete trusted-bundle dependency closure, and phase-by-phase shared CLI
 presentation. This remains `SOURCE_IMPLEMENTED_UNVALIDATED`: no privileged
 installation, operational service, live producer, external trust operation,
 runtime cutover or QL-V execution occurred.
+
+## CAC residual continuation — corrected source seams
+
+The historical PEA-F001–F012 and QLI-F001–F016 definitions remain the
+authoritative finding identities. The continuation reconciliation restores
+those definitions individually; a correction is not assigned to a finding
+merely because it is nearby in the call graph.
+
+The existing C3 service now enforces the QL-I transition-review envelope at
+the service boundary. A QL-I prepare or commit must carry the independently
+signed request/response, exact reviewer binding, source/tree, workspace,
+checkpoint, predecessor, policy/authority revisions, purpose, resource pins,
+expiry and receipt digest. Missing, altered, expired, replayed or wrong-scope
+reviews are rejected; ordinary P4 anchor scopes retain their existing request
+shape. The fixture uses an in-memory ledger and disposable Ed25519 keys only.
+
+The coordinator retains the original six QL-V purposes and adds source-enforced
+stage selection to the existing `qualify`/`resume` commands. A selected stage
+executes only its mapped internal effects and reports `stage-complete` rather
+than full qualification; a later stage requires the same durable run and
+previous successful observations. `status` and `setup` reject stage selectors
+and remain read-only. The current internal mapping is recorded in the QL-V
+handover; no documentation convention substitutes for the source fence.
+
+The current continuation also adds the review-only Owner package path and
+socket-activation-aware readiness readback. These changes do not establish
+protected trust, issue persistent credentials, start services, execute a
+producer, promote/recover a runtime or run QL-V.

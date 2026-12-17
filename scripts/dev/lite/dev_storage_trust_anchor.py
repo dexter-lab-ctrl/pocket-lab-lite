@@ -6,6 +6,7 @@ outside the mutable evidence domain. Only signed challenge responses are used.
 from __future__ import annotations
 
 import hashlib
+import base64
 import os
 from pathlib import Path
 import re
@@ -201,10 +202,13 @@ class Client:
         self.key = key
         self.exchange = exchange
 
-    def request(self, workspace, action, *, expected=None, checkpoint=None):
+    def request(self, workspace, action, *, expected=None, checkpoint=None,
+                transition_review=None):
         nonce = secrets.token_hex(32)
         request = {"workspace": workspace, "nonce": nonce, "action": action,
                    "expected": expected, "checkpoint": checkpoint}
+        if transition_review is not None:
+            request["transition_review"] = transition_review
         response = self.exchange(request)
         try:
             from cryptography.exceptions import InvalidSignature
@@ -254,7 +258,8 @@ class Client:
             raise p.PolicyError("P4_ANCHOR_CLOCK_REGRESSED")
         return (current, view["migration_origin"]) if with_origin else current
 
-    def prepare(self, state, next_state, *, scope, generation, transition, at, previous_record):
+    def prepare(self, state, next_state, *, scope, generation, transition, at, previous_record,
+                transition_review=None):
         current = self.current(state, at, bootstrap=transition == "bootstrap")
         previous = p.digest(current) if current is not None else None
         candidate = {"schema_version": VERSION, "workspace": state["workspace"],
@@ -265,16 +270,18 @@ class Client:
                      "activation_generation": generation, "revoked": transition == "revoked",
                      "transition": transition, "at": p.utc(at)}
         p.validate_schema("p4-trust-anchor-checkpoint", candidate)
-        view = self.request(state["workspace"], "prepare", expected=previous, checkpoint=candidate)
+        view = self.request(state["workspace"], "prepare", expected=previous,
+                            checkpoint=candidate, transition_review=transition_review)
         if view["current"] != current or view["pending"] != candidate:
             raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
         return candidate
 
-    def commit(self, state, candidate):
+    def commit(self, state, candidate, *, transition_review=None):
         if candidate["state_digest"] != p.digest(state) or candidate["state"] != state:
             raise p.PolicyError("P4_ANCHOR_OWNER_REVIEW_REQUIRED")
         view = self.request(state["workspace"], "commit",
-                            expected=p.digest(candidate), checkpoint=candidate)
+                            expected=p.digest(candidate), checkpoint=candidate,
+                            transition_review=transition_review)
         if view["pending"] is not None or view["current"] != candidate:
             raise p.PolicyError("P4_ANCHOR_COMMIT_CONFLICT")
         return p.digest(candidate)

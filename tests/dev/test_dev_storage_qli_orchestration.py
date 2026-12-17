@@ -89,6 +89,33 @@ def test_producer_evidence_cannot_skip_runtime_preparation_or_anchor_review(tmp_
     assert state.read()["stages"]["runtime_promotion"]["state"] == "never_started"
 
 
+def test_ql_v03_dispatch_is_source_limited_to_producers(monkeypatch, tmp_path):
+    class FixtureState:
+        binding = {"qualification_run_id": "a" * 32}
+
+        def read(self):
+            return {"stages": {name: {"state": "never_started"}
+                                for name in driver.STAGES}}
+
+    calls = []
+    monkeypatch.setattr(driver, "_state_stage",
+                        lambda _state, name, action, **_kwargs: (calls.append(name), action())[1])
+    monkeypatch.setattr(driver, "_case",
+                        lambda *_args, **_kwargs: {"status": "producer_fixture", "production_access": False,
+                                                   "sanitized": True})
+    policy = {"source_head": "b" * 40, "source_tree": "c" * 40,
+              "workspace": "d" * 64, "repository": "fixture", "branch": "fixture",
+              "contracts_digest": "e" * 64}
+    result = driver._pipeline(FixtureState(), tmp_path, policy, "f" * 64,
+                              selected_stages=driver.QL_V_STAGES["QL-V03"])
+    assert calls == ["github", "pypi"]
+    assert result["stages"]
+
+
+def test_stage_selection_is_rejected_for_read_only_status(monkeypatch):
+    assert driver.main(["status", "--stage", "QL-V03", "--json"]) == 2
+
+
 def test_recovery_reconciles_started_effect_under_exclusive_run_ownership(tmp_path):
     state = RunState(tmp_path, binding(), create=True)
     state.start("host", operation_id="a" * 32)

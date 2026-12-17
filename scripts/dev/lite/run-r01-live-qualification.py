@@ -47,6 +47,15 @@ VERSION = "pocketlab-lite.r01-live-run/v2"
 LIMIT = 64 * 1024
 LEGACY_STAGES = ("github", "pypi", "anchor")
 RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+QL_V_STAGES = {
+    "QL-V01": ("host",),
+    "QL-V02": ("authority",),
+    "QL-V03": ("github", "pypi"),
+    "QL-V04": ("anchor",),
+    "QL-V05": ("runtime_prepare", "anchor_transition", "runtime_promotion",
+                "runtime_recovery"),
+    "QL-V06": ("reconcile", "credentials", "cleanup"),
+}
 
 
 class Blocked(ValueError):
@@ -765,6 +774,31 @@ def _anchor_transition(policy, state_value, authority_binding, *, state=None):
             checkpoint[key] = predecessor[key]
     invocation = p.digest(checkpoint)
     reviewer = p.digest(authority_binding)
+    transition_review = {
+        "schema_version": "pocketlab-lite.qli-c3-transition-review/v1",
+        "operation_id": operation_id,
+        "qualification_run_id": authority_binding["qualification_run_id"],
+        "grant_identity": authority_binding["grant_identity"],
+        "candidate_commit": authority_binding["candidate_commit"],
+        "candidate_tree": authority_binding["candidate_tree"],
+        "policy_digest": authority_binding["policy_digest"],
+        "policy_revision": authority_binding["policy_revision"],
+        "authority_epoch": authority_binding["authority_epoch"],
+        "delegation_revision": authority_binding["delegation_revision"],
+        "transition": checkpoint["transition"],
+        "scope": checkpoint["scope"],
+        "predecessor_digest": checkpoint["previous"],
+        "checkpoint_digest": invocation,
+        "review_binding_digest": p.digest(evidence_binding),
+        "reviewer_binding_digest": p.digest({
+            "reviewer": "qli-independent-c3-review",
+            "binding_digest": p.digest(evidence_binding),
+            "operation_id": operation_id,
+        }),
+        "receipt_digest": p.digest(review["response"]["receipt"]),
+        "request": review["request"],
+        "response": review["response"],
+    }
     if state is not None:
         state.update_intent("anchor_transition", {
             "reviewer_binding_digest": reviewer,
@@ -775,11 +809,14 @@ def _anchor_transition(policy, state_value, authority_binding, *, state=None):
             "predecessor_digest": p.digest(predecessor),
             "checkpoint_digest": invocation,
             "checkpoint": checkpoint,
+            "transition_review": transition_review,
         })
     prepared = transition(policy, ROOT, action="prepare", expected_digest=current["checkpoint_digest"],
-                          checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer)
+                          checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer,
+                          transition_review=transition_review)
     committed = transition(policy, ROOT, action="commit", expected_digest=prepared["pending_digest"],
-                           checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer)
+                           checkpoint=checkpoint, invocation_digest=invocation, reviewer_digest=reviewer,
+                           transition_review=transition_review)
     reconciled = reconcile(policy, ROOT, committed.get("current_digest") or invocation)
     return {"status": "transition_reconciled", "prepare": prepared, "commit": committed,
             "review_receipt_digest": review_receipt_digest,
@@ -917,42 +954,55 @@ def _reconcile_credentials(state_value):
     return {**status, "status": "revoked_readback", "production_access": False, "sanitized": True}
 
 
-def _pipeline(state, directory, policy, digest):
+def _pipeline(state, directory, policy, digest, *, selected_stages=None):
+    """Execute only the source-enforced stage set requested by the caller."""
     qli_id = state.binding["qualification_run_id"]
+    selected = set(STAGES if selected_stages is None else selected_stages)
+    invalid = selected - set(STAGES)
+    if not selected or invalid:
+        raise Blocked("QLI_STAGE_SELECTION_INVALID")
     stage = lambda name, action: _state_stage(
         state, name, action, policy=policy, digest=digest)
-    stage("host", lambda: _host(policy))
-    stage("authority", lambda: _authority(policy, qli_id))
     evidence_binding = state.binding
-    stage("github", lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding))
-    stage("pypi", lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding))
-    stage("anchor", lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
-    # The backend release grant is deliberately admitted only after the
-    # potentially long Enhanced producer lanes.  Its ten-minute lifetime then
-    # covers checkpoint, independent promotion/recovery authorization, native
-    # cutover and terminal readback without requiring a lifetime extension.
-    stage("runtime_prepare", lambda: _runtime_prepare(policy, qli_id, state))
-    value = state.read()
-    authority_binding = value.get("authority_binding")
-    if not isinstance(authority_binding, dict):
-        raise Blocked("QLI_RUNTIME_AUTHORITY_BINDING_UNPROVED")
-    stage("anchor_transition", lambda: _anchor_transition(
-        policy, state.read(), authority_binding, state=state))
-    stage("runtime_promotion", lambda: _runtime_promote(state.read()))
-    stage("runtime_recovery", lambda: _runtime_recovery(state.read()))
-    stage("reconcile", lambda: {"status": "all_required_owners_read_back", "source": binding(policy, digest),
-                                                "stages": {key: state.read()["stages"][key]["state"] for key in STAGES},
-                                                "production_access": False, "sanitized": True})
-    stage("credentials", lambda: _credentials(state.read()))
-    stage("cleanup", lambda: _cleanup(state.read()))
+    def anchor_transition():
+        value = state.read()
+        authority_binding = value.get("authority_binding")
+        if not isinstance(authority_binding, dict):
+            raise Blocked("QLI_RUNTIME_AUTHORITY_BINDING_UNPROVED")
+        return _anchor_transition(policy, value, authority_binding, state=state)
+    actions = {
+        "host": lambda: _host(policy),
+        "authority": lambda: _authority(policy, qli_id),
+        "github": lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding),
+        "pypi": lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding),
+        "anchor": lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT),
+        # The backend release grant is deliberately admitted only after the
+        # potentially long Enhanced producer lanes.  Its ten-minute lifetime
+        # then covers checkpoint, independent promotion/recovery
+        # authorization, native cutover and terminal readback.
+        "runtime_prepare": lambda: _runtime_prepare(policy, qli_id, state),
+        "anchor_transition": anchor_transition,
+        "runtime_promotion": lambda: _runtime_promote(state.read()),
+        "runtime_recovery": lambda: _runtime_recovery(state.read()),
+        "reconcile": lambda: {"status": "all_required_owners_read_back", "source": binding(policy, digest),
+                               "stages": {key: state.read()["stages"][key]["state"] for key in STAGES},
+                               "production_access": False, "sanitized": True},
+        "credentials": lambda: _credentials(state.read()),
+        "cleanup": lambda: _cleanup(state.read()),
+    }
+    for name in STAGES:
+        if name in selected:
+            stage(name, actions[name])
     return state.read()
 
 
-def _recover_started(state, directory):
+def _recover_started(state, directory, *, allowed_stages=None):
     value = state.reconcile()
     uncertain = value.get("uncertain_stages") or []
     if not uncertain:
         return value
+    if allowed_stages is not None and any(stage not in set(allowed_stages) for stage in uncertain):
+        raise Blocked("QLI_STAGE_EFFECT_OUTSIDE_REQUESTED_STAGE")
     if len(uncertain) != 1:
         raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
     stage = uncertain[0]
@@ -1035,7 +1085,7 @@ def _recover_started(state, directory):
     raise Blocked("QLI_STAGE_EFFECT_UNCERTAIN")
 
 
-def _report(policy, digest, state, *, host=None, reason=None):
+def _report(policy, digest, state, *, host=None, reason=None, requested_stage=None):
     value = state.read()
     terminal = value.get("terminal") or {}
     source = {"repository": policy["repository"], "branch": policy["branch"],
@@ -1044,6 +1094,8 @@ def _report(policy, digest, state, *, host=None, reason=None):
     return {"status": terminal.get("status") or ("recovery-required" if value.get("recovery_required") else "incomplete"),
             "reason_code": reason or terminal.get("reason"), "run_id": value["run_id"],
             "source_identity": source, "host_readiness": host or "observed",
+            "requested_stage": requested_stage,
+            "stage_limited": requested_stage is not None,
             "authority_binding": value.get("authority_binding"),
             "stages": {key: {"state": item.get("state"), "status": (item.get("observation") or {}).get("status")}
                        for key, item in value["stages"].items()},
@@ -1052,8 +1104,13 @@ def _report(policy, digest, state, *, host=None, reason=None):
             "cleanup": value.get("cleanup"), "sanitized": True}
 
 
-def orchestrate(root=SOURCE_ROOT, *, resume=False):
+def orchestrate(root=SOURCE_ROOT, *, resume=False, stage=None):
     """Run or resume the durable source-owned QL-I pipeline."""
+    if stage is not None and stage not in QL_V_STAGES:
+        raise Blocked("QLI_STAGE_SELECTION_INVALID")
+    selected_stages = QL_V_STAGES.get(stage)
+    if not resume and stage not in {None, "QL-V01"}:
+        raise Blocked("QLI_STAGE_RUN_REQUIRED")
     policy, digest = load()
     require_complete_qli_policy(policy)
     if resume:
@@ -1072,9 +1129,9 @@ def orchestrate(root=SOURCE_ROOT, *, resume=False):
         state, directory = _new_state(policy, digest)
     try:
         if resume:
-            _recover_started(state, directory)
-        final = _pipeline(state, directory, policy, digest)
-        if all(final["stages"][stage].get("state") == "observed" for stage in STAGES):
+            _recover_started(state, directory, allowed_stages=selected_stages)
+        final = _pipeline(state, directory, policy, digest, selected_stages=selected_stages)
+        if selected_stages is None and all(final["stages"][name].get("state") == "observed" for name in STAGES):
             state.terminal_disposition("complete", reason="all QL-I owners reached terminal readback",
                                        cleanup={"state": "observed", "protected_state_preserved": True})
     except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
@@ -1082,7 +1139,15 @@ def orchestrate(root=SOURCE_ROOT, *, resume=False):
         status = "recovery-required" if current.get("uncertain_stages") else "blocked"
         state.terminal_disposition(status, reason=code(exc), cleanup={"state": "pending", "protected_state_preserved": True})
         raise Blocked(code(exc)) from exc
-    return _report(policy, digest, state)
+    report = _report(policy, digest, state, requested_stage=stage)
+    if stage is not None:
+        observed = all(report["stages"].get(name, {}).get("state") == "observed"
+                       for name in selected_stages)
+        if observed:
+            report["status"] = "stage-complete"
+            report["qualification_execution"] = "stage-limited-not-full-qualification"
+            report["reason_code"] = "QLI_STAGE_LIMIT_ENFORCED"
+    return report
 
 
 def status(root=SOURCE_ROOT):
@@ -1154,8 +1219,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("qualify", "resume", "status", "setup"))
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--stage", choices=tuple(QL_V_STAGES))
     args = parser.parse_args(argv)
     if args.command == "setup":
+        if args.stage is not None:
+            report = {"status": "blocked", "reason_code": "QLI_STAGE_SELECTION_REQUIRES_QUALIFY_OR_RESUME",
+                      "execution_authorization": False, "production_access": False,
+                      "qualification_execution": "not_started", "sanitized": True}
+            if args.json:
+                print(p.canonical(with_guidance(report)).decode())
+            else:
+                render(report, args.command)
+            return 2
         from qualification_host_setup import discover, prepare_unprivileged
         report = prepare_unprivileged(ROOT, discover(ROOT))
         if args.json:
@@ -1164,7 +1239,12 @@ def main(argv=None):
             render({**report, "host_readiness": report.get("status")}, args.command)
         return 0 if report.get("status") == "ready_for_qualification" else 2
     try:
-        report = orchestrate(ROOT, resume=args.command == "resume") if args.command in {"qualify", "resume"} else status(ROOT)
+        if args.command in {"qualify", "resume"}:
+            report = orchestrate(ROOT, resume=args.command == "resume", stage=args.stage)
+        else:
+            if args.stage is not None:
+                raise Blocked("QLI_STAGE_SELECTION_REQUIRES_QUALIFY_OR_RESUME")
+            report = status(ROOT)
     except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         report = {"status": "recovery-required" if str(exc) == "QLI_STAGE_EFFECT_UNCERTAIN" else "blocked",
                   "reason_code": code(exc), "execution_authorization": False,
@@ -1173,7 +1253,7 @@ def main(argv=None):
         print(p.canonical(with_guidance(report)).decode())
     else:
         render(report, args.command)
-    return 0 if report.get("status") == "complete" else 2
+    return 0 if report.get("status") in {"complete", "stage-complete"} else 2
 
 
 if __name__ == "__main__":

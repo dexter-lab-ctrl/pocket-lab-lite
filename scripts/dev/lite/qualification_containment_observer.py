@@ -17,6 +17,7 @@ import stat
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import load, require_complete_qli_policy
 import qualification_containment_enforcement as enforcement
+import qualification_containment_launcher as launcher
 import qualification_trust_capsule as qtc
 
 
@@ -84,11 +85,17 @@ def observe_once() -> dict:
     # and exact-run authority consumed by qualification_egress.
     egress = qli_policy["egress"]
     structural_digest = p.digest(readback)
-    behavioral_evidence = {
-        "status": "not_observed",
-        "reason": "fixed launcher behavioral probe required",
-        "structural_readback_digest": structural_digest,
-    }
+    probe = launcher.request_behavioral_probe(
+        qli_policy, qli_digest, qtc_policy, qtc_digest, run_id)
+    if (probe["network_namespace"] != namespace
+            or probe["cgroup_identity"] != cgroup_identity
+            or probe["resource_scope_digest"] != containment["resource_scope_digest"]
+            or not all(probe[key] is True for key in (
+                "child_processes_contained", "descendants_contained",
+                "approved_connectivity", "dns_contained", "redirects_contained",
+                "destination_restriction", "host_isolation", "production_isolation",
+                "resource_scope_observed"))):
+        raise qtc.QTCError("QTC_CONTAINMENT_BEHAVIORAL_BINDING_INVALID")
     observation = {
         "schema_version": "pocketlab-lite.qtc-containment-observation/v1",
         "observation_id": __import__("secrets").token_hex(16),
@@ -106,14 +113,32 @@ def observe_once() -> dict:
         "freshness_seconds": containment["freshness_seconds"],
         "allowed_hosts": sorted(containment["allowed_hosts"]),
         "destination_bindings": readback["destination_bindings"],
-        "observation_level": "structurally_verified",
-        "behavioral_evidence": behavioral_evidence,
-        # The nftables/cgroup/namespace facts above are structural facts.  The
-        # observer must not promote them to effective containment without a
-        # separate fixed launcher probe and its readback.
-        "child_processes_contained": False,
-        "dns_contained": False,
-        "redirects_contained": False,
+        "observation_level": "behaviorally_observed",
+        "behavioral_evidence": {
+            "status": "observed",
+            "probe_id": probe["probe_id"],
+            "run_id": probe["run_id"],
+            "qtc_policy_digest": probe["qtc_policy_digest"],
+            "qli_policy_digest": probe["qli_policy_digest"],
+            "network_namespace": probe["network_namespace"],
+            "cgroup_identity": probe["cgroup_identity"],
+            "resource_scope_digest": probe["resource_scope_digest"],
+            "destination_bindings_digest": p.digest(readback["destination_bindings"]),
+            "observed_at": qtc._utc(now),
+            "structural_readback_digest": structural_digest,
+            "child_processes_contained": probe["child_processes_contained"],
+            "descendants_contained": probe["descendants_contained"],
+            "approved_connectivity": probe["approved_connectivity"],
+            "dns_contained": probe["dns_contained"],
+            "redirects_contained": probe["redirects_contained"],
+            "destination_restriction": probe["destination_restriction"],
+            "host_isolation": probe["host_isolation"],
+            "production_isolation": probe["production_isolation"],
+            "resource_scope_observed": probe["resource_scope_observed"],
+        },
+        "child_processes_contained": probe["child_processes_contained"],
+        "dns_contained": probe["dns_contained"],
+        "redirects_contained": probe["redirects_contained"],
         "production_access": False,
         "resource_scope_digest": containment["resource_scope_digest"],
         "observer_uid": service["uid"],
@@ -129,9 +154,25 @@ def observe_once() -> dict:
         key.sign(p.canonical(qtc._signed_body(observation)))).decode("ascii").rstrip("=")
     output = checked["paths"]["containment_record"]
     qtc._atomic_write(output, observation, owner=service["uid"], mode=0o644)
-    return {"status": "STRUCTURAL_OBSERVED", "observation_id": observation["observation_id"],
+    attestation = {
+        "schema_version": "pocketlab-lite.qli-egress-attestation/v1",
+        "policy_digest": egress["policy_digest"],
+        "network_namespace": namespace,
+        "cgroup_identity": cgroup_identity,
+        "launcher_sha256": launcher_digest,
+        "status": "active",
+        "observation_level": "behaviorally_observed",
+        "child_processes_contained": True,
+        "dns_contained": True,
+        "redirects_contained": True,
+        "observed_at": observation["observed_at"],
+        "run_id": run_id,
+    }
+    qtc._atomic_write(Path(egress["attestation_path"]), attestation,
+                      owner=service["uid"], mode=0o644)
+    return {"status": "BEHAVIORALLY_OBSERVED", "observation_id": observation["observation_id"],
             "run_id": run_id, "observation_digest": p.digest(observation),
-            "behavioral_observation": "required",
+            "behavioral_observation": "observed",
             "production_access": False, "sanitized": True}
 
 

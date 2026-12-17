@@ -114,15 +114,19 @@ def read_transition_view(policy: dict, root: Path) -> dict:
 
 
 def transition(policy: dict, root: Path, *, action: str, expected_digest: str,
-               checkpoint: dict, invocation_digest: str, reviewer_digest: str) -> dict:
+               checkpoint: dict, invocation_digest: str, reviewer_digest: str,
+               transition_review: dict | None = None) -> dict:
     if action not in {"prepare", "commit"} or not p.digest(checkpoint) == invocation_digest:
         _fail("QLI_C3_INVOCATION_BINDING_INVALID")
     if not isinstance(reviewer_digest, str) or len(reviewer_digest) != 64:
         _fail("QLI_C3_REVIEW_REQUIRED")
     if checkpoint.get("workspace") != policy["anchor"]["workspace"]:
         _fail("QLI_C3_WORKSPACE_BINDING_INVALID")
+    if checkpoint.get("scope") == "pocketlab-lite:ql-i" and not isinstance(transition_review, dict):
+        _fail("QLI_C3_REVIEW_REQUIRED")
     view = _client(policy, root).request(policy["anchor"]["workspace"], action,
-                                         expected=expected_digest, checkpoint=checkpoint)
+                                         expected=expected_digest, checkpoint=checkpoint,
+                                         transition_review=transition_review)
     if view.get("status") != "ok" or (action == "prepare" and view.get("pending") is None):
         _fail("QLI_C3_TRANSITION_UNPROVED")
     return {"status": "pending" if action == "prepare" else "committed",
@@ -160,6 +164,7 @@ def reconcile_transition(policy: dict, root: Path, authority_binding: dict, inte
     review_claims = review_request.get("claims") if isinstance(review_request, dict) else None
     review_receipt_digest = intent.get("review_receipt_digest")
     event = intent.get("event")
+    transition_review = intent.get("transition_review")
     if not isinstance(review_binding, dict) or not isinstance(review_response, dict):
         _fail("QLI_C3_REVIEW_EVIDENCE_UNPROVED")
     try:
@@ -208,7 +213,10 @@ def reconcile_transition(policy: dict, root: Path, authority_binding: dict, inte
             or intent.get("grant_identity") != authority_binding.get("grant_identity")
             or checkpoint.get("scope") != "pocketlab-lite:ql-i"
             or checkpoint.get("workspace") != policy["anchor"]["workspace"]
-            or checkpoint.get("previous") != predecessor_digest):
+            or checkpoint.get("previous") != predecessor_digest
+            or not isinstance(transition_review, dict)
+            or transition_review.get("checkpoint_digest") != expected_digest
+            or transition_review.get("predecessor_digest") != predecessor_digest):
         _fail("QLI_C3_TRANSITION_INTENT_CHANGED")
     view = read_transition_view(policy, root)
     pending = view.get("pending")
@@ -219,7 +227,8 @@ def reconcile_transition(policy: dict, root: Path, authority_binding: dict, inte
         committed = transition(policy, root, action="commit",
                                expected_digest=expected_digest, checkpoint=checkpoint,
                                invocation_digest=expected_digest,
-                               reviewer_digest=p.digest(authority_binding))
+                               reviewer_digest=p.digest(authority_binding),
+                               transition_review=transition_review)
         readback = read_transition_view(policy, root)
         current = readback.get("current")
         if (readback.get("pending") is not None or not isinstance(current, dict)

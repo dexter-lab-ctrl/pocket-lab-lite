@@ -40,6 +40,21 @@ def test_exact_policy_shape():
     assert parse(document())["operations"] == list(q.OPS)
 
 
+def test_repository_and_slash_bearing_feature_branch_are_exact():
+    value = parse(document())
+    assert value["repository"] == "dexter-lab-ctrl/pocket-lab-lite"
+    assert value["branch"] == "feat/dev-storage-p5-automated-maintenance"
+    for branch in ("main", "feat/dev-storage-p5-automated-maintenance/other"):
+        invalid = document()
+        invalid["branch"] = branch
+        with pytest.raises(q.PolicyError, match="QLI_POLICY_SCOPE_INVALID"):
+            parse(invalid)
+    invalid = document()
+    invalid["repository"] = "dexter-lab-ctrl/other"
+    with pytest.raises(q.PolicyError, match="QLI_POLICY_SCOPE_INVALID"):
+        parse(invalid)
+
+
 @pytest.mark.parametrize("key,value", [
     ("production_access", True), ("environment", "production"),
     ("executor_uid", 0), ("executor_uid", True),
