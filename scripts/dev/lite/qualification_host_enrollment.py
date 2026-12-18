@@ -27,6 +27,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -76,6 +77,8 @@ REVIEW_ARTIFACTS = (
 )
 SOURCE_MATERIALIZATION_RELATIVE = "source-materialization/reviewed-source.bundle"
 PROTECTED_SOURCE_MATERIALIZATION = PROTECTED_BOOTSTRAP_ROOT / SOURCE_MATERIALIZATION_RELATIVE
+REVIEW_SNAPSHOT_MEMORY_LIMIT = 16 * 1024 * 1024
+REVIEW_SNAPSHOT_FILE_LIMIT = 2 * 1024 * 1024 * 1024
 FIRST_ENROLLMENT_KEYS = {
     "schema_version", "executor_uid", "baseline_commit", "checkout", "evidence_root",
     "runtime_root", "network_namespace_path", "cgroup_parent", "allowed_hosts",
@@ -629,8 +632,17 @@ def _check_ancestor_custody(path: Path, owner: int) -> None:
         current = current.parent
 
 
+@dataclass(frozen=True)
+class _VerifiedFile:
+    """One custody-checked file, retaining bytes only for small artifacts."""
+
+    data: bytes | None
+    sha256: str
+    size: int
+
+
 def _read_verified_file(path: Path, *, owner: int, private: bool = False,
-                        code: str = "QTC_CUSTODY_FILE_INVALID") -> bytes:
+                        code: str = "QTC_CUSTODY_FILE_INVALID") -> _VerifiedFile:
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
     try:
         fd = os.open(path, flags)
@@ -644,21 +656,26 @@ def _read_verified_file(path: Path, *, owner: int, private: bool = False,
                 or (expected_mode is not None and stat.S_IMODE(before.st_mode) != expected_mode)
                 or (expected_mode is None and stat.S_IMODE(before.st_mode) & 0o022)):
             raise EnrollmentError(code)
-        if before.st_size > 256 * 1024 * 1024:
+        if before.st_size > REVIEW_SNAPSHOT_FILE_LIMIT:
             raise EnrollmentError(code)
-        chunks = []
+        digest = hashlib.sha256()
+        chunks = [] if before.st_size <= REVIEW_SNAPSHOT_MEMORY_LIMIT else None
         remaining = before.st_size
         while remaining:
             chunk = os.read(fd, min(128 * 1024, remaining))
             if not chunk:
                 raise EnrollmentError(code)
-            chunks.append(chunk)
+            digest.update(chunk)
+            if chunks is not None:
+                chunks.append(chunk)
             remaining -= len(chunk)
         after = os.fstat(fd)
         if ((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
                 != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)):
             raise EnrollmentError(code)
-        return b"".join(chunks)
+        return _VerifiedFile(
+            data=b"".join(chunks) if chunks is not None else None,
+            sha256=digest.hexdigest(), size=before.st_size)
     except EnrollmentError:
         raise
     except OSError as exc:
@@ -673,7 +690,7 @@ def _review_package_expected_files() -> set[str]:
     return expected
 
 
-def _review_package_snapshot(package: Path, *, require_digest: bool = False) -> dict[str, bytes]:
+def _review_package_snapshot(package: Path, *, require_digest: bool = False) -> dict[str, _VerifiedFile]:
     """Read one custody-checked package snapshot for identity and signing."""
     package = package.expanduser()
     if (not package.is_absolute() or package.is_symlink() or not package.is_dir()):
@@ -687,7 +704,7 @@ def _review_package_snapshot(package: Path, *, require_digest: bool = False) -> 
     expected = _review_package_expected_files()
     if not require_digest:
         expected.discard("digests.json")
-    snapshot: dict[str, bytes] = {}
+    snapshot: dict[str, _VerifiedFile] = {}
     for current, directories, names in os.walk(package, topdown=True, followlinks=False):
         current_path = Path(current)
         directories[:] = sorted(directories)
@@ -711,10 +728,10 @@ def _review_package_snapshot(package: Path, *, require_digest: bool = False) -> 
     return snapshot
 
 
-def _package_identity_from_snapshot(snapshot: dict[str, bytes]) -> str:
+def _package_identity_from_snapshot(snapshot: dict[str, _VerifiedFile]) -> str:
     files = [{"path": relative, "file_type": "regular", "mode": 0o600,
-              "sha256": hashlib.sha256(raw).hexdigest()}
-             for relative, raw in snapshot.items() if relative != "digests.json"]
+              "sha256": observed.sha256}
+             for relative, observed in snapshot.items() if relative != "digests.json"]
     return p.digest({"schema_version": REVIEW_PACKAGE_DIGEST_VERSION,
                      "files": sorted(files, key=lambda item: item["path"])})
 
@@ -924,13 +941,16 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     })
 
 
-def _load_review_package(package: Path, *, snapshot: dict[str, bytes] | None = None) -> dict:
+def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | None = None) -> dict:
     snapshot = (_review_package_snapshot(package, require_digest=True)
                 if snapshot is None else snapshot)
 
     def load_file(relative: str) -> dict:
         try:
-            value = p.decode(snapshot[relative])
+            raw = snapshot[relative].data
+            if raw is None:
+                raise ValueError("large JSON artifact")
+            value = p.decode(raw)
         except (KeyError, ValueError, TypeError) as exc:
             raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID:" + relative) from exc
         if not isinstance(value, dict):
@@ -945,7 +965,7 @@ def _load_review_package(package: Path, *, snapshot: dict[str, bytes] | None = N
     digests = load_file("digests.json")
     package_identity = _package_identity_from_snapshot(snapshot)
     expected_artifacts = {
-        relative: hashlib.sha256(snapshot[relative]).hexdigest()
+        relative: snapshot[relative].sha256
         for relative in REVIEW_ARTIFACTS
     }
     expected_artifacts.update({
@@ -994,14 +1014,14 @@ def _load_review_package(package: Path, *, snapshot: dict[str, bytes] | None = N
             or digests.get("sanitized") is not True):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_BINDING_INVALID")
     for relative, expected in plan.get("bundle", {}).get("file_digests", {}).items():
-        raw = snapshot.get("bundle/" + relative)
-        if raw is None or hashlib.sha256(raw).hexdigest() != expected:
+        observed = snapshot.get("bundle/" + relative)
+        if observed is None or observed.sha256 != expected:
             raise EnrollmentError("QTC_REVIEW_PACKAGE_BUNDLE_INVALID:" + relative)
     materialization = snapshot.get(SOURCE_MATERIALIZATION_RELATIVE)
     expected_materialization = plan.get("bundle", {}).get("source_materialization")
     if (not isinstance(expected_materialization, dict) or materialization is None
-            or len(materialization) != expected_materialization.get("size")
-            or hashlib.sha256(materialization).hexdigest() != expected_materialization.get("sha256")):
+            or materialization.size != expected_materialization.get("size")
+            or materialization.sha256 != expected_materialization.get("sha256")):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_SOURCE_MATERIALIZATION_INVALID")
     return {"plan": plan, "template": template,
             "package_manifest": package_manifest}
@@ -1062,12 +1082,15 @@ def authorize_review(package: Path, expected_package_digest: str,
                 raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
         if stat.S_IMODE(private_info.st_mode) != 0o600:
             raise EnrollmentError("QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
-        public_key = _read_verified_file(
-            public_path, owner=os.geteuid(), code="QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID").decode(
-                "ascii").strip()
-        raw = _read_verified_file(
+        public_snapshot = _read_verified_file(
+            public_path, owner=os.geteuid(), code="QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        private_snapshot = _read_verified_file(
             private_path, owner=os.geteuid(), private=True,
             code="QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
+        if public_snapshot.data is None or private_snapshot.data is None:
+            raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        public_key = public_snapshot.data.decode("ascii").strip()
+        raw = private_snapshot.data
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         key = Ed25519PrivateKey.from_private_bytes(raw)
