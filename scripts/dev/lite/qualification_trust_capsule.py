@@ -19,11 +19,9 @@ from __future__ import annotations
 import argparse
 import ast
 import base64
-import csv
 from datetime import datetime, timedelta, timezone
 import hashlib
 import ipaddress
-import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -82,6 +80,7 @@ REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/qualification_host_setup.py",
     "scripts/dev/lite/qualification_host_admin.py",
     "scripts/dev/lite/qualification_host_enrollment.py",
+    "scripts/dev/lite/qualification_dependency_provenance.py",
     "scripts/dev/lite/qli-enroll",
     "scripts/dev/lite/qualification_delegated_authority.py",
     "scripts/dev/lite/qualification_trust_capsule.py",
@@ -273,6 +272,9 @@ BUNDLE_KEYS = {
     "file_digests",
     "file_metadata",
     "dependencies",
+    "dependency_provenance",
+    "native_prerequisites",
+    "source_materialization",
     "interpreter",
     "architecture",
     "entrypoints",
@@ -606,6 +608,60 @@ def _verify_bundle_dependency_closure(bundle_root: Path, file_digests: dict) -> 
                 pending.append(candidate)
 
 
+def _validate_source_materialization(value: object, source: dict) -> dict:
+    required = {"schema_version", "format", "relative_path", "sha256", "size",
+                "source_identity", "head"}
+    expected_source = {"repository": source["repository"], "branch": BRANCH,
+                       "commit": source["commit"], "tree": source["tree"]}
+    if (not isinstance(value, dict) or set(value) != required
+            or value["schema_version"] != "pocketlab-lite.qtc-source-materialization/v1"
+            or value["format"] != "git-bundle"
+            or value["relative_path"] != "source-materialization/reviewed-source.bundle"
+            or not _hex(value["sha256"], 64) or type(value["size"]) is not int
+            or value["size"] <= 0 or value["source_identity"] != expected_source
+            or value["head"] != source["commit"]):
+        _fail("QTC_SOURCE_MATERIALIZATION_INVALID")
+    return value
+
+
+def _validate_dependency_provenance(record: dict) -> None:
+    dependencies = record.get("dependencies")
+    provenance = record.get("dependency_provenance")
+    if (not isinstance(dependencies, list) or not isinstance(provenance, list)
+            or len(dependencies) != len(provenance)):
+        _fail("QTC_DEPENDENCY_PROVENANCE_INVALID")
+    expected = []
+    for item in dependencies:
+        if (not isinstance(item, dict) or set(item) != {"name", "version", "digest"}
+                or not _name(item["name"]) or not _name(item["version"])
+                or not _hex(item["digest"], 64)):
+            _fail("QTC_BUNDLE_DEPENDENCIES_INVALID")
+        expected.append(item["name"])
+    observed = []
+    for item in provenance:
+        if (not isinstance(item, dict) or set(item) != {"identity", "provenance"}
+                or not isinstance(item["identity"], dict)
+                or not isinstance(item["provenance"], dict)):
+            _fail("QTC_DEPENDENCY_PROVENANCE_INVALID")
+        identity = item["identity"]
+        if (set(identity) != {"name", "version", "digest"}
+                or identity["name"] not in expected
+                or not _name(identity["version"]) or not _hex(identity["digest"], 64)
+                or item["provenance"].get("schema_version")
+                != "pocketlab-lite.qtc-dependency-provenance/v1"):
+            _fail("QTC_DEPENDENCY_PROVENANCE_INVALID")
+        if identity not in dependencies:
+            _fail("QTC_DEPENDENCY_PROVENANCE_INVALID")
+        observed.append(identity["name"])
+    if sorted(observed) != sorted(expected) or len(set(observed)) != len(observed):
+        _fail("QTC_DEPENDENCY_PROVENANCE_INVALID")
+    for item in provenance:
+        name = item["identity"]["name"]
+        current = _dependency_observation(name)
+        if current != item:
+            _fail("QTC_DEPENDENCY_CHANGED")
+
+
 def _outside(path: Path, root: Path) -> bool:
     try:
         return path.is_absolute() and not path.resolve(strict=False).is_relative_to(root.resolve(strict=False))
@@ -654,43 +710,126 @@ def _architecture() -> str:
         platform.machine().lower(), "unsupported")
 
 
-def _dependency_identity(name: str) -> dict:
+DEPENDENCY_NAMES = ("cryptography", "jsonschema")
+NATIVE_PREREQUISITES = (
+    ("git", Path("/usr/bin/git"), True),
+    ("systemctl", Path("/usr/bin/systemctl"), True),
+    ("ip", Path("/usr/sbin/ip"), True),
+    ("nft", Path("/usr/sbin/nft"), True),
+    ("nsenter", Path("/usr/bin/nsenter"), True),
+)
+
+
+def _dependency_observation(name: str) -> dict:
+    """Collect dependency evidence through the fixed system interpreter."""
+    if name not in DEPENDENCY_NAMES:
+        _fail("QTC_DEPENDENCY_SCOPE_INVALID")
+    module_root = Path(__file__).resolve().parent
+    code = (
+        "import json, sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import qualification_dependency_provenance as provenance\n"
+        "print(json.dumps(provenance.collect_local(sys.argv[2]), sort_keys=True, "
+        "separators=(',', ':'), ensure_ascii=True))\n"
+    )
     try:
-        distribution = importlib.metadata.distribution(name)
-        record = distribution.read_text("RECORD") or ""
-        if not record.strip():
-            raise ValueError("RECORD required")
-        rows = list(csv.reader(record.splitlines()))
-        if not rows:
-            raise ValueError("RECORD empty")
-        trusted_roots = {Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()}
-        files = []
-        for row in rows:
-            if (not row or not row[0] or row[0].startswith("/")
-                    or ".." in Path(row[0]).parts):
-                raise ValueError("RECORD path invalid")
-            lexical = Path(distribution.locate_file(row[0]))
-            if lexical.is_symlink():
-                raise ValueError("dependency symlink")
-            path = lexical.resolve(strict=True)
-            info = path.lstat()
-            if (not any(path.is_relative_to(root) for root in trusted_roots)
-                    or not path.is_file() or info.st_nlink != 1
-                    or stat.S_IMODE(info.st_mode) & 0o022):
-                raise ValueError("dependency custody invalid")
-            files.append({"path": row[0],
-                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-        identity = {
-            "record": record,
-            "files": sorted(files, key=lambda item: item["path"]),
-            "roots": sorted(map(str, trusted_roots)),
-            "interpreter": str(INTERPRETER_PATH),
-        }
-        return {"name": name, "version": distribution.version,
-                "digest": p.digest(identity)}
-    except (importlib.metadata.PackageNotFoundError, OSError, TypeError, ValueError,
-            UnicodeError) as exc:
+        _trusted_interpreter()
+        result = subprocess.run(
+            [str(INTERPRETER_PATH), "-I", "-c", code, str(module_root), name],
+            check=True, timeout=30, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "PYTHONNOUSERSITE": "1"},
+        )
+        value = json.loads(result.stdout)
+    except (OSError, subprocess.SubprocessError, TypeError, ValueError,
+            UnicodeError, json.JSONDecodeError) as exc:
         raise QTCError("QTC_DEPENDENCY_UNAVAILABLE:" + name) from exc
+    identity = value.get("identity") if isinstance(value, dict) else None
+    provenance = value.get("provenance") if isinstance(value, dict) else None
+    if (not isinstance(identity, dict) or set(identity) != {"name", "version", "digest"}
+            or identity["name"] != name or not _name(identity["version"])
+            or not _hex(identity["digest"], 64) or not isinstance(provenance, dict)
+            or provenance.get("schema_version") != "pocketlab-lite.qtc-dependency-provenance/v1"):
+        _fail("QTC_DEPENDENCY_PROVENANCE_INVALID:" + name)
+    return {"identity": identity, "provenance": provenance}
+
+
+def _dependency_identity(name: str) -> dict:
+    return _dependency_observation(name)["identity"]
+
+
+def _dependency_provenance(name: str) -> dict:
+    return _dependency_observation(name)["provenance"]
+
+
+def _native_prerequisites() -> list[dict]:
+    """Inventory only the fixed native tools used by the protected path."""
+    observed = []
+    for name, lexical, required in NATIVE_PREREQUISITES:
+        current = lexical
+        chain = []
+        seen: set[Path] = set()
+        status = "verified"
+        reason = ""
+        resolved = None
+        digest = None
+        try:
+            for _ in range(8):
+                if current in seen or not current.is_absolute() or not current.is_relative_to(Path("/usr")):
+                    status, reason = "invalid", "DEPENDENCY_PATH_UNSUPPORTED"
+                    break
+                seen.add(current)
+                info = current.lstat()
+                chain.append({"path": str(current), "uid": info.st_uid,
+                              "mode": stat.S_IMODE(info.st_mode),
+                              "type": "symlink" if stat.S_ISLNK(info.st_mode) else "regular"})
+                if stat.S_ISLNK(info.st_mode):
+                    current = (current.parent / os.readlink(current)).resolve(strict=False)
+                    continue
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                        or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022):
+                    status, reason = "invalid", "DEPENDENCY_CUSTODY_INVALID"
+                    break
+                resolved = str(current)
+                digest = _file_digest(current)
+                break
+            else:
+                status, reason = "invalid", "DEPENDENCY_CUSTODY_INVALID"
+        except FileNotFoundError:
+            status, reason = "missing", "DEPENDENCY_NOT_INSTALLED"
+        except (OSError, QTCError):
+            status, reason = "invalid", "DEPENDENCY_CUSTODY_INVALID"
+        item = {"name": name, "path": str(lexical), "required": required,
+                "status": status, "reason": reason, "resolved_path": resolved,
+                "sha256": digest, "chain": chain}
+        observed.append(item)
+    return observed
+
+
+def _validate_native_prerequisites(value: object, *, require_verified: bool = False) -> list[dict]:
+    if (not isinstance(value, list) or len(value) != len(NATIVE_PREREQUISITES)
+            or [item.get("name") for item in value if isinstance(item, dict)]
+            != [item[0] for item in NATIVE_PREREQUISITES]):
+        _fail("QTC_NATIVE_PREREQUISITES_INVALID")
+    for item, (name, lexical, required) in zip(value, NATIVE_PREREQUISITES):
+        if (not isinstance(item, dict)
+                or set(item) != {"name", "path", "required", "status", "reason",
+                                  "resolved_path", "sha256", "chain"}
+                or item["name"] != name or item["path"] != str(lexical)
+                or item["required"] is not required
+                or item["status"] not in {"verified", "missing", "invalid"}
+                or not isinstance(item["reason"], str)
+                or (item["status"] == "verified"
+                    and (not isinstance(item["resolved_path"], str)
+                         or not _hex(item["sha256"], 64)))
+                or (item["status"] != "verified"
+                    and (item["resolved_path"] is not None or item["sha256"] is not None))
+                or not isinstance(item["chain"], list)
+                or (item["status"] == "verified" and not item["chain"])):
+            _fail("QTC_NATIVE_PREREQUISITES_INVALID")
+        if require_verified and (item["required"] and item["status"] != "verified"):
+            _fail("QTC_NATIVE_PREREQUISITE_UNAVAILABLE:" + name)
+    return value
 
 
 def _validate_bundle_file_metadata(metadata: object, relative: str,
@@ -1162,6 +1301,7 @@ def _bundle_record(policy: dict, checked: dict) -> tuple[dict, Path]:
             or source["repository"] != REPOSITORY or not _hex(source["commit"], 40)
             or not _hex(source["tree"], 40)):
         _fail("QTC_BUNDLE_SOURCE_IDENTITY_INVALID")
+    _validate_source_materialization(record["source_materialization"], source)
     entrypoints = record["entrypoints"]
     if (not isinstance(entrypoints, dict) or set(entrypoints) != set(SERVICE_NAMES)
             or any(entrypoints[name] != SERVICE_UNITS[name] for name in SERVICE_NAMES)):
@@ -1180,14 +1320,10 @@ def _bundle_record(policy: dict, checked: dict) -> tuple[dict, Path]:
     for relative in REQUIRED_BUNDLE_FILES:
         _validate_bundle_file_metadata(file_metadata[relative], relative,
                                         owner=checked["administrator"]["uid"])
-    if (not isinstance(record["dependencies"], list)
-            or any(not isinstance(item, dict) or set(item) != {"name", "version", "digest"}
-                   or not _name(item["name"]) or not _name(item["version"])
-                   or not _hex(item["digest"], 64) for item in record["dependencies"])):
-        _fail("QTC_BUNDLE_DEPENDENCIES_INVALID")
-    for dependency in record["dependencies"]:
-        if _dependency_identity(dependency["name"]) != dependency:
-            _fail("QTC_DEPENDENCY_CHANGED")
+    _validate_dependency_provenance(record)
+    _validate_native_prerequisites(record["native_prerequisites"], require_verified=True)
+    if record["native_prerequisites"] != _native_prerequisites():
+        _fail("QTC_NATIVE_PREREQUISITE_CHANGED")
     interpreter = record["interpreter"]
     if (not isinstance(interpreter, dict) or set(interpreter) != {"path", "resolved_path", "sha256"}
             or interpreter["path"] != str(INTERPRETER_PATH)
@@ -1261,6 +1397,9 @@ def verify_trusted_bundle(policy: dict, checked: dict) -> dict:
         "file_digests": observed,
         "file_metadata": record["file_metadata"],
         "dependencies": record["dependencies"],
+        "dependency_provenance": record["dependency_provenance"],
+        "native_prerequisites": record["native_prerequisites"],
+        "source_materialization": record["source_materialization"],
         "interpreter": record["interpreter"],
         "architecture": record["architecture"],
         "entrypoints": record["entrypoints"],

@@ -38,6 +38,9 @@ DNS_IPV6_SET = "qtc_dns_servers_v6"
 MAX_OUTPUT = 256 * 1024
 VOLATILE_KEYS = {"counter", "handle"}
 HOST_RE = __import__("re").compile(r"^[a-z0-9.-]{1,253}$")
+FIXED_NATIVE_DESTINATION = ("198.51.100.1", 443)
+FIXED_NATIVE_DNS = ("192.0.2.53", 53)
+FIXED_NATIVE_PRODUCTION_ROUTE = ("203.0.113.1", 443)
 
 
 class EnforcementError(ValueError):
@@ -341,6 +344,57 @@ def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
             "allowed_set": ALLOWED_SET, "ruleset_digest": digest,
             "destination_bindings": observed_bindings,
             "production_access": False, "sanitized": True}
+
+
+def _tcp_denied(target: tuple[str, int]) -> bool:
+    """Return true only when the fixed reserved target cannot be reached."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
+        connection.settimeout(1.0)
+        try:
+            connection.connect(target)
+        except (OSError, socket.timeout):
+            return True
+        return False
+
+
+def _dns_denied() -> bool:
+    """Probe one reserved DNS address without using a caller-selected name."""
+    query = bytes.fromhex(
+        "123401000001000000000000"
+        "08706f636b65746c616207696e76616c69640000010001")
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as connection:
+        connection.settimeout(1.0)
+        try:
+            connection.connect(FIXED_NATIVE_DNS)
+            connection.send(query)
+            return not bool(connection.recv(512))
+        except (OSError, socket.timeout):
+            return True
+
+
+def observe_effective_denials(*, allowed_hosts: list[str], expected_bindings: dict,
+                              expected_digest: str | None = None) -> dict:
+    """Read back native policy and run only the fixed reserved denial probes.
+
+    The reserved TEST-NET addresses are harmless development-only targets.  No
+    caller-controlled address, hostname, URL or command reaches this function.
+    The caller must still combine this result with the independent observer's
+    identity, run and freshness checks before admitting qualification.
+    """
+    readback(allowed_hosts=allowed_hosts, expected_digest=expected_digest,
+             namespace_path=None, expected_bindings=expected_bindings)
+    destination_denied = _tcp_denied(FIXED_NATIVE_DESTINATION)
+    dns_denied = _dns_denied()
+    production_denied = _tcp_denied(FIXED_NATIVE_PRODUCTION_ROUTE)
+    observed = destination_denied and dns_denied and production_denied
+    return {
+        "status": "observed" if observed else "not_observed",
+        "reason": "fixed-reserved-native-denials-observed" if observed
+        else "fixed-reserved-native-denial-incomplete",
+        "destination_denial_observed": destination_denied,
+        "dns_denial_observed": dns_denied,
+        "production_route_denial_observed": production_denied,
+    }
 
 
 def _cgroup_text(path: Path, name: str) -> str:

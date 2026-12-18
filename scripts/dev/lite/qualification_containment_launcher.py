@@ -358,7 +358,7 @@ def _network_probe(policy: dict) -> dict:
             "allowed_hosts_digest": p.digest(sorted(egress["allowed_hosts"])),
             "destination_bindings_digest": p.digest(egress["destination_bindings"]),
             "network_namespace": egress["network_namespace"],
-            "production_access": policy.get("production_access") is False,
+            "production_access": policy.get("production_access"),
             "egress_policy_digest": egress.get("policy_digest"),
         },
         "application_behavior": {
@@ -385,6 +385,17 @@ def _network_probe(policy: dict) -> dict:
         "probe_host": host,
         "evidence_dimensions": evidence_dimensions,
     }
+
+
+def _native_enforcement_observation(policy: dict, containment: dict) -> dict:
+    """Use the fixed native owner; never derive native evidence from app output."""
+    import qualification_containment_enforcement as enforcement
+    egress = policy["egress"]
+    return enforcement.observe_effective_denials(
+        allowed_hosts=sorted(egress["allowed_hosts"]),
+        expected_bindings=egress["destination_bindings"],
+        expected_digest=containment.get("enforcement_config_sha256"),
+    )
 
 
 def behavioral_probe(policy: dict, run_id: str, *, containment: dict,
@@ -415,6 +426,15 @@ def behavioral_probe(policy: dict, run_id: str, *, containment: dict,
         _fail("QTC_PROBE_RESOURCE_SCOPE_UNPROVED")
     network = _network_probe(policy)
     dimensions = network.get("evidence_dimensions")
+    native = _native_enforcement_observation(policy, containment)
+    if not isinstance(dimensions, dict):
+        _fail("QTC_PROBE_EVIDENCE_DIMENSIONS_INVALID")
+    # The application probe cannot promote its own placeholder native fields.
+    # Replace them only with the fixed native observation owner result.
+    dimensions["effective_native_enforcement"] = native
+    network["dns_contained"] = native.get("dns_denial_observed") is True
+    network["destination_restriction"] = native.get("destination_denial_observed") is True
+    network["production_isolation"] = native.get("production_route_denial_observed") is True
     application = dimensions.get("application_behavior") if isinstance(dimensions, dict) else None
     native = dimensions.get("effective_native_enforcement") if isinstance(dimensions, dict) else None
     if (not isinstance(application, dict) or not isinstance(native, dict)

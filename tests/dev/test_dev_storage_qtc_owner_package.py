@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 import os
+import subprocess
 import sys
 
 import pytest
@@ -25,6 +27,17 @@ def _fake_plan() -> dict:
         "tree": "b" * 40,
         "dirty": False,
     }
+    dependency = {"name": "fixture", "version": "1", "digest": "d" * 64}
+    source_materialization = {
+        "schema_version": "pocketlab-lite.qtc-source-materialization/v1",
+        "format": "git-bundle",
+        "relative_path": "source-materialization/reviewed-source.bundle",
+        "sha256": hashlib.sha256(b"fixture-bundle").hexdigest(),
+        "size": len(b"fixture-bundle"),
+        "source_identity": {"repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+                             "commit": source["commit"], "tree": source["tree"]},
+        "head": source["commit"],
+    }
     bundle = {
         "source_identity": source,
         "file_digests": {"scripts/fixed.py": "c" * 64},
@@ -34,7 +47,14 @@ def _fake_plan() -> dict:
             "protected_destination": "/opt/pocketlab-qualification/bootstrap/source/scripts/fixed.py",
             "entrypoint": False, "sha256": "c" * 64,
         }},
-        "dependencies": [{"name": "fixture", "version": "1", "digest": "d" * 64}],
+        "dependencies": [dependency],
+        "dependency_provenance": [{
+            "identity": dependency,
+            "provenance": {"schema_version": "pocketlab-lite.qtc-dependency-provenance/v1",
+                            "kind": "fixture"},
+        }],
+        "native_prerequisites": qtc._native_prerequisites(),
+        "source_materialization": source_materialization,
         "interpreter": {"path": "/usr/bin/python3", "resolved_path": "/usr/bin/python3",
                         "sha256": "e" * 64},
         "architecture": "x86_64",
@@ -75,6 +95,21 @@ def _fake_plan() -> dict:
     return plan
 
 
+def _fake_bundle_writer(_root, output):
+    output.write_bytes(b"fixture-bundle")
+    os.chmod(output, 0o600)
+    return {
+        "schema_version": "pocketlab-lite.qtc-source-materialization/v1",
+        "format": "git-bundle",
+        "relative_path": "source-materialization/reviewed-source.bundle",
+        "sha256": hashlib.sha256(b"fixture-bundle").hexdigest(),
+        "size": len(b"fixture-bundle"),
+        "source_identity": {"repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+                             "commit": "a" * 40, "tree": "b" * 40},
+        "head": "a" * 40,
+    }
+
+
 def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
     monkeypatch, tmp_path
 ):
@@ -89,6 +124,7 @@ def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
     plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
         plan["bundle"]["file_digests"]["scripts/fixed.py"]
     monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
     package_parent = Path("/tmp")
     package = package_parent / f"pocketlab-qtc-fixture-{os.getpid()}"
     if package.exists():
@@ -126,6 +162,7 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
     plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
         plan["bundle"]["file_digests"]["scripts/fixed.py"]
     monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
     package = Path("/tmp") / f"pocketlab-qtc-owner-{os.getpid()}"
     if package.exists():
         pytest.fail("fixture package collision")
@@ -182,3 +219,102 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
         if package.exists():
             import shutil
             shutil.rmtree(package)
+
+
+def test_exact_git_bundle_materialization_binds_commit_tree_and_safe_config(tmp_path):
+    repo = tmp_path / "source"
+    repo.mkdir()
+    env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": os.devnull}
+    subprocess.run(["git", "init", "--quiet", "--initial-branch", qtc.BRANCH, str(repo)],
+                   check=True, env=env)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "fixture@example.invalid"],
+                   check=True, env=env)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Fixture"],
+                   check=True, env=env)
+    (repo / "tracked.txt").write_text("exact\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "tracked.txt"], check=True, env=env)
+    subprocess.run(["git", "-C", str(repo), "commit", "--quiet", "-m", "fixture"],
+                   check=True, env=env)
+    subprocess.run(["git", "-C", str(repo), "remote", "add", "origin",
+                    "https://github.com/" + qtc.REPOSITORY], check=True, env=env)
+    source = qtc.source_identity(repo)
+    plan = _fake_plan()
+    plan["source_identity"] = source
+    plan["bundle"]["source_identity"] = source
+    plan["bundle"]["source_materialization"] = {}
+    bundle = tmp_path / "reviewed-source.bundle"
+    materialization = enrollment._git_bundle(repo, bundle)
+    plan["bundle"]["source_materialization"] = materialization
+    plan["plan_id"] = enrollment._plan_identity(plan)
+    destination = tmp_path / "materialized"
+    result = enrollment._materialize_git_bundle(bundle, destination, plan, owner=os.geteuid())
+    assert result["status"] == "SOURCE_MATERIALIZED"
+    observed = qtc.source_identity(destination)
+    assert {key: observed[key] for key in ("repository", "branch", "commit", "tree", "dirty")} == source
+    config = subprocess.run(["git", "-C", str(destination), "config", "--local",
+                             "--get", "core.hooksPath"], check=True, env=env,
+                            stdout=subprocess.PIPE, text=True).stdout.strip()
+    assert config == "/dev/null"
+    changed = tmp_path / "changed.bundle"
+    changed.write_bytes(bundle.read_bytes() + b"changed")
+    with pytest.raises(enrollment.EnrollmentError, match="QTC_SOURCE_MATERIALIZATION_INVALID"):
+        enrollment._materialize_git_bundle(changed, tmp_path / "changed-materialized", plan,
+                                           owner=os.geteuid())
+
+
+def test_owner_helper_rejects_linked_and_writable_package_custody(monkeypatch, tmp_path):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/fixed.py").write_text("fixed\n", encoding="utf-8")
+    monkeypatch.setattr(qtc, "REQUIRED_BUNDLE_FILES", ("scripts/fixed.py",))
+    plan = _fake_plan()
+    plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
+        repo / "scripts/fixed.py")
+    plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
+        plan["bundle"]["file_digests"]["scripts/fixed.py"]
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
+    package = tmp_path / "package"
+    try:
+        result = enrollment.prepare_review_package(repo, package)
+        member = package / "package-manifest.json"
+        member.unlink()
+        member.symlink_to(package / "proposed-plan.json")
+        with pytest.raises(enrollment.EnrollmentError,
+                           match="QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID"):
+            enrollment.authorize_review(package, result["package_identity"],
+                                        tmp_path / "missing.pub", tmp_path / "missing.key",
+                                        tmp_path / "approval.json")
+
+        import shutil
+        shutil.rmtree(package)
+        result = enrollment.prepare_review_package(repo, package)
+        os.link(package / "owner-procedure.md", tmp_path / "hardlink.md")
+        with pytest.raises(enrollment.EnrollmentError,
+                           match="QTC_REVIEW_PACKAGE_METADATA_INVALID"):
+            enrollment.authorize_review(package, result["package_identity"],
+                                        tmp_path / "missing.pub", tmp_path / "missing.key",
+                                        tmp_path / "approval-hardlink.json")
+        (tmp_path / "hardlink.md").unlink()
+
+        shutil.rmtree(package)
+        unsafe_parent = tmp_path / "unsafe-parent"
+        unsafe_parent.mkdir()
+        os.chmod(unsafe_parent, 0o777)
+        unsafe_package = unsafe_parent / "package"
+        with pytest.raises(enrollment.EnrollmentError,
+                           match="QTC_CUSTODY_ANCESTOR_INVALID"):
+            enrollment.prepare_review_package(repo, unsafe_package)
+    finally:
+        import shutil
+        if (tmp_path / "hardlink.md").exists():
+            (tmp_path / "hardlink.md").unlink()
+        unsafe_parent = tmp_path / "unsafe-parent"
+        if unsafe_parent.exists():
+            os.chmod(unsafe_parent, 0o700)
+        if package.exists():
+            shutil.rmtree(package)
+        if unsafe_parent.exists():
+            shutil.rmtree(unsafe_parent)

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 from qualification_host_setup import prepare_unprivileged
 from qualification_ql_i import RunState, RunStateError
-import dev_storage_policy as policy
+import dev_storage_policy as policy_module
 import dev_storage_archive as archive
 
 spec = importlib.util.spec_from_file_location(
@@ -128,12 +128,25 @@ def test_ql_v04_dispatch_is_source_limited_to_external_trust_readback(monkeypatc
     monkeypatch.setattr(driver, "_case",
                         lambda *_args, **_kwargs: pytest.fail("QL-V04 must not run a producer"))
     import qualification_anchor as anchor
+    checkpoint = {"schema_version": "fixture-anchor/v1", "sequence": 1,
+                  "state": {"workspace": "fixture", "scopes": {}}}
+    checkpoint_digest = policy_module.digest(checkpoint)
     monkeypatch.setattr(anchor, "read_current",
-                        lambda *_args, **_kwargs: {"status": "current-proof", "production_access": False,
-                                                   "sanitized": True})
+                        lambda *_args, **_kwargs: {
+                            "status": "fresh_current_proof", "pending": False,
+                            "nonce_bound": True, "replay_rejected_by_service": True,
+                            "wrong_peer_rejected_by_client": True,
+                            "wrong_key_rejected_by_client": True,
+                            "checkpoint": checkpoint,
+                            "checkpoint_digest": checkpoint_digest,
+                            "sequence": 1,
+                            "view": {"current_digest": checkpoint_digest},
+                            "production_access": False, "sanitized": True,
+                        })
     import qualification_credentials as credentials
     monkeypatch.setattr(credentials, "discover",
                         lambda *_args, **_kwargs: {"status": "credentials-proof",
+                                                   "execution_authorization": False,
                                                    "production_access": False, "sanitized": True})
     policy = {"source_head": "b" * 40, "source_tree": "c" * 40,
               "workspace": "d" * 64, "repository": "fixture", "branch": "fixture",
@@ -142,9 +155,50 @@ def test_ql_v04_dispatch_is_source_limited_to_external_trust_readback(monkeypatc
                               selected_stages=driver.QL_V_STAGES["QL-V04"])
     assert calls == ["anchor"]
     assert observations[0]["status"] == "external_trust_readback"
+    assert observations[0]["schema_version"] == driver.EXTERNAL_TRUST_OBSERVATION_VERSION
     assert observations[0]["mutations"] is False
     assert observations[0]["qualification_complete"] is False
     assert result["stages"]
+
+
+def test_external_trust_checkpoint_consumer_requires_exact_nested_proof():
+    expected = binding()
+    checkpoint = {"schema_version": "fixture-anchor/v1", "sequence": 7,
+                  "state": {"workspace": "fixture", "scopes": {}}}
+    digest = policy_module.digest(checkpoint)
+    observation = {
+        "schema_version": driver.EXTERNAL_TRUST_OBSERVATION_VERSION,
+        "status": "external_trust_readback",
+        "anchor": {"status": "fresh_current_proof", "pending": False,
+                    "nonce_bound": True, "replay_rejected_by_service": True,
+                    "wrong_peer_rejected_by_client": True,
+                    "wrong_key_rejected_by_client": True,
+                    "checkpoint": checkpoint, "checkpoint_digest": digest,
+                    "sequence": 7, "view": {"current_digest": digest}},
+        "credentials": {"execution_authorization": False,
+                        "production_access": False, "sanitized": True},
+        "mutations": False, "qualification_complete": False,
+        "transition_owner": "QL-V05", "terminal_credential_owner": "QL-V06",
+        "qualification_run_id": expected["qualification_run_id"],
+        "source_commit": expected["candidate_commit"],
+        "source_tree": expected["candidate_tree"],
+        "production_access": False, "sanitized": True,
+    }
+    assert driver._checkpoint_from_external_trust_observation(
+        observation, expected_binding=expected) == checkpoint
+
+    wrong_digest = {**observation, "anchor": {
+        **observation["anchor"], "checkpoint_digest": "0" * 64}}
+    with pytest.raises(driver.Blocked, match="QLI_C3_CHECKPOINT_READBACK_INCOMPLETE"):
+        driver._checkpoint_from_external_trust_observation(wrong_digest,
+                                                            expected_binding=expected)
+
+    missing_checkpoint = {**observation, "anchor": {
+        key: value for key, value in observation["anchor"].items()
+        if key != "checkpoint"}}
+    with pytest.raises(driver.Blocked, match="QLI_C3_CHECKPOINT_READBACK_INCOMPLETE"):
+        driver._checkpoint_from_external_trust_observation(
+            missing_checkpoint, expected_binding=expected)
 
 
 def test_stage_selection_is_rejected_for_read_only_status(monkeypatch):
@@ -186,11 +240,11 @@ def test_resource_observation_is_durable_and_immutable(tmp_path):
         "peak_processes": 1,
     }
     reservation = {"case_id": "Q4-005", "scope_identity": observation["scope_identity"],
-                   "observation_digest": policy.digest(observation), "observation": observation}
+                   "observation_digest": policy_module.digest(observation), "observation": observation}
     state.record_resource_observation(reservation)
     saved = state.read()["resource_reservation"]
     assert saved["state"] == "observed"
-    assert saved["observations"]["Q4-005"]["observation_digest"] == policy.digest(observation)
+    assert saved["observations"]["Q4-005"]["observation_digest"] == policy_module.digest(observation)
     changed = {**observation, "cpu_usec": 3}
     with pytest.raises(RunStateError, match="QLI_RESOURCE_OBSERVATION_DIGEST_INVALID"):
         state.record_resource_observation({**reservation, "observation": changed})

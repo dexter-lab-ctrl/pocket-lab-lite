@@ -136,7 +136,7 @@ evidence database had been introduced at that time.
 | QLI-G27 | PARTIAL_SOURCE | Dedicated QL-V handover; full workflow remains blocked on source |
 | QLI-G28 | DEFERRED_EXECUTION | External GitHub publication readback required |
 | QLI-G29 | SOURCE_IMPLEMENTED | No production path modified or expanded |
-| QLI-G30 | DEFERRED_EXECUTION | Source only; all qualification deferred |
+| QLI-G30 | SOURCE_IMPLEMENTED_UNVALIDATED | Historical source-only execution boundary is tracked separately from future QL-V qualification |
 
 ## Handover and rollback
 
@@ -584,12 +584,13 @@ or wrong-key P4 receipts remain blocked.
 
 ## FEC residual blocker closure — source disposition
 
-The current residual correction keeps source and qualification statuses
+The current residual correction keeps source, fixture and qualification statuses
 separate. Protected staging now binds the exact Git repository, branch, commit,
 tree, executable intent, file ownership/mode metadata, complete dependency
-closure and plan digest. The review package is private, mode `0600`, and its
-approval helper requires an independently supplied package identity before it
-can sign; no Owner key or protected staging effect is performed here.
+closure, source-materialization digest and plan digest. The review package is
+private, mode `0600`, and its approval helper requires an independently supplied
+package identity before it can sign; no Owner key or protected staging effect is
+performed here.
 
 Containment evidence is represented as three explicit dimensions: configured
 policy, application behavior and effective native enforcement. URL rejection,
@@ -597,5 +598,10 @@ resolver output, redirect handling and sanitized environment are not native
 enforcement evidence; missing native denial readback remains fail-closed and
 unvalidated. QL-V04 is a read-only external trust readback, while C3
 transition and terminal credential disposition remain owned by QL-V05 and
-QL-V06. These source corrections do not close QLI-G05, QLI-G27 or QLI-G30 as
-observed qualification gates; QLI-G30 remains `DEFERRED_EXECUTION`.
+QL-V06. These source corrections do not close QLI-G05 or QLI-G27 as observed
+qualification gates. QLI-G30 retains its original meaning, `Source-only
+execution boundary respected`: the historical source record is tracked as
+`SOURCE_IMPLEMENTED_UNVALIDATED` because the available handover evidence is not
+a complete independent historical audit. The current FEC continuation scope is
+reported separately, and actual QL-V execution remains `DEFERRED_EXECUTION` and
+unvalidated.

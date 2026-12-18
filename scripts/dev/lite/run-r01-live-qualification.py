@@ -47,6 +47,13 @@ VERSION = "pocketlab-lite.r01-live-run/v2"
 LIMIT = 64 * 1024
 LEGACY_STAGES = ("github", "pypi", "anchor")
 RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+EXTERNAL_TRUST_OBSERVATION_VERSION = "pocketlab-lite.qli-external-trust-observation/v1"
+EXTERNAL_TRUST_OBSERVATION_KEYS = {
+    "schema_version", "status", "anchor", "credentials", "mutations",
+    "qualification_complete", "transition_owner", "terminal_credential_owner",
+    "qualification_run_id", "source_commit", "source_tree", "production_access",
+    "sanitized",
+}
 QL_V_STAGES = {
     "QL-V01": ("host",),
     "QL-V02": ("authority",),
@@ -566,13 +573,14 @@ def _authority(policy, run_id):
             "production_access": False, "sanitized": True}
 
 
-def _external_trust_readback(policy):
+def _external_trust_readback(policy, qualification_run_id):
     """Read current external trust and credential state without changing either."""
     from qualification_anchor import read_current
     from qualification_credentials import discover as discover_credentials
     anchor = read_current(policy, ROOT)
     credentials = discover_credentials(policy, ROOT)
     return {
+        "schema_version": EXTERNAL_TRUST_OBSERVATION_VERSION,
         "status": "external_trust_readback",
         "anchor": anchor,
         "credentials": credentials,
@@ -580,9 +588,52 @@ def _external_trust_readback(policy):
         "qualification_complete": False,
         "transition_owner": "QL-V05",
         "terminal_credential_owner": "QL-V06",
+        "qualification_run_id": qualification_run_id,
+        "source_commit": policy["source_head"],
+        "source_tree": policy["source_tree"],
         "production_access": False,
         "sanitized": True,
     }
+
+
+def _checkpoint_from_external_trust_observation(value: object, *, expected_binding: dict) -> dict:
+    """Consume only the versioned QL-V04 wrapper produced by this run."""
+    if (not isinstance(value, dict) or set(value) != EXTERNAL_TRUST_OBSERVATION_KEYS
+            or value["schema_version"] != EXTERNAL_TRUST_OBSERVATION_VERSION
+            or value["status"] != "external_trust_readback"
+            or value["mutations"] is not False
+            or value["qualification_complete"] is not False
+            or value["transition_owner"] != "QL-V05"
+            or value["terminal_credential_owner"] != "QL-V06"
+            or value["qualification_run_id"] != expected_binding.get("qualification_run_id")
+            or value["source_commit"] != expected_binding.get("candidate_commit")
+            or value["source_tree"] != expected_binding.get("candidate_tree")
+            or value["production_access"] is not False
+            or value["sanitized"] is not True):
+        raise Blocked("QLI_C3_EXTERNAL_TRUST_OBSERVATION_INVALID")
+    anchor = value["anchor"]
+    credentials = value["credentials"]
+    if (not isinstance(anchor, dict) or anchor.get("status") != "fresh_current_proof"
+            or anchor.get("pending") is not False
+            or anchor.get("nonce_bound") is not True
+            or anchor.get("replay_rejected_by_service") is not True
+            or anchor.get("wrong_peer_rejected_by_client") is not True
+            or anchor.get("wrong_key_rejected_by_client") is not True
+            or not isinstance(credentials, dict)
+            or credentials.get("execution_authorization") is not False
+            or credentials.get("production_access") is not False
+            or credentials.get("sanitized") is not True):
+        raise Blocked("QLI_C3_EXTERNAL_TRUST_OBSERVATION_INVALID")
+    checkpoint = anchor.get("checkpoint")
+    checkpoint_digest = anchor.get("checkpoint_digest")
+    view = anchor.get("view")
+    if (not isinstance(checkpoint, dict) or not isinstance(checkpoint_digest, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", checkpoint_digest)
+            or p.digest(checkpoint) != checkpoint_digest
+            or anchor.get("sequence") != checkpoint.get("sequence")
+            or not isinstance(view, dict) or view.get("current_digest") != checkpoint_digest):
+        raise Blocked("QLI_C3_CHECKPOINT_READBACK_INCOMPLETE")
+    return checkpoint
 
 
 def _runtime_prepare(policy, qli_run_id, state):
@@ -671,12 +722,13 @@ def _case(policy, digest, run_id, case, state_dir, evidence_binding):
 
 
 def _anchor_transition(policy, state_value, authority_binding, *, state=None):
-    from qualification_anchor import transition, read_current, reconcile
+    from qualification_anchor import transition, reconcile
     from qualification_independent_authority import SignerClient, request_document
-    current = state_value["stages"]["anchor"].get("observation") or read_current(policy, ROOT)
-    predecessor = current.get("checkpoint")
-    if not isinstance(predecessor, dict):
-        raise Blocked("QLI_C3_CHECKPOINT_READBACK_INCOMPLETE")
+    current = state_value["stages"]["anchor"].get("observation")
+    if current is None:
+        raise Blocked("QLI_C3_EXTERNAL_TRUST_OBSERVATION_REQUIRED")
+    predecessor = _checkpoint_from_external_trust_observation(
+        current, expected_binding=authority_binding)
     old_state = predecessor.get("state")
     if not isinstance(old_state, dict) or not isinstance(old_state.get("scopes"), dict):
         raise Blocked("QLI_C3_STATE_READBACK_INCOMPLETE")
@@ -982,7 +1034,7 @@ def _pipeline(state, directory, policy, digest, *, selected_stages=None):
         "authority": lambda: _authority(policy, qli_id),
         "github": lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding),
         "pypi": lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding),
-        "anchor": lambda: _external_trust_readback(policy),
+        "anchor": lambda: _external_trust_readback(policy, qli_id),
         # The backend release grant is deliberately admitted only after the
         # potentially long Enhanced producer lanes.  Its ten-minute lifetime
         # then covers checkpoint, independent promotion/recovery
@@ -1035,7 +1087,7 @@ def _recover_started(state, directory, *, allowed_stages=None):
         recover(lambda: _reconcile_producer(policy, digest, state, directory, case))
         return state.reconcile()
     if stage == "anchor":
-        recover(lambda: _external_trust_readback(policy))
+        recover(lambda: _external_trust_readback(policy, state.binding["qualification_run_id"]))
         return state.reconcile()
     if stage == "anchor_transition":
         from qualification_anchor import reconcile_transition

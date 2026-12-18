@@ -112,6 +112,16 @@ def _install_probe_fixtures(monkeypatch, containment: dict) -> None:
         },
     })
     monkeypatch.setattr(
+        launcher, "_native_enforcement_observation",
+        lambda _policy, _containment: {
+            "status": "observed",
+            "reason": "fixture native readback",
+            "destination_denial_observed": True,
+            "dns_denial_observed": True,
+            "production_route_denial_observed": True,
+        },
+    )
+    monkeypatch.setattr(
         launcher.resource, "getrlimit",
         lambda kind: (8, 8) if kind == launcher.resource.RLIMIT_NPROC else (1, 1),
     )

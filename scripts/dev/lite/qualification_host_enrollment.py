@@ -26,6 +26,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -73,6 +74,8 @@ REVIEW_ARTIFACTS = (
     "owner-approval-template.json", "bundle-manifest.json",
     "dependency-inventory.json", "package-manifest.json", "owner-procedure.md",
 )
+SOURCE_MATERIALIZATION_RELATIVE = "source-materialization/reviewed-source.bundle"
+PROTECTED_SOURCE_MATERIALIZATION = PROTECTED_BOOTSTRAP_ROOT / SOURCE_MATERIALIZATION_RELATIVE
 FIRST_ENROLLMENT_KEYS = {
     "schema_version", "executor_uid", "baseline_commit", "checkout", "evidence_root",
     "runtime_root", "network_namespace_path", "cgroup_parent", "allowed_hosts",
@@ -228,7 +231,42 @@ def _write_json(path: Path, value: dict, *, owner: int, mode: int) -> None:
             os.chown(path, owner, -1)
     except BaseException:
         temporary_path.unlink(missing_ok=True)
+
+
+def _write_json_exclusive(path: Path, value: dict, *, owner: int, mode: int) -> None:
+    """Publish one output without replacing a path that appeared in a race."""
+    if path.is_symlink() or not path.parent.is_dir() or path.exists():
+        raise EnrollmentError("QTC_ENROLLMENT_DESTINATION_INVALID")
+    fd = -1
+    created = False
+    complete = False
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+        created = True
+        os.fchmod(fd, mode)
+        if owner != os.geteuid():
+            os.fchown(fd, owner, -1)
+        payload = p.canonical(value)
+        offset = 0
+        while offset < len(payload):
+            written = os.write(fd, payload[offset:])
+            if written <= 0:
+                raise OSError("short exclusive write")
+            offset += written
+        os.fsync(fd)
+        complete = True
+    except EnrollmentError:
         raise
+    except (OSError, TypeError, ValueError) as exc:
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_WRITE_FAILED") from exc
+    finally:
+        if created and fd >= 0:
+            if not complete:
+                try:
+                    os.unlink(path)
+                except FileNotFoundError:
+                    pass
+            os.close(fd)
 
 
 def _write_bytes(path: Path, value: bytes, *, mode: int = 0o600) -> None:
@@ -289,53 +327,85 @@ def _bundle_file_metadata(root: Path) -> dict:
 
 
 def _dependency_identity(name: str) -> dict:
-    code = (
-        "import csv, hashlib, importlib.metadata, json, pathlib, sys, sysconfig\n"
-        "name = sys.argv[1]\n"
-        "distribution = importlib.metadata.distribution(name)\n"
-        "record = distribution.read_text('RECORD')\n"
-        "if not record or not record.strip(): raise ValueError('RECORD required')\n"
-        "rows = list(csv.reader(record.splitlines()))\n"
-        "if not rows: raise ValueError('RECORD empty')\n"
-        "trusted_roots = {pathlib.Path(sys.prefix).resolve(), pathlib.Path(sys.base_prefix).resolve()}\n"
-        "files = []\n"
-        "for row in rows:\n"
-        "    if not row or not row[0] or row[0].startswith('/') or '..' in pathlib.PurePosixPath(row[0]).parts:\n"
-        "        raise ValueError('RECORD path invalid')\n"
-        "    lexical = pathlib.Path(distribution.locate_file(row[0]))\n"
-        "    if lexical.is_symlink(): raise ValueError('dependency symlink')\n"
-        "    path = lexical.resolve(strict=True)\n"
-        "    info = path.lstat()\n"
-        "    if not any(path.is_relative_to(root) for root in trusted_roots) or not path.is_file() or info.st_nlink != 1 or info.st_mode & 0o022:\n"
-        "        raise ValueError('dependency custody invalid')\n"
-        "    files.append({'path': row[0], 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})\n"
-        "identity = {'record': record, 'files': sorted(files, key=lambda item: item['path']), 'roots': sorted(map(str, trusted_roots)), 'interpreter': '/usr/bin/python3'}\n"
-        "digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode()).hexdigest()\n"
-        "print(json.dumps({'name': name, 'version': distribution.version, 'digest': digest}, sort_keys=True))"
-    )
     try:
-        result = subprocess.run(
-            [str(qtc.INTERPRETER_PATH), "-c", code, name], check=True, timeout=10,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "PYTHONNOUSERSITE": "1"},
-        )
-        value = json.loads(result.stdout)
-        if not isinstance(value, dict) or set(value) != {"name", "version", "digest"}:
-            raise ValueError("dependency identity shape")
-        return value
-    except (OSError, subprocess.SubprocessError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        return qtc._dependency_observation(name)["identity"]
+    except qtc.QTCError as exc:
         raise EnrollmentError("QTC_ENROLLMENT_DEPENDENCY_UNAVAILABLE:" + name) from exc
+
+
+def _dependency_observation(name: str) -> dict:
+    try:
+        return qtc._dependency_observation(name)
+    except qtc.QTCError as exc:
+        raise EnrollmentError("QTC_ENROLLMENT_DEPENDENCY_UNAVAILABLE:" + name) from exc
+
+
+def _git_environment() -> dict[str, str]:
+    return {
+        "PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
+def _git_bundle(root: Path, output: Path) -> dict:
+    """Create and independently inspect one exact-source Git bundle."""
+    if output.exists() or output.is_symlink():
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_DESTINATION_EXISTS")
+    source = qtc.source_identity(root)
+    try:
+        subprocess.run(["git", "-C", str(root), "bundle", "create", str(output), "HEAD"],
+                       check=True, timeout=180, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, env=_git_environment())
+        subprocess.run(["git", "bundle", "verify", str(output)], check=True, timeout=60,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        heads = subprocess.run(["git", "bundle", "list-heads", str(output)], check=True,
+                               timeout=60, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, text=True, env=_git_environment()).stdout
+        expected_head = source["commit"]
+        if not any(line.split() and line.split()[0] == expected_head for line in heads.splitlines()):
+            raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_HEAD_INVALID")
+        info = output.stat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_CUSTODY_INVALID")
+        os.chmod(output, 0o600)
+        return {
+            "schema_version": "pocketlab-lite.qtc-source-materialization/v1",
+            "format": "git-bundle",
+            "relative_path": SOURCE_MATERIALIZATION_RELATIVE,
+            "sha256": _file_digest(output),
+            "size": info.st_size,
+            "source_identity": {
+                "repository": qtc.REPOSITORY, "branch": source["branch"],
+                "commit": source["commit"], "tree": source["tree"],
+            },
+            "head": source["commit"],
+        }
+    except EnrollmentError:
+        raise
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_UNAVAILABLE") from exc
+
+
+def _source_materialization_metadata(root: Path) -> dict:
+    with tempfile.TemporaryDirectory(prefix="qtc-source-bundle-") as temporary:
+        return _git_bundle(root, Path(temporary) / "reviewed-source.bundle")
 
 
 def _bundle(root: Path) -> dict:
     metadata = _bundle_file_metadata(root)
     files = {relative: item["sha256"] for relative, item in metadata.items()}
     resolved, interpreter_digest = qtc._trusted_interpreter()
+    observations = [_dependency_observation(name) for name in qtc.DEPENDENCY_NAMES]
     return {
         "source_identity": qtc.source_identity(root),
         "file_digests": files,
         "file_metadata": metadata,
-        "dependencies": [_dependency_identity(name) for name in ("cryptography", "jsonschema")],
+        "dependencies": [item["identity"] for item in observations],
+        "dependency_provenance": observations,
+        "native_prerequisites": qtc._native_prerequisites(),
+        "source_materialization": _source_materialization_metadata(root),
         "interpreter": {"path": str(qtc.INTERPRETER_PATH),
                         "resolved_path": str(resolved), "sha256": interpreter_digest},
         "architecture": qtc._architecture(),
@@ -378,7 +448,8 @@ def _plan_body(root: Path) -> dict:
                   "run_root": str(qtc.RUN_ROOT), "policy": str(qtc.POLICY_PATH),
                   "protected_plan": str(PROTECTED_PLAN),
                   "staged_source": str(PROTECTED_STAGED_SOURCE),
-                  "staging_manifest": str(PROTECTED_STAGING_MANIFEST)},
+                  "staging_manifest": str(PROTECTED_STAGING_MANIFEST),
+                  "source_materialization": str(PROTECTED_SOURCE_MATERIALIZATION)},
         "service_definitions": _service_definitions(),
         "required_operations": [
             "verify protected staged source against this exact bundle manifest",
@@ -468,6 +539,7 @@ def _staging_manifest(plan: dict) -> dict:
         "source_identity": plan["source_identity"],
         "file_digests": plan["bundle"]["file_digests"],
         "file_metadata": plan["bundle"]["file_metadata"],
+        "source_materialization": plan["bundle"]["source_materialization"],
         "plan_digest": _plan_digest(plan),
         "bundle_digest": p.digest(plan["bundle"]),
         "dependencies": plan["bundle"]["dependencies"],
@@ -476,6 +548,7 @@ def _staging_manifest(plan: dict) -> dict:
         "protected_destinations": {
             "bootstrap": str(PROTECTED_BOOTSTRAP_ROOT),
             "source": str(PROTECTED_STAGED_SOURCE),
+            "source_materialization": str(PROTECTED_SOURCE_MATERIALIZATION),
             "plan": str(PROTECTED_PLAN),
             "state": str(qtc.STATE_ROOT),
             "policy": str(qtc.POLICY_PATH),
@@ -508,6 +581,7 @@ def _staging_manifest(plan: dict) -> dict:
                      "authorization_lifetime_seconds": OWNER_APPROVAL_MAX_LIFETIME_SECONDS,
                      "rollback_scope": body["rollback"],
                      "owner_key_id": OWNER_APPROVAL_KEY_ID,
+                     "review_package_identity": "",
                      "public_key": "", "signature": "",
                      "production_access": False,
                      "qualification_execution": "not_started", "sanitized": True}
@@ -533,41 +607,121 @@ def _review_destination(root: Path, destination: Path) -> Path:
     return destination
 
 
-def _review_package_identity(package: Path) -> str:
-    """Hash package bytes and metadata without recursively hashing the digest file."""
-    package = package.expanduser().resolve(strict=True)
-    expected = set(REVIEW_ARTIFACTS) | {"digests.json"}
+def _check_ancestor_custody(path: Path, owner: int) -> None:
+    """Reject writable or linked ancestors around review/key/output files."""
+    candidate = path.expanduser()
+    if not candidate.is_absolute():
+        raise EnrollmentError("QTC_CUSTODY_PATH_INVALID")
+    current = candidate if candidate.is_dir() else candidate.parent
+    while True:
+        try:
+            info = current.lstat()
+        except OSError as exc:
+            raise EnrollmentError("QTC_CUSTODY_ANCESTOR_INVALID") from exc
+        mode = stat.S_IMODE(info.st_mode)
+        sticky = bool(info.st_mode & stat.S_ISVTX)
+        if (current.is_symlink() or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid not in {owner, 0}
+                or mode & 0o022 and not sticky):
+            raise EnrollmentError("QTC_CUSTODY_ANCESTOR_INVALID")
+        if current == current.parent:
+            break
+        current = current.parent
+
+
+def _read_verified_file(path: Path, *, owner: int, private: bool = False,
+                        code: str = "QTC_CUSTODY_FILE_INVALID") -> bytes:
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise EnrollmentError(code) from exc
+    try:
+        before = os.fstat(fd)
+        expected_mode = 0o600 if private else None
+        if (not stat.S_ISREG(before.st_mode) or before.st_uid != owner
+                or before.st_nlink != 1
+                or (expected_mode is not None and stat.S_IMODE(before.st_mode) != expected_mode)
+                or (expected_mode is None and stat.S_IMODE(before.st_mode) & 0o022)):
+            raise EnrollmentError(code)
+        if before.st_size > 256 * 1024 * 1024:
+            raise EnrollmentError(code)
+        chunks = []
+        remaining = before.st_size
+        while remaining:
+            chunk = os.read(fd, min(128 * 1024, remaining))
+            if not chunk:
+                raise EnrollmentError(code)
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        after = os.fstat(fd)
+        if ((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+                != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)):
+            raise EnrollmentError(code)
+        return b"".join(chunks)
+    except EnrollmentError:
+        raise
+    except OSError as exc:
+        raise EnrollmentError(code) from exc
+    finally:
+        os.close(fd)
+
+
+def _review_package_expected_files() -> set[str]:
+    expected = set(REVIEW_ARTIFACTS) | {"digests.json", SOURCE_MATERIALIZATION_RELATIVE}
     expected.update("bundle/" + relative for relative in qtc.REQUIRED_BUNDLE_FILES)
-    files = []
+    return expected
+
+
+def _review_package_snapshot(package: Path, *, require_digest: bool = False) -> dict[str, bytes]:
+    """Read one custody-checked package snapshot for identity and signing."""
+    package = package.expanduser()
+    if (not package.is_absolute() or package.is_symlink() or not package.is_dir()):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID")
+    owner = os.geteuid()
+    _check_ancestor_custody(package, owner)
+    root_info = package.lstat()
+    if (root_info.st_uid != owner or root_info.st_nlink < 2
+            or stat.S_IMODE(root_info.st_mode) & 0o022):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
+    expected = _review_package_expected_files()
+    if not require_digest:
+        expected.discard("digests.json")
+    snapshot: dict[str, bytes] = {}
     for current, directories, names in os.walk(package, topdown=True, followlinks=False):
         current_path = Path(current)
         directories[:] = sorted(directories)
         for name in directories:
             directory = current_path / name
-            if directory.is_symlink() or not directory.is_dir():
-                raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
+            info = directory.lstat()
+            if (directory.is_symlink() or not stat.S_ISDIR(info.st_mode)
+                    or info.st_uid not in {owner, 0} or info.st_nlink < 2
+                    or stat.S_IMODE(info.st_mode) & 0o022):
+                raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
         for name in sorted(names):
             path = current_path / name
             relative = path.relative_to(package).as_posix()
-            if relative == "digests.json":
-                info = path.lstat()
-                if (path.is_symlink() or not path.is_file() or info.st_nlink != 1
-                        or stat.S_IMODE(info.st_mode) != 0o600):
-                    raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
-                continue
-            if relative not in expected or path.is_symlink() or not path.is_file():
+            if relative not in expected or path.is_symlink():
                 raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
-            info = path.lstat()
-            if info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
-                raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
-            files.append({"path": relative, "file_type": "regular",
-                          "mode": stat.S_IMODE(info.st_mode),
-                          "sha256": _file_digest(path)})
-    actual = {item["path"] for item in files}
-    if actual != expected - {"digests.json"}:
+            snapshot[relative] = _read_verified_file(
+                path, owner=owner, private=True,
+                code="QTC_REVIEW_PACKAGE_METADATA_INVALID")
+    if set(snapshot) != expected:
         raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
+    return snapshot
+
+
+def _package_identity_from_snapshot(snapshot: dict[str, bytes]) -> str:
+    files = [{"path": relative, "file_type": "regular", "mode": 0o600,
+              "sha256": hashlib.sha256(raw).hexdigest()}
+             for relative, raw in snapshot.items() if relative != "digests.json"]
     return p.digest({"schema_version": REVIEW_PACKAGE_DIGEST_VERSION,
                      "files": sorted(files, key=lambda item: item["path"])})
+
+
+def _review_package_identity(package: Path) -> str:
+    """Hash one complete custody-checked package snapshot."""
+    return _package_identity_from_snapshot(_review_package_snapshot(package))
 
 
 def _owner_procedure(plan: dict, package_name: str) -> str:
@@ -585,10 +739,12 @@ bundle and dependency digests in `package-manifest.json`.
 1. The operating-system Owner independently establishes the Ed25519 approval key
    under Owner custody and publishes only its public key at
    `{OWNER_APPROVAL_PUBLIC_KEY_PATH}` with key id `{OWNER_APPROVAL_KEY_ID}`.
-2. Review `proposed-plan.json`, `bundle/`, `bundle-manifest.json`,
-   `proposed-staging-manifest.json`, `dependency-inventory.json`, and
-   `package-manifest.json` against the source and the intended development-only
-   effects. Do not add credentials or private keys to this package.
+2. Review `proposed-plan.json`, `bundle/`, `source-materialization/`,
+   `bundle-manifest.json`, `proposed-staging-manifest.json`,
+   `dependency-inventory.json`, and `package-manifest.json` against the source,
+   the exact dependency/native-prerequisite evidence and the intended
+   development-only effects. Do not add credentials or private keys to this
+   package. A missing mandatory native prerequisite keeps the package blocked.
 3. Use the fixed review helper; do not hand-assemble JSON. From the independently
    reviewed bundle, the Owner supplies the approval public-key file and its
    private key to the review-only command:
@@ -598,10 +754,22 @@ bundle and dependency digests in `package-manifest.json`.
    The helper signs only the canonical, digest-bound template and gives the
    authorization a maximum {OWNER_APPROVAL_MAX_LIFETIME_SECONDS}-second lifetime.
 4. The Owner-controlled staging procedure verifies the returned manifest, exact
-   bundle file digests, interpreter, architecture, dependency identities,
-   protected destinations, permitted effects, denied effects and rollback scope
-   before copying the reviewed source and manifest into the protected staging
-   root. This continuation does not perform that staging.
+   package identity, source bundle digest, bundle file digests, interpreter,
+   architecture, dependency provenance, native prerequisites, protected
+   destinations, permitted effects, denied effects and rollback scope. It then
+   copies the reviewed bundle and manifest into the fixed protected bootstrap
+   paths and runs the fixed source-materialization helper, which creates the
+   exact branch/commit/tree checkout with hooks, replacement objects, alternates
+   and unsafe Git configuration disabled. This continuation does not perform
+   that staging.
+   After the fixed protected plan, staging manifest and bundle have been
+   published under the paths in `protected_destinations`, run the no-argument
+   materialization step from the independently reviewed helper:
+
+   `sudo /usr/bin/python3 <reviewed-helper> materialize-staged-source --json`
+
+   The helper accepts no source, branch, command or destination arguments; it
+   verifies the bound bundle and materializes only the fixed protected source.
 5. Only after protected staging and custody checks succeed, invoke the fixed
    no-argument entrypoint:
 
@@ -640,11 +808,19 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         shutil.copyfile(source, output, follow_symlinks=False)
         os.chmod(output, 0o600)
+    source_bundle = target / SOURCE_MATERIALIZATION_RELATIVE
+    source_bundle.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    actual_materialization = _git_bundle(root, source_bundle)
+    if actual_materialization != plan["bundle"]["source_materialization"]:
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_CHANGED")
     bundle_manifest = {
         "schema_version": "pocketlab-lite.qtc-review-bundle/v1",
         "source_identity": plan["source_identity"],
         "file_digests": plan["bundle"]["file_digests"],
         "file_metadata": plan["bundle"]["file_metadata"],
+        "dependency_provenance": plan["bundle"]["dependency_provenance"],
+        "native_prerequisites": plan["bundle"]["native_prerequisites"],
+        "source_materialization": plan["bundle"]["source_materialization"],
         "bundle_digest": p.digest(plan["bundle"]),
         "dependencies": plan["bundle"]["dependencies"],
         "interpreter": plan["bundle"]["interpreter"],
@@ -665,6 +841,9 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         "required_bundle_files": list(qtc.REQUIRED_BUNDLE_FILES),
         "file_digests": plan["bundle"]["file_digests"],
         "dependencies": plan["bundle"]["dependencies"],
+        "dependency_provenance": plan["bundle"]["dependency_provenance"],
+        "native_prerequisites": plan["bundle"]["native_prerequisites"],
+        "source_materialization": plan["bundle"]["source_materialization"],
         "file_metadata": plan["bundle"]["file_metadata"],
         "interpreter": plan["bundle"]["interpreter"],
         "architecture": plan["bundle"]["architecture"],
@@ -682,6 +861,9 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     dependency_inventory = {
         "schema_version": "pocketlab-lite.qtc-dependency-inventory/v1",
         "dependencies": plan["bundle"]["dependencies"],
+        "dependency_provenance": plan["bundle"]["dependency_provenance"],
+        "native_prerequisites": plan["bundle"]["native_prerequisites"],
+        "source_materialization": plan["bundle"]["source_materialization"],
         "file_metadata": plan["bundle"]["file_metadata"],
         "interpreter": plan["bundle"]["interpreter"],
         "architecture": plan["bundle"]["architecture"],
@@ -742,11 +924,14 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     })
 
 
-def _load_review_package(package: Path) -> dict:
+def _load_review_package(package: Path, *, snapshot: dict[str, bytes] | None = None) -> dict:
+    snapshot = (_review_package_snapshot(package, require_digest=True)
+                if snapshot is None else snapshot)
+
     def load_file(relative: str) -> dict:
         try:
-            value = p.decode((package / relative).read_bytes())
-        except (OSError, ValueError, TypeError) as exc:
+            value = p.decode(snapshot[relative])
+        except (KeyError, ValueError, TypeError) as exc:
             raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID:" + relative) from exc
         if not isinstance(value, dict):
             raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID:" + relative)
@@ -758,9 +943,10 @@ def _load_review_package(package: Path) -> dict:
     bundle_manifest = load_file("bundle-manifest.json")
     dependency_inventory = load_file("dependency-inventory.json")
     digests = load_file("digests.json")
-    package_identity = _review_package_identity(package)
+    package_identity = _package_identity_from_snapshot(snapshot)
     expected_artifacts = {
-        relative: _file_digest(package / relative) for relative in REVIEW_ARTIFACTS
+        relative: hashlib.sha256(snapshot[relative]).hexdigest()
+        for relative in REVIEW_ARTIFACTS
     }
     expected_artifacts.update({
         "package_identity": package_identity,
@@ -776,14 +962,23 @@ def _load_review_package(package: Path) -> dict:
             or bundle_manifest.get("file_digests") != plan.get("bundle", {}).get("file_digests")
             or bundle_manifest.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
             or bundle_manifest.get("dependencies") != plan.get("bundle", {}).get("dependencies")
+            or bundle_manifest.get("dependency_provenance") != plan.get("bundle", {}).get("dependency_provenance")
+            or bundle_manifest.get("native_prerequisites") != plan.get("bundle", {}).get("native_prerequisites")
+            or bundle_manifest.get("source_materialization") != plan.get("bundle", {}).get("source_materialization")
             or bundle_manifest.get("interpreter") != plan.get("bundle", {}).get("interpreter")
             or bundle_manifest.get("architecture") != plan.get("bundle", {}).get("architecture")
             or dependency_inventory.get("dependencies") != plan.get("bundle", {}).get("dependencies")
+            or dependency_inventory.get("dependency_provenance") != plan.get("bundle", {}).get("dependency_provenance")
+            or dependency_inventory.get("native_prerequisites") != plan.get("bundle", {}).get("native_prerequisites")
+            or dependency_inventory.get("source_materialization") != plan.get("bundle", {}).get("source_materialization")
             or dependency_inventory.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
             or dependency_inventory.get("interpreter") != plan.get("bundle", {}).get("interpreter")
             or dependency_inventory.get("architecture") != plan.get("bundle", {}).get("architecture")
             or package_manifest.get("file_digests") != plan.get("bundle", {}).get("file_digests")
             or package_manifest.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
+            or package_manifest.get("dependency_provenance") != plan.get("bundle", {}).get("dependency_provenance")
+            or package_manifest.get("native_prerequisites") != plan.get("bundle", {}).get("native_prerequisites")
+            or package_manifest.get("source_materialization") != plan.get("bundle", {}).get("source_materialization")
             or set(digests) != {
                 "schema_version", "artifacts", "package_identity",
                 "package_identity_schema", "bundle_files", "production_access",
@@ -799,9 +994,15 @@ def _load_review_package(package: Path) -> dict:
             or digests.get("sanitized") is not True):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_BINDING_INVALID")
     for relative, expected in plan.get("bundle", {}).get("file_digests", {}).items():
-        path = package / "bundle" / relative
-        if (not path.is_file() or path.is_symlink() or _file_digest(path) != expected):
+        raw = snapshot.get("bundle/" + relative)
+        if raw is None or hashlib.sha256(raw).hexdigest() != expected:
             raise EnrollmentError("QTC_REVIEW_PACKAGE_BUNDLE_INVALID:" + relative)
+    materialization = snapshot.get(SOURCE_MATERIALIZATION_RELATIVE)
+    expected_materialization = plan.get("bundle", {}).get("source_materialization")
+    if (not isinstance(expected_materialization, dict) or materialization is None
+            or len(materialization) != expected_materialization.get("size")
+            or hashlib.sha256(materialization).hexdigest() != expected_materialization.get("sha256")):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_SOURCE_MATERIALIZATION_INVALID")
     return {"plan": plan, "template": template,
             "package_manifest": package_manifest}
 
@@ -809,13 +1010,17 @@ def _load_review_package(package: Path) -> dict:
 def authorize_review(package: Path, expected_package_digest: str,
                      owner_public_key: Path, private_key: Path, output: Path) -> dict:
     """Sign one exact review template without staging or touching protected state."""
-    package = package.expanduser().resolve(strict=True)
-    if not package.is_dir() or package.is_symlink():
+    package = package.expanduser()
+    if not package.is_absolute() or package.is_symlink() or not package.is_dir():
         raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID")
+    _check_ancestor_custody(package, os.geteuid())
+    snapshot = _review_package_snapshot(package, require_digest=True)
     output = output.expanduser()
-    if not output.is_absolute() or output.exists() or output.is_symlink():
+    if (not output.is_absolute() or output.exists() or output.is_symlink()
+            or not output.parent.is_dir() or output.parent.is_symlink()):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_DESTINATION_INVALID")
-    parent = output.parent.resolve(strict=True)
+    _check_ancestor_custody(output.parent, os.geteuid())
+    parent = output.parent
     output = parent / output.name
     if any(output == path or output.is_relative_to(path)
            for path in (qtc.TRUST_ROOT, qtc.STATE_ROOT, Path("/etc/pocketlab-lite"),
@@ -823,9 +1028,9 @@ def authorize_review(package: Path, expected_package_digest: str,
         raise EnrollmentError("QTC_REVIEW_PACKAGE_DESTINATION_INVALID")
     if (not isinstance(expected_package_digest, str)
             or not __import__("re").fullmatch(r"[a-f0-9]{64}", expected_package_digest)
-            or expected_package_digest != _review_package_identity(package)):
+            or expected_package_digest != _package_identity_from_snapshot(snapshot)):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
-    package_values = _load_review_package(package)
+    package_values = _load_review_package(package, snapshot=snapshot)
     template = package_values["template"]
     if (not isinstance(template, dict) or template.get("owner_reviewed") is not False
             or not isinstance(template.get("owner_approval"), dict)):
@@ -836,28 +1041,33 @@ def authorize_review(package: Path, expected_package_digest: str,
     if (approval.get("status") != "OWNER_AUTHORIZATION_REQUIRED"
             or approval.get("manifest_digest") != p.digest(unsigned)
             or approval.get("plan_id") != template.get("plan_id")
-            or approval.get("transaction_id") != template.get("plan_id")):
+            or approval.get("transaction_id") != template.get("plan_id")
+            or approval.get("review_package_identity") != ""):
         raise EnrollmentError("QTC_OWNER_APPROVAL_TEMPLATE_INVALID")
     try:
         public_path = owner_public_key.expanduser()
         private_path = private_key.expanduser()
         if (not public_path.is_absolute() or public_path.is_symlink()
                 or not public_path.is_file() or not private_path.is_absolute()
-                or private_path.is_symlink() or not private_path.is_file()):
+                or private_path.is_symlink() or not private_path.is_file()
+                or public_path == private_path):
             raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        _check_ancestor_custody(public_path.parent, os.geteuid())
+        _check_ancestor_custody(private_path.parent, os.geteuid())
         public_info = public_path.lstat()
         private_info = private_path.lstat()
         for path, info in ((public_path, public_info), (private_path, private_info)):
-            parent_info = path.parent.lstat()
-            if (parent_info.st_uid != os.geteuid()
-                    or stat.S_IMODE(parent_info.st_mode) & 0o022
-                    or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-                    or stat.S_IMODE(info.st_mode) & 0o077):
+            if (info.st_uid != os.geteuid() or not stat.S_ISREG(info.st_mode)
+                    or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022):
                 raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
-        if stat.S_IMODE(private_info.st_mode) & 0o077:
+        if stat.S_IMODE(private_info.st_mode) != 0o600:
             raise EnrollmentError("QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
-        public_key = public_path.read_text(encoding="ascii").strip()
-        raw = private_path.read_bytes()
+        public_key = _read_verified_file(
+            public_path, owner=os.geteuid(), code="QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID").decode(
+                "ascii").strip()
+        raw = _read_verified_file(
+            private_path, owner=os.geteuid(), private=True,
+            code="QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         key = Ed25519PrivateKey.from_private_bytes(raw)
@@ -872,13 +1082,14 @@ def authorize_review(package: Path, expected_package_digest: str,
     expires = now + timedelta(seconds=OWNER_APPROVAL_MAX_LIFETIME_SECONDS)
     approval.update({"status": "OWNER_APPROVED", "approved_at": _utc(now),
                      "expires_at": _utc(expires), "public_key": public_key,
+                     "review_package_identity": expected_package_digest,
                      "signature": ""})
     approval["signature"] = base64.urlsafe_b64encode(
         key.sign(p.canonical(qtc._signed_body(approval)))).decode("ascii").rstrip("=")
     authorized = dict(unsigned)
     authorized["owner_reviewed"] = True
     authorized["owner_approval"] = approval
-    _write_json(output, authorized, owner=os.geteuid(), mode=0o600)
+    _write_json_exclusive(output, authorized, owner=os.geteuid(), mode=0o600)
     return with_guidance({
         "status": "OWNER_APPROVAL_PREPARED",
         "output_path": str(output),
@@ -1008,11 +1219,103 @@ def _protected_git(root: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
-def _verify_protected_git_source(plan: dict) -> None:
+def _materialize_git_bundle(bundle: Path, destination: Path, plan: dict,
+                            *, owner: int) -> dict:
+    """Materialize one exact Git bundle with fixed safe Git configuration."""
+    bundle = bundle.expanduser()
+    destination = destination.expanduser()
+    materialization = plan["bundle"]["source_materialization"]
+    if (not bundle.is_absolute() or bundle.is_symlink() or not bundle.is_file()
+            or bundle.stat().st_size != materialization["size"]
+            or _file_digest(bundle) != materialization["sha256"]):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_INVALID")
+    if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_DESTINATION_INVALID")
+    source = plan["source_identity"]
+    expected_commit = source["commit"]
+    expected_branch = source["branch"]
+    temporary = Path(tempfile.mkdtemp(prefix=".qtc-source-", dir=str(destination.parent)))
+    try:
+        subprocess.run(["git", "bundle", "verify", str(bundle)], check=True, timeout=60,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        heads = subprocess.run(["git", "bundle", "list-heads", str(bundle)], check=True,
+                               timeout=60, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               text=True, env=_git_environment()).stdout
+        if not any(line.split() and line.split()[0] == expected_commit
+                   for line in heads.splitlines()):
+            raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_HEAD_INVALID")
+        subprocess.run(["git", "-C", str(temporary), "init", "--quiet"], check=True,
+                       timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        subprocess.run(["git", "-C", str(temporary), "config", "--local",
+                        "core.hooksPath", "/dev/null"], check=True, timeout=10,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        subprocess.run(["git", "-C", str(temporary), "fetch", "--no-tags",
+                        str(bundle), expected_commit], check=True, timeout=120,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        subprocess.run(["git", "-C", str(temporary), "checkout", "--quiet", "-b",
+                        expected_branch, expected_commit], check=True, timeout=30,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        subprocess.run(["git", "-C", str(temporary), "remote", "add", "origin",
+                        "https://github.com/" + qtc.REPOSITORY], check=True, timeout=10,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
+        # Make the checked-out Git configuration explicit and harmless.
+        subprocess.run(["git", "-C", str(temporary), "config", "--local",
+                        "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"],
+                       check=True, timeout=10, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, env=_git_environment())
+        if owner != os.geteuid():
+            os.chown(temporary, owner, -1)
+        for current, directories, files in os.walk(temporary, topdown=True, followlinks=False):
+            current_path = Path(current)
+            for name in [*directories, *files]:
+                path = current_path / name
+                info = path.lstat()
+                if path.is_symlink() or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+                    raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_TREE_INVALID")
+                os.chown(path, owner, -1)
+                if stat.S_ISDIR(info.st_mode):
+                    os.chmod(path, 0o750)
+                elif str(path).startswith(str(temporary / ".git")):
+                    os.chmod(path, 0o640)
+                else:
+                    mode = _git_file_mode(temporary, str(path.relative_to(temporary)))
+                    os.chmod(path, 0o755 if mode == "100755" else 0o644)
+            os.chown(current_path, owner, -1)
+            os.chmod(current_path, 0o750)
+        _verify_protected_git_source(plan, root=temporary, owner=owner)
+        os.replace(temporary, destination)
+        return {"status": "SOURCE_MATERIALIZED", "source": qtc.source_identity(destination),
+                "path": str(destination), "production_access": False,
+                "qualification_execution": "not_started", "sanitized": True}
+    except EnrollmentError:
+        raise
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_FAILED") from exc
+    finally:
+        if temporary.exists() or temporary.is_symlink():
+            shutil.rmtree(temporary, ignore_errors=True)
+
+
+def _verify_protected_git_source(plan: dict, *, root: Path | None = None,
+                                 owner: int = 0) -> None:
     """Verify a complete protected checkout before any trusted copy or import."""
-    root = PROTECTED_STAGED_SOURCE
+    root = PROTECTED_STAGED_SOURCE if root is None else Path(root)
     git_root = root / ".git"
-    if git_root.is_symlink() or not git_root.is_dir():
+    try:
+        root_info = root.lstat()
+        git_info = git_root.lstat()
+    except OSError as exc:
+        raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_METADATA_REQUIRED") from exc
+    if (root.is_symlink() or not root.is_dir() or root_info.st_uid != owner
+            or stat.S_IMODE(root_info.st_mode) & 0o022
+            or git_root.is_symlink() or not git_root.is_dir()
+            or git_info.st_uid != owner):
         raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_METADATA_REQUIRED")
     for current, directories, files in os.walk(root, topdown=True, followlinks=False):
         current_path = Path(current)
@@ -1021,18 +1324,28 @@ def _verify_protected_git_source(plan: dict) -> None:
             info = path.lstat()
             if path.is_symlink() or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
                 raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_TREE_INVALID")
-            if info.st_uid != 0 or info.st_nlink < (2 if stat.S_ISDIR(info.st_mode) else 1) \
+            if info.st_uid != owner or info.st_nlink < (2 if stat.S_ISDIR(info.st_mode) else 1) \
                     or stat.S_IMODE(info.st_mode) & 0o022:
                 raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
     config = _protected_git(root, "config", "--local", "--null", "--get-regexp", ".*")
-    fields = config.split("\0") if config else []
-    pairs = list(zip(fields[0::2], fields[1::2]))
+    # ``git config --null --get-regexp`` terminates each ``key\nvalue``
+    # record with NUL; it does not place a NUL between the key and value.
+    pairs = []
+    for record in config.split("\0") if config else []:
+        if not record:
+            continue
+        key, separator, value = record.partition("\n")
+        if not separator:
+            raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_CONFIG_INVALID")
+        pairs.append((key, value))
     remote_values = []
     for key, value in pairs:
         lowered = key.casefold()
         if (lowered.startswith("include") or lowered.startswith("filter.")
-                or lowered in {"core.hookspath", "core.sshcommand", "core.fsmonitor"}
+                or lowered in {"core.sshcommand", "core.fsmonitor"}
                 or lowered.endswith(".uploadpack") or lowered.endswith(".receivepack")):
+            raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_CONFIG_UNSAFE")
+        if lowered == "core.hookspath" and value != "/dev/null":
             raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_CONFIG_UNSAFE")
         if lowered == "remote.origin.url":
             remote_values.append(value)
@@ -1082,7 +1395,8 @@ def _protected_staging(plan: dict) -> None:
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID") from exc
     expected_manifest_keys = {
         "schema_version", "plan_id", "source_identity", "file_digests", "file_metadata", "plan_digest",
-        "bundle_digest", "dependencies",
+        "bundle_digest", "dependencies", "dependency_provenance", "native_prerequisites",
+        "source_materialization",
         "interpreter", "architecture", "protected_destinations", "invocation", "rollback",
         "permitted_effects", "denied_effects",
         "owner_reviewed", "production_access", "qualification_execution", "private_material",
@@ -1093,7 +1407,7 @@ def _protected_staging(plan: dict) -> None:
         "schema_version", "transaction_id", "plan_id", "plan_digest", "bundle_digest",
         "manifest_digest", "status", "approved_at", "expires_at",
         "authorization_lifetime_seconds", "rollback_scope", "owner_key_id", "public_key",
-        "signature", "production_access", "qualification_execution", "sanitized",
+        "review_package_identity", "signature", "production_access", "qualification_execution", "sanitized",
     }
     approval_body = ({key: value for key, value in manifest_value.items()
                       if key != "owner_approval"} if isinstance(manifest_value, dict) else {})
@@ -1109,6 +1423,9 @@ def _protected_staging(plan: dict) -> None:
             or manifest_value["source_identity"] != plan["source_identity"]
             or manifest_value["file_digests"] != plan["bundle"]["file_digests"]
             or manifest_value["file_metadata"] != plan["bundle"]["file_metadata"]
+            or manifest_value["dependency_provenance"] != plan["bundle"]["dependency_provenance"]
+            or manifest_value["native_prerequisites"] != plan["bundle"]["native_prerequisites"]
+            or manifest_value["source_materialization"] != plan["bundle"]["source_materialization"]
             or manifest_value["plan_digest"] != _plan_digest(plan)
             or manifest_value["bundle_digest"] != p.digest(plan["bundle"])
             or manifest_value["dependencies"] != plan["bundle"]["dependencies"]
@@ -1117,6 +1434,7 @@ def _protected_staging(plan: dict) -> None:
             or manifest_value["protected_destinations"] != {
                 "bootstrap": str(PROTECTED_BOOTSTRAP_ROOT),
                 "source": str(PROTECTED_STAGED_SOURCE),
+                "source_materialization": str(PROTECTED_SOURCE_MATERIALIZATION),
                 "plan": str(PROTECTED_PLAN),
                 "state": str(qtc.STATE_ROOT),
                 "policy": str(qtc.POLICY_PATH),
@@ -1139,6 +1457,7 @@ def _protected_staging(plan: dict) -> None:
             or owner_approval["manifest_digest"] != p.digest(approval_body)
             or owner_approval["status"] != "OWNER_APPROVED"
             or owner_approval["authorization_lifetime_seconds"] != OWNER_APPROVAL_MAX_LIFETIME_SECONDS
+            or not qtc._hex(owner_approval["review_package_identity"], 64)
             or owner_approval["rollback_scope"] != manifest_value["rollback"]
             or owner_approval["owner_key_id"] != OWNER_APPROVAL_KEY_ID
             or owner_approval["production_access"] is not False
@@ -1149,6 +1468,24 @@ def _protected_staging(plan: dict) -> None:
             or manifest_value["private_material"] is not False
             or manifest_value["sanitized"] is not True):
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID")
+    materialization = manifest_value["source_materialization"]
+    if (materialization.get("relative_path") != SOURCE_MATERIALIZATION_RELATIVE
+            or materialization.get("protected_destination") not in {None, str(PROTECTED_SOURCE_MATERIALIZATION)}):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_INVALID")
+    source_bundle = PROTECTED_SOURCE_MATERIALIZATION
+    source_parent = source_bundle.parent
+    if (source_parent.is_symlink() or not source_parent.is_dir()
+            or source_parent.stat().st_uid != 0
+            or stat.S_IMODE(source_parent.stat().st_mode) & 0o022):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_PARENT_INVALID")
+    if (source_bundle.is_symlink() or not source_bundle.is_file()):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_REQUIRED")
+    source_info = source_bundle.stat()
+    if (source_info.st_uid != 0 or source_info.st_nlink != 1
+            or stat.S_IMODE(source_info.st_mode) != 0o600
+            or source_info.st_size != materialization.get("size")
+            or _file_digest(source_bundle) != materialization.get("sha256")):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_INVALID")
     try:
         qtc._regular(OWNER_APPROVAL_PUBLIC_KEY_PATH, owner=0,
                      code="QTC_OWNER_APPROVAL_KEY_REQUIRED")
@@ -1217,6 +1554,25 @@ def _protected_staging(plan: dict) -> None:
     except qtc.QTCError as exc:
         raise EnrollmentError(str(exc)) from exc
     _verify_protected_git_source(plan)
+
+
+def materialize_staged_source() -> dict:
+    """Materialize the fixed approved source bundle before qli-enroll."""
+    if os.geteuid() != 0:
+        raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
+    plan = _protected_plan()
+    if PROTECTED_STAGED_SOURCE.exists() or PROTECTED_STAGED_SOURCE.is_symlink():
+        _verify_protected_git_source(plan)
+        return {"status": "SOURCE_MATERIALIZATION_REUSED",
+                "source": qtc.source_identity(PROTECTED_STAGED_SOURCE),
+                "production_access": False, "qualification_execution": "not_started",
+                "sanitized": True}
+    parent = PROTECTED_SOURCE_MATERIALIZATION.parent
+    if (parent.is_symlink() or not parent.is_dir() or parent.stat().st_uid != 0
+            or stat.S_IMODE(parent.stat().st_mode) & 0o022):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_PARENT_INVALID")
+    return _materialize_git_bundle(PROTECTED_SOURCE_MATERIALIZATION,
+                                   PROTECTED_STAGED_SOURCE, plan, owner=0)
 
 
 def _private_key(path: Path, owner: int):
@@ -2050,10 +2406,14 @@ def enroll() -> dict:
                 if _file_digest(destination) != digest:
                     raise EnrollmentError("QTC_APPROVED_BUNDLE_DIGEST_MISMATCH")
             record = {"schema_version": qtc.BUNDLE_VERSION, "bundle_version": bundle_version,
-                      "source_identity": {key: source[key] for key in ("repository", "commit", "tree")},
+                      "source_identity": {"repository": qtc.REPOSITORY,
+                                          "commit": source["commit"], "tree": source["tree"]},
                       "file_digests": plan["bundle"]["file_digests"],
                       "file_metadata": plan["bundle"]["file_metadata"],
                       "dependencies": plan["bundle"]["dependencies"],
+                      "dependency_provenance": plan["bundle"]["dependency_provenance"],
+                      "native_prerequisites": plan["bundle"]["native_prerequisites"],
+                      "source_materialization": plan["bundle"]["source_materialization"],
                       "interpreter": plan["bundle"]["interpreter"], "architecture": plan["bundle"]["architecture"],
                       "entrypoints": plan["bundle"]["entrypoints"], "policy_revision": policy["policy_revision"],
                       "authority_epoch": policy["authority_epoch"], "approved_at": _utc(),
@@ -2137,7 +2497,8 @@ def render(value: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("prepare", "prepare-review-package",
-                                             "authorize-review", "enroll", "status"))
+                                             "authorize-review", "materialize-staged-source",
+                                             "enroll", "status"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--output")
     parser.add_argument("--package")
@@ -2160,6 +2521,8 @@ def main(argv: list[str] | None = None) -> int:
             result = authorize_review(Path(args.package), args.expected_package_digest,
                                       Path(args.owner_public_key), Path(args.private_key),
                                       Path(args.output))
+        elif args.command == "materialize-staged-source":
+            result = materialize_staged_source()
         elif args.command == "status":
             result = status()
         else:
@@ -2176,6 +2539,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if result.get("status") in {
         "ENROLLED", "INFRASTRUCTURE_READY", "REVIEW_PACKAGE_PREPARED",
         "OWNER_APPROVAL_PREPARED",
+        "SOURCE_MATERIALIZED", "SOURCE_MATERIALIZATION_REUSED",
     } else 2
 
 

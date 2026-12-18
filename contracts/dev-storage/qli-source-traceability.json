@@ -995,7 +995,7 @@
     },
     {
       "gate_id": "QLI-G30",
-      "requirement": "Source completion remains distinct from qualification success, with all execution and external prerequisites explicitly deferred.",
+      "requirement": "Source-only execution boundary respected",
       "workstream": "qualification-deferral",
       "previous_disposition": "Earlier reports mixed source readiness with future qualification prerequisites.",
       "implementation_paths": [
@@ -1009,9 +1009,9 @@
       "regression_source": [
         "deferred QL-I regression tasks in Taskfile.yml"
       ],
-      "source_disposition": "DEFERRED_EXECUTION",
-      "deferred_activity": "Execute only in a separately authorized QL-V session and report observed results independently.",
-      "remaining_blocker": "Builds, qualification workloads, protected services, privileged setup and QL-V evidence are intentionally unexecuted; only bounded source lanes ran.",
+      "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
+      "deferred_activity": "Retain actual QL-V execution for a separately authorized session and report observed results independently; do not reinterpret this historical source gate as a live qualification result.",
+      "remaining_blocker": "The preserved historical record is sufficient to show the source-only boundary was the intended scope, but it is not a complete independent historical audit. Current FEC continuation evidence is separately scoped; protected services, privileged setup and all QL-V execution remain unvalidated.",
       "existing_infrastructure_reused": [
         "source-only status language",
         "deferred validation task contract",
@@ -1025,7 +1025,7 @@
         "contracts/dev-storage/qtc-source-traceability.json#qualification_execution"
       ],
       "execution_path": "source implementation report -> explicit deferred execution marker -> future QL-V handover and independent observed-result recording",
-      "explanation": "Source implementation, bounded regression results and deferred qualification are distinct statuses. The implementation marks source completion separately from qualification and records bounded focused source tests separately from zero builds, protected services, privileges, credentials, devices and workloads."
+      "explanation": "QLI-G30 tracks whether the historical implementation session respected its source-only execution boundary. It is not a live qualification gate. The current continuation records its own authorized source and fixture scope, while future QL-V execution remains separately deferred and unvalidated."
     }
   ]
 }

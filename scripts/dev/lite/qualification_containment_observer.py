@@ -88,6 +88,17 @@ def observe_once() -> dict:
     probe = launcher.request_behavioral_probe(
         qli_policy, qli_digest, qtc_policy, qtc_digest, run_id)
     dimensions = qtc._validate_containment_dimensions(probe.get("evidence_dimensions"))
+    independent_native = enforcement.observe_effective_denials(
+        allowed_hosts=containment["allowed_hosts"],
+        expected_bindings=containment["destination_bindings"],
+        expected_digest=containment["enforcement_config_sha256"],
+    )
+    native = dimensions["effective_native_enforcement"]
+    if (independent_native["status"] != native["status"]
+            or any(independent_native[key] != native[key] for key in (
+                "destination_denial_observed", "dns_denial_observed",
+                "production_route_denial_observed"))):
+        raise qtc.QTCError("QTC_CONTAINMENT_NATIVE_OBSERVATION_DISAGREEMENT")
     if (probe["network_namespace"] != namespace
             or probe["cgroup_identity"] != cgroup_identity
             or probe["resource_scope_digest"] != containment["resource_scope_digest"]

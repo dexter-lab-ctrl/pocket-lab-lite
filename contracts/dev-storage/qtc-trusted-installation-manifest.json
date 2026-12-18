@@ -17,6 +17,7 @@
     "scripts/dev/lite/qualification_host_setup.py",
     "scripts/dev/lite/qualification_host_admin.py",
     "scripts/dev/lite/qualification_host_enrollment.py",
+    "scripts/dev/lite/qualification_dependency_provenance.py",
     "scripts/dev/lite/qli-enroll",
     "scripts/dev/lite/qualification_delegated_authority.py",
     "scripts/dev/lite/qualification_trust_capsule.py",
