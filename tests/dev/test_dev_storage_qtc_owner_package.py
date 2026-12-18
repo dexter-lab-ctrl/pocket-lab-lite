@@ -123,7 +123,7 @@ def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
         repo / "scripts/fixed.py")
     plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
         plan["bundle"]["file_digests"]["scripts/fixed.py"]
-    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: plan)
     monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
     package_parent = Path("/tmp")
     package = package_parent / f"pocketlab-qtc-fixture-{os.getpid()}"
@@ -161,7 +161,7 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
         repo / "scripts/fixed.py")
     plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
         plan["bundle"]["file_digests"]["scripts/fixed.py"]
-    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: plan)
     monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
     package = Path("/tmp") / f"pocketlab-qtc-owner-{os.getpid()}"
     if package.exists():
@@ -274,7 +274,7 @@ def test_owner_helper_rejects_linked_and_writable_package_custody(monkeypatch, t
         repo / "scripts/fixed.py")
     plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
         plan["bundle"]["file_digests"]["scripts/fixed.py"]
-    monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: plan)
     monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
     package = tmp_path / "package"
     try:

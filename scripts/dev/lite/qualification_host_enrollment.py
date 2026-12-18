@@ -396,11 +396,16 @@ def _source_materialization_metadata(root: Path) -> dict:
         return _git_bundle(root, Path(temporary) / "reviewed-source.bundle")
 
 
-def _bundle(root: Path) -> dict:
+def _bundle(root: Path, *, source_materialization_output: Path | None = None) -> dict:
     metadata = _bundle_file_metadata(root)
     files = {relative: item["sha256"] for relative, item in metadata.items()}
     resolved, interpreter_digest = qtc._trusted_interpreter()
     observations = [_dependency_observation(name) for name in qtc.DEPENDENCY_NAMES]
+    source_materialization = (
+        _git_bundle(root, source_materialization_output)
+        if source_materialization_output is not None
+        else _source_materialization_metadata(root)
+    )
     return {
         "source_identity": qtc.source_identity(root),
         "file_digests": files,
@@ -408,7 +413,7 @@ def _bundle(root: Path) -> dict:
         "dependencies": [item["identity"] for item in observations],
         "dependency_provenance": observations,
         "native_prerequisites": qtc._native_prerequisites(),
-        "source_materialization": _source_materialization_metadata(root),
+        "source_materialization": source_materialization,
         "interpreter": {"path": str(qtc.INTERPRETER_PATH),
                         "resolved_path": str(resolved), "sha256": interpreter_digest},
         "architecture": qtc._architecture(),
@@ -423,7 +428,7 @@ def _service_definitions() -> list[dict]:
             for name in qtc.SERVICE_NAMES]
 
 
-def _plan_body(root: Path) -> dict:
+def _plan_body(root: Path, *, source_materialization_output: Path | None = None) -> dict:
     source = qtc.source_identity(root)
     if source["repository"] not in {qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}:
         raise EnrollmentError("QTC_ENROLLMENT_REPOSITORY_INVALID")
@@ -431,7 +436,7 @@ def _plan_body(root: Path) -> dict:
         raise EnrollmentError("QTC_ENROLLMENT_BRANCH_INVALID")
     if source["dirty"] is not False:
         raise EnrollmentError("QTC_ENROLLMENT_SOURCE_DIRTY")
-    bundle = _bundle(root)
+    bundle = _bundle(root, source_materialization_output=source_materialization_output)
     qli_status = "not_observed"
     try:
         qli_policy, qli_digest = load()
@@ -815,7 +820,9 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     target.mkdir(mode=0o700)
     bundle_root = target / "bundle"
     bundle_root.mkdir(mode=0o700)
-    plan = _plan_body(root)
+    source_bundle = target / SOURCE_MATERIALIZATION_RELATIVE
+    source_bundle.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    plan = _plan_body(root, source_materialization_output=source_bundle)
     staging = _staging_manifest(plan)
     for relative in qtc.REQUIRED_BUNDLE_FILES:
         source = root / relative
@@ -825,10 +832,19 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         shutil.copyfile(source, output, follow_symlinks=False)
         os.chmod(output, 0o600)
-    source_bundle = target / SOURCE_MATERIALIZATION_RELATIVE
-    source_bundle.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    actual_materialization = _git_bundle(root, source_bundle)
-    if actual_materialization != plan["bundle"]["source_materialization"]:
+    materialization = plan["bundle"]["source_materialization"]
+    if not source_bundle.exists() and not source_bundle.is_symlink():
+        actual_materialization = _git_bundle(root, source_bundle)
+        if actual_materialization != materialization:
+            raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_CHANGED")
+    try:
+        info = source_bundle.lstat()
+    except OSError as exc:
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_INVALID") from exc
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+            or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600
+            or info.st_size != materialization["size"]
+            or _file_digest(source_bundle) != materialization["sha256"]):
         raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_CHANGED")
     bundle_manifest = {
         "schema_version": "pocketlab-lite.qtc-review-bundle/v1",
