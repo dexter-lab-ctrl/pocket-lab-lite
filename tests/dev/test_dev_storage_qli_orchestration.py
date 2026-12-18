@@ -112,7 +112,7 @@ def test_ql_v03_dispatch_is_source_limited_to_producers(monkeypatch, tmp_path):
     assert result["stages"]
 
 
-def test_ql_v04_dispatch_is_source_limited_to_current_anchor_proof(monkeypatch, tmp_path):
+def test_ql_v04_dispatch_is_source_limited_to_external_trust_readback(monkeypatch, tmp_path):
     class FixtureState:
         binding = {"qualification_run_id": "a" * 32}
 
@@ -121,20 +121,29 @@ def test_ql_v04_dispatch_is_source_limited_to_current_anchor_proof(monkeypatch, 
                                 for name in driver.STAGES}}
 
     calls = []
+    observations = []
     monkeypatch.setattr(driver, "_state_stage",
-                        lambda _state, name, action, **_kwargs: (calls.append(name), action())[1])
+                        lambda _state, name, action, **_kwargs: (
+                            calls.append(name), observations.append(action()), observations[-1])[2])
     monkeypatch.setattr(driver, "_case",
                         lambda *_args, **_kwargs: pytest.fail("QL-V04 must not run a producer"))
     import qualification_anchor as anchor
     monkeypatch.setattr(anchor, "read_current",
                         lambda *_args, **_kwargs: {"status": "current-proof", "production_access": False,
                                                    "sanitized": True})
+    import qualification_credentials as credentials
+    monkeypatch.setattr(credentials, "discover",
+                        lambda *_args, **_kwargs: {"status": "credentials-proof",
+                                                   "production_access": False, "sanitized": True})
     policy = {"source_head": "b" * 40, "source_tree": "c" * 40,
               "workspace": "d" * 64, "repository": "fixture", "branch": "fixture",
               "contracts_digest": "e" * 64}
     result = driver._pipeline(FixtureState(), tmp_path, policy, "f" * 64,
                               selected_stages=driver.QL_V_STAGES["QL-V04"])
     assert calls == ["anchor"]
+    assert observations[0]["status"] == "external_trust_readback"
+    assert observations[0]["mutations"] is False
+    assert observations[0]["qualification_complete"] is False
     assert result["stages"]
 
 

@@ -581,3 +581,21 @@ binds the native receipt digest into the QL-I claims. The two producer cases
 are not treated as a complete P4 aggregate; `dev_storage_case_runner.assemble`
 remains the existing full-catalog assembly owner. Missing, changed, unsigned
 or wrong-key P4 receipts remain blocked.
+
+## FEC residual blocker closure — source disposition
+
+The current residual correction keeps source and qualification statuses
+separate. Protected staging now binds the exact Git repository, branch, commit,
+tree, executable intent, file ownership/mode metadata, complete dependency
+closure and plan digest. The review package is private, mode `0600`, and its
+approval helper requires an independently supplied package identity before it
+can sign; no Owner key or protected staging effect is performed here.
+
+Containment evidence is represented as three explicit dimensions: configured
+policy, application behavior and effective native enforcement. URL rejection,
+resolver output, redirect handling and sanitized environment are not native
+enforcement evidence; missing native denial readback remains fail-closed and
+unvalidated. QL-V04 is a read-only external trust readback, while C3
+transition and terminal credential disposition remain owned by QL-V05 and
+QL-V06. These source corrections do not close QLI-G05, QLI-G27 or QLI-G30 as
+observed qualification gates; QLI-G30 remains `DEFERRED_EXECUTION`.

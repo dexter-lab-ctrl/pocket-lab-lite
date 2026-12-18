@@ -37,6 +37,8 @@ from qualification_cli import render_snapshot, with_guidance
 
 VERSION = "pocketlab-lite.qtc-enrollment/v1"
 PLAN_VERSION = "pocketlab-lite.qtc-enrollment-plan/v1"
+PLAN_DIGEST_VERSION = "pocketlab-lite.qtc-enrollment-plan-digest/v1"
+REVIEW_PACKAGE_DIGEST_VERSION = "pocketlab-lite.qtc-review-package-digest/v1"
 PLAN_KEYS = {
     "schema_version", "plan_id", "prepared_at", "source_identity", "bundle",
     "scope", "paths", "service_definitions", "required_operations",
@@ -66,6 +68,11 @@ OWNER_INVOCATION = "s" + "udo " + str(ENROLLMENT_ENTRYPOINT)
 NEW_SERVICE_ROLES = tuple(name for name in qtc.SERVICE_NAMES if name != "administrator")
 INITIAL_CREDENTIAL_ROLES = ("anchor", "promotion", "publisher", "recovery", "reviewer", "trusted-time")
 OWNER_AUTHORIZATION_STATUSES = {"OWNER_AUTHORIZATION_REQUIRED", "OWNER_APPROVED"}
+REVIEW_ARTIFACTS = (
+    "proposed-plan.json", "proposed-staging-manifest.json",
+    "owner-approval-template.json", "bundle-manifest.json",
+    "dependency-inventory.json", "package-manifest.json", "owner-procedure.md",
+)
 FIRST_ENROLLMENT_KEYS = {
     "schema_version", "executor_uid", "baseline_commit", "checkout", "evidence_root",
     "runtime_root", "network_namespace_path", "cgroup_parent", "allowed_hosts",
@@ -247,15 +254,64 @@ def _file_digest(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _git_file_mode(root: Path, relative: str) -> str:
+    """Read executable intent from the exact Git index, never from chmod state."""
+    value = _git_output(root, "ls-files", "--stage", "--", relative)
+    rows = [row for row in value.splitlines() if row.strip()]
+    if len(rows) != 1:
+        raise EnrollmentError("QTC_ENROLLMENT_FILE_METADATA_INVALID:" + relative)
+    mode = rows[0].split(None, 1)[0]
+    if mode not in {"100644", "100755"}:
+        raise EnrollmentError("QTC_ENROLLMENT_FILE_TYPE_UNSUPPORTED:" + relative)
+    return mode
+
+
+def _bundle_file_metadata(root: Path) -> dict:
+    """Describe the fixed protected installation contract for every bundle file."""
+    metadata = {}
+    for relative in qtc.REQUIRED_BUNDLE_FILES:
+        path = root / relative
+        if (not path.is_relative_to(root) or path.is_symlink()
+                or not path.is_file()):
+            raise EnrollmentError("QTC_ENROLLMENT_BUNDLE_FILE_MISSING:" + relative)
+        git_mode = _git_file_mode(root, relative)
+        metadata[relative] = {
+            "file_type": "regular",
+            "git_mode": git_mode,
+            "installed_owner": 0,
+            "installed_group": "root",
+            "installed_mode": "0755" if git_mode == "100755" else "0644",
+            "protected_destination": str(PROTECTED_STAGED_SOURCE / relative),
+            "entrypoint": relative == "scripts/dev/lite/qli-enroll",
+            "sha256": _file_digest(path),
+        }
+    return metadata
+
+
 def _dependency_identity(name: str) -> dict:
     code = (
-        "import hashlib, importlib.metadata, json, sys; "
-        "name = sys.argv[1]; distribution = importlib.metadata.distribution(name); "
-        "record = distribution.read_text('RECORD') or ''; "
-        "digest = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), "
-        "ensure_ascii=True, allow_nan=False).encode()).hexdigest(); "
-        "print(json.dumps({'name': name, 'version': distribution.version, 'digest': digest}, "
-        "sort_keys=True))"
+        "import csv, hashlib, importlib.metadata, json, pathlib, sys, sysconfig\n"
+        "name = sys.argv[1]\n"
+        "distribution = importlib.metadata.distribution(name)\n"
+        "record = distribution.read_text('RECORD')\n"
+        "if not record or not record.strip(): raise ValueError('RECORD required')\n"
+        "rows = list(csv.reader(record.splitlines()))\n"
+        "if not rows: raise ValueError('RECORD empty')\n"
+        "trusted_roots = {pathlib.Path(sys.prefix).resolve(), pathlib.Path(sys.base_prefix).resolve()}\n"
+        "files = []\n"
+        "for row in rows:\n"
+        "    if not row or not row[0] or row[0].startswith('/') or '..' in pathlib.PurePosixPath(row[0]).parts:\n"
+        "        raise ValueError('RECORD path invalid')\n"
+        "    lexical = pathlib.Path(distribution.locate_file(row[0]))\n"
+        "    if lexical.is_symlink(): raise ValueError('dependency symlink')\n"
+        "    path = lexical.resolve(strict=True)\n"
+        "    info = path.lstat()\n"
+        "    if not any(path.is_relative_to(root) for root in trusted_roots) or not path.is_file() or info.st_nlink != 1 or info.st_mode & 0o022:\n"
+        "        raise ValueError('dependency custody invalid')\n"
+        "    files.append({'path': row[0], 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})\n"
+        "identity = {'record': record, 'files': sorted(files, key=lambda item: item['path']), 'roots': sorted(map(str, trusted_roots)), 'interpreter': '/usr/bin/python3'}\n"
+        "digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode()).hexdigest()\n"
+        "print(json.dumps({'name': name, 'version': distribution.version, 'digest': digest}, sort_keys=True))"
     )
     try:
         result = subprocess.run(
@@ -272,16 +328,13 @@ def _dependency_identity(name: str) -> dict:
 
 
 def _bundle(root: Path) -> dict:
-    files = {}
-    for relative in qtc.REQUIRED_BUNDLE_FILES:
-        path = root / relative
-        if not path.is_relative_to(root) or path.is_symlink() or not path.is_file():
-            raise EnrollmentError("QTC_ENROLLMENT_BUNDLE_FILE_MISSING:" + relative)
-        files[relative] = _file_digest(path)
+    metadata = _bundle_file_metadata(root)
+    files = {relative: item["sha256"] for relative, item in metadata.items()}
     resolved, interpreter_digest = qtc._trusted_interpreter()
     return {
         "source_identity": qtc.source_identity(root),
         "file_digests": files,
+        "file_metadata": metadata,
         "dependencies": [_dependency_identity(name) for name in ("cryptography", "jsonschema")],
         "interpreter": {"path": str(qtc.INTERPRETER_PATH),
                         "resolved_path": str(resolved), "sha256": interpreter_digest},
@@ -363,13 +416,22 @@ def _plan_body(root: Path) -> dict:
     return body
 
 
-def _plan_identity(value: dict) -> str:
-    """Hash the reviewed plan while leaving the Owner decision mutable."""
+def _canonical_plan(value: dict) -> dict:
+    """Return the one plan representation used by identity and approval digests."""
     body = {key: item for key, item in value.items() if key != "plan_id"}
     authorization = dict(body.get("owner_authorization") or {})
     authorization["status"] = "OWNER_AUTHORIZATION_REQUIRED"
     body["owner_authorization"] = authorization
-    return p.digest(body)
+    return {"schema_version": PLAN_DIGEST_VERSION, "plan": body}
+
+
+def _plan_digest(value: dict) -> str:
+    """Digest the canonical plan, independent of the mutable approval marker."""
+    return p.digest(_canonical_plan(value))
+
+
+def _plan_identity(value: dict) -> str:
+    return _plan_digest(value)
 
 
 def prepare(root: Path) -> dict:
@@ -389,7 +451,7 @@ def prepare(root: Path) -> dict:
     staging = _staging_manifest(plan)
     _write_json(target / "staging-manifest.json", staging, owner=os.geteuid(), mode=0o600)
     return with_guidance({"status": "ENROLLMENT_PREPARED", "plan_id": plan["plan_id"],
-                          "plan_digest": p.digest(plan),
+                          "plan_digest": _plan_digest(plan),
                           "bundle_digest": p.digest(plan["bundle"]),
                           "plan_path": str(target / "plan.json"), "source": plan["source_identity"],
                           "staging_manifest_path": str(target / "staging-manifest.json"),
@@ -405,7 +467,8 @@ def _staging_manifest(plan: dict) -> dict:
         "plan_id": plan["plan_id"],
         "source_identity": plan["source_identity"],
         "file_digests": plan["bundle"]["file_digests"],
-        "plan_digest": p.digest(plan),
+        "file_metadata": plan["bundle"]["file_metadata"],
+        "plan_digest": _plan_digest(plan),
         "bundle_digest": p.digest(plan["bundle"]),
         "dependencies": plan["bundle"]["dependencies"],
         "interpreter": plan["bundle"]["interpreter"],
@@ -436,7 +499,7 @@ def _staging_manifest(plan: dict) -> dict:
     approval_body = {"schema_version": "pocketlab-lite.qtc-owner-approval/v1",
                      "transaction_id": plan["plan_id"],
                      "plan_id": plan["plan_id"],
-                     "plan_digest": p.digest(plan),
+                     "plan_digest": _plan_digest(plan),
                      "bundle_digest": p.digest(plan["bundle"]),
                      "manifest_digest": p.digest(body),
                      "status": "OWNER_AUTHORIZATION_REQUIRED",
@@ -470,6 +533,43 @@ def _review_destination(root: Path, destination: Path) -> Path:
     return destination
 
 
+def _review_package_identity(package: Path) -> str:
+    """Hash package bytes and metadata without recursively hashing the digest file."""
+    package = package.expanduser().resolve(strict=True)
+    expected = set(REVIEW_ARTIFACTS) | {"digests.json"}
+    expected.update("bundle/" + relative for relative in qtc.REQUIRED_BUNDLE_FILES)
+    files = []
+    for current, directories, names in os.walk(package, topdown=True, followlinks=False):
+        current_path = Path(current)
+        directories[:] = sorted(directories)
+        for name in directories:
+            directory = current_path / name
+            if directory.is_symlink() or not directory.is_dir():
+                raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
+        for name in sorted(names):
+            path = current_path / name
+            relative = path.relative_to(package).as_posix()
+            if relative == "digests.json":
+                info = path.lstat()
+                if (path.is_symlink() or not path.is_file() or info.st_nlink != 1
+                        or stat.S_IMODE(info.st_mode) != 0o600):
+                    raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
+                continue
+            if relative not in expected or path.is_symlink() or not path.is_file():
+                raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
+            info = path.lstat()
+            if info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+                raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
+            files.append({"path": relative, "file_type": "regular",
+                          "mode": stat.S_IMODE(info.st_mode),
+                          "sha256": _file_digest(path)})
+    actual = {item["path"] for item in files}
+    if actual != expected - {"digests.json"}:
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
+    return p.digest({"schema_version": REVIEW_PACKAGE_DIGEST_VERSION,
+                     "files": sorted(files, key=lambda item: item["path"])})
+
+
 def _owner_procedure(plan: dict, package_name: str) -> str:
     return f"""# Pocket Lab Lite Owner enrollment procedure
 
@@ -493,7 +593,7 @@ bundle and dependency digests in `package-manifest.json`.
    reviewed bundle, the Owner supplies the approval public-key file and its
    private key to the review-only command:
 
-   `python3 bundle/scripts/dev/lite/qualification_host_enrollment.py authorize-review --package <{package_name}-directory> --owner-public-key <owner-public-key-file> --private-key <owner-private-key-file> --output <authorized-staging-manifest.json>`
+   `python3 bundle/scripts/dev/lite/qualification_host_enrollment.py authorize-review --package <{package_name}-directory> --expected-package-digest <independently-reviewed-sha256> --owner-public-key <owner-public-key-file> --private-key <owner-private-key-file> --output <authorized-staging-manifest.json>`
 
    The helper signs only the canonical, digest-bound template and gives the
    authorization a maximum {OWNER_APPROVAL_MAX_LIFETIME_SECONDS}-second lifetime.
@@ -544,6 +644,7 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         "schema_version": "pocketlab-lite.qtc-review-bundle/v1",
         "source_identity": plan["source_identity"],
         "file_digests": plan["bundle"]["file_digests"],
+        "file_metadata": plan["bundle"]["file_metadata"],
         "bundle_digest": p.digest(plan["bundle"]),
         "dependencies": plan["bundle"]["dependencies"],
         "interpreter": plan["bundle"]["interpreter"],
@@ -557,13 +658,14 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         "schema_version": "pocketlab-lite.qtc-review-package/v1",
         "review_status": "PREPARED FOR INDEPENDENT REVIEW — NOT AN AUTHORIZATION TO EXECUTE",
         "plan_id": plan["plan_id"],
-        "plan_digest": p.digest(plan),
+        "plan_digest": _plan_digest(plan),
         "source_identity": plan["source_identity"],
         "bundle_digest": p.digest(plan["bundle"]),
         "staging_manifest_digest": p.digest(staging),
         "required_bundle_files": list(qtc.REQUIRED_BUNDLE_FILES),
         "file_digests": plan["bundle"]["file_digests"],
         "dependencies": plan["bundle"]["dependencies"],
+        "file_metadata": plan["bundle"]["file_metadata"],
         "interpreter": plan["bundle"]["interpreter"],
         "architecture": plan["bundle"]["architecture"],
         "protected_destinations": staging["protected_destinations"],
@@ -580,6 +682,7 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     dependency_inventory = {
         "schema_version": "pocketlab-lite.qtc-dependency-inventory/v1",
         "dependencies": plan["bundle"]["dependencies"],
+        "file_metadata": plan["bundle"]["file_metadata"],
         "interpreter": plan["bundle"]["interpreter"],
         "architecture": plan["bundle"]["architecture"],
         "bundle_supply": "the exact files under bundle/ are supplied by this reviewed package",
@@ -603,14 +706,12 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
                 owner=os.geteuid(), mode=0o600)
     _write_bytes(target / "owner-procedure.md",
                  _owner_procedure(plan, target.name).encode("utf-8"))
-    artifact_paths = [
-        "proposed-plan.json", "proposed-staging-manifest.json",
-        "owner-approval-template.json", "bundle-manifest.json",
-        "dependency-inventory.json", "package-manifest.json", "owner-procedure.md",
-    ]
+    artifact_paths = list(REVIEW_ARTIFACTS)
     artifact_digests = {relative: _file_digest(target / relative) for relative in artifact_paths}
+    package_identity = _review_package_identity(target)
     artifact_digests.update({
-        "plan_digest": p.digest(plan),
+        "package_identity": package_identity,
+        "plan_digest": _plan_digest(plan),
         "bundle_digest": p.digest(plan["bundle"]),
         "staging_manifest_digest": p.digest(staging),
         "manifest_digest": staging["owner_approval"]["manifest_digest"],
@@ -618,6 +719,8 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     _write_json(target / "digests.json", {
         "schema_version": "pocketlab-lite.qtc-review-digests/v1",
         "artifacts": artifact_digests,
+        "package_identity": package_identity,
+        "package_identity_schema": REVIEW_PACKAGE_DIGEST_VERSION,
         "bundle_files": plan["bundle"]["file_digests"],
         "production_access": False,
         "qualification_execution": "not_started",
@@ -627,9 +730,10 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         "status": "REVIEW_PACKAGE_PREPARED",
         "package_path": str(target),
         "plan_id": plan["plan_id"],
-        "plan_digest": p.digest(plan),
+        "plan_digest": _plan_digest(plan),
         "bundle_digest": p.digest(plan["bundle"]),
         "staging_manifest_digest": p.digest(staging),
+        "package_identity": package_identity,
         "owner_authorization": "OWNER_AUTHORIZATION_REQUIRED",
         "production_access": False,
         "qualification_execution": "not_started",
@@ -653,18 +757,46 @@ def _load_review_package(package: Path) -> dict:
     package_manifest = load_file("package-manifest.json")
     bundle_manifest = load_file("bundle-manifest.json")
     dependency_inventory = load_file("dependency-inventory.json")
-    if (package_manifest.get("plan_digest") != p.digest(plan)
+    digests = load_file("digests.json")
+    package_identity = _review_package_identity(package)
+    expected_artifacts = {
+        relative: _file_digest(package / relative) for relative in REVIEW_ARTIFACTS
+    }
+    expected_artifacts.update({
+        "package_identity": package_identity,
+        "plan_digest": _plan_digest(plan),
+        "bundle_digest": p.digest(plan["bundle"]),
+        "staging_manifest_digest": p.digest(template),
+        "manifest_digest": (template.get("owner_approval") or {}).get("manifest_digest"),
+    })
+    if (package_manifest.get("plan_digest") != _plan_digest(plan)
             or package_manifest.get("staging_manifest_digest") != p.digest(template)
             or package_manifest.get("bundle_digest") != p.digest(plan.get("bundle"))
             or bundle_manifest.get("bundle_digest") != p.digest(plan.get("bundle"))
             or bundle_manifest.get("file_digests") != plan.get("bundle", {}).get("file_digests")
+            or bundle_manifest.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
             or bundle_manifest.get("dependencies") != plan.get("bundle", {}).get("dependencies")
             or bundle_manifest.get("interpreter") != plan.get("bundle", {}).get("interpreter")
             or bundle_manifest.get("architecture") != plan.get("bundle", {}).get("architecture")
             or dependency_inventory.get("dependencies") != plan.get("bundle", {}).get("dependencies")
+            or dependency_inventory.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
             or dependency_inventory.get("interpreter") != plan.get("bundle", {}).get("interpreter")
             or dependency_inventory.get("architecture") != plan.get("bundle", {}).get("architecture")
-            or package_manifest.get("file_digests") != plan.get("bundle", {}).get("file_digests")):
+            or package_manifest.get("file_digests") != plan.get("bundle", {}).get("file_digests")
+            or package_manifest.get("file_metadata") != plan.get("bundle", {}).get("file_metadata")
+            or set(digests) != {
+                "schema_version", "artifacts", "package_identity",
+                "package_identity_schema", "bundle_files", "production_access",
+                "qualification_execution", "sanitized",
+            }
+            or digests.get("schema_version") != "pocketlab-lite.qtc-review-digests/v1"
+            or digests.get("artifacts") != expected_artifacts
+            or digests.get("package_identity") != package_identity
+            or digests.get("package_identity_schema") != REVIEW_PACKAGE_DIGEST_VERSION
+            or digests.get("bundle_files") != plan.get("bundle", {}).get("file_digests")
+            or digests.get("production_access") is not False
+            or digests.get("qualification_execution") != "not_started"
+            or digests.get("sanitized") is not True):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_BINDING_INVALID")
     for relative, expected in plan.get("bundle", {}).get("file_digests", {}).items():
         path = package / "bundle" / relative
@@ -674,8 +806,8 @@ def _load_review_package(package: Path) -> dict:
             "package_manifest": package_manifest}
 
 
-def authorize_review(package: Path, owner_public_key: Path, private_key: Path,
-                     output: Path) -> dict:
+def authorize_review(package: Path, expected_package_digest: str,
+                     owner_public_key: Path, private_key: Path, output: Path) -> dict:
     """Sign one exact review template without staging or touching protected state."""
     package = package.expanduser().resolve(strict=True)
     if not package.is_dir() or package.is_symlink():
@@ -689,6 +821,10 @@ def authorize_review(package: Path, owner_public_key: Path, private_key: Path,
            for path in (qtc.TRUST_ROOT, qtc.STATE_ROOT, Path("/etc/pocketlab-lite"),
                         Path("/var/lib/pocketlab-qualification"), Path("/run/pocketlab-qualification"))):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_DESTINATION_INVALID")
+    if (not isinstance(expected_package_digest, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", expected_package_digest)
+            or expected_package_digest != _review_package_identity(package)):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
     package_values = _load_review_package(package)
     template = package_values["template"]
     if (not isinstance(template, dict) or template.get("owner_reviewed") is not False
@@ -703,12 +839,24 @@ def authorize_review(package: Path, owner_public_key: Path, private_key: Path,
             or approval.get("transaction_id") != template.get("plan_id")):
         raise EnrollmentError("QTC_OWNER_APPROVAL_TEMPLATE_INVALID")
     try:
-        public_key = owner_public_key.expanduser().resolve(strict=True).read_text(encoding="ascii").strip()
-        private_path = private_key.expanduser().resolve(strict=True)
-        private_info = private_path.stat()
-        if (private_path.is_symlink() or not private_path.is_file()
-                or private_info.st_nlink != 1 or stat.S_IMODE(private_info.st_mode) & 0o077):
+        public_path = owner_public_key.expanduser()
+        private_path = private_key.expanduser()
+        if (not public_path.is_absolute() or public_path.is_symlink()
+                or not public_path.is_file() or not private_path.is_absolute()
+                or private_path.is_symlink() or not private_path.is_file()):
+            raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        public_info = public_path.lstat()
+        private_info = private_path.lstat()
+        for path, info in ((public_path, public_info), (private_path, private_info)):
+            parent_info = path.parent.lstat()
+            if (parent_info.st_uid != os.geteuid()
+                    or stat.S_IMODE(parent_info.st_mode) & 0o022
+                    or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or stat.S_IMODE(info.st_mode) & 0o077):
+                raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        if stat.S_IMODE(private_info.st_mode) & 0o077:
             raise EnrollmentError("QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
+        public_key = public_path.read_text(encoding="ascii").strip()
         raw = private_path.read_bytes()
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -735,6 +883,7 @@ def authorize_review(package: Path, owner_public_key: Path, private_key: Path,
         "status": "OWNER_APPROVAL_PREPARED",
         "output_path": str(output),
         "plan_id": template["plan_id"],
+        "package_identity": expected_package_digest,
         "manifest_digest": approval["manifest_digest"],
         "expires_at": approval["expires_at"],
         "protected_staging": "NOT_PERFORMED",
@@ -840,6 +989,72 @@ def _enrollment_state() -> dict | None:
     return value
 
 
+def _protected_git_env() -> dict[str, str]:
+    return {
+        "PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
+def _protected_git(root: Path, *args: str) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args], check=True, timeout=20,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            env=_protected_git_env())
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_OBSERVATION_INVALID") from exc
+    return result.stdout.strip()
+
+
+def _verify_protected_git_source(plan: dict) -> None:
+    """Verify a complete protected checkout before any trusted copy or import."""
+    root = PROTECTED_STAGED_SOURCE
+    git_root = root / ".git"
+    if git_root.is_symlink() or not git_root.is_dir():
+        raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_METADATA_REQUIRED")
+    for current, directories, files in os.walk(root, topdown=True, followlinks=False):
+        current_path = Path(current)
+        for name in [*directories, *files]:
+            path = current_path / name
+            info = path.lstat()
+            if path.is_symlink() or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+                raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_TREE_INVALID")
+            if info.st_uid != 0 or info.st_nlink < (2 if stat.S_ISDIR(info.st_mode) else 1) \
+                    or stat.S_IMODE(info.st_mode) & 0o022:
+                raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
+    config = _protected_git(root, "config", "--local", "--null", "--get-regexp", ".*")
+    fields = config.split("\0") if config else []
+    pairs = list(zip(fields[0::2], fields[1::2]))
+    remote_values = []
+    for key, value in pairs:
+        lowered = key.casefold()
+        if (lowered.startswith("include") or lowered.startswith("filter.")
+                or lowered in {"core.hookspath", "core.sshcommand", "core.fsmonitor"}
+                or lowered.endswith(".uploadpack") or lowered.endswith(".receivepack")):
+            raise EnrollmentError("QTC_TRUSTED_STAGING_GIT_CONFIG_UNSAFE")
+        if lowered == "remote.origin.url":
+            remote_values.append(value)
+            normalized = value.removesuffix(".git")
+            if normalized == "git@github.com:" + qtc.REPOSITORY:
+                normalized = "https://github.com/" + qtc.REPOSITORY
+            if normalized != "https://github.com/" + qtc.REPOSITORY:
+                raise EnrollmentError("QTC_TRUSTED_STAGING_REPOSITORY_INVALID")
+    if len(remote_values) != 1:
+        raise EnrollmentError("QTC_TRUSTED_STAGING_REPOSITORY_INVALID")
+    expected = plan["source_identity"]
+    observed = {
+        "repository": "https://github.com/" + qtc.REPOSITORY,
+        "branch": _protected_git(root, "symbolic-ref", "--short", "HEAD"),
+        "commit": _protected_git(root, "rev-parse", "HEAD"),
+        "tree": _protected_git(root, "rev-parse", "HEAD^{tree}"),
+        "dirty": bool(_protected_git(root, "status", "--porcelain", "--untracked-files=all")),
+    }
+    if observed != {key: expected[key] for key in observed}:
+        raise EnrollmentError("QTC_TRUSTED_STAGING_SOURCE_MISMATCH")
+
+
 def _protected_staging(plan: dict) -> None:
     for path in (PROTECTED_BOOTSTRAP_ROOT, PROTECTED_STAGED_SOURCE):
         if path.is_symlink() or not path.is_dir():
@@ -866,7 +1081,7 @@ def _protected_staging(plan: dict) -> None:
     except (OSError, ValueError, TypeError) as exc:
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID") from exc
     expected_manifest_keys = {
-        "schema_version", "plan_id", "source_identity", "file_digests", "plan_digest",
+        "schema_version", "plan_id", "source_identity", "file_digests", "file_metadata", "plan_digest",
         "bundle_digest", "dependencies",
         "interpreter", "architecture", "protected_destinations", "invocation", "rollback",
         "permitted_effects", "denied_effects",
@@ -893,7 +1108,8 @@ def _protected_staging(plan: dict) -> None:
             or manifest_value["plan_id"] != plan["plan_id"]
             or manifest_value["source_identity"] != plan["source_identity"]
             or manifest_value["file_digests"] != plan["bundle"]["file_digests"]
-            or manifest_value["plan_digest"] != p.digest(plan)
+            or manifest_value["file_metadata"] != plan["bundle"]["file_metadata"]
+            or manifest_value["plan_digest"] != _plan_digest(plan)
             or manifest_value["bundle_digest"] != p.digest(plan["bundle"])
             or manifest_value["dependencies"] != plan["bundle"]["dependencies"]
             or manifest_value["interpreter"] != plan["bundle"]["interpreter"]
@@ -918,7 +1134,7 @@ def _protected_staging(plan: dict) -> None:
             or owner_approval["schema_version"] != "pocketlab-lite.qtc-owner-approval/v1"
             or owner_approval["transaction_id"] != plan["plan_id"]
             or owner_approval["plan_id"] != plan["plan_id"]
-            or owner_approval["plan_digest"] != p.digest(plan)
+            or owner_approval["plan_digest"] != _plan_digest(plan)
             or owner_approval["bundle_digest"] != p.digest(plan["bundle"])
             or owner_approval["manifest_digest"] != p.digest(approval_body)
             or owner_approval["status"] != "OWNER_APPROVED"
@@ -963,8 +1179,22 @@ def _protected_staging(plan: dict) -> None:
                 or not path.is_file()):
             raise EnrollmentError("QTC_TRUSTED_STAGING_FILE_INVALID")
         info = path.stat()
-        if (info.st_uid != 0 or info.st_nlink != 1
-                or stat.S_IMODE(info.st_mode) & 0o022):
+        metadata = plan["bundle"]["file_metadata"].get(relative)
+        if (not isinstance(metadata, dict)
+                or set(metadata) != {"file_type", "git_mode", "installed_owner", "installed_group",
+                                     "installed_mode", "protected_destination", "entrypoint", "sha256"}
+                or metadata["file_type"] != "regular"
+                or metadata["git_mode"] not in {"100644", "100755"}
+                or metadata["installed_owner"] != 0
+                or metadata["installed_group"] != "root"
+                or metadata["protected_destination"] != str(path)
+                or metadata["entrypoint"] != (relative == "scripts/dev/lite/qli-enroll")
+                or metadata["sha256"] != plan["bundle"]["file_digests"].get(relative)
+                or metadata["installed_mode"] not in {"0644", "0755"}
+                or (metadata["git_mode"] == "100755" and metadata["installed_mode"] != "0755")
+                or (metadata["git_mode"] == "100644" and metadata["installed_mode"] != "0644")
+                or info.st_uid != metadata["installed_owner"] or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) != int(metadata["installed_mode"], 8)):
             raise EnrollmentError("QTC_TRUSTED_STAGING_CUSTODY_INVALID")
         if _file_digest(path) != plan["bundle"]["file_digests"].get(relative):
             raise EnrollmentError("QTC_TRUSTED_STAGING_FILE_DIGEST_MISMATCH")
@@ -986,6 +1216,7 @@ def _protected_staging(plan: dict) -> None:
             PROTECTED_STAGED_SOURCE, plan["bundle"]["file_digests"])
     except qtc.QTCError as exc:
         raise EnrollmentError(str(exc)) from exc
+    _verify_protected_git_source(plan)
 
 
 def _private_key(path: Path, owner: int):
@@ -1802,19 +2033,27 @@ def enroll() -> dict:
             for relative, digest in plan["bundle"]["file_digests"].items():
                 origin = PROTECTED_STAGED_SOURCE / relative
                 destination = approved / relative
+                metadata = plan["bundle"]["file_metadata"][relative]
                 if destination.exists() or destination.is_symlink():
-                    if destination.is_symlink() or _file_digest(destination) != digest:
+                    if (destination.is_symlink()
+                            or _file_digest(destination) != digest
+                            or stat.S_IMODE(destination.stat().st_mode)
+                            != int(metadata["installed_mode"], 8)
+                            or destination.stat().st_uid != metadata["installed_owner"]):
                         raise EnrollmentError("QTC_APPROVED_BUNDLE_CHANGED")
                     continue
                 destination.parent.mkdir(mode=0o751, parents=True, exist_ok=True)
                 shutil.copyfile(origin, destination)
-                os.chmod(destination, 0o755 if destination.suffix == ".py" else 0o644)
-                os.chown(destination, 0, -1)
+                os.chmod(destination, int(metadata["installed_mode"], 8))
+                os.chown(destination, int(metadata["installed_owner"]),
+                         __import__("pwd").getpwnam(metadata["installed_group"]).pw_gid)
                 if _file_digest(destination) != digest:
                     raise EnrollmentError("QTC_APPROVED_BUNDLE_DIGEST_MISMATCH")
             record = {"schema_version": qtc.BUNDLE_VERSION, "bundle_version": bundle_version,
                       "source_identity": {key: source[key] for key in ("repository", "commit", "tree")},
-                      "file_digests": plan["bundle"]["file_digests"], "dependencies": plan["bundle"]["dependencies"],
+                      "file_digests": plan["bundle"]["file_digests"],
+                      "file_metadata": plan["bundle"]["file_metadata"],
+                      "dependencies": plan["bundle"]["dependencies"],
                       "interpreter": plan["bundle"]["interpreter"], "architecture": plan["bundle"]["architecture"],
                       "entrypoints": plan["bundle"]["entrypoints"], "policy_revision": policy["policy_revision"],
                       "authority_epoch": policy["authority_epoch"], "approved_at": _utc(),
@@ -1902,6 +2141,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--output")
     parser.add_argument("--package")
+    parser.add_argument("--expected-package-digest")
     parser.add_argument("--owner-public-key")
     parser.add_argument("--private-key")
     args = parser.parse_args(argv)
@@ -1914,10 +2154,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise EnrollmentError("QTC_REVIEW_PACKAGE_OUTPUT_REQUIRED")
             result = prepare_review_package(root, Path(args.output))
         elif args.command == "authorize-review":
-            if not all((args.package, args.owner_public_key, args.private_key, args.output)):
+            if not all((args.package, args.expected_package_digest, args.owner_public_key,
+                        args.private_key, args.output)):
                 raise EnrollmentError("QTC_OWNER_APPROVAL_ARGUMENTS_REQUIRED")
-            result = authorize_review(Path(args.package), Path(args.owner_public_key),
-                                      Path(args.private_key), Path(args.output))
+            result = authorize_review(Path(args.package), args.expected_package_digest,
+                                      Path(args.owner_public_key), Path(args.private_key),
+                                      Path(args.output))
         elif args.command == "status":
             result = status()
         else:

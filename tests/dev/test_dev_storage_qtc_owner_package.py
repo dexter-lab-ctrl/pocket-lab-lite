@@ -28,6 +28,12 @@ def _fake_plan() -> dict:
     bundle = {
         "source_identity": source,
         "file_digests": {"scripts/fixed.py": "c" * 64},
+        "file_metadata": {"scripts/fixed.py": {
+            "file_type": "regular", "git_mode": "100644",
+            "installed_owner": 0, "installed_group": "root", "installed_mode": "0644",
+            "protected_destination": "/opt/pocketlab-qualification/bootstrap/source/scripts/fixed.py",
+            "entrypoint": False, "sha256": "c" * 64,
+        }},
         "dependencies": [{"name": "fixture", "version": "1", "digest": "d" * 64}],
         "interpreter": {"path": "/usr/bin/python3", "resolved_path": "/usr/bin/python3",
                         "sha256": "e" * 64},
@@ -80,6 +86,8 @@ def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
     plan = _fake_plan()
     plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
         repo / "scripts/fixed.py")
+    plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
+        plan["bundle"]["file_digests"]["scripts/fixed.py"]
     monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
     package_parent = Path("/tmp")
     package = package_parent / f"pocketlab-qtc-fixture-{os.getpid()}"
@@ -115,6 +123,8 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
     plan = _fake_plan()
     plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
         repo / "scripts/fixed.py")
+    plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
+        plan["bundle"]["file_digests"]["scripts/fixed.py"]
     monkeypatch.setattr(enrollment, "_plan_body", lambda _root: plan)
     package = Path("/tmp") / f"pocketlab-qtc-owner-{os.getpid()}"
     if package.exists():
@@ -132,7 +142,8 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
         public_path.write_text(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
                                encoding="ascii")
         os.chmod(public_path, 0o600)
-        approved = enrollment.authorize_review(package, public_path, private_path, output)
+        approved = enrollment.authorize_review(
+            package, result["package_identity"], public_path, private_path, output)
         assert approved["status"] == "OWNER_APPROVAL_PREPARED"
         manifest = p.decode(output.read_bytes())
         assert manifest["owner_reviewed"] is True
@@ -145,27 +156,27 @@ def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
         changed = p.decode((package / "proposed-staging-manifest.json").read_bytes())
         changed["file_digests"]["scripts/fixed.py"] = "f" * 64
         (package / "proposed-staging-manifest.json").write_bytes(p.canonical(changed))
-        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BINDING_INVALID"):
-            enrollment.authorize_review(package, public_path, private_path,
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID"):
+            enrollment.authorize_review(package, result["package_identity"], public_path, private_path,
                                         tmp_path / "changed.json")
 
         import shutil
         shutil.rmtree(package)
-        enrollment.prepare_review_package(repo, package)
+        fresh = enrollment.prepare_review_package(repo, package)
         bundle_file = package / "bundle/scripts/fixed.py"
         bundle_file.write_bytes(bundle_file.read_bytes() + b"changed\n")
-        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BUNDLE_INVALID"):
-            enrollment.authorize_review(package, public_path, private_path,
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID"):
+            enrollment.authorize_review(package, fresh["package_identity"], public_path, private_path,
                                         tmp_path / "changed-bundle.json")
 
         shutil.rmtree(package)
-        enrollment.prepare_review_package(repo, package)
+        fresh = enrollment.prepare_review_package(repo, package)
         dependency_path = package / "dependency-inventory.json"
         dependency = p.decode(dependency_path.read_bytes())
         dependency["architecture"] = "changed"
         dependency_path.write_bytes(p.canonical(dependency))
-        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_BINDING_INVALID"):
-            enrollment.authorize_review(package, public_path, private_path,
+        with pytest.raises(enrollment.EnrollmentError, match="QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID"):
+            enrollment.authorize_review(package, fresh["package_identity"], public_path, private_path,
                                         tmp_path / "changed-dependency.json")
     finally:
         if package.exists():

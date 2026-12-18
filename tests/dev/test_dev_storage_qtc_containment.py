@@ -88,6 +88,28 @@ def _install_probe_fixtures(monkeypatch, containment: dict) -> None:
         "host_isolation": True,
         "production_isolation": True,
         "probe_host": "fixture.example",
+        "evidence_dimensions": {
+            "configured_policy": {
+                "allowed_hosts_digest": p.digest(["fixture.example"]),
+                "destination_bindings_digest": p.digest(_bindings()),
+                "network_namespace": containment["network_namespace"],
+                "production_access": False,
+                "egress_policy_digest": "b" * 64,
+            },
+            "application_behavior": {
+                "approved_destination_reached": True,
+                "redirect_rejected": True,
+                "unapproved_destination_rejected": True,
+                "sanitized_environment": True,
+            },
+            "effective_native_enforcement": {
+                "status": "observed",
+                "reason": "fixture native readback",
+                "destination_denial_observed": True,
+                "dns_denial_observed": True,
+                "production_route_denial_observed": True,
+            },
+        },
     })
     monkeypatch.setattr(
         launcher.resource, "getrlimit",
@@ -249,6 +271,28 @@ def _checked_observation(tmp_path: Path) -> tuple[dict, dict, dict, str, datetim
         "host_isolation": True,
         "production_isolation": True,
         "resource_scope_observed": True,
+        "evidence_dimensions": {
+            "configured_policy": {
+                "allowed_hosts_digest": p.digest(["fixture.example"]),
+                "destination_bindings_digest": p.digest(bindings),
+                "network_namespace": namespace,
+                "production_access": False,
+                "egress_policy_digest": "9" * 64,
+            },
+            "application_behavior": {
+                "approved_destination_reached": True,
+                "redirect_rejected": True,
+                "unapproved_destination_rejected": True,
+                "sanitized_environment": True,
+            },
+            "effective_native_enforcement": {
+                "status": "observed",
+                "reason": "fixture native readback",
+                "destination_denial_observed": True,
+                "dns_denial_observed": True,
+                "production_route_denial_observed": True,
+            },
+        },
     }
     value = {
         "schema_version": "pocketlab-lite.qtc-containment-observation/v1",

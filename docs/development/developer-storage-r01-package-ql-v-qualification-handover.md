@@ -252,14 +252,16 @@ continuity; migration, rotation and revocation fencing; and independent
 reviewer evidence. Do not recreate persistent identities merely because a
 service is already present, and do not delete an unfamiliar approved service.
 
-The source-enforced `resume -- --stage QL-V04 --json` selector currently
-dispatches only the existing read-only anchor current-proof owner. It does not
-silently perform a C3 transition or credential mutation. The focused C3 lane
-and the explicit credential commands above remain separately supported owner
-operations; the transition effect is fenced to QL-V05 because it requires the
-existing runtime-preparation boundary, while terminal credential disposition
-is fenced to QL-V06. No standalone transition or credential operation is
-invented under the QL-V04 selector.
+The source-enforced `resume -- --stage QL-V04 --json` selector dispatches a
+read-only external-trust readback: the current C3 anchor proof and credential
+custodian discovery are recorded together with `mutations=false` and
+`qualification_complete=false`. It does not silently perform a C3 transition
+or credential mutation. The focused C3 lane and the explicit credential
+commands above remain separately supported owner operations; the transition
+effect is fenced to QL-V05 because it requires the existing runtime-preparation
+boundary, while terminal credential disposition is fenced to QL-V06. No
+standalone transition or credential operation is invented under the QL-V04
+selector.
 
 ### QL-V05 — unattended coordinated runtime and recovery
 

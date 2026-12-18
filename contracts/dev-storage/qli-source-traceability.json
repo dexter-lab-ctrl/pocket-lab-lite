@@ -162,8 +162,8 @@
         "tests/dev/test_dev_storage_qtc_containment.py"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
-      "deferred_activity": "QL-V01 must obtain fresh containment evidence and QL-V02 must exercise escape denials.",
-      "remaining_blocker": "Host-controlled cgroup/netns and attestation are not executed here.",
+      "deferred_activity": "QL-V01 must obtain fresh configured-policy, application-behavior and effective-native evidence; QL-V02 must exercise native destination, DNS and production-route denials.",
+      "remaining_blocker": "Native denial readback and host-controlled cgroup/netns attestation are not executed here; source fixtures do not establish them.",
       "existing_infrastructure_reused": [
         "P4 resource admission",
         "host namespace/cgroup observation contract",
@@ -181,7 +181,7 @@
         "scripts/dev/lite/qualification_machine_controller.py#prepare"
       ],
       "execution_path": "host readiness -> effective egress attestation -> bounded child launcher -> producer/runtime process execution",
-      "explanation": "The source observes effective containment and routes QL-I child processes through the host launcher; namespace labels or application URL checks alone are not accepted."
+      "explanation": "The launcher records configured policy and application behavior separately from effective native enforcement. Resolver scope, URL rejection, redirects and sanitized environment are not promoted to native containment; absent native denial readback fails closed."
     },
     {
       "gate_id": "QLI-G06",
@@ -911,7 +911,7 @@
       "regression_source": [
         "QL-V handover command and evidence checklist"
         ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v03_dispatch_is_source_limited_to_producers"
-        ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v04_dispatch_is_source_limited_to_current_anchor_proof"
+        ,"tests/dev/test_dev_storage_qli_orchestration.py::test_ql_v04_dispatch_is_source_limited_to_external_trust_readback"
       ],
       "source_disposition": "SOURCE_IMPLEMENTED_UNVALIDATED",
       "deferred_activity": "QL-V01 through QL-V06 are the deferred execution sequence.",
@@ -928,7 +928,7 @@
         "Taskfile.yml#lite:dev:storage:p5:r01:live:regression"
       ],
       "execution_path": "published source identity -> QL-V01 preparation -> QL-V02–V05 qualification -> QL-V06 evidence/reconciliation",
-      "explanation": "The handover defines future preconditions, commands, expected state transitions, negative cases, recovery, cleanup and evidence without reporting any observed success."
+      "explanation": "The handover defines future preconditions, commands, expected state transitions, negative cases, recovery, cleanup and evidence without reporting any observed success. QL-V04 is a read-only external trust readback; anchor transition remains owned by QL-V05 and terminal credential disposition by QL-V06."
     },
     {
       "gate_id": "QLI-G28",
@@ -1025,7 +1025,7 @@
         "contracts/dev-storage/qtc-source-traceability.json#qualification_execution"
       ],
       "execution_path": "source implementation report -> explicit deferred execution marker -> future QL-V handover and independent observed-result recording",
-      "explanation": "The implementation marks source completion separately from qualification and records bounded focused source tests separately from zero builds, protected services, privileges, credentials, devices and workloads."
+      "explanation": "Source implementation, bounded regression results and deferred qualification are distinct statuses. The implementation marks source completion separately from qualification and records bounded focused source tests separately from zero builds, protected services, privileges, credentials, devices and workloads."
     }
   ]
 }

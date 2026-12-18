@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import ast
 import base64
+import csv
 from datetime import datetime, timedelta, timezone
 import hashlib
 import ipaddress
@@ -35,6 +36,7 @@ import sqlite3
 import stat
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any
@@ -269,6 +271,7 @@ BUNDLE_KEYS = {
     "bundle_version",
     "source_identity",
     "file_digests",
+    "file_metadata",
     "dependencies",
     "interpreter",
     "architecture",
@@ -283,6 +286,11 @@ BUNDLE_KEYS = {
     "independent_approval",
     "production_access",
     "signature",
+}
+
+BUNDLE_FILE_METADATA_KEYS = {
+    "file_type", "git_mode", "installed_owner", "installed_group",
+    "installed_mode", "protected_destination", "entrypoint", "sha256",
 }
 
 CANDIDATE_KEYS = {
@@ -354,6 +362,22 @@ CONTAINMENT_BEHAVIORAL_KEYS = {
     "child_processes_contained", "descendants_contained", "approved_connectivity",
     "dns_contained", "redirects_contained", "destination_restriction",
     "host_isolation", "production_isolation", "resource_scope_observed",
+    "evidence_dimensions",
+}
+
+CONTAINMENT_DIMENSION_KEYS = {
+    "configured_policy": {
+        "allowed_hosts_digest", "destination_bindings_digest", "network_namespace",
+        "production_access", "egress_policy_digest",
+    },
+    "application_behavior": {
+        "approved_destination_reached", "redirect_rejected",
+        "unapproved_destination_rejected", "sanitized_environment",
+    },
+    "effective_native_enforcement": {
+        "status", "reason", "destination_denial_observed", "dns_denial_observed",
+        "production_route_denial_observed",
+    },
 }
 
 ROOT_OF_TRUST_KEYS = {
@@ -634,10 +658,57 @@ def _dependency_identity(name: str) -> dict:
     try:
         distribution = importlib.metadata.distribution(name)
         record = distribution.read_text("RECORD") or ""
+        if not record.strip():
+            raise ValueError("RECORD required")
+        rows = list(csv.reader(record.splitlines()))
+        if not rows:
+            raise ValueError("RECORD empty")
+        trusted_roots = {Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()}
+        files = []
+        for row in rows:
+            if (not row or not row[0] or row[0].startswith("/")
+                    or ".." in Path(row[0]).parts):
+                raise ValueError("RECORD path invalid")
+            lexical = Path(distribution.locate_file(row[0]))
+            if lexical.is_symlink():
+                raise ValueError("dependency symlink")
+            path = lexical.resolve(strict=True)
+            info = path.lstat()
+            if (not any(path.is_relative_to(root) for root in trusted_roots)
+                    or not path.is_file() or info.st_nlink != 1
+                    or stat.S_IMODE(info.st_mode) & 0o022):
+                raise ValueError("dependency custody invalid")
+            files.append({"path": row[0],
+                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        identity = {
+            "record": record,
+            "files": sorted(files, key=lambda item: item["path"]),
+            "roots": sorted(map(str, trusted_roots)),
+            "interpreter": str(INTERPRETER_PATH),
+        }
         return {"name": name, "version": distribution.version,
-                "digest": p.digest(record)}
-    except (importlib.metadata.PackageNotFoundError, OSError, TypeError, ValueError) as exc:
+                "digest": p.digest(identity)}
+    except (importlib.metadata.PackageNotFoundError, OSError, TypeError, ValueError,
+            UnicodeError) as exc:
         raise QTCError("QTC_DEPENDENCY_UNAVAILABLE:" + name) from exc
+
+
+def _validate_bundle_file_metadata(metadata: object, relative: str,
+                                   *, owner: int) -> None:
+    if (not isinstance(metadata, dict) or set(metadata) != BUNDLE_FILE_METADATA_KEYS
+            or metadata["file_type"] != "regular"
+            or metadata["git_mode"] not in {"100644", "100755"}
+            or metadata["installed_owner"] != owner
+            or metadata["installed_group"] != "root"
+            or metadata["installed_mode"] not in {"0644", "0755"}
+            or metadata["git_mode"] == "100755" and metadata["installed_mode"] != "0755"
+            or metadata["git_mode"] == "100644" and metadata["installed_mode"] != "0644"
+            or metadata["entrypoint"] != (relative == "scripts/dev/lite/qli-enroll")
+            or not _hex(metadata["sha256"], 64)
+            or not isinstance(metadata["protected_destination"], str)
+            or Path(metadata["protected_destination"]) != (
+                TRUST_ROOT / "bootstrap" / "source" / relative)):
+        _fail("QTC_BUNDLE_FILE_METADATA_INVALID")
 
 
 def source_identity(root: Path) -> dict:
@@ -1102,6 +1173,13 @@ def _bundle_record(policy: dict, checked: dict) -> tuple[dict, Path]:
             or any(not _safe_relative(path) or not _hex(digest, 64)
                    for path, digest in file_digests.items())):
         _fail("QTC_BUNDLE_MANIFEST_INVALID")
+    file_metadata = record["file_metadata"]
+    if (not isinstance(file_metadata, dict)
+            or set(file_metadata) != set(REQUIRED_BUNDLE_FILES)):
+        _fail("QTC_BUNDLE_FILE_METADATA_INVALID")
+    for relative in REQUIRED_BUNDLE_FILES:
+        _validate_bundle_file_metadata(file_metadata[relative], relative,
+                                        owner=checked["administrator"]["uid"])
     if (not isinstance(record["dependencies"], list)
             or any(not isinstance(item, dict) or set(item) != {"name", "version", "digest"}
                    or not _name(item["name"]) or not _name(item["version"])
@@ -1155,6 +1233,9 @@ def verify_trusted_bundle(policy: dict, checked: dict) -> dict:
             parent = parent.parent
         _regular(path, owner=checked["administrator"]["uid"],
                  code="QTC_BUNDLE_FILE_CUSTODY_INVALID")
+        metadata = record["file_metadata"][relative]
+        if stat.S_IMODE(path.stat().st_mode) != int(metadata["installed_mode"], 8):
+            _fail("QTC_BUNDLE_FILE_MODE_MISMATCH")
         actual = _file_digest(path)
         if actual != expected:
             _fail("QTC_BUNDLE_FILE_DIGEST_MISMATCH")
@@ -1178,6 +1259,7 @@ def verify_trusted_bundle(policy: dict, checked: dict) -> dict:
         "bundle_version": record["bundle_version"],
         "source_identity": record["source_identity"],
         "file_digests": observed,
+        "file_metadata": record["file_metadata"],
         "dependencies": record["dependencies"],
         "interpreter": record["interpreter"],
         "architecture": record["architecture"],
@@ -1501,6 +1583,34 @@ def _containment_record(policy: dict, checked: dict) -> dict:
                         code="QTC_CONTAINMENT_UNPROVED")
 
 
+def _validate_containment_dimensions(value: object) -> dict:
+    if not isinstance(value, dict) or set(value) != set(CONTAINMENT_DIMENSION_KEYS):
+        _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
+    configured = value["configured_policy"]
+    application = value["application_behavior"]
+    native = value["effective_native_enforcement"]
+    if (not isinstance(configured, dict)
+            or set(configured) != CONTAINMENT_DIMENSION_KEYS["configured_policy"]
+            or not _hex(configured["allowed_hosts_digest"], 64)
+            or not _hex(configured["destination_bindings_digest"], 64)
+            or not isinstance(configured["network_namespace"], dict)
+            or configured["production_access"] is not False
+            or not _hex(configured["egress_policy_digest"], 64)
+            or not isinstance(application, dict)
+            or set(application) != CONTAINMENT_DIMENSION_KEYS["application_behavior"]
+            or any(type(application[key]) is not bool
+                   for key in CONTAINMENT_DIMENSION_KEYS["application_behavior"])
+            or not isinstance(native, dict)
+            or set(native) != CONTAINMENT_DIMENSION_KEYS["effective_native_enforcement"]
+            or native["status"] != "observed"
+            or not isinstance(native["reason"], str) or not native["reason"]
+            or any(native[key] is not True for key in (
+                "destination_denial_observed", "dns_denial_observed",
+                "production_route_denial_observed"))):
+        _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
+    return value
+
+
 def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str,
                        *, now: datetime | None = None,
                        require_local_identity: bool = True) -> dict:
@@ -1530,6 +1640,14 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
                 "destination_restriction", "host_isolation", "production_isolation",
                 "resource_scope_observed"))):
         _fail("QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID")
+    dimensions = _validate_containment_dimensions(behavioral["evidence_dimensions"])
+    configured = dimensions["configured_policy"]
+    application = dimensions["application_behavior"]
+    if (configured["allowed_hosts_digest"] != p.digest(sorted(value["allowed_hosts"]))
+            or configured["destination_bindings_digest"] != p.digest(value["destination_bindings"])
+            or configured["network_namespace"] != value["network_namespace"]
+            or any(application[key] is not True for key in application)):
+        _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
     if (value["run_id"] != run_id or value["policy_digest"] != p.digest(policy)
             or value["qli_policy_digest"] != qli_digest
             or value["host_identity"] != _host_identity()
@@ -1960,9 +2078,13 @@ def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[
                 destination = temporary / relative
                 destination.parent.mkdir(mode=0o751, parents=True, exist_ok=True)
                 _regular(source, owner=os.geteuid(), code="QTC_APPROVED_BUNDLE_CUSTODY_INVALID")
+                metadata = record["file_metadata"][relative]
+                if stat.S_IMODE(source.stat().st_mode) != int(metadata["installed_mode"], 8):
+                    _fail("QTC_APPROVED_BUNDLE_MODE_MISMATCH")
                 shutil.copyfile(source, destination)
-                os.chmod(destination, 0o755 if destination.suffix == ".py" else 0o644)
-                os.chown(destination, os.geteuid(), -1)
+                os.chmod(destination, int(metadata["installed_mode"], 8))
+                os.chown(destination, int(metadata["installed_owner"]),
+                         pwd.getpwnam(metadata["installed_group"]).pw_gid)
                 if _file_digest(destination) != record["file_digests"][relative]:
                     _fail("QTC_BUNDLE_INSTALL_DIGEST_MISMATCH")
             os.replace(temporary, target)

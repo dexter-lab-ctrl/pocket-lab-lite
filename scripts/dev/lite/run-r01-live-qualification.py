@@ -566,6 +566,25 @@ def _authority(policy, run_id):
             "production_access": False, "sanitized": True}
 
 
+def _external_trust_readback(policy):
+    """Read current external trust and credential state without changing either."""
+    from qualification_anchor import read_current
+    from qualification_credentials import discover as discover_credentials
+    anchor = read_current(policy, ROOT)
+    credentials = discover_credentials(policy, ROOT)
+    return {
+        "status": "external_trust_readback",
+        "anchor": anchor,
+        "credentials": credentials,
+        "mutations": False,
+        "qualification_complete": False,
+        "transition_owner": "QL-V05",
+        "terminal_credential_owner": "QL-V06",
+        "production_access": False,
+        "sanitized": True,
+    }
+
+
 def _runtime_prepare(policy, qli_run_id, state):
     from scripts.dev.lite import qualification_controller as controller
     from scripts.dev.lite import qualification_machine_controller as machine
@@ -963,7 +982,7 @@ def _pipeline(state, directory, policy, digest, *, selected_stages=None):
         "authority": lambda: _authority(policy, qli_id),
         "github": lambda: _case(policy, digest, qli_id, "Q4-005", directory, evidence_binding),
         "pypi": lambda: _case(policy, digest, qli_id, "Q4-006", directory, evidence_binding),
-        "anchor": lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT),
+        "anchor": lambda: _external_trust_readback(policy),
         # The backend release grant is deliberately admitted only after the
         # potentially long Enhanced producer lanes.  Its ten-minute lifetime
         # then covers checkpoint, independent promotion/recovery
@@ -1016,7 +1035,7 @@ def _recover_started(state, directory, *, allowed_stages=None):
         recover(lambda: _reconcile_producer(policy, digest, state, directory, case))
         return state.reconcile()
     if stage == "anchor":
-        recover(lambda: __import__("qualification_anchor", fromlist=["read_current"]).read_current(policy, ROOT))
+        recover(lambda: _external_trust_readback(policy))
         return state.reconcile()
     if stage == "anchor_transition":
         from qualification_anchor import reconcile_transition

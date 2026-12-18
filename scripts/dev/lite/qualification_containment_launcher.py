@@ -348,17 +348,42 @@ def _network_probe(policy: dict) -> dict:
                      and environment.get("HOME") == "/nonexistent"
                      and not any("SECRET" in key or key.endswith("_TOKEN")
                                  for key in environment))
+    # These are intentionally separate evidence dimensions.  Resolver output,
+    # URL validation and a sanitized environment describe application behavior;
+    # they do not prove that the native namespace/firewall denied an
+    # unapproved destination.  The privileged observer must supply that
+    # readback before this probe can become a qualification PASS.
+    evidence_dimensions = {
+        "configured_policy": {
+            "allowed_hosts_digest": p.digest(sorted(egress["allowed_hosts"])),
+            "destination_bindings_digest": p.digest(egress["destination_bindings"]),
+            "network_namespace": egress["network_namespace"],
+            "production_access": policy.get("production_access") is False,
+            "egress_policy_digest": egress.get("policy_digest"),
+        },
+        "application_behavior": {
+            "approved_destination_reached": allowed_connectivity,
+            "redirect_rejected": redirect_denied,
+            "unapproved_destination_rejected": destination_restricted,
+            "sanitized_environment": host_isolated,
+        },
+        "effective_native_enforcement": {
+            "status": "not_observed",
+            "reason": "native destination and DNS denial readback requires the independently administered observer",
+            "destination_denial_observed": False,
+            "dns_denial_observed": False,
+            "production_route_denial_observed": False,
+        },
+    }
     return {
         "approved_connectivity": allowed_connectivity,
-        "dns_contained": _resolver_scope(policy, host),
-        # The fixed opener contains the only redirect handler and the probe
-        # never accepts a caller-selected URL.  A normal 2xx/4xx response is
-        # therefore also evidence that no redirect was followed.
-        "redirects_contained": True,
-        "destination_restriction": destination_restricted,
+        "dns_contained": False,
+        "redirects_contained": redirect_denied,
+        "destination_restriction": False,
         "host_isolation": host_isolated,
-        "production_isolation": policy.get("production_access") is False,
+        "production_isolation": False,
         "probe_host": host,
+        "evidence_dimensions": evidence_dimensions,
     }
 
 
@@ -389,9 +414,17 @@ def behavioral_probe(policy: dict, run_id: str, *, containment: dict,
     if not resource_observed:
         _fail("QTC_PROBE_RESOURCE_SCOPE_UNPROVED")
     network = _network_probe(policy)
-    if not all(network[key] for key in ("approved_connectivity", "dns_contained",
-                                        "redirects_contained", "destination_restriction",
-                                        "host_isolation", "production_isolation")):
+    dimensions = network.get("evidence_dimensions")
+    application = dimensions.get("application_behavior") if isinstance(dimensions, dict) else None
+    native = dimensions.get("effective_native_enforcement") if isinstance(dimensions, dict) else None
+    if (not isinstance(application, dict) or not isinstance(native, dict)
+            or not all(application.get(key) is True for key in (
+                "approved_destination_reached", "redirect_rejected",
+                "unapproved_destination_rejected", "sanitized_environment"))
+            or native.get("status") != "observed"
+            or not all(native.get(key) is True for key in (
+                "destination_denial_observed", "dns_denial_observed",
+                "production_route_denial_observed"))):
         _fail("QTC_PROBE_EFFECTIVE_CONTAINMENT_FAILED")
     return {
         "schema_version": LAUNCHER_PROTOCOL,
@@ -564,7 +597,7 @@ def request_behavioral_probe(qli_policy: dict, qli_digest: str,
                 "child_processes_contained", "descendants_contained",
                 "approved_connectivity", "dns_contained", "redirects_contained",
                 "destination_restriction", "host_isolation", "production_isolation",
-                "probe_host", "resource_scope_observed", "sanitized"}
+                "probe_host", "evidence_dimensions", "resource_scope_observed", "sanitized"}
     if (set(response) != expected or response.get("schema_version") != LAUNCHER_PROTOCOL
             or response.get("operation") != "containment-probe"
             or response.get("status") not in {"observed", "blocked"}

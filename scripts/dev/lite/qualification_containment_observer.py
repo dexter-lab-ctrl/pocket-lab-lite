@@ -87,6 +87,7 @@ def observe_once() -> dict:
     structural_digest = p.digest(readback)
     probe = launcher.request_behavioral_probe(
         qli_policy, qli_digest, qtc_policy, qtc_digest, run_id)
+    dimensions = qtc._validate_containment_dimensions(probe.get("evidence_dimensions"))
     if (probe["network_namespace"] != namespace
             or probe["cgroup_identity"] != cgroup_identity
             or probe["resource_scope_digest"] != containment["resource_scope_digest"]
@@ -94,7 +95,13 @@ def observe_once() -> dict:
                 "child_processes_contained", "descendants_contained",
                 "approved_connectivity", "dns_contained", "redirects_contained",
                 "destination_restriction", "host_isolation", "production_isolation",
-                "resource_scope_observed"))):
+                "resource_scope_observed"))
+            or dimensions["configured_policy"]["network_namespace"] != namespace
+            or any(dimensions["application_behavior"][key] is not True for key in
+                   dimensions["application_behavior"]) or any(
+                       dimensions["effective_native_enforcement"][key] is not True
+                       for key in ("destination_denial_observed", "dns_denial_observed",
+                                   "production_route_denial_observed"))):
         raise qtc.QTCError("QTC_CONTAINMENT_BEHAVIORAL_BINDING_INVALID")
     observation = {
         "schema_version": "pocketlab-lite.qtc-containment-observation/v1",
@@ -135,6 +142,7 @@ def observe_once() -> dict:
             "host_isolation": probe["host_isolation"],
             "production_isolation": probe["production_isolation"],
             "resource_scope_observed": probe["resource_scope_observed"],
+            "evidence_dimensions": dimensions,
         },
         "child_processes_contained": probe["child_processes_contained"],
         "dns_contained": probe["dns_contained"],
