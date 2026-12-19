@@ -1451,6 +1451,9 @@ def _materialize_git_bundle(bundle: Path, destination: Path, plan: dict,
     expected_branch = source["branch"]
     temporary = Path(tempfile.mkdtemp(prefix=".qtc-source-", dir=str(destination.parent)))
     try:
+        subprocess.run(["git", "-C", str(temporary), "init", "--quiet"], check=True,
+                       timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=_git_environment())
         subprocess.run(["git", "-C", str(temporary), "bundle", "verify", str(bundle)],
                        check=True, timeout=60,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -1461,9 +1464,6 @@ def _materialize_git_bundle(bundle: Path, destination: Path, plan: dict,
         if not any(line.split() and line.split()[0] == expected_commit
                    for line in heads.splitlines()):
             raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_HEAD_INVALID")
-        subprocess.run(["git", "-C", str(temporary), "init", "--quiet"], check=True,
-                       timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env=_git_environment())
         subprocess.run(["git", "-C", str(temporary), "config", "--local",
                         "core.hooksPath", "/dev/null"], check=True, timeout=10,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
