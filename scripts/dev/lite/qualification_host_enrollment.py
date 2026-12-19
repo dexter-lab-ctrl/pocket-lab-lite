@@ -894,7 +894,7 @@ bundle and dependency digests in `package-manifest.json`.
    PUBLISHER_INPUT=/opt/pocketlab-qualification/bootstrap/publisher-input
    PUBLISHER_ROOT=/opt/pocketlab-qualification/bootstrap/publisher
    PUBLISHER_ENTRYPOINT="$PUBLISHER_ROOT/source/scripts/dev/lite/qualification_host_enrollment.py"
-   {OWNER_ADMIN_COMMAND} install -d -o root -g root -m 0755 /opt/pocketlab-qualification /opt/pocketlab-qualification/bootstrap /etc/pocketlab-lite
+   {OWNER_ADMIN_COMMAND} install -d -o root -g root -m 0755 /opt/pocketlab-qualification /opt/pocketlab-qualification/bootstrap /opt/pocketlab-qualification/bootstrap/source-materialization /etc/pocketlab-lite
    {OWNER_ADMIN_COMMAND} install -d -o root -g root -m 0700 "$PUBLISHER_INPUT" "$PUBLISHER_ROOT" "$PUBLISHER_ROOT/transactions"
    {OWNER_ADMIN_COMMAND} test ! -e "$PUBLISHER_INPUT/owner-review-package"
    {OWNER_ADMIN_COMMAND} test ! -e "$PUBLISHER_ROOT/source"

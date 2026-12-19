@@ -142,6 +142,32 @@ def test_nsenter_uses_equals_form_for_fixed_network_namespace():
     assert '"--net=" + str(NAMESPACE_PATH)' in source
 
 
+def test_resolved_bindings_use_validator_ip_order_and_digest(monkeypatch):
+    addresses = ["185.199.111.154", "20.250.119.67", "151.101.0.223"]
+    monkeypatch.setattr(
+        containment.socket, "getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (None, None, None, None, (address, 443)) for address in addresses
+        ],
+    )
+    bindings = containment.destination_bindings(
+        ["fixture.example"], ["192.0.2.53"]
+    )
+    assert bindings["ipv4"] == [
+        "20.250.119.67", "151.101.0.223", "185.199.111.154"
+    ]
+    assert containment._bindings_from_policy(bindings) == bindings
+
+
+def test_owner_bootstrap_creates_fixed_source_materialization_parent():
+    source = _source("qualification_host_enrollment.py")
+    assert (
+        "install -d -o root -g root -m 0755 /opt/pocketlab-qualification "
+        "/opt/pocketlab-qualification/bootstrap "
+        "/opt/pocketlab-qualification/bootstrap/source-materialization"
+    ) in source
+
+
 def test_containment_resource_and_scope_digests_are_cross_bound():
     source = _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_RESOURCE_BINDING_INVALID" in source

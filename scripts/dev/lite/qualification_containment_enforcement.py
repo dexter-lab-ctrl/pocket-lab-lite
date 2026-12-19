@@ -174,8 +174,12 @@ def destination_bindings(allowed_hosts: list[str], dns_servers: list[str]) -> di
         _fail("QTC_NFTABLES_DESTINATION_BINDINGS_EMPTY")
     bindings = {
         "allowed_hosts": hosts,
-        "ipv4": sorted(address for address in addresses if ":" not in address),
-        "ipv6": sorted(address for address in addresses if ":" in address),
+        "ipv4": _validate_ips(
+            [address for address in addresses if ":" not in address],
+            "QTC_NFTABLES_BINDINGS_INVALID"),
+        "ipv6": _validate_ips(
+            [address for address in addresses if ":" in address],
+            "QTC_NFTABLES_BINDINGS_INVALID"),
         "dns_servers": dns,
     }
     bindings["digest"] = _digest(bindings)
