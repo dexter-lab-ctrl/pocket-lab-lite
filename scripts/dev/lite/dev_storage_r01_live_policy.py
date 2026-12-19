@@ -218,7 +218,7 @@ def parse(raw):
         current_keys = legacy_keys | {
             "runtime_observer_socket", "runtime_observer_service_uid",
             "runtime_observer_public_key", "runtime_observer_key_custody_digest"}
-        if set(authority) not in {legacy_keys, current_keys}:
+        if set(authority) not in (legacy_keys, current_keys):
             fail("QLI_POLICY_FIELDS_INVALID")
         current_authority = set(authority) == current_keys
         for key in ("signer_socket", "ledger_path") + (("runtime_observer_socket",) if current_authority else ()):
