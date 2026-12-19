@@ -1507,10 +1507,12 @@ def _independent_service_protocol_observation(policy: dict, checked: dict) -> di
 
 
 def _service_readiness(policy: dict, checked: dict, *, include_administrator: bool = False,
-                       runner=None, protocol_observer=None) -> dict:
+                       protocol_policy: dict | None = None, runner=None,
+                       protocol_observer=None) -> dict:
     """Read back active units, endpoint custody, policy pins and fixed protocols."""
     runner = runner or subprocess.run
     protocol_observer = protocol_observer or _independent_service_protocol_observation
+    protocol_policy = policy if protocol_policy is None else protocol_policy
     names = [name for name in SERVICE_NAMES if name != "containment_observer"]
     if not include_administrator:
         names = [name for name in names if name != "administrator"]
@@ -1563,7 +1565,7 @@ def _service_readiness(policy: dict, checked: dict, *, include_administrator: bo
             or launcher_parent.st_uid != administrator_uid
             or stat.S_IMODE(launcher_parent.st_mode) & 0o022):
         raise QTCError("QTC_LAUNCHER_SOCKET_NOT_READY")
-    protocol = protocol_observer(policy, checked)
+    protocol = protocol_observer(protocol_policy, checked)
     if (not isinstance(protocol, dict) or protocol.get("status") != "READY"
             or protocol.get("policy_agreement") is not True
             or protocol.get("key_pin_agreement") is not True
@@ -2372,7 +2374,7 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
     return changed
 
 
-def _start_services(policy: dict, checked: dict) -> list[str]:
+def _start_services(policy: dict, checked: dict, protocol_policy: dict) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
     allowed = [AUXILIARY_UNITS[1]] + [SERVICE_UNITS[name] for name in SERVICE_NAMES
@@ -2389,7 +2391,7 @@ def _start_services(policy: dict, checked: dict) -> list[str]:
             subprocess.run(["systemctl", "start", unit], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
-        _service_readiness(policy, checked)
+        _service_readiness(policy, checked, protocol_policy=protocol_policy)
     except (OSError, subprocess.SubprocessError) as exc:
         raise QTCError("QTC_SERVICE_START_FAILED") from exc
     return (["approved_services_enabled"] if "enable_approved_services" in policy["allowed_actions"]
@@ -2438,7 +2440,7 @@ def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False) -> dict
     if "publish_service_units" in policy["allowed_actions"]:
         effects.extend(_publish_units(policy, checked, bundle))
     if "start_approved_services" in policy["allowed_actions"]:
-        effects.extend(_start_services(policy, checked))
+        effects.extend(_start_services(policy, checked, qli_policy))
     return {"schema_version": VERSION, "status": "RECONCILED", "policy_digest": policy_digest,
             "effects": sorted(set(effects)), "trusted_bundle": bundle,
             "execution_authorization": False, "production_access": False, "sanitized": True}

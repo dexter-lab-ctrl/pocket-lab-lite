@@ -2949,7 +2949,8 @@ def _start_administrator_service(qli_policy: dict | None = None,
         policy, _, checked = qtc.load_provisioning_policy(
             qli_policy, qli_digest, Path(qli_policy["checkout"]),
             allow_administrator=True)
-        qtc._service_readiness(policy, checked, include_administrator=True)
+        qtc._service_readiness(policy, checked, include_administrator=True,
+                               protocol_policy=qli_policy)
     except (OSError, ValueError, TypeError, KeyError, qtc.QTCError) as exc:
         raise EnrollmentError("QTC_SERVICE_READINESS_UNPROVED") from exc
 
@@ -2984,7 +2985,8 @@ def _reverify_existing_enrollment(plan: dict, existing: dict) -> dict:
     if existing.get("policy_revision") != policy["policy_revision"]:
         raise EnrollmentError("QTC_ENROLLMENT_POLICY_REVISION_CHANGED")
     qtc.verify_trusted_bundle(policy, checked)
-    readiness = qtc._service_readiness(policy, checked, include_administrator=True)
+    readiness = qtc._service_readiness(policy, checked, include_administrator=True,
+                                       protocol_policy=qli_policy)
     if not isinstance(readiness, dict) or readiness.get("status") != "READY":
         raise EnrollmentError("QTC_SERVICE_READINESS_UNPROVED")
     return {"status": "READY", "policy_revision": policy["policy_revision"],

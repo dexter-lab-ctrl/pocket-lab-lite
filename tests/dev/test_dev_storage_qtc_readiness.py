@@ -43,6 +43,7 @@ def test_readiness_requires_protocol_readback_and_accepts_socket_activation(tmp_
     sockets, services, launcher, root = _socket_set(tmp_path)
     try:
         policy = {"executor_uid": os.geteuid(), "checkout": str(tmp_path)}
+        protocol_policy = {"checkout": str(tmp_path / "protocol-checkout")}
         checked = {"services": services, "administrator": {"uid": os.geteuid()}}
         calls = []
 
@@ -62,6 +63,7 @@ def test_readiness_requires_protocol_readback_and_accepts_socket_activation(tmp_
         qtc.CONTAINMENT_LAUNCHER_SOCKET = launcher
         try:
             result = qtc._service_readiness(policy, checked, runner=runner,
+                                            protocol_policy=protocol_policy,
                                             protocol_observer=protocol)
         finally:
             qtc.CONTAINMENT_LAUNCHER_SOCKET = original
@@ -69,6 +71,7 @@ def test_readiness_requires_protocol_readback_and_accepts_socket_activation(tmp_
         assert result["units"][qtc.AUXILIARY_UNITS[0]] == "socket-activated"
         assert result["protocol"]["ledger_accessibility"] is True
         assert len(calls) == 1
+        assert calls[0][0] == protocol_policy
     finally:
         for stream in sockets:
             stream.close()
