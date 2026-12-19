@@ -109,6 +109,25 @@ def test_evidence_request_uses_its_own_exact_claim_contract():
     assert document["claims"]["artifact_digest"] == "2" * 64
 
 
+def test_authority_discovery_allows_root_readback_without_collapsing_identities():
+    authority._validate_identity_separation(
+        service_uid=999, client_uid=1000, observer_uid=997, caller_uid=0)
+    authority._validate_identity_separation(
+        service_uid=999, client_uid=1000, observer_uid=997, caller_uid=1000)
+    with pytest.raises(authority.AuthorityError,
+                       match="QLI_AUTHORITY_IDENTITY_SEPARATION_INVALID"):
+        authority._validate_identity_separation(
+            service_uid=1000, client_uid=1000, observer_uid=997, caller_uid=0)
+    with pytest.raises(authority.AuthorityError,
+                       match="QLI_AUTHORITY_IDENTITY_SEPARATION_INVALID"):
+        authority._validate_identity_separation(
+            service_uid=999, client_uid=1000, observer_uid=997, caller_uid=1001)
+    with pytest.raises(authority.AuthorityError,
+                       match="QLI_AUTHORITY_READBACK_IDENTITY_INVALID"):
+        authority._validate_identity_separation(
+            service_uid=999, client_uid=1000, observer_uid=1000, caller_uid=0)
+
+
 def test_signer_service_admission_signs_only_bound_exact_request(monkeypatch, tmp_path):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 

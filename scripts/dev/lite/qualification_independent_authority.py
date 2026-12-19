@@ -387,6 +387,22 @@ def _socket_exchange(path: Path, request: dict, *, expected_uid: int, root: Path
         raise AuthorityError("QLI_AUTHORITY_UNAVAILABLE") from exc
 
 
+def _validate_identity_separation(*, service_uid: int, client_uid: int,
+                                  observer_uid: int, caller_uid: int) -> None:
+    """Keep service identities separate while permitting root readback.
+
+    The ordinary executor observes the signer as the client UID.  The fixed
+    enrollment entrypoint is an administrative operation and therefore runs
+    as root; root may perform the same read-only discovery, but it must never
+    collapse the executor, signer, or runtime-observer identities.
+    """
+    if (service_uid in {client_uid, caller_uid}
+            or caller_uid != 0 and client_uid != caller_uid):
+        _fail("QLI_AUTHORITY_IDENTITY_SEPARATION_INVALID")
+    if observer_uid in {caller_uid, client_uid, service_uid}:
+        _fail("QLI_AUTHORITY_READBACK_IDENTITY_INVALID")
+
+
 def discover(policy: dict, root: Path | None = None) -> dict:
     """Observe the independent signer boundary without opening its keys.
 
@@ -400,10 +416,9 @@ def discover(policy: dict, root: Path | None = None) -> dict:
     service_uid = int(authority["signer_service_uid"])
     client_uid = int(authority["client_uid"])
     observer_uid = int(authority["runtime_observer_service_uid"])
-    if client_uid != os.geteuid() or service_uid == os.geteuid():
-        _fail("QLI_AUTHORITY_IDENTITY_SEPARATION_INVALID")
-    if observer_uid in {os.geteuid(), client_uid, service_uid}:
-        _fail("QLI_AUTHORITY_READBACK_IDENTITY_INVALID")
+    _validate_identity_separation(
+        service_uid=service_uid, client_uid=client_uid,
+        observer_uid=observer_uid, caller_uid=os.geteuid())
     socket_path = Path(authority["signer_socket"])
     observer_socket_path = Path(authority["runtime_observer_socket"])
     ledger_path = Path(authority["ledger_path"])
