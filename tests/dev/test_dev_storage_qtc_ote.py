@@ -122,6 +122,14 @@ def test_native_binary_validation_follows_bounded_root_owned_usr_symlinks():
     assert "current.is_relative_to(Path(\"/usr\"))" in source
 
 
+def test_namespace_parent_is_fixed_and_created_only_under_verified_runtime_root():
+    source = _source("qualification_containment_enforcement.py")
+    assert "def _ensure_namespace_parent" in source
+    assert "parent.mkdir(mode=0o755)" in source
+    assert "root = parent.parent" in source
+    assert "QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID" in source
+
+
 def test_containment_resource_and_scope_digests_are_cross_bound():
     source = _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_RESOURCE_BINDING_INVALID" in source

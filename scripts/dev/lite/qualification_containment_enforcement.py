@@ -97,6 +97,31 @@ def _root_binary(path: Path, code: str) -> None:
     _fail(code)
 
 
+def _ensure_namespace_parent() -> Path:
+    """Establish and verify the fixed runtime directory for one netns."""
+    parent = NAMESPACE_PATH.parent
+    root = parent.parent
+    if root.is_symlink() or not root.is_dir():
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    root_info = root.lstat()
+    if (not stat.S_ISDIR(root_info.st_mode) or root_info.st_nlink < 2
+            or root_info.st_uid != 0 or stat.S_IMODE(root_info.st_mode) & 0o022):
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    if not parent.exists() and not parent.is_symlink():
+        try:
+            parent.mkdir(mode=0o755)
+            os.chmod(parent, 0o755)
+        except OSError as exc:
+            raise EnforcementError("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID") from exc
+    if parent.is_symlink() or not parent.is_dir():
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    parent_info = parent.lstat()
+    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
+        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    return parent
+
+
 def _validate_hosts(hosts: list[str], code: str = "QTC_NFTABLES_SCOPE_INVALID") -> list[str]:
     if (not isinstance(hosts, list) or not hosts
             or any(not isinstance(host, str) or not HOST_RE.fullmatch(host)
@@ -520,13 +545,7 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     if (sorted(allowed_hosts) != bindings["allowed_hosts"]
             or sorted(dns_servers) != bindings["dns_servers"]):
         _fail("QTC_CONTAINMENT_SCOPE_BINDING_INVALID")
-    parent = NAMESPACE_PATH.parent
-    if parent.is_symlink() or not parent.is_dir():
-        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
-    parent_info = parent.stat()
-    if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
-            or parent_info.st_uid != 0 or stat.S_IMODE(parent_info.st_mode) & 0o022):
-        _fail("QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID")
+    _ensure_namespace_parent()
     if not NAMESPACE_PATH.exists():
         try:
             subprocess.run([str(IP), "netns", "add", NAMESPACE_PATH.name], check=True,
