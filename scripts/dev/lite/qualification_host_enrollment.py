@@ -788,7 +788,7 @@ bundle and dependency digests in `package-manifest.json`.
    published under the paths in `protected_destinations`, run the no-argument
    materialization step from the independently reviewed helper:
 
-   `sudo /usr/bin/python3 <reviewed-helper> materialize-staged-source --json`
+   `/usr/bin/python3 <reviewed-helper> materialize-staged-source --json`
 
    The helper accepts no source, branch, command or destination arguments; it
    verifies the bound bundle and materializes only the fixed protected source.
