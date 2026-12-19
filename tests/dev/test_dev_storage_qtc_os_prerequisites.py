@@ -105,6 +105,29 @@ def test_install_reports_noninteractive_sudo_failure(monkeypatch):
     assert "OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED" in result["reason_codes"]
 
 
+def test_noninteractive_sudo_guidance_is_generic_and_terminal_friendly(capsys):
+    value = prerequisites._with_guidance({
+        "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
+        "reason_codes": ["OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED"],
+    })
+    terminal = value["guidance"]["terminal_guidance"]
+    rendered = str(terminal)
+    assert "whoami" in rendered
+    assert "<username> ALL=(root) NOPASSWD: NOSETENV:" in rendered
+    assert "sudo -n -l -- /usr/bin/apt-get --yes --no-remove --no-install-recommends install nftables" in rendered
+    assert "sudo -n true" in rendered
+    assert "sudo -n -v" in rendered
+    assert "dj" not in rendered
+
+    prerequisites.render(value, command="install")
+    output = capsys.readouterr().out
+    assert "BOUNDED SUDO REPAIR" in output
+    assert "STEP 1" in output
+    assert "whoami" in output
+    assert "<username> ALL=(root)" in output
+    assert "dj" not in output
+
+
 def test_install_runs_only_reviewed_transaction_and_verifies_after_state(monkeypatch):
     before = {
         "status": "OS_PREREQUISITE_REQUIRED", "reason_codes": ["OS_PREREQUISITE_REQUIRED"],

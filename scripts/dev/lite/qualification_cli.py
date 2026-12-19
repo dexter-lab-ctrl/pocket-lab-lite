@@ -197,7 +197,6 @@ _GUIDANCE = {
     ),
 }
 
-
 def _safe(value: object, limit: int = 180) -> str:
     text = str(value if value is not None else "-")
     text = re.sub(r"[\x00-\x1f\x7f]", " ", text)
@@ -317,6 +316,26 @@ def render_snapshot(value: dict[str, Any], *, title: str, subtitle: str,
     for index, action in enumerate(guidance.get("next_actions") or [], 1):
         print(f"  {index}. {_safe(action.get('description'))}")
         print(f"     {_safe(action.get('command'))} [{_safe(action.get('effect'))}]")
+    terminal_guidance = guidance.get("terminal_guidance")
+    if isinstance(terminal_guidance, dict):
+        print(_paint("  BOUNDED SUDO REPAIR", "amber"))
+        print(f"  {_safe(terminal_guidance.get('title'))}")
+        print(f"  {_safe(terminal_guidance.get('intro'))}")
+        for step in terminal_guidance.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            number = _safe(step.get("number"), 12)
+            title = _safe(step.get("title"))
+            print(_paint(f"  STEP {number} — {title}", "amber"))
+            for command in step.get("commands") or []:
+                print(f"     $ {_safe(command)}")
+            if step.get("note"):
+                print(f"     {_safe(step.get('note'))}")
+            if step.get("snippet"):
+                print(f"     {_safe(step.get('snippet'), 260)}")
+        print(_paint("  NOTES", "amber"))
+        for note in terminal_guidance.get("notes") or []:
+            print(f"  • {_safe(note)}")
     if guidance.get("preserve_evidence"):
         print(_paint("  IMPORTANT  Preserve diagnostic evidence; do not bypass the boundary.", "amber"))
     print("  Production access       denied")

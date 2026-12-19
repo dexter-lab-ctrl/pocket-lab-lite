@@ -37,6 +37,68 @@ class PrerequisiteError(ValueError):
     """Raised for a bounded, attributable prerequisite failure."""
 
 
+_SUDO_AUTHORIZATION_TERMINAL_GUIDANCE = {
+    "title": "Repair the exact bounded sudo authorization",
+    "intro": "An OS Owner must authorize only the fixed nftables installation command. Keep this rule command-specific; do not grant broad sudo access.",
+    "steps": [
+        {
+            "number": 1,
+            "title": "Confirm the active username",
+            "commands": ["whoami"],
+            "note": "Use the exact username printed by whoami in the sudoers rule below.",
+        },
+        {
+            "number": 2,
+            "title": "Open the bounded sudoers file",
+            "commands": ["sudo visudo -f /etc/sudoers.d/99-pocketlab-os-setup"],
+            "note": "Add the following line, replacing <username> with the exact output from whoami:",
+            "snippet": "<username> ALL=(root) NOPASSWD: NOSETENV: /usr/bin/apt-get --yes --no-remove --no-install-recommends install nftables",
+        },
+        {
+            "number": 3,
+            "title": "Save and exit",
+            "commands": [],
+            "note": "Save the sudoers file and exit visudo after the bounded rule has been added.",
+        },
+        {
+            "number": 4,
+            "title": "Validate the sudoers configuration",
+            "commands": [
+                "sudo chmod 0440 /etc/sudoers.d/99-pocketlab-os-setup",
+                "sudo visudo -c",
+                "sudo cat /etc/sudoers.d/99-pocketlab-os-setup",
+                "sudo -k",
+            ],
+        },
+        {
+            "number": 5,
+            "title": "Check the exact command-specific permission",
+            "commands": [
+                "sudo -n -l -- /usr/bin/apt-get --yes --no-remove --no-install-recommends install nftables",
+            ],
+            "note": "This checks authorization without installing nftables.",
+        },
+    ],
+    "notes": [
+        "sudo-rs may still require authentication while listing permissions; the definitive check is execution of the exact authorized installation command.",
+        "Do not use unrelated probes such as sudo -n true or sudo -n -v as the authorization test.",
+        "After the configuration is verified, retry: task lite:dev:qualification:setup:os -- --json",
+    ],
+}
+
+
+def _with_guidance(value: dict) -> dict:
+    """Attach module-owned sudo repair steps to the actual prerequisite output."""
+    result = with_guidance(value)
+    reasons = result.get("reason_codes") or []
+    if "OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED" in reasons:
+        result["guidance"] = {
+            **(result.get("guidance") or {}),
+            "terminal_guidance": _SUDO_AUTHORIZATION_TERMINAL_GUIDANCE,
+        }
+    return result
+
+
 def _command_exists(path: Path) -> bool:
     try:
         info = path.lstat()
@@ -125,7 +187,7 @@ def _missing_or_invalid(inventory: list[dict]) -> tuple[list[str], list[str]]:
 
 def _base_result(inventory: list[dict], package: dict, *, status: str,
                  reason_codes: list[str] | None = None) -> dict:
-    return with_guidance({
+    return _with_guidance({
         "schema_version": STATUS_VERSION, "status": status, "package": package,
         "native_prerequisites": inventory, "service": _service_state(),
         "authorized_operations": [], "production_access": False,
@@ -140,7 +202,7 @@ def status() -> dict:
         inventory = _native_inventory()
         package = _package_state()
     except PrerequisiteError as exc:
-        return with_guidance({
+        return _with_guidance({
             "schema_version": STATUS_VERSION,
             "status": "OS_PREREQUISITE_STATUS_UNAVAILABLE",
             "package": {"name": PACKAGE}, "native_prerequisites": [],
@@ -202,7 +264,7 @@ def _refresh_indexes() -> dict:
 def install() -> dict:
     """Install only nftables through the fixed noninteractive apt transaction."""
     if os.geteuid() == 0:
-        return with_guidance({
+        return _with_guidance({
             "schema_version": STATUS_VERSION,
             "status": "OS_PREREQUISITE_ROOT_INVOCATION_FORBIDDEN",
             "package": {"name": PACKAGE}, "native_prerequisites": [],
@@ -216,7 +278,7 @@ def install() -> dict:
         before["installation"] = "already_ready"
         return before
     if before.get("status") != "OS_PREREQUISITE_REQUIRED":
-        return with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
+        return _with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
                               "installation": "blocked",
                               "reason_codes": sorted(set([
                                   *(before.get("reason_codes") or []),
@@ -225,7 +287,7 @@ def install() -> dict:
     inventory = before.get("native_prerequisites") or []
     missing, invalid = _missing_or_invalid(inventory)
     if invalid or any(name != "nft" for name in missing):
-        return with_guidance({**before,
+        return _with_guidance({**before,
             "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
             "reason_codes": sorted(set([*(before.get("reason_codes") or []),
                                          "OS_PREREQUISITE_INSTALLATION_SCOPE_INVALID"])),
@@ -252,12 +314,12 @@ def install() -> dict:
             reason = ("OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED"
                       if "interactive authentication" in stderr or "password" in stderr
                       else "OS_PREREQUISITE_INSTALL_FAILED")
-            return with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
+            return _with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
                                   "installation": "failed", "transaction": transaction,
                                   "authorized_operations": operations,
                                   "reason_codes": sorted(set([*(before.get("reason_codes") or []), reason]))})
     except PrerequisiteError as exc:
-        return with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
+        return _with_guidance({**before, "status": "OS_PREREQUISITE_INSTALLATION_BLOCKED",
                               "installation": "blocked", "authorized_operations": operations,
                               "reason_codes": sorted(set([*(before.get("reason_codes") or []), str(exc)]))})
     after = status()
@@ -268,7 +330,7 @@ def install() -> dict:
         after["status"] = "OS_PREREQUISITE_INSTALLATION_BLOCKED"
         after["reason_codes"] = sorted(set([*(after.get("reason_codes") or []),
                                              "OS_PREREQUISITE_INSTALLATION_NOT_VERIFIED"]))
-    return with_guidance(after)
+    return _with_guidance(after)
 
 
 def render(value: dict, *, command: str) -> None:
