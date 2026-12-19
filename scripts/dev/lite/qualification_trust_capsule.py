@@ -462,6 +462,11 @@ def _verify_signature(value: dict, public_key: str, *, code: str) -> None:
         raise QTCError(code) from exc
 
 
+def _canonical_ip_values(values: list[str]) -> list[str]:
+    return sorted(values, key=lambda value: (
+        ipaddress.ip_address(value).version, ipaddress.ip_address(value)))
+
+
 def _destination_bindings(value: object) -> dict:
     """Validate the administrator-resolved destination and DNS binding."""
     required = {"allowed_hosts", "ipv4", "ipv6", "dns_servers", "digest"}
@@ -475,7 +480,7 @@ def _destination_bindings(value: object) -> dict:
     normalized = {}
     for key, version in (("ipv4", 4), ("ipv6", 6), ("dns_servers", None)):
         items = value[key]
-        if not isinstance(items, list) or items != sorted(set(items)):
+        if not isinstance(items, list):
             _fail("QTC_CONTAINMENT_BINDINGS_INVALID")
         normalized_items = []
         for item in items:
@@ -488,9 +493,10 @@ def _destination_bindings(value: object) -> dict:
             if version is not None and parsed.version != version:
                 _fail("QTC_CONTAINMENT_BINDINGS_INVALID")
             normalized_items.append(str(parsed))
-        if normalized_items != items:
+        if (len(normalized_items) != len(set(normalized_items))
+                or normalized_items != _canonical_ip_values(normalized_items)):
             _fail("QTC_CONTAINMENT_BINDINGS_INVALID")
-        normalized[key] = items
+        normalized[key] = normalized_items
     if not normalized["ipv4"] and not normalized["ipv6"]:
         _fail("QTC_CONTAINMENT_BINDINGS_EMPTY")
     expected = {"allowed_hosts": hosts, **normalized}

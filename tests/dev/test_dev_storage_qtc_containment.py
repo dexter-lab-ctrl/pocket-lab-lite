@@ -38,6 +38,17 @@ def _bindings() -> dict:
     return {**value, "digest": p.digest(value)}
 
 
+def test_destination_binding_consumer_accepts_numeric_ip_canonicalization():
+    value = {
+        "allowed_hosts": ["fixture.example"],
+        "ipv4": ["20.250.119.67", "151.101.0.223", "185.199.111.154"],
+        "ipv6": [],
+        "dns_servers": ["172.19.0.1"],
+    }
+    value["digest"] = p.digest(value)
+    assert qtc._destination_bindings(value) == value
+
+
 def _policies(tmp_path: Path) -> tuple[dict, dict, dict]:
     namespace = {"device": 11, "inode": 22}
     bindings = _bindings()
