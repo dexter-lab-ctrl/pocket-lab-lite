@@ -52,6 +52,18 @@ def test_owner_wrapper_rejects_arguments_and_sanitizes_environment():
     assert "$1" not in source
 
 
+def test_protected_service_import_and_key_parent_custody_contract():
+    capsule = _source("qualification_trust_capsule.py")
+    enrollment_source = _source("qualification_host_enrollment.py")
+    credentials = _source("qualification_credentials.py")
+    assert "path.mkdir(mode=0o755, parents=True)" in capsule
+    assert "versions.mkdir(mode=0o755, parents=True, exist_ok=True)" in capsule
+    assert "temporary.mkdir(mode=0o755)" in capsule
+    assert "os.chmod(current_path, 0o755)" in capsule
+    assert "qtc.STATE_ROOT.mkdir(mode=0o755, parents=True, exist_ok=True)" in enrollment_source
+    assert "parent_info.st_uid not in {0, owner}" in credentials
+
+
 def test_delegated_authority_is_purpose_limited_and_replayed_durably():
     source = _source("qualification_delegated_authority.py")
     assert "candidate-eligibility" in source

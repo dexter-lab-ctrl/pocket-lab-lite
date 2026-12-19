@@ -100,8 +100,12 @@ def _private_key(path: Path, owner: int):
     if path.parent.is_symlink() or not path.parent.is_dir():
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
     parent_info = path.parent.lstat()
+    # The administrator owns the fixed key directory and transfers custody of
+    # each key file to the role-specific custodian.  Accept that root-owned,
+    # non-writable parent while still rejecting replacement or writable paths.
     if (not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
-            or parent_info.st_uid != owner or stat.S_IMODE(parent_info.st_mode) & 0o022):
+            or parent_info.st_uid not in {0, owner}
+            or stat.S_IMODE(parent_info.st_mode) & 0o022):
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_CUSTODY_INVALID")
     info = path.stat()
     if info.st_uid != owner or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:

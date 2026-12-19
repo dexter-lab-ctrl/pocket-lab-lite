@@ -2082,7 +2082,11 @@ def _ensure_directories(policy: dict, checked: dict) -> list[str]:
         if path.exists() or path.is_symlink():
             _directory(path, owner=os.geteuid(), code="QTC_PATH_CUSTODY_INVALID")
         else:
-            path.mkdir(mode=0o751 if name != "run_root" else 0o755, parents=True)
+            # Service-side policy and bundle readback use O_DIRECTORY opens and
+            # Python's fixed sibling-module importer.  The protected roots are
+            # root-owned and non-writable, but service identities still need
+            # read/execute traversal rather than execute-only traversal.
+            path.mkdir(mode=0o755, parents=True)
             changed.append(name)
     for name, service in checked["services"].items():
         parent = Path(service["socket"]).parent
@@ -2218,7 +2222,7 @@ def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[
         if _file_digest(source) != expected:
             _fail("QTC_APPROVED_BUNDLE_CHANGED")
     versions = checked["paths"]["trusted_root"] / "versions"
-    versions.mkdir(mode=0o751, parents=True, exist_ok=True)
+    versions.mkdir(mode=0o755, parents=True, exist_ok=True)
     target = versions / record["bundle_version"]
     if target.exists() or target.is_symlink():
         _directory(target, owner=os.geteuid(), code="QTC_BUNDLE_VERSION_CONFLICT")
@@ -2227,12 +2231,12 @@ def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[
         temporary = versions / (record["bundle_version"] + ".installing")
         if temporary.exists() or temporary.is_symlink():
             _fail("QTC_ACTIVE_TRANSACTION")
-        temporary.mkdir(mode=0o751)
+        temporary.mkdir(mode=0o755)
         try:
             for relative in record["file_digests"]:
                 source = source_root / relative
                 destination = temporary / relative
-                destination.parent.mkdir(mode=0o751, parents=True, exist_ok=True)
+                destination.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
                 _regular(source, owner=os.geteuid(), code="QTC_APPROVED_BUNDLE_CUSTODY_INVALID")
                 metadata = record["file_metadata"][relative]
                 if stat.S_IMODE(source.stat().st_mode) != int(metadata["installed_mode"], 8):
@@ -2243,6 +2247,17 @@ def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[
                          pwd.getpwnam(metadata["installed_group"]).pw_gid)
                 if _file_digest(destination) != record["file_digests"][relative]:
                     _fail("QTC_BUNDLE_INSTALL_DIGEST_MISMATCH")
+            # Every protected bundle directory is root-owned and non-writable.
+            # Read permission is nevertheless required by service identities
+            # for safe O_DIRECTORY traversal and fixed Python import closure.
+            for current, directories, _files in os.walk(temporary, topdown=True,
+                                                        followlinks=False):
+                current_path = Path(current)
+                info = current_path.lstat()
+                if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                        or info.st_nlink < 2):
+                    _fail("QTC_BUNDLE_DIRECTORY_CUSTODY_INVALID")
+                os.chmod(current_path, 0o755)
             os.replace(temporary, target)
             effects = ["trusted_bundle_installed"]
         except BaseException:

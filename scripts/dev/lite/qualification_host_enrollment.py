@@ -2403,7 +2403,7 @@ def _enrollment_transaction():
         except BlockingIOError as exc:
             raise EnrollmentError("QTC_ENROLLMENT_CONCURRENT") from exc
         try:
-            qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
+            qtc.STATE_ROOT.mkdir(mode=0o755, parents=True, exist_ok=True)
             qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
             yield
         finally:
