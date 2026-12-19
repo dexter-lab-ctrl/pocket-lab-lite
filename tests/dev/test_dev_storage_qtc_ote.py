@@ -179,6 +179,8 @@ def test_qli_authority_schema_comparison_does_not_hash_mutable_sets():
     source = _source("dev_storage_r01_live_policy.py")
     assert "if set(authority) not in (legacy_keys, current_keys):" in source
     assert "if set(authority) not in {legacy_keys, current_keys}:" not in source
+    assert "if set(egress) not in (legacy_egress_keys, extended_egress_keys," in source
+    assert "if set(egress) not in {legacy_egress_keys, extended_egress_keys," not in source
 
 
 def test_containment_resource_and_scope_digests_are_cross_bound():

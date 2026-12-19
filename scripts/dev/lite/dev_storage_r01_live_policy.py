@@ -259,8 +259,8 @@ def parse(raw):
         legacy_egress_keys = set(egress_keys.split()) - {"destination_bindings"}
         extended_egress_keys = set(egress_keys.split()) - {"attestation_mode"}
         run_bound_egress_keys = set(egress_keys.split())
-        if set(egress) not in {legacy_egress_keys, extended_egress_keys,
-                               run_bound_egress_keys}:
+        if set(egress) not in (legacy_egress_keys, extended_egress_keys,
+                               run_bound_egress_keys):
             fail("QLI_POLICY_FIELDS_INVALID")
         for key in ("launcher", "attestation_path"):
             _absolute(egress[key])
