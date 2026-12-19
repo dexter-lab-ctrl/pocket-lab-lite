@@ -19,6 +19,22 @@ import qualification_host_enrollment as enrollment
 import qualification_trust_capsule as qtc
 
 
+def _fixture_native_prerequisites() -> list[dict]:
+    return [
+        {"name": name, "path": str(path), "required": required,
+         "status": "verified", "reason": "", "resolved_path": str(path),
+         "sha256": format(index + 1, "x") * 64,
+         "chain": [{"path": str(path), "uid": 0, "mode": 0o755,
+                    "type": "regular"}]}
+        for index, (name, path, required) in enumerate(qtc.NATIVE_PREREQUISITES)
+    ]
+
+
+@pytest.fixture(autouse=True)
+def _verified_native_prerequisites(monkeypatch):
+    monkeypatch.setattr(qtc, "_native_prerequisites", _fixture_native_prerequisites)
+
+
 def _fake_plan() -> dict:
     source = {
         "repository": qtc.REPOSITORY,
@@ -318,3 +334,37 @@ def test_owner_helper_rejects_linked_and_writable_package_custody(monkeypatch, t
             shutil.rmtree(package)
         if unsafe_parent.exists():
             shutil.rmtree(unsafe_parent)
+
+
+def test_owner_helper_rejects_prerequisite_blocked_package_before_key_access(
+    monkeypatch, tmp_path
+):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/fixed.py").write_text("fixed\n", encoding="utf-8")
+    monkeypatch.setattr(qtc, "REQUIRED_BUNDLE_FILES", ("scripts/fixed.py",))
+    missing = _fixture_native_prerequisites()
+    missing[3].update({"status": "missing", "reason": "DEPENDENCY_NOT_INSTALLED",
+                       "resolved_path": None, "sha256": None, "chain": []})
+    monkeypatch.setattr(qtc, "_native_prerequisites", lambda: missing)
+    plan = _fake_plan()
+    plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
+        repo / "scripts/fixed.py")
+    plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
+        plan["bundle"]["file_digests"]["scripts/fixed.py"]
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: plan)
+    monkeypatch.setattr(enrollment, "_git_bundle", _fake_bundle_writer)
+    package = tmp_path / "blocked-package"
+    try:
+        result = enrollment.prepare_review_package(repo, package)
+        monkeypatch.setattr(qtc, "_native_prerequisites", _fixture_native_prerequisites)
+        with pytest.raises(enrollment.EnrollmentError,
+                           match="QTC_NATIVE_PREREQUISITE_UNAVAILABLE:nft"):
+            enrollment.authorize_review(
+                package, result["package_identity"], tmp_path / "missing.pub",
+                tmp_path / "missing.key", tmp_path / "approval.json")
+    finally:
+        if package.exists():
+            import shutil
+            shutil.rmtree(package)

@@ -974,6 +974,10 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
         return value
 
     plan = load_file("proposed-plan.json")
+    bundle = plan.get("bundle") if isinstance(plan, dict) else None
+    native_prerequisites = (bundle.get("native_prerequisites")
+                            if isinstance(bundle, dict) else None)
+    _require_current_native_prerequisites(native_prerequisites)
     template = load_file("proposed-staging-manifest.json")
     package_manifest = load_file("package-manifest.json")
     bundle_manifest = load_file("bundle-manifest.json")
@@ -1041,6 +1045,15 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
         raise EnrollmentError("QTC_REVIEW_PACKAGE_SOURCE_MATERIALIZATION_INVALID")
     return {"plan": plan, "template": template,
             "package_manifest": package_manifest}
+
+
+def _require_current_native_prerequisites(value: object) -> None:
+    try:
+        qtc._validate_native_prerequisites(value, require_verified=True)
+    except qtc.QTCError as exc:
+        raise EnrollmentError(str(exc)) from exc
+    if value != qtc._native_prerequisites():
+        raise EnrollmentError("QTC_NATIVE_PREREQUISITE_CHANGED")
 
 
 def authorize_review(package: Path, expected_package_digest: str,
@@ -1193,6 +1206,9 @@ def _protected_plan() -> dict:
     value = p.decode(PROTECTED_PLAN.read_bytes())
     if not isinstance(value, dict) or set(value) != PLAN_KEYS or value["schema_version"] != PLAN_VERSION:
         raise EnrollmentError("QTC_ENROLLMENT_PLAN_INVALID")
+    bundle = value.get("bundle")
+    _require_current_native_prerequisites(
+        bundle.get("native_prerequisites") if isinstance(bundle, dict) else None)
     owner_authorization = value.get("owner_authorization")
     if (not isinstance(owner_authorization, dict)
             or set(owner_authorization) != {
