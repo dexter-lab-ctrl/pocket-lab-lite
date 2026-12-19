@@ -1451,7 +1451,8 @@ def _materialize_git_bundle(bundle: Path, destination: Path, plan: dict,
     expected_branch = source["branch"]
     temporary = Path(tempfile.mkdtemp(prefix=".qtc-source-", dir=str(destination.parent)))
     try:
-        subprocess.run(["git", "bundle", "verify", str(bundle)], check=True, timeout=60,
+        subprocess.run(["git", "-C", str(temporary), "bundle", "verify", str(bundle)],
+                       check=True, timeout=60,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env=_git_environment())
         heads = subprocess.run(["git", "bundle", "list-heads", str(bundle)], check=True,
