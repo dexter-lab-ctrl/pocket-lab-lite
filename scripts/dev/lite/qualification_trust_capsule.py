@@ -78,6 +78,7 @@ CONTAINMENT_LAUNCHER_SOCKET = RUN_ROOT / "containment-launcher.sock"
 
 REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/qualification_host_setup.py",
+    "scripts/dev/lite/qualification_os_prerequisites.py",
     "scripts/dev/lite/qualification_host_admin.py",
     "scripts/dev/lite/qualification_host_enrollment.py",
     "scripts/dev/lite/qualification_dependency_provenance.py",

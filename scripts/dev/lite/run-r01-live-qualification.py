@@ -75,7 +75,7 @@ def now():
 
 def code(exc):
     value = str(exc)
-    return value if re.fullmatch(r"(QLI|P[345])_[A-Z0-9_]{1,110}", value) else "QLI_PREREQUISITE_OR_EFFECT_UNPROVED"
+    return value if re.fullmatch(r"(OS|QLI|P[345])_[A-Z0-9_]{1,110}", value) else "QLI_PREREQUISITE_OR_EFFECT_UNPROVED"
 
 
 def binding(policy, digest):
@@ -546,6 +546,15 @@ def _host(policy):
             "credentials": report.get("credentials", {}).get("ready"),
             "host_changes_applied": report.get("host_changes_applied") is True,
             "production_access": False, "sanitized": True}
+
+
+def _require_os_prerequisites() -> dict:
+    """Gate routine qualification on read-only installed-prerequisite evidence."""
+    from qualification_os_prerequisites import status as prerequisite_status
+    report = prerequisite_status()
+    if report.get("status") != "OS_PREREQUISITES_READY":
+        raise Blocked("OS_PREREQUISITE_REQUIRED")
+    return report
 
 
 def _authority(policy, run_id):
@@ -1167,6 +1176,7 @@ def orchestrate(root=SOURCE_ROOT, *, resume=False, stage=None):
     """Run or resume the durable source-owned QL-I pipeline."""
     if stage is not None and stage not in QL_V_STAGES:
         raise Blocked("QLI_STAGE_SELECTION_INVALID")
+    _require_os_prerequisites()
     selected_stages = QL_V_STAGES.get(stage)
     if not resume and stage not in {None, "QL-V01"}:
         raise Blocked("QLI_STAGE_RUN_REQUIRED")
@@ -1279,7 +1289,19 @@ def main(argv=None):
     parser.add_argument("command", choices=("qualify", "resume", "status", "setup"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--stage", choices=tuple(QL_V_STAGES))
+    parser.add_argument("--install-os-prerequisites", action="store_true")
     args = parser.parse_args(argv)
+    if args.command != "setup" and args.install_os_prerequisites:
+        report = with_guidance({
+            "status": "blocked", "reason_codes": ["QLI_OS_INSTALL_REQUIRES_SETUP"],
+            "execution_authorization": False, "production_access": False,
+            "qualification_execution": "not_started", "sanitized": True,
+        })
+        if args.json:
+            print(p.canonical(report).decode())
+        else:
+            render(report, args.command)
+        return 2
     if args.command == "setup":
         if args.stage is not None:
             report = {"status": "blocked", "reason_code": "QLI_STAGE_SELECTION_REQUIRES_QUALIFY_OR_RESUME",
@@ -1290,6 +1312,24 @@ def main(argv=None):
             else:
                 render(report, args.command)
             return 2
+        if args.install_os_prerequisites:
+            from qualification_os_prerequisites import install
+            from qualification_host_setup import discover, prepare_unprivileged
+            installation = install()
+            report = prepare_unprivileged(ROOT, discover(ROOT))
+            report["os_prerequisite_installation"] = installation
+            if installation.get("status") != "OS_PREREQUISITES_READY":
+                report["status"] = "blocked"
+                report["reason_codes"] = sorted(set([
+                    *(report.get("reason_codes") or []),
+                    *(installation.get("reason_codes") or []),
+                ]))
+                report = with_guidance(report)
+            if args.json:
+                print(p.canonical(report).decode())
+            else:
+                render({**report, "host_readiness": report.get("status")}, args.command)
+            return 0 if report.get("status") == "ready_for_qualification" else 2
         from qualification_host_setup import discover, prepare_unprivileged
         report = prepare_unprivileged(ROOT, discover(ROOT))
         if args.json:

@@ -38,6 +38,12 @@ _LABELS = {
     "ENROLLMENT_RECONCILIATION_REQUIRED": "PENDING",
     "REVIEW_PACKAGE_PREPARED": "PENDING",
     "OWNER_APPROVAL_PREPARED": "PENDING",
+    "OS_PREREQUISITES_READY": "READY",
+    "OS_PREREQUISITE_REQUIRED": "PENDING",
+    "OS_PREREQUISITE_INSTALLATION_BLOCKED": "BLOCKED",
+    "OS_PREREQUISITE_CUSTODY_INVALID": "BLOCKED",
+    "OS_PREREQUISITE_STATUS_UNAVAILABLE": "BLOCKED",
+    "OS_PREREQUISITE_ROOT_INVOCATION_FORBIDDEN": "BLOCKED",
     "stage-complete": "COMPLETE",
     "recovery-required": "PENDING",
     "incomplete": "PENDING",
@@ -49,6 +55,20 @@ _LABELS = {
 }
 
 _GUIDANCE = {
+    "OS_PREREQUISITE_REQUIRED": (
+        "A mandatory native prerequisite is missing; run the one-time bounded OS setup before Owner package preparation.",
+        [{"description": "Install the fixed nftables prerequisite without starting qualification.",
+          "command": "task lite:dev:qualification:setup:os -- --json",
+          "effect": "bounded_os_maintenance", "authorization_required": True}],
+        True, True, True,
+    ),
+    "OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED": (
+        "The fixed OS installer could not obtain noninteractive sudo authorization.",
+        [{"description": "Have the OS Owner restore the bounded noninteractive apt authorization, then retry the one-time setup.",
+          "command": "task lite:dev:qualification:setup:os -- --json",
+          "effect": "bounded_os_maintenance", "authorization_required": True}],
+        True, True, True,
+    ),
     "QTC_INITIAL_TRUST_REQUIRED": (
         "Independent Owner-authorized enrollment is required before protected QTC state can be used.",
         [{"description": "Prepare the exact reviewable enrollment plan.",
@@ -193,9 +213,25 @@ def guidance_for(value: dict[str, Any]) -> dict[str, Any]:
     reasons = [str(item) for item in value.get("reason_codes") or []]
     status = str(value.get("status") or "BLOCKED").upper()
     selected = None
+    for priority in ("OS_PREREQUISITE_NONINTERACTIVE_SUDO_REQUIRED",
+                     "OS_PREREQUISITE_INSTALL_FAILED",
+                     "OS_PREREQUISITE_TRANSACTION_NOT_BOUNDED"):
+        if priority in reasons and priority in _GUIDANCE:
+            selected = _GUIDANCE[priority]
+            break
+    if selected is not None:
+        summary, actions, retry_safe, preserve, authorization = selected
+        return {"summary": summary, "next_actions": actions, "retry_safe": retry_safe,
+                "preserve_evidence": preserve, "authorization_required": authorization,
+                "reason_codes": reasons, "sanitized": True}
     for reason in reasons:
-        if reason in _GUIDANCE:
-            selected = _GUIDANCE[reason]
+        key = reason
+        if reason.startswith("OS_PREREQUISITE_MISSING:"):
+            key = "OS_PREREQUISITE_REQUIRED"
+        elif reason.startswith("OS_PREREQUISITE_INVALID:"):
+            key = "OS_PREREQUISITE_CUSTODY_INVALID"
+        if key in _GUIDANCE:
+            selected = _GUIDANCE[key]
             break
     if selected is None and status in {"READY_FOR_QUALIFICATION", "INFRASTRUCTURE_READY", "ENROLLED"}:
         selected = (

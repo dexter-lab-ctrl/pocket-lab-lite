@@ -21,6 +21,7 @@ import sys
 import dev_storage_policy as p
 from dev_storage_r01_live_policy import POLICY_PATH, load, readiness, require_complete_qli_policy
 from dev_storage_r01_live_status import git, oid
+import qualification_os_prerequisites as os_prerequisites
 from qualification_cli import render_snapshot, with_guidance
 
 
@@ -77,12 +78,16 @@ def discover(root: Path) -> dict:
                      "machine": platform.machine(), "termux": bool(os.environ.get("TERMUX_VERSION"))},
         "workspace": {"path_digest": p.digest(str(root)), "capacity": _capacity(root)},
         "policy": {"path_digest": p.digest(str(POLICY_PATH)), "status": "unavailable"},
+        "os_prerequisites": os_prerequisites.status(),
         "identities": {}, "authority": {}, "egress": {}, "c3": {}, "credentials": {},
         "qtc": {}, "candidate_eligibility": {},
         "host_changes_applied": False, "execution_authorization": False,
         "production_access": False, "required_admin_action": None,
         "status": "blocked", "reason_codes": [], "sanitized": True,
     }
+    if report["os_prerequisites"].get("status") != "OS_PREREQUISITES_READY":
+        report["reason_codes"].extend(report["os_prerequisites"].get("reason_codes") or
+                                      ["OS_PREREQUISITE_REQUIRED"])
     try:
         from qualification_host_enrollment import status as enrollment_status
         report["qtc"]["enrollment"] = enrollment_status()
@@ -183,6 +188,8 @@ def discover(root: Path) -> dict:
             required.append("administrator exposes the approved role-specific credential custodian")
         if report.get("qtc", {}).get("status") != "READY_FOR_QUALIFICATION":
             required.append("administrator establishes the independently approved QTC bundle, standing policy and fixed reconciliation service")
+        if report["os_prerequisites"].get("status") != "OS_PREREQUISITES_READY":
+            required.insert(0, "run the one-time bounded OS prerequisite task before Owner package preparation")
         if required:
             report["required_admin_action"] = {
                 "action": "qli-admin-preparation",
@@ -269,6 +276,7 @@ def render(report: dict) -> None:
                     rows=(
         ("Status", report.get("status", "blocked")),
         ("Native Linux filesystem", report.get("workspace", {}).get("capacity", {}).get("status", "unavailable")),
+        ("Native OS prerequisites", report.get("os_prerequisites", {}).get("status", "not observed")),
         ("Independent provisioning", qtc.get("standing_policy", {}).get("status", "not established")),
         ("Enrollment", enrollment.get("status", "not observed")),
         ("Trusted software", qtc.get("trusted_installation", {}).get("status", "not established")),

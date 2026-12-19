@@ -761,7 +761,18 @@ bundle and dependency digests in `package-manifest.json`.
 1. The operating-system Owner independently establishes the Ed25519 approval key
    under Owner custody and publishes only its public key at
    `{OWNER_APPROVAL_PUBLIC_KEY_PATH}` with key id `{OWNER_APPROVAL_KEY_ID}`.
-2. Review `proposed-plan.json`, `bundle/`, `source-materialization/`,
+2. Before generating or reviewing this package, confirm that the one-time
+   bounded native prerequisite path was run and its readback was retained. It
+   is idempotent and uses only fixed noninteractive OS package operations; it
+   does not perform enrollment or qualification:
+
+   `task lite:dev:qualification:setup:os -- --json`
+
+   If that readback predates package generation or is absent, stop and
+   regenerate the package after the prerequisite is established; do not approve
+   a package containing stale or missing native evidence.
+
+   Review `proposed-plan.json`, `bundle/`, `source-materialization/`,
    `bundle-manifest.json`, `proposed-staging-manifest.json`,
    `dependency-inventory.json`, and `package-manifest.json` against the source,
    the exact dependency/native-prerequisite evidence and the intended

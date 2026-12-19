@@ -15,6 +15,7 @@
   "rollback_policy": "retain_one_approved_previous_version_without_rewinding_ledgers",
   "required_files": [
     "scripts/dev/lite/qualification_host_setup.py",
+    "scripts/dev/lite/qualification_os_prerequisites.py",
     "scripts/dev/lite/qualification_host_admin.py",
     "scripts/dev/lite/qualification_host_enrollment.py",
     "scripts/dev/lite/qualification_dependency_provenance.py",

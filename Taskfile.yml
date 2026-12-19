@@ -228,6 +228,12 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}'
 
+  lite:dev:qualification:setup:os:
+    desc: One-time bounded noninteractive nftables prerequisite installation before Owner setup
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_os_prerequisites.py install {{.CLI_ARGS}}'
+
   lite:dev:qualification:qtc:status:
     desc: Read-only QTC standing-authority, trusted-bundle, service and candidate observation
     silent: true
@@ -235,7 +241,7 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}'
 
   lite:dev:qualification:qtc:enrollment:prepare:
-    desc: Prepare a bounded reviewable Stage Zero Owner-enrollment plan without privileged effects
+    desc: Prepare a bounded reviewable Stage Zero Owner-enrollment plan after one-time OS setup
     silent: true
     cmds:
       - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare {{.CLI_ARGS}}'
@@ -298,7 +304,7 @@ tasks:
   lite:dev:storage:p5:r01:live:regression:
     desc: Deferred QL-I/QTC behavioral regressions (no live effects)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_c3_transition.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_p4_receipts.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_os_prerequisites.py tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_c3_transition.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_p4_receipts.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
 
   lite:dev:qualification:regression:qtc:
     desc: Deferred QTC/OTE trusted-installation, first-enrollment, reconciliation, custody, containment, authorization and sequencing regressions
