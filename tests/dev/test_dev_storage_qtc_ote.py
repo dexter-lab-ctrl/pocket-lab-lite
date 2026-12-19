@@ -136,6 +136,12 @@ def test_empty_native_address_sets_have_valid_nft_syntax():
     assert "if items else \"\"" in source
 
 
+def test_nsenter_uses_equals_form_for_fixed_network_namespace():
+    source = _source("qualification_containment_enforcement.py")
+    assert '"--net=" + str(namespace_path)' in source
+    assert '"--net=" + str(NAMESPACE_PATH)' in source
+
+
 def test_containment_resource_and_scope_digests_are_cross_bound():
     source = _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_RESOURCE_BINDING_INVALID" in source

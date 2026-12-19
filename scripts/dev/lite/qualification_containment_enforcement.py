@@ -248,7 +248,7 @@ def _ruleset(namespace_path: Path | None = None) -> dict:
         else:
             _namespace_identity(namespace_path)
             _nsenter_identity()
-            command = [str(NSENTER), "--net", str(namespace_path), "--", *command]
+            command = [str(NSENTER), "--net=" + str(namespace_path), "--", *command]
     try:
         result = subprocess.run(
             command,
@@ -599,7 +599,7 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     ip6 daddr @{DNS_IPV6_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
   }}
 }}'''.encode("utf-8")
-    command = [str(NSENTER), "--net", str(NAMESPACE_PATH), "--", str(NFT), "-f", "-"]
+    command = [str(NSENTER), "--net=" + str(NAMESPACE_PATH), "--", str(NFT), "-f", "-"]
     try:
         subprocess.run(command, input=script, check=True, timeout=20,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
