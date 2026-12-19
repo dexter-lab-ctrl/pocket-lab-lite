@@ -74,11 +74,27 @@ def _nft_identity() -> None:
 
 
 def _root_binary(path: Path, code: str) -> None:
-    if path.is_symlink() or not path.is_file():
-        _fail(code)
-    info = path.stat()
-    if info.st_uid != 0 or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022:
-        _fail(code)
+    current = path
+    seen: set[Path] = set()
+    for _ in range(8):
+        if (current in seen or not current.is_absolute()
+                or not current.is_relative_to(Path("/usr"))):
+            _fail(code)
+        seen.add(current)
+        try:
+            info = current.lstat()
+        except OSError:
+            _fail(code)
+        if stat.S_ISLNK(info.st_mode):
+            if info.st_uid != 0 or info.st_nlink != 1:
+                _fail(code)
+            current = (current.parent / os.readlink(current)).resolve(strict=False)
+            continue
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022):
+            _fail(code)
+        return
+    _fail(code)
 
 
 def _validate_hosts(hosts: list[str], code: str = "QTC_NFTABLES_SCOPE_INVALID") -> list[str]:

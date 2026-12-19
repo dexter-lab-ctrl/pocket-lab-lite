@@ -18,6 +18,7 @@ LITE = ROOT / "scripts/dev/lite"
 sys.path.insert(0, str(LITE))
 
 import qualification_host_enrollment as enrollment
+import qualification_containment_enforcement as containment
 
 
 def _source(name: str) -> str:
@@ -112,6 +113,13 @@ def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
     assert "ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
     assert "ListenStream=/run/pocketlab-qualification/containment-launcher.sock" in launcher_socket
     assert "SO_PEERCRED" in launcher
+
+
+def test_native_binary_validation_follows_bounded_root_owned_usr_symlinks():
+    containment._root_binary(containment.IP, "QTC_IP_UNAVAILABLE")
+    source = _source("qualification_containment_enforcement.py")
+    assert "os.readlink(current)" in source
+    assert "current.is_relative_to(Path(\"/usr\"))" in source
 
 
 def test_containment_resource_and_scope_digests_are_cross_bound():
