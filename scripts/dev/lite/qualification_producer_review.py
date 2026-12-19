@@ -14,7 +14,9 @@ import argparse
 import hashlib
 import base64
 from datetime import datetime, timezone
+import grp
 from pathlib import Path
+import pwd
 import re
 import secrets
 import os
@@ -383,7 +385,17 @@ def serve(policy: dict, policy_digest: str, *, socket_path: Path) -> None:
         # for an artifact observation.  The unit grants this service the
         # delegated service group solely for this fixed socket ACL; peer UID
         # checking below remains mandatory.
-        os.chown(socket_path, service["uid"], checked["services"]["delegated_authority"]["uid"])
+        delegated_uid = int(checked["services"]["delegated_authority"]["uid"])
+        try:
+            delegated_account = pwd.getpwuid(delegated_uid)
+            delegated_group = grp.getgrnam(
+                qtc.SERVICE_ACCOUNTS["delegated_authority"])
+        except KeyError:
+            _fail("QLI_PRODUCER_REVIEWER_DELEGATED_GROUP_INVALID")
+        if (delegated_account.pw_uid != delegated_uid
+                or delegated_account.pw_gid != delegated_group.gr_gid):
+            _fail("QLI_PRODUCER_REVIEWER_DELEGATED_GROUP_INVALID")
+        os.chown(socket_path, service["uid"], delegated_group.gr_gid)
         os.chmod(socket_path, 0o660)
         listener.listen(4)
         while True:

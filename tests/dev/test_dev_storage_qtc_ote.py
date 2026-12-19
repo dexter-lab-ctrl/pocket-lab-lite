@@ -239,6 +239,8 @@ def test_service_socket_keeps_peer_uid_boundary_for_reviewer_operation():
     )
     assert "uid not in" in source
     assert "uid != int(checked[\"services\"][\"delegated_authority\"][\"uid\"])" in source
+    assert "grp.getgrnam" in source
+    assert "delegated_group.gr_gid" in source
     assert "SupplementaryGroups=pocketlab-qualification-delegated-authority" in unit
     assert "RestrictAddressFamilies=AF_UNIX" in unit
 
