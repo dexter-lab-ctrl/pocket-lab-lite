@@ -326,12 +326,21 @@ def _set_values(value: dict) -> list[str]:
 
 
 def _semantic_bindings(sets: dict[str, dict], bindings: dict) -> dict:
+    ipv4 = _validate_ips(
+        _set_values(sets.get(ALLOWED_IPV4_SET, {})),
+        "QTC_NFTABLES_BINDINGS_INVALID")
+    ipv6 = _validate_ips(
+        _set_values(sets.get(ALLOWED_IPV6_SET, {})),
+        "QTC_NFTABLES_BINDINGS_INVALID")
+    dns_servers = _validate_ips(
+        _set_values(sets.get(DNS_SET, {}))
+        + _set_values(sets.get(DNS_IPV6_SET, {})),
+        "QTC_NFTABLES_DNS_SCOPE_INVALID")
     actual = {
         "allowed_hosts": bindings["allowed_hosts"],
-        "ipv4": _set_values(sets.get(ALLOWED_IPV4_SET, {})),
-        "ipv6": _set_values(sets.get(ALLOWED_IPV6_SET, {})),
-        "dns_servers": sorted(_set_values(sets.get(DNS_SET, {}))
-                               + _set_values(sets.get(DNS_IPV6_SET, {}))),
+        "ipv4": ipv4,
+        "ipv6": ipv6,
+        "dns_servers": dns_servers,
     }
     if (actual["ipv4"] != bindings["ipv4"]
             or actual["ipv6"] != bindings["ipv6"]

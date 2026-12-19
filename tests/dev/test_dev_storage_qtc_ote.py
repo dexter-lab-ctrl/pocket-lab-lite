@@ -157,6 +157,13 @@ def test_resolved_bindings_use_validator_ip_order_and_digest(monkeypatch):
         "20.250.119.67", "151.101.0.223", "185.199.111.154"
     ]
     assert containment._bindings_from_policy(bindings) == bindings
+    sets = {
+        containment.ALLOWED_IPV4_SET: {"elem": list(reversed(bindings["ipv4"]))},
+        containment.ALLOWED_IPV6_SET: {"elem": []},
+        containment.DNS_SET: {"elem": bindings["dns_servers"]},
+        containment.DNS_IPV6_SET: {"elem": []},
+    }
+    assert containment._semantic_bindings(sets, bindings) == bindings
 
 
 def test_owner_bootstrap_creates_fixed_source_materialization_parent():
