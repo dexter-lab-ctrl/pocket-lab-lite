@@ -59,6 +59,11 @@ def _hex(value):
     return isinstance(value, str) and HEX64.fullmatch(value) is not None
 
 
+def _canonical_ip_values(values):
+    return sorted(values, key=lambda value: (
+        ipaddress.ip_address(value).version, ipaddress.ip_address(value)))
+
+
 def _keys(value, expected):
     if not isinstance(value, dict) or set(value) != set(expected.split()):
         fail("QLI_POLICY_FIELDS_INVALID")
@@ -303,9 +308,9 @@ def parse(raw):
                 fail("QLI_POLICY_EGRESS_BINDINGS_INVALID")
             expected_bindings = {
                 "allowed_hosts": sorted(bindings["allowed_hosts"]),
-                "ipv4": sorted(bindings["ipv4"]),
-                "ipv6": sorted(bindings["ipv6"]),
-                "dns_servers": sorted(bindings["dns_servers"]),
+                "ipv4": _canonical_ip_values(bindings["ipv4"]),
+                "ipv6": _canonical_ip_values(bindings["ipv6"]),
+                "dns_servers": _canonical_ip_values(bindings["dns_servers"]),
             }
             if bindings["digest"] != hashlib.sha256(
                     json.dumps(expected_bindings, sort_keys=True, separators=(",", ":"),

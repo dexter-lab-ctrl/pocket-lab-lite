@@ -19,6 +19,7 @@ sys.path.insert(0, str(LITE))
 
 import qualification_host_enrollment as enrollment
 import qualification_containment_enforcement as containment
+import dev_storage_r01_live_policy as live_policy
 
 
 def _source(name: str) -> str:
@@ -181,6 +182,12 @@ def test_qli_authority_schema_comparison_does_not_hash_mutable_sets():
     assert "if set(authority) not in {legacy_keys, current_keys}:" not in source
     assert "if set(egress) not in (legacy_egress_keys, extended_egress_keys," in source
     assert "if set(egress) not in {legacy_egress_keys, extended_egress_keys," not in source
+
+
+def test_qli_binding_digest_uses_numeric_ip_canonicalization():
+    assert live_policy._canonical_ip_values([
+        "185.199.111.154", "20.250.119.67", "151.101.0.223"
+    ]) == ["20.250.119.67", "151.101.0.223", "185.199.111.154"]
 
 
 def test_containment_resource_and_scope_digests_are_cross_bound():
