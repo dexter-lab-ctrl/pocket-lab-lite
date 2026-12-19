@@ -736,7 +736,7 @@ def _dependency_observation(name: str) -> dict:
     try:
         _trusted_interpreter()
         result = subprocess.run(
-            [str(INTERPRETER_PATH), "-I", "-c", code, str(module_root), name],
+            [str(INTERPRETER_PATH), "-I", "-B", "-c", code, str(module_root), name],
             check=True, timeout=30, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
             env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "PYTHONNOUSERSITE": "1"},
