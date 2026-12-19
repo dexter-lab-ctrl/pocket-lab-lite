@@ -558,6 +558,11 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     cgroup = establish_cgroup(executor_uid=executor_uid, resource_scope=resource_scope)
     def values(items: list[str]) -> str:
         return ", ".join(items) if items else ""
+    def set_definition(name: str, address_type: str, items: list[str]) -> str:
+        elements = f" elements = {{ {values(items)} }}" if items else ""
+        return f"  set {name} {{ type {address_type}; flags interval;{elements} }}"
+    dns_ipv4 = [item for item in bindings["dns_servers"] if ":" not in item]
+    dns_ipv6 = [item for item in bindings["dns_servers"] if ":" in item]
     existing = _optional_ruleset(NAMESPACE_PATH)
     if existing is not None:
         # An existing table is either the exact approved boundary or an
@@ -570,11 +575,11 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
                 "ruleset_digest": observed["ruleset_digest"], "status": "ENFORCED",
                 "production_access": False, "sanitized": True}
     script = f'''table inet {TABLE} {{
-  set {ALLOWED_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["ipv4"])} }} }}
-  set {ALLOWED_IPV4_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["ipv4"])} }} }}
-  set {ALLOWED_IPV6_SET} {{ type ipv6_addr; flags interval; elements = {{ {values(bindings["ipv6"])} }} }}
-  set {DNS_SET} {{ type ipv4_addr; flags interval; elements = {{ {values([x for x in bindings["dns_servers"] if ":" not in x])} }} }}
-  set {DNS_IPV6_SET} {{ type ipv6_addr; flags interval; elements = {{ {values([x for x in bindings["dns_servers"] if ":" in x])} }} }}
+{set_definition(ALLOWED_SET, "ipv4_addr", bindings["ipv4"])}
+{set_definition(ALLOWED_IPV4_SET, "ipv4_addr", bindings["ipv4"])}
+{set_definition(ALLOWED_IPV6_SET, "ipv6_addr", bindings["ipv6"])}
+{set_definition(DNS_SET, "ipv4_addr", dns_ipv4)}
+{set_definition(DNS_IPV6_SET, "ipv6_addr", dns_ipv6)}
   chain {OUTPUT_CHAIN} {{
     type filter hook output priority 0; policy drop;
     oifname "lo" accept comment "pocketlab-qtc-loopback"

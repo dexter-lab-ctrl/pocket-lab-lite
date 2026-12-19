@@ -130,6 +130,12 @@ def test_namespace_parent_is_fixed_and_created_only_under_verified_runtime_root(
     assert "QTC_CONTAINMENT_NAMESPACE_CUSTODY_INVALID" in source
 
 
+def test_empty_native_address_sets_have_valid_nft_syntax():
+    source = _source("qualification_containment_enforcement.py")
+    assert "def set_definition" in source
+    assert "if items else \"\"" in source
+
+
 def test_containment_resource_and_scope_digests_are_cross_bound():
     source = _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_RESOURCE_BINDING_INVALID" in source
