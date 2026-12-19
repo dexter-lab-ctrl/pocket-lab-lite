@@ -263,3 +263,47 @@ def test_p3_admission_consumes_dependency_facts_without_authorizing_execution(tm
     active = dependencies.record_consumer_reference(tmp_path, value, "reader", "f" * 64)
     assert active["execution_authorization"] is False
     assert manager._dependency_reasons(value) == ["P4_REFERENCE_DEPENDENCY_MUTATION_BLOCKED"]
+
+
+@pytest.mark.parametrize("change", [
+    {"producer_id": "browser-tests"},
+    {"profile": "p4-generated-tree/v1"},
+    {"artifact_class": "deterministic-completion-summary"},
+    {"producer_id": "p3-qualification-fixture"},
+    {"producer_id": "production-release"},
+])
+def test_r01_dependency_endpoint_rejects_cross_producer_class_profile(tmp_path, change):
+    value = {**owner(), **change}
+    with pytest.raises(p.PolicyError, match="P4_REFERENCE_DEPENDENCY_OWNER_INVALID"):
+        dependencies.record_publication(tmp_path, value, "d" * 64, "tracked-source")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("producer,artifact_class,profile", [
+    ("pocketlab-lite.docs-playwright", "deterministic-completion-summary", "p4-small-completion-summary/v1"),
+    ("pocketlab-lite.docs-playwright", "sanitized-test-report-tree", "p4-generated-tree/v1"),
+    ("browser-tests", "deterministic-completion-summary", "p4-small-completion-summary/v1"),
+    ("browser-tests", "sanitized-test-report-tree", "p4-generated-tree/v1"),
+    ("qualification-controller", "controller-cleanup-summary", "p4-small-completion-summary/v1"),
+    ("coordinated-runtime", "runtime-cleanup-summary", "p4-small-completion-summary/v1"),
+    ("security-assurance", "sanitized-validation-summary", "p4-small-completion-summary/v1"),
+    ("source-packaging", "developer-source-package", "p4-managed-compressed-package/v1"),
+    ("developer-tool-cache", "managed-cache-generation-payload", "p4-managed-cache-payload/v1"),
+])
+def test_r01_registered_endpoint_and_shared_view_profile_binding(producer, artifact_class, profile):
+    """Synthetic identity matrix; not a producer or qualification fixture."""
+    import dev_storage_profiles as profiles
+    import dev_storage_references as references
+
+    value = {**owner(), "producer_id": producer,
+             "artifact_class": artifact_class, "profile": profile}
+    assert profiles.profile_for_class(producer, artifact_class) == profile
+    assert dependencies.endpoint_for_owner(value)["profile_id"] == profile
+    view = references.shared_view(value, artifact_class, profile_reference_digest="e" * 64, holds={})
+    assert view["body"]["execution_authorization"] is False
+    wrong = profiles.TREE if profile != profiles.TREE else profiles.SMALL
+    changed = {**value, "profile": wrong}
+    with pytest.raises(p.PolicyError, match="P4_REFERENCE_DEPENDENCY_OWNER_INVALID"):
+        dependencies.endpoint_for_owner(changed)
+    with pytest.raises(p.PolicyError, match="P4_SHARED_REFERENCE_SCOPE_UNSUPPORTED"):
+        references.shared_view(changed, artifact_class, profile_reference_digest="e" * 64, holds={})

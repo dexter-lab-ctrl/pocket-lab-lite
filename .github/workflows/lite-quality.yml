@@ -185,6 +185,9 @@ jobs:
         run: task lite:dev:storage:p3:regression
       - name: Run bounded P4 producer recognition regressions
         run: task lite:dev:storage:p4:regression
+      - name: Run bounded P5 developer maintenance regressions
+        timeout-minutes: 5
+        run: task lite:dev:storage:p5:regression
       - name: Generate and check contracts and docs
         run: |
           task lite:docs:generate

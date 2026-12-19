@@ -143,6 +143,7 @@ def inputs() -> list[Path]:
     paths += sorted((ROOT / "contracts/dev-storage").glob("*.json"))
     paths += sorted((ROOT / "scripts/dev/lite").glob("dev_storage_*.py"))
     paths += sorted((ROOT / "tests/dev").glob("test_dev_storage_p4_*.py"))
+    paths += sorted((ROOT / "tests/dev").glob("test_dev_storage_p5_*.py"))
     paths += [ROOT / path for path in ("scripts/dev/lite/docs_scratch_lifecycle.py", "scripts/dev/lite/run-docs-tests.py", "scripts/dev/lite/documentation_security_tools.py", "tests/dev/test_docs_scratch_lifecycle.py")]
     paths.append(ROOT / "docs/development/developer-storage-lifecycle.md")
     paths += sorted((ROOT / "tasks").glob("Taskfile*.yml"))

@@ -1030,6 +1030,9 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
     with native._FileLock(execution.state_root() / "backend-runtime" / "promotion.lock"):
         with read_connection() as conn:
             row, scope = execution.current(conn, grant_id, states=("prepared",))
+        from api_fastapi.services.qualification_host_policy import promotion_pins
+        promotion_pins(json.loads(row["binding_json"]), native._sha256(promotion_public_key),
+                       native._sha256(recovery_public_key))
         doc = native._read_json(root / "preflight.json", label="coordinated checkpoint")
         directory, handoff = execution.read_handoff(grant_id, row["handoff_sha256"])
         if (doc["scope"] != scope or handoff["scope"] != scope
@@ -1067,6 +1070,18 @@ def _live_activate(grant_id, *, authorization, promotion_public_key, recovery_au
             artifact_sha256=backend_artifact["artifact_sha256"],
         )
         controller = native.PromotionController(inputs, adapter)
+        # The QL-I recovery owner resolves the journal from the one-shot grant
+        # identity.  Do not retain the native controller's random journal
+        # directory here: a random path cannot be independently read back or
+        # reconciled after the cutover process disappears.  The grant is
+        # already validated by the release-execution row above, and one grant
+        # owns exactly one promotion journal for this isolated run.
+        controller.journal_path = (
+            execution.state_root() / "backend-runtime" / "promotions" /
+            grant_id / "journal.json"
+        )
+        if controller.journal_path.exists() or controller.journal_path.is_symlink():
+            raise PermissionError("coordinated_promotion_journal_already_exists")
         recovery_expected = {"candidate_sha": scope["source_commit"], "current_production_sha": scope["baseline_commit"],
             "target_device_id": device, "checkpoint_sha256": doc["checkpoint_sha256"]}
         recovery_digest = controller._verify_recovery(recovery_authorization, recovery_public_key, recovery_expected)
@@ -1291,6 +1306,15 @@ def recover_live(*, journal, recovery_authorization, recovery_public_key,
     root = _workspace(execution, q, grant_id)
     doc = native._read_json(root / "preflight.json", label="coordinated recovery checkpoint")
     scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
+    # Recovery must not fall back to an executor-selected key for a machine grant.
+    with read_connection() as conn:
+        row = (conn.execute("SELECT binding_json FROM lite_lifecycle_release_execution WHERE grant_id=?", (grant_id,)).fetchone()
+               if execution._execution_table_available(conn) else None)
+    if row is not None:
+        from api_fastapi.services.qualification_host_policy import recovery_pin
+        recovery_pin(json.loads(row["binding_json"]), native._sha256(recovery_public_key))
+    elif os.environ.get("POCKETLAB_HARNESS_BOOTSTRAP_PROFILE") == "runtime-qualifier":
+        raise PermissionError("qualification_machine_recovery_binding_unproved")
     candidate_release = payload.get("candidate_release_root")
     runtime_root = Path(str(candidate_release)).expanduser().resolve(strict=False) if candidate_release else binding["runtime_root"]
     try:

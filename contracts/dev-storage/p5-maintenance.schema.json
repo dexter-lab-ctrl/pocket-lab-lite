@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 local maintenance configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "paused",
+    "automation_enabled",
+    "automation_allowlist",
+    "schedule_enabled",
+    "metadata_limit",
+    "plan_limit",
+    "observation_seconds",
+    "dirty_coalesce_seconds",
+    "daily_seconds",
+    "weekly_seconds"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-maintenance/v1"
+    },
+    "mode": {
+      "const": "observe"
+    },
+    "paused": {
+      "type": "boolean"
+    },
+    "automation_enabled": {
+      "const": false
+    },
+    "automation_allowlist": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "schedule_enabled": {
+      "type": "boolean"
+    },
+    "metadata_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "plan_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "observation_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "dirty_coalesce_seconds": {
+      "const": 60
+    },
+    "daily_seconds": {
+      "const": 86400
+    },
+    "weekly_seconds": {
+      "const": 604800
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-benchmark-phase-analysis/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "historical_artifact": "previous-session/r01-001-q-BFo83Q/benchmark-s5000-mixed-final.json",
+  "historical_source": {"commit": "ee6f6f67b325c484c8acfad46fe387fa7ed569d6", "tree": "c8b14da813cae7a7f86aafd69efaeda90c5d0e37"},
+  "historical_digest": "861bbc30f54656fcf725ae58636a21a23bc6a0c73b74c797e47d031284c2958e",
+  "phase_summary": [
+    {"phase": "initial convergence", "samples": 1061, "result": "completed", "verified": 5000, "unresolved": 0, "note": "completion was reached before later mutation stages"},
+    {"phase": "warm/cached/preview/assisted", "samples": 17, "result": "completed", "note": "latency and read-only modes remained usable"},
+    {"phase": "payload mutation", "samples": 1, "result": "dirty generation entered", "note": "subsequent dirty work invalidated browser-summaries"},
+    {"phase": "dirty mutation reconciliation", "samples": 264, "result": "failed at case budget", "verified": 4500, "unresolved": 500, "reason": "P5_ACCOUNTING_COVERAGE_INCOMPLETE"}
+  ],
+  "corrected_phase_summary": {
+    "source": {"commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161", "tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d"},
+    "artifact": "r01-001-qr-jHUJjT/evidence/qr-final-bc2230-s5000-mixed.json",
+    "initial_convergence_seconds": 570.3569006330072,
+    "initial_convergence_invocations": 500,
+    "dirty_reconciliation": "passed",
+    "replacement_and_absence": "passed",
+    "final_verified": 4999,
+    "final_unresolved": 0,
+    "benchmark_exit": 0,
+    "schema_validator_exit": 0
+  },
+  "interpretation": "The previous reported null convergence_seconds was a late-stage result reset, not proof that cold convergence failed. The actual defect was post-mutation convergence/invalidation behavior."
+}

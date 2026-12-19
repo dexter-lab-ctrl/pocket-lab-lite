@@ -1,0 +1,31 @@
+[Unit]
+Description=Pocket Lab Lite independent C3 anchor service
+After=local-fs.target
+ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py
+
+[Service]
+Type=simple
+User=pocketlab-qualification-c3
+Group=pocketlab-qualification-c3
+ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py c3
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification
+MemoryMax=512M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

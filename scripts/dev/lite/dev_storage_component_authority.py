@@ -126,6 +126,10 @@ def publish(root, producer, upstream):
                     require_private(current)
                     if identity(current) != identity(namespace):
                         raise p.PolicyError("P4_COMPONENT_NAMESPACE_CHANGED")
+    from dev_storage_admission import notify_many
+    notify_many(root, {"security-assurance": "validation-summaries",
+                       "qualification-controller": "controller-summaries",
+                       "coordinated-runtime": "runtime-summaries"}[producer])
     return run
 
 

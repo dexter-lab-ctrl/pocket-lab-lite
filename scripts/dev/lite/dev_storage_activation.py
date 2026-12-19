@@ -201,7 +201,7 @@ def rotate_trust(store, root, event, intent, at):
 
 
 def trust_status(store, root):
-    checkpoint = _current_anchor(store, root, now_utc())
+    checkpoint = _current_anchor(store, root, now_utc(), read_only=True)
     initial, events = _trust_history(store, root)
     return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
             "history_digest": p.digest(events[-1]) if events else p.digest(initial),
@@ -649,7 +649,7 @@ def _require_migration_intent(store, state, checkpoint, key):
     return value
 
 
-def _require_migration_receipt(store, state, checkpoint, key, *, origin):
+def _require_migration_receipt(store, state, checkpoint, key, *, origin, read_only=False):
     # The external nonce-bound view distinguishes a never-migrated workspace
     # from one whose local receipt or entire lineage was deleted.
     local_records = any(exists(store.domain, name) for name in
@@ -705,6 +705,8 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
                 or lineage["pending_state_digest"] != checkpoint["state_digest"]
                 or lineage["pending_previous"] != checkpoint["previous"]):
             raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        if read_only:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
         _write_migration_lineage(store, checkpoint)
         lineage = _read_migration_lineage(store)
     if (lineage["current_checkpoint_digest"] != digest
@@ -715,12 +717,50 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
     return receipt
 
 
-def _current_anchor(store, root, at):
+def _current_anchor(store, root, at, *, read_only=False):
     state = _anchor_state(store, root)
     client = anchor.client_for(root)
     checkpoint, origin = client.current(state, at, with_origin=True)
-    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin)
+    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin, read_only=read_only)
     return checkpoint
+
+
+def current_proof(store, root, at=None, *, read_only=True):
+    """Return a fresh, invocation-bound external anchor observation.
+
+    A signed checkpoint is historical evidence until an external read is made
+    for this invocation and its age is within the canonical policy window.
+    This helper is intentionally read-only by default: a missing or interrupted
+    migration raises instead of repairing local lineage as a side effect of a
+    package, accounting or status read.
+    """
+    checked_at = p.utc(at or now_utc())
+    checkpoint = _current_anchor(store, root, checked_at, read_only=read_only)
+    policy = p.load_json(p.CONTRACT / "policy.json")
+    freshness = policy["evidence_max_age_seconds"]
+    observed_at = checkpoint["at"]
+    age = (p.instant(checked_at) - p.instant(observed_at)).total_seconds()
+    if age < 0:
+        raise p.PolicyError("P4_CURRENT_PROOF_FUTURE_DATED")
+    if age > freshness:
+        raise p.PolicyError("P4_CURRENT_PROOF_STALE")
+    proof = {
+        "schema_version": "pocketlab-lite.p4-current-external-proof/v1",
+        "workspace": checkpoint["workspace"],
+        "anchor_digest": p.digest(checkpoint),
+        "state_digest": checkpoint["state_digest"],
+        "observed_at": observed_at,
+        "checked_at": checked_at,
+        "freshness_seconds": int(age),
+        "trust_generation": checkpoint["trust_generation"],
+        "invocation_digest": p.digest({
+            "workspace": checkpoint["workspace"], "checked_at": checked_at,
+            "anchor_digest": p.digest(checkpoint),
+        }),
+        "execution_authorization": False,
+    }
+    p.validate_schema("p4-current-external-proof", proof)
+    return proof
 
 
 def anchor_status(store, root):
@@ -730,7 +770,8 @@ def anchor_status(store, root):
     current, pending = view["current"], view["pending"]
     reconciliation_pending = False
     try:
-        _require_migration_receipt(store, state, current, client.key, origin=view["migration_origin"])
+        _require_migration_receipt(store, state, current, client.key,
+                                   origin=view["migration_origin"], read_only=True)
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
         reconciliation_pending = True
     reconciliation_pending = reconciliation_pending or (exists(store.domain, MIGRATION_INTENT) and current is None)
@@ -1088,7 +1129,7 @@ def admit(store, root, producer, expected, at, *, capability=None):
     event = events[-1]
     if p.instant(at) < p.instant(event["at"]):
         raise p.PolicyError("P4_ACTIVATION_FUTURE")
-    _current_anchor(store, root, at)
+    _current_anchor(store, root, at, read_only=True)
     verify(store, root, event["evidence"], expected, at)
     return p.digest(event)
 
@@ -1103,7 +1144,7 @@ def historical_admission(store, root, producer, expected, activation_id, approve
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
         if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
-        _current_anchor(store, root, now_utc())
+        _current_anchor(store, root, now_utc(), read_only=True)
         verify(store, root, event["evidence"], expected, approved_at, historical=True)
         return activation_id
     raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")

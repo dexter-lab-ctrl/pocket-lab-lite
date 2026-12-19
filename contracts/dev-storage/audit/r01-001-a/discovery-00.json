@@ -1,0 +1,5136 @@
+{
+  "continuation": {
+    "branches": "branch-census.json",
+    "external_boundaries": "external-boundaries.json",
+    "graph": "graph-closure.json",
+    "lifecycle": "artifact-lifecycle.json",
+    "regression": "regression-source-census.json",
+    "selectors_profiles": "selector-profile-census.json",
+    "source_universe": "discovery-07.json",
+    "status": "source_reconciled"
+  },
+  "files": [
+    {
+      "blob": "827f3f8fdbf02bf793f1c4d4e53baae25fbcde18",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 151,
+          "status": "pending",
+          "text": "import datetime, re, sys"
+        },
+        {
+          "line": 218,
+          "status": "pending",
+          "text": "import datetime, json, sys"
+        },
+        {
+          "line": 240,
+          "status": "pending",
+          "text": "import datetime, json, sys"
+        },
+        {
+          "line": 267,
+          "status": "pending",
+          "text": "import hashlib, json, os, subprocess, runpy"
+        },
+        {
+          "line": 268,
+          "status": "pending",
+          "text": "from pathlib import Path"
+        }
+      ],
+      "lexical_reference_hints": [
+        {
+          "line": 273,
+          "names": [
+            "subprocess.run"
+          ]
+        },
+        {
+          "line": 296,
+          "names": [
+            "source.zip"
+          ]
+        },
+        {
+          "line": 506,
+          "names": [
+            "publish_trusted_release.py"
+          ]
+        }
+      ],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 532,
+      "path": ".github/workflows/release-dist.yml",
+      "producer_ids": [
+        "production-release"
+      ],
+      "received_bytes": 23210,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:1:name",
+          "name": "name",
+          "start": 1,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:3:on",
+          "name": "on",
+          "start": 3,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:4:on.push",
+          "name": "on.push",
+          "start": 4,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:5:on.push.branches",
+          "name": "on.push.branches",
+          "start": 5,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:7:on.push.tags",
+          "name": "on.push.tags",
+          "start": 7,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:9:on.workflow_dispatch",
+          "name": "on.workflow_dispatch",
+          "start": 9,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:10:on.workflow_dispatch.inputs",
+          "name": "on.workflow_dispatch.inputs",
+          "start": 10,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:11:on.workflow_dispatch.inputs.release_tag",
+          "name": "on.workflow_dispatch.inputs.release_tag",
+          "start": 11,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:12:on.workflow_dispatch.inputs.release_tag.description",
+          "name": "on.workflow_dispatch.inputs.release_tag.description",
+          "start": 12,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:13:on.workflow_dispatch.inputs.release_tag.required",
+          "name": "on.workflow_dispatch.inputs.release_tag.required",
+          "start": 13,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:14:on.workflow_dispatch.inputs.release_tag.type",
+          "name": "on.workflow_dispatch.inputs.release_tag.type",
+          "start": 14,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:15:on.workflow_dispatch.inputs.prerelease",
+          "name": "on.workflow_dispatch.inputs.prerelease",
+          "start": 15,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:16:on.workflow_dispatch.inputs.prerelease.description",
+          "name": "on.workflow_dispatch.inputs.prerelease.description",
+          "start": 16,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:17:on.workflow_dispatch.inputs.prerelease.required",
+          "name": "on.workflow_dispatch.inputs.prerelease.required",
+          "start": 17,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:18:on.workflow_dispatch.inputs.prerelease.default",
+          "name": "on.workflow_dispatch.inputs.prerelease.default",
+          "start": 18,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:19:on.workflow_dispatch.inputs.prerelease.type",
+          "name": "on.workflow_dispatch.inputs.prerelease.type",
+          "start": 19,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:20:on.workflow_dispatch.inputs.repair_existing_release",
+          "name": "on.workflow_dispatch.inputs.repair_existing_release",
+          "start": 20,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:21:on.workflow_dispatch.inputs.repair_existing_release.description",
+          "name": "on.workflow_dispatch.inputs.repair_existing_release.description",
+          "start": 21,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:22:on.workflow_dispatch.inputs.repair_existing_release.required",
+          "name": "on.workflow_dispatch.inputs.repair_existing_release.required",
+          "start": 22,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:23:on.workflow_dispatch.inputs.repair_existing_release.default",
+          "name": "on.workflow_dispatch.inputs.repair_existing_release.default",
+          "start": 23,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:24:on.workflow_dispatch.inputs.repair_existing_release.type",
+          "name": "on.workflow_dispatch.inputs.repair_existing_release.type",
+          "start": 24,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:26:permissions",
+          "name": "permissions",
+          "start": 26,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:27:permissions.contents",
+          "name": "permissions.contents",
+          "start": 27,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:29:concurrency",
+          "name": "concurrency",
+          "start": 29,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:30:concurrency.group",
+          "name": "concurrency.group",
+          "start": 30,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:31:concurrency.cancel-in-progress",
+          "name": "concurrency.cancel-in-progress",
+          "start": 31,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:33:jobs",
+          "name": "jobs",
+          "start": 33,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:34:jobs.build-dist",
+          "name": "jobs.build-dist",
+          "start": 34,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:35:jobs.build-dist.name",
+          "name": "jobs.build-dist.name",
+          "start": 35,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:36:jobs.build-dist.runs-on",
+          "name": "jobs.build-dist.runs-on",
+          "start": 36,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:37:jobs.build-dist.permissions",
+          "name": "jobs.build-dist.permissions",
+          "start": 37,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:38:jobs.build-dist.permissions.contents",
+          "name": "jobs.build-dist.permissions.contents",
+          "start": 38,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:39:jobs.build-dist.permissions.id-token",
+          "name": "jobs.build-dist.permissions.id-token",
+          "start": 39,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:40:jobs.build-dist.permissions.attestations",
+          "name": "jobs.build-dist.permissions.attestations",
+          "start": 40,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:41:jobs.build-dist.outputs",
+          "name": "jobs.build-dist.outputs",
+          "start": 41,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:42:jobs.build-dist.outputs.release_tag",
+          "name": "jobs.build-dist.outputs.release_tag",
+          "start": 42,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:43:jobs.build-dist.env",
+          "name": "jobs.build-dist.env",
+          "start": 43,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:44:jobs.build-dist.env.PUPPETEER_SKIP_DOWNLOAD",
+          "name": "jobs.build-dist.env.PUPPETEER_SKIP_DOWNLOAD",
+          "start": 44,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:45:jobs.build-dist.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD",
+          "name": "jobs.build-dist.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD",
+          "start": 45,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:47:jobs.build-dist.steps",
+          "name": "jobs.build-dist.steps",
+          "start": 47,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:49:jobs.build-dist.steps.uses",
+          "name": "jobs.build-dist.steps.uses",
+          "start": 49,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:50:jobs.build-dist.steps.with",
+          "name": "jobs.build-dist.steps.with",
+          "start": 50,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:51:jobs.build-dist.steps.with.fetch-depth",
+          "name": "jobs.build-dist.steps.with.fetch-depth",
+          "start": 51,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:54:jobs.build-dist.steps.uses",
+          "name": "jobs.build-dist.steps.uses",
+          "start": 54,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:55:jobs.build-dist.steps.with",
+          "name": "jobs.build-dist.steps.with",
+          "start": 55,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:56:jobs.build-dist.steps.with.node-version",
+          "name": "jobs.build-dist.steps.with.node-version",
+          "start": 56,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:57:jobs.build-dist.steps.with.cache",
+          "name": "jobs.build-dist.steps.with.cache",
+          "start": 57,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:60:jobs.build-dist.steps.shell",
+          "name": "jobs.build-dist.steps.shell",
+          "start": 60,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:61:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 61,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:87:jobs.build-dist.steps.id",
+          "name": "jobs.build-dist.steps.id",
+          "start": 87,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:88:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 88,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:89:jobs.build-dist.steps.env.GH_TOKEN",
+          "name": "jobs.build-dist.steps.env.GH_TOKEN",
+          "start": 89,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:90:jobs.build-dist.steps.env.DISPATCH_RELEASE_TAG",
+          "name": "jobs.build-dist.steps.env.DISPATCH_RELEASE_TAG",
+          "start": 90,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:91:jobs.build-dist.steps.shell",
+          "name": "jobs.build-dist.steps.shell",
+          "start": 91,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:92:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 92,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:167:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 167,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:168:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 168,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:169:jobs.build-dist.steps.env.GH_TOKEN",
+          "name": "jobs.build-dist.steps.env.GH_TOKEN",
+          "start": 169,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:170:jobs.build-dist.steps.env.RELEASE_TAG",
+          "name": "jobs.build-dist.steps.env.RELEASE_TAG",
+          "start": 170,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:171:jobs.build-dist.steps.env.REPAIR_EXISTING_RELEASE",
+          "name": "jobs.build-dist.steps.env.REPAIR_EXISTING_RELEASE",
+          "start": 171,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:172:jobs.build-dist.steps.shell",
+          "name": "jobs.build-dist.steps.shell",
+          "start": 172,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:173:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 173,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:200:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 200,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:203:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 203,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:206:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 206,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:213:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 213,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:214:jobs.build-dist.steps.env.RELEASE_TAG",
+          "name": "jobs.build-dist.steps.env.RELEASE_TAG",
+          "start": 214,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:215:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 215,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:231:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 231,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:232:jobs.build-dist.steps.env.RELEASE_TAG",
+          "name": "jobs.build-dist.steps.env.RELEASE_TAG",
+          "start": 232,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:233:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 233,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:260:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 260,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:261:jobs.build-dist.steps.shell",
+          "name": "jobs.build-dist.steps.shell",
+          "start": 261,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:262:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 262,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:287:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 287,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:290:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 290,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:291:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 291,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:292:jobs.build-dist.steps.env.RELEASE_TAG",
+          "name": "jobs.build-dist.steps.env.RELEASE_TAG",
+          "start": 292,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:293:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 293,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:302:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 302,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:303:jobs.build-dist.steps.id",
+          "name": "jobs.build-dist.steps.id",
+          "start": 303,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:304:jobs.build-dist.steps.uses",
+          "name": "jobs.build-dist.steps.uses",
+          "start": 304,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:305:jobs.build-dist.steps.with",
+          "name": "jobs.build-dist.steps.with",
+          "start": 305,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:306:jobs.build-dist.steps.with.subject-path",
+          "name": "jobs.build-dist.steps.with.subject-path",
+          "start": 306,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:308:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 308,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:309:jobs.build-dist.steps.id",
+          "name": "jobs.build-dist.steps.id",
+          "start": 309,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:310:jobs.build-dist.steps.uses",
+          "name": "jobs.build-dist.steps.uses",
+          "start": 310,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:311:jobs.build-dist.steps.with",
+          "name": "jobs.build-dist.steps.with",
+          "start": 311,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:312:jobs.build-dist.steps.with.subject-path",
+          "name": "jobs.build-dist.steps.with.subject-path",
+          "start": 312,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:314:jobs.build-dist.steps.if",
+          "name": "jobs.build-dist.steps.if",
+          "start": 314,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:315:jobs.build-dist.steps.env",
+          "name": "jobs.build-dist.steps.env",
+          "start": 315,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:316:jobs.build-dist.steps.env.BUNDLE_PATH",
+          "name": "jobs.build-dist.steps.env.BUNDLE_PATH",
+          "start": 316,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:317:jobs.build-dist.steps.env.SOURCE_BUNDLE_PATH",
+          "name": "jobs.build-dist.steps.env.SOURCE_BUNDLE_PATH",
+          "start": 317,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:318:jobs.build-dist.steps.run",
+          "name": "jobs.build-dist.steps.run",
+          "start": 318,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:328:jobs.build-dist.steps.uses",
+          "name": "jobs.build-dist.steps.uses",
+          "start": 328,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:329:jobs.build-dist.steps.with",
+          "name": "jobs.build-dist.steps.with",
+          "start": 329,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:330:jobs.build-dist.steps.with.name",
+          "name": "jobs.build-dist.steps.with.name",
+          "start": 330,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:331:jobs.build-dist.steps.with.path",
+          "name": "jobs.build-dist.steps.with.path",
+          "start": 331,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:337:jobs.build-dist.steps.with.if-no-files-found",
+          "name": "jobs.build-dist.steps.with.if-no-files-found",
+          "start": 337,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:338:jobs.build-dist.steps.with.retention-days",
+          "name": "jobs.build-dist.steps.with.retention-days",
+          "start": 338,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:340:jobs.publish-trusted",
+          "name": "jobs.publish-trusted",
+          "start": 340,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:341:jobs.publish-trusted.name",
+          "name": "jobs.publish-trusted.name",
+          "start": 341,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:342:jobs.publish-trusted.needs",
+          "name": "jobs.publish-trusted.needs",
+          "start": 342,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:343:jobs.publish-trusted.if",
+          "name": "jobs.publish-trusted.if",
+          "start": 343,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:344:jobs.publish-trusted.runs-on",
+          "name": "jobs.publish-trusted.runs-on",
+          "start": 344,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:345:jobs.publish-trusted.environment",
+          "name": "jobs.publish-trusted.environment",
+          "start": 345,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:346:jobs.publish-trusted.permissions",
+          "name": "jobs.publish-trusted.permissions",
+          "start": 346,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:347:jobs.publish-trusted.permissions.contents",
+          "name": "jobs.publish-trusted.permissions.contents",
+          "start": 347,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:348:jobs.publish-trusted.permissions.id-token",
+          "name": "jobs.publish-trusted.permissions.id-token",
+          "start": 348,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:349:jobs.publish-trusted.permissions.attestations",
+          "name": "jobs.publish-trusted.permissions.attestations",
+          "start": 349,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:350:jobs.publish-trusted.steps",
+          "name": "jobs.publish-trusted.steps",
+          "start": 350,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:352:jobs.publish-trusted.steps.uses",
+          "name": "jobs.publish-trusted.steps.uses",
+          "start": 352,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:353:jobs.publish-trusted.steps.with",
+          "name": "jobs.publish-trusted.steps.with",
+          "start": 353,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:354:jobs.publish-trusted.steps.with.ref",
+          "name": "jobs.publish-trusted.steps.with.ref",
+          "start": 354,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:355:jobs.publish-trusted.steps.with.fetch-depth",
+          "name": "jobs.publish-trusted.steps.with.fetch-depth",
+          "start": 355,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:357:jobs.publish-trusted.steps.shell",
+          "name": "jobs.publish-trusted.steps.shell",
+          "start": 357,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:358:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 358,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:370:jobs.publish-trusted.steps.uses",
+          "name": "jobs.publish-trusted.steps.uses",
+          "start": 370,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:371:jobs.publish-trusted.steps.with",
+          "name": "jobs.publish-trusted.steps.with",
+          "start": 371,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:372:jobs.publish-trusted.steps.with.name",
+          "name": "jobs.publish-trusted.steps.with.name",
+          "start": 372,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:373:jobs.publish-trusted.steps.with.path",
+          "name": "jobs.publish-trusted.steps.with.path",
+          "start": 373,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:375:jobs.publish-trusted.steps.shell",
+          "name": "jobs.publish-trusted.steps.shell",
+          "start": 375,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:376:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 376,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:381:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 381,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:382:jobs.publish-trusted.steps.env.GH_TOKEN",
+          "name": "jobs.publish-trusted.steps.env.GH_TOKEN",
+          "start": 382,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:383:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 383,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:400:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 400,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:401:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 401,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:402:jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "name": "jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "start": 402,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:403:jobs.publish-trusted.steps.env.PRERELEASE",
+          "name": "jobs.publish-trusted.steps.env.PRERELEASE",
+          "start": 403,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:404:jobs.publish-trusted.steps.env.ROOT_VERSION",
+          "name": "jobs.publish-trusted.steps.env.ROOT_VERSION",
+          "start": 404,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:405:jobs.publish-trusted.steps.shell",
+          "name": "jobs.publish-trusted.steps.shell",
+          "start": 405,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:406:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 406,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:423:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 423,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:424:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 424,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:425:jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_PUBLIC_ROOT",
+          "name": "jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_PUBLIC_ROOT",
+          "start": 425,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:426:jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_SIGNING_SEEDS",
+          "name": "jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_SIGNING_SEEDS",
+          "start": 426,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:427:jobs.publish-trusted.steps.shell",
+          "name": "jobs.publish-trusted.steps.shell",
+          "start": 427,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:428:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 428,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:436:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 436,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:437:jobs.publish-trusted.steps.id",
+          "name": "jobs.publish-trusted.steps.id",
+          "start": 437,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:438:jobs.publish-trusted.steps.uses",
+          "name": "jobs.publish-trusted.steps.uses",
+          "start": 438,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:439:jobs.publish-trusted.steps.with",
+          "name": "jobs.publish-trusted.steps.with",
+          "start": 439,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:440:jobs.publish-trusted.steps.with.subject-path",
+          "name": "jobs.publish-trusted.steps.with.subject-path",
+          "start": 440,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:443:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 443,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:444:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 444,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:445:jobs.publish-trusted.steps.env.BUNDLE_PATH",
+          "name": "jobs.publish-trusted.steps.env.BUNDLE_PATH",
+          "start": 445,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:446:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 446,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:452:jobs.publish-trusted.steps.uses",
+          "name": "jobs.publish-trusted.steps.uses",
+          "start": 452,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:453:jobs.publish-trusted.steps.with",
+          "name": "jobs.publish-trusted.steps.with",
+          "start": 453,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:454:jobs.publish-trusted.steps.with.name",
+          "name": "jobs.publish-trusted.steps.with.name",
+          "start": 454,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:455:jobs.publish-trusted.steps.with.path",
+          "name": "jobs.publish-trusted.steps.with.path",
+          "start": 455,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:465:jobs.publish-trusted.steps.with.if-no-files-found",
+          "name": "jobs.publish-trusted.steps.with.if-no-files-found",
+          "start": 465,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:466:jobs.publish-trusted.steps.with.retention-days",
+          "name": "jobs.publish-trusted.steps.with.retention-days",
+          "start": 466,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:469:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 469,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:470:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 470,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:471:jobs.publish-trusted.steps.env.GH_TOKEN",
+          "name": "jobs.publish-trusted.steps.env.GH_TOKEN",
+          "start": 471,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:472:jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "name": "jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "start": 472,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:473:jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_PUBLIC_ROOT",
+          "name": "jobs.publish-trusted.steps.env.POCKETLAB_RELEASE_PUBLIC_ROOT",
+          "start": 473,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:474:jobs.publish-trusted.steps.env.PRERELEASE",
+          "name": "jobs.publish-trusted.steps.env.PRERELEASE",
+          "start": 474,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:475:jobs.publish-trusted.steps.env.REPAIR_EXISTING_RELEASE",
+          "name": "jobs.publish-trusted.steps.env.REPAIR_EXISTING_RELEASE",
+          "start": 475,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:476:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 476,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:512:jobs.publish-trusted.steps.if",
+          "name": "jobs.publish-trusted.steps.if",
+          "start": 512,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:513:jobs.publish-trusted.steps.env",
+          "name": "jobs.publish-trusted.steps.env",
+          "start": 513,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:514:jobs.publish-trusted.steps.env.GH_TOKEN",
+          "name": "jobs.publish-trusted.steps.env.GH_TOKEN",
+          "start": 514,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:515:jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "name": "jobs.publish-trusted.steps.env.RELEASE_TAG",
+          "start": 515,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:516:jobs.publish-trusted.steps.shell",
+          "name": "jobs.publish-trusted.steps.shell",
+          "start": 516,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": ".github/workflows/release-dist.yml:517:jobs.publish-trusted.steps.run",
+          "name": "jobs.publish-trusted.steps.run",
+          "start": 517,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 23210
+    },
+    {
+      "blob": "42c66c7268d95e9dd4c11255811d278b036fa652",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 1,
+          "status": "pending",
+          "text": "import { defineConfig, devices } from '@playwright/test';"
+        },
+        {
+          "line": 2,
+          "status": "pending",
+          "text": "import { resolveLiteBrowser } from './scripts/dev/lite/resolve-browser.mjs';"
+        }
+      ],
+      "lexical_reference_hints": [],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 100,
+      "path": "playwright.config.ts",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "received_bytes": 6555,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:4:mode",
+          "name": "mode",
+          "start": 4,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:5:live",
+          "name": "live",
+          "start": 5,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:6:browserBridge",
+          "name": "browserBridge",
+          "start": 6,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:7:browserBridgeEnabled",
+          "name": "browserBridgeEnabled",
+          "start": 7,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:11:browser",
+          "name": "browser",
+          "start": 11,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:12:launchOptions",
+          "name": "launchOptions",
+          "start": 12,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:15:baseURL",
+          "name": "baseURL",
+          "start": 15,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:19:commonUse",
+          "name": "commonUse",
+          "start": 19,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:22:commonUse.trace",
+          "name": "commonUse.trace",
+          "start": 22,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:23:commonUse.screenshot",
+          "name": "commonUse.screenshot",
+          "start": 23,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:24:commonUse.video",
+          "name": "commonUse.video",
+          "start": 24,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:27:commonUse.serviceWorkers",
+          "name": "commonUse.serviceWorkers",
+          "start": 27,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:31:mockedHar",
+          "name": "mockedHar",
+          "start": 31,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:32:mockedHar.path",
+          "name": "mockedHar.path",
+          "start": 32,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:33:mockedHar.content",
+          "name": "mockedHar.content",
+          "start": 33,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:34:mockedHar.mode",
+          "name": "mockedHar.mode",
+          "start": 34,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:35:mockedHar.urlFilter",
+          "name": "mockedHar.urlFilter",
+          "start": 35,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:39:mockedHar.testDir",
+          "name": "mockedHar.testDir",
+          "start": 39,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:40:mockedHar.timeout",
+          "name": "mockedHar.timeout",
+          "start": 40,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:41:mockedHar.expect",
+          "name": "mockedHar.expect",
+          "start": 41,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:42:mockedHar.fullyParallel",
+          "name": "mockedHar.fullyParallel",
+          "start": 42,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:43:mockedHar.forbidOnly",
+          "name": "mockedHar.forbidOnly",
+          "start": 43,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:44:mockedHar.retries",
+          "name": "mockedHar.retries",
+          "start": 44,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:48:mockedHar.workers",
+          "name": "mockedHar.workers",
+          "start": 48,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:49:mockedHar.outputDir",
+          "name": "mockedHar.outputDir",
+          "start": 49,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:50:mockedHar.globalSetup",
+          "name": "mockedHar.globalSetup",
+          "start": 50,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:51:mockedHar.reporter",
+          "name": "mockedHar.reporter",
+          "start": 51,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:60:mockedHar.captureGitInfo",
+          "name": "mockedHar.captureGitInfo",
+          "start": 60,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:61:mockedHar.metadata",
+          "name": "mockedHar.metadata",
+          "start": 61,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:62:mockedHar.metadata.pocketlab_lite_mode",
+          "name": "mockedHar.metadata.pocketlab_lite_mode",
+          "start": 62,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:63:mockedHar.metadata.browser_name",
+          "name": "mockedHar.metadata.browser_name",
+          "start": 63,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:64:mockedHar.metadata.browser_executable",
+          "name": "mockedHar.metadata.browser_executable",
+          "start": 64,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:65:mockedHar.metadata.browser_version",
+          "name": "mockedHar.metadata.browser_version",
+          "start": 65,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:66:mockedHar.metadata.browser_launch_mode",
+          "name": "mockedHar.metadata.browser_launch_mode",
+          "start": 66,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:68:mockedHar.use",
+          "name": "mockedHar.use",
+          "start": 68,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:69:mockedHar.projects",
+          "name": "mockedHar.projects",
+          "start": 69,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:71:mockedHar.projects.name",
+          "name": "mockedHar.projects.name",
+          "start": 71,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:72:mockedHar.projects.testMatch",
+          "name": "mockedHar.projects.testMatch",
+          "start": 72,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:73:mockedHar.projects.use",
+          "name": "mockedHar.projects.use",
+          "start": 73,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:76:mockedHar.projects.name",
+          "name": "mockedHar.projects.name",
+          "start": 76,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:77:mockedHar.projects.testMatch",
+          "name": "mockedHar.projects.testMatch",
+          "start": 77,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:78:mockedHar.projects.use",
+          "name": "mockedHar.projects.use",
+          "start": 78,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:81:mockedHar.projects.name",
+          "name": "mockedHar.projects.name",
+          "start": 81,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:82:mockedHar.projects.testMatch",
+          "name": "mockedHar.projects.testMatch",
+          "start": 82,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:83:mockedHar.projects.use",
+          "name": "mockedHar.projects.use",
+          "start": 83,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:86:mockedHar.projects.name",
+          "name": "mockedHar.projects.name",
+          "start": 86,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:87:mockedHar.projects.testMatch",
+          "name": "mockedHar.projects.testMatch",
+          "start": 87,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:88:mockedHar.projects.use",
+          "name": "mockedHar.projects.use",
+          "start": 88,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:91:mockedHar.webServer",
+          "name": "mockedHar.webServer",
+          "start": 91,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:94:mockedHar.webServer.command",
+          "name": "mockedHar.webServer.command",
+          "start": 94,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:95:mockedHar.webServer.url",
+          "name": "mockedHar.webServer.url",
+          "start": 95,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:96:mockedHar.webServer.reuseExistingServer",
+          "name": "mockedHar.webServer.reuseExistingServer",
+          "start": 96,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:97:mockedHar.webServer.timeout",
+          "name": "mockedHar.webServer.timeout",
+          "start": 97,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.config.ts:98:mockedHar.webServer.env",
+          "name": "mockedHar.webServer.env",
+          "start": 98,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 6555
+    },
+    {
+      "blob": "0fe8f95871906bd855827bc4163770b89c62cdcb",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 1,
+          "status": "pending",
+          "text": "import { fileURLToPath } from 'node:url';"
+        },
+        {
+          "line": 2,
+          "status": "pending",
+          "text": "import { randomUUID } from 'node:crypto';"
+        },
+        {
+          "line": 3,
+          "status": "pending",
+          "text": "import { defineConfig, devices } from '@playwright/test';"
+        },
+        {
+          "line": 4,
+          "status": "pending",
+          "text": "import { resolveLiteBrowser } from './scripts/dev/lite/resolve-browser.mjs';"
+        },
+        {
+          "line": 5,
+          "status": "pending",
+          "text": "import { mkdirSync } from 'node:fs';"
+        },
+        {
+          "line": 6,
+          "status": "pending",
+          "text": "import { resolve, dirname } from 'node:path';"
+        }
+      ],
+      "lexical_reference_hints": [],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 101,
+      "path": "playwright.docs.config.ts",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "received_bytes": 4406,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:8:browser",
+          "name": "browser",
+          "start": 8,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:9:launchOptions",
+          "name": "launchOptions",
+          "start": 9,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:10:baseURL",
+          "name": "baseURL",
+          "start": 10,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:11:python",
+          "name": "python",
+          "start": 11,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:13:repoRoot",
+          "name": "repoRoot",
+          "start": 13,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:14:configuredScratch",
+          "name": "configuredScratch",
+          "start": 14,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:19:pocketLabDevScratchRoot",
+          "name": "pocketLabDevScratchRoot",
+          "start": 19,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:20:pocketLabDocsNamespace",
+          "name": "pocketLabDocsNamespace",
+          "start": 20,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:21:docsRunId",
+          "name": "docsRunId",
+          "start": 21,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:23:pocketLabDocsTempDir",
+          "name": "pocketLabDocsTempDir",
+          "start": 23,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:26:pocketLabDocsProcessTempDir",
+          "name": "pocketLabDocsProcessTempDir",
+          "start": 26,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:29:pocketLabDocsEvidenceRoot",
+          "name": "pocketLabDocsEvidenceRoot",
+          "start": 29,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:33:pocketLabDocsReportRoot",
+          "name": "pocketLabDocsReportRoot",
+          "start": 33,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:36:pocketLabDocsDiagnosticsRoot",
+          "name": "pocketLabDocsDiagnosticsRoot",
+          "start": 36,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:52:pocketLabDocsDiagnosticsRoot.testDir",
+          "name": "pocketLabDocsDiagnosticsRoot.testDir",
+          "start": 52,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:53:pocketLabDocsDiagnosticsRoot.timeout",
+          "name": "pocketLabDocsDiagnosticsRoot.timeout",
+          "start": 53,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:54:pocketLabDocsDiagnosticsRoot.expect",
+          "name": "pocketLabDocsDiagnosticsRoot.expect",
+          "start": 54,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:55:pocketLabDocsDiagnosticsRoot.fullyParallel",
+          "name": "pocketLabDocsDiagnosticsRoot.fullyParallel",
+          "start": 55,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:56:pocketLabDocsDiagnosticsRoot.forbidOnly",
+          "name": "pocketLabDocsDiagnosticsRoot.forbidOnly",
+          "start": 56,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:57:pocketLabDocsDiagnosticsRoot.retries",
+          "name": "pocketLabDocsDiagnosticsRoot.retries",
+          "start": 57,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:58:pocketLabDocsDiagnosticsRoot.workers",
+          "name": "pocketLabDocsDiagnosticsRoot.workers",
+          "start": 58,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:59:pocketLabDocsDiagnosticsRoot.outputDir",
+          "name": "pocketLabDocsDiagnosticsRoot.outputDir",
+          "start": 59,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:60:pocketLabDocsDiagnosticsRoot.reporter",
+          "name": "pocketLabDocsDiagnosticsRoot.reporter",
+          "start": 60,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:65:pocketLabDocsDiagnosticsRoot.reporter.producer",
+          "name": "pocketLabDocsDiagnosticsRoot.reporter.producer",
+          "start": 65,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:71:pocketLabDocsDiagnosticsRoot.use",
+          "name": "pocketLabDocsDiagnosticsRoot.use",
+          "start": 71,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:74:pocketLabDocsDiagnosticsRoot.use.trace",
+          "name": "pocketLabDocsDiagnosticsRoot.use.trace",
+          "start": 74,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:75:pocketLabDocsDiagnosticsRoot.use.screenshot",
+          "name": "pocketLabDocsDiagnosticsRoot.use.screenshot",
+          "start": 75,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:76:pocketLabDocsDiagnosticsRoot.use.video",
+          "name": "pocketLabDocsDiagnosticsRoot.use.video",
+          "start": 76,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:78:pocketLabDocsDiagnosticsRoot.projects",
+          "name": "pocketLabDocsDiagnosticsRoot.projects",
+          "start": 78,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:82:pocketLabDocsDiagnosticsRoot.webServer",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer",
+          "start": 82,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:83:pocketLabDocsDiagnosticsRoot.webServer.command",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.command",
+          "start": 83,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:84:pocketLabDocsDiagnosticsRoot.webServer.url",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.url",
+          "start": 84,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:85:pocketLabDocsDiagnosticsRoot.webServer.reuseExistingServer",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.reuseExistingServer",
+          "start": 85,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:86:pocketLabDocsDiagnosticsRoot.webServer.timeout",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.timeout",
+          "start": 86,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:87:pocketLabDocsDiagnosticsRoot.webServer.env",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env",
+          "start": 87,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:89:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_MANIFEST",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_MANIFEST",
+          "start": 89,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:90:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_SCRATCH",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_SCRATCH",
+          "start": 90,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:91:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_TMPDIR",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_TMPDIR",
+          "start": 91,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:92:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_EVIDENCE",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_EVIDENCE",
+          "start": 92,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:93:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_REPORTS",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_REPORTS",
+          "start": 93,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:94:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_DIAGNOSTICS",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_RUN_DIAGNOSTICS",
+          "start": 94,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:95:pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_PYTHON",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.POCKETLAB_DOCS_PYTHON",
+          "start": 95,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:96:pocketLabDocsDiagnosticsRoot.webServer.env.TMPDIR",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.TMPDIR",
+          "start": 96,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:97:pocketLabDocsDiagnosticsRoot.webServer.env.TMP",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.TMP",
+          "start": 97,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.docs.config.ts:98:pocketLabDocsDiagnosticsRoot.webServer.env.TEMP",
+          "name": "pocketLabDocsDiagnosticsRoot.webServer.env.TEMP",
+          "start": 98,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 4406
+    },
+    {
+      "blob": "75ad33f9f21aebb9ae13fde3560d6a0dc0f4e32f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 1,
+          "status": "pending",
+          "text": "import { defineConfig } from '@playwright/test';"
+        },
+        {
+          "line": 2,
+          "status": "pending",
+          "text": "import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';"
+        },
+        {
+          "line": 3,
+          "status": "pending",
+          "text": "import { dirname, resolve } from 'node:path';"
+        },
+        {
+          "line": 4,
+          "status": "pending",
+          "text": "import { fileURLToPath } from 'node:url';"
+        },
+        {
+          "line": 5,
+          "status": "pending",
+          "text": "import base from './playwright.config';"
+        }
+      ],
+      "lexical_reference_hints": [],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 53,
+      "path": "playwright.managed.config.ts",
+      "producer_ids": [
+        "browser-tests"
+      ],
+      "received_bytes": 2667,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:7:run",
+          "name": "run",
+          "start": 7,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:8:repo",
+          "name": "repo",
+          "start": 8,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:15:owned",
+          "name": "owned",
+          "start": 15,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:16:marker",
+          "name": "marker",
+          "start": 16,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:17:info",
+          "name": "info",
+          "start": 17,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:22:owner",
+          "name": "owner",
+          "start": 22,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:33:owner.projects",
+          "name": "owner.projects",
+          "start": 33,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:35:owner.outputDir",
+          "name": "owner.outputDir",
+          "start": 35,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:36:owner.globalSetup",
+          "name": "owner.globalSetup",
+          "start": 36,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:37:owner.reporter",
+          "name": "owner.reporter",
+          "start": 37,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:44:owner.reporter.producer",
+          "name": "owner.reporter.producer",
+          "start": 44,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:46:owner.webServer",
+          "name": "owner.webServer",
+          "start": 46,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:47:owner.webServer.command",
+          "name": "owner.webServer.command",
+          "start": 47,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:48:owner.webServer.url",
+          "name": "owner.webServer.url",
+          "start": 48,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:49:owner.webServer.reuseExistingServer",
+          "name": "owner.webServer.reuseExistingServer",
+          "start": 49,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:50:owner.webServer.timeout",
+          "name": "owner.webServer.timeout",
+          "start": 50,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "playwright.managed.config.ts:51:owner.webServer.env",
+          "name": "owner.webServer.env",
+          "start": 51,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 2667
+    },
+    {
+      "blob": "9ab0e8a2aaf5deaa6e7b3d1a38371b7b4e59aa9f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 22,
+          "status": "pending",
+          "text": "from __future__ import annotations"
+        },
+        {
+          "line": 24,
+          "status": "pending",
+          "text": "import argparse"
+        },
+        {
+          "line": 25,
+          "status": "pending",
+          "text": "import base64"
+        },
+        {
+          "line": 26,
+          "status": "pending",
+          "text": "import contextlib"
+        },
+        {
+          "line": 27,
+          "status": "pending",
+          "text": "from dataclasses import dataclass"
+        },
+        {
+          "line": 28,
+          "status": "pending",
+          "text": "from datetime import datetime, timedelta, timezone"
+        },
+        {
+          "line": 29,
+          "status": "pending",
+          "text": "import fcntl"
+        },
+        {
+          "line": 30,
+          "status": "pending",
+          "text": "import hashlib"
+        },
+        {
+          "line": 31,
+          "status": "pending",
+          "text": "import json"
+        },
+        {
+          "line": 32,
+          "status": "pending",
+          "text": "import os"
+        },
+        {
+          "line": 33,
+          "status": "pending",
+          "text": "from pathlib import Path, PurePosixPath"
+        },
+        {
+          "line": 34,
+          "status": "pending",
+          "text": "import re"
+        },
+        {
+          "line": 35,
+          "status": "pending",
+          "text": "import shutil"
+        },
+        {
+          "line": 36,
+          "status": "pending",
+          "text": "import sqlite3"
+        },
+        {
+          "line": 37,
+          "status": "pending",
+          "text": "import stat"
+        },
+        {
+          "line": 38,
+          "status": "pending",
+          "text": "import subprocess"
+        },
+        {
+          "line": 39,
+          "status": "pending",
+          "text": "import sys"
+        },
+        {
+          "line": 40,
+          "status": "pending",
+          "text": "import tempfile"
+        },
+        {
+          "line": 41,
+          "status": "pending",
+          "text": "import time"
+        },
+        {
+          "line": 42,
+          "status": "pending",
+          "text": "import uuid"
+        },
+        {
+          "line": 43,
+          "status": "pending",
+          "text": "import urllib.error"
+        },
+        {
+          "line": 44,
+          "status": "pending",
+          "text": "import urllib.request"
+        },
+        {
+          "line": 45,
+          "status": "pending",
+          "text": "import zipfile"
+        },
+        {
+          "line": 46,
+          "status": "pending",
+          "text": "from typing import Any, Iterable, Iterator, Mapping, Sequence"
+        },
+        {
+          "line": 1124,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey"
+        },
+        {
+          "line": 1138,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey"
+        },
+        {
+          "line": 1623,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
+        },
+        {
+          "line": 1869,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
+        },
+        {
+          "line": 1870,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey"
+        },
+        {
+          "line": 1992,
+          "status": "pending",
+          "text": "from itertools import islice"
+        },
+        {
+          "line": 2195,
+          "status": "pending",
+          "text": "from scripts.dev.lite import coordinated_runtime_promotion as coordinated"
+        },
+        {
+          "line": 2213,
+          "status": "pending",
+          "text": "from scripts.dev.lite import coordinated_runtime_promotion as coordinated"
+        }
+      ],
+      "lexical_reference_hints": [
+        {
+          "line": 405,
+          "names": [
+            "zipfile.ZIP_DEFLATED",
+            "zipfile.ZipFile"
+          ]
+        },
+        {
+          "line": 410,
+          "names": [
+            "archive.writestr"
+          ]
+        },
+        {
+          "line": 415,
+          "names": [
+            "archive.writestr"
+          ]
+        },
+        {
+          "line": 500,
+          "names": [
+            "artifact.name",
+            "checksums.get",
+            "manifest.get",
+            "manifest_path.name"
+          ]
+        },
+        {
+          "line": 510,
+          "names": [
+            "zipfile.ZipFile"
+          ]
+        },
+        {
+          "line": 511,
+          "names": [
+            "archive.namelist"
+          ]
+        },
+        {
+          "line": 512,
+          "names": [
+            "archive.infolist",
+            "info.file_size"
+          ]
+        },
+        {
+          "line": 519,
+          "names": [
+            "archive.read",
+            "json.loads",
+            "manifest.json"
+          ]
+        },
+        {
+          "line": 522,
+          "names": [
+            "archive.infolist"
+          ]
+        },
+        {
+          "line": 534,
+          "names": [
+            "archive.read"
+          ]
+        },
+        {
+          "line": 563,
+          "names": [
+            "zipfile.ZipFile"
+          ]
+        },
+        {
+          "line": 564,
+          "names": [
+            "archive.infolist"
+          ]
+        },
+        {
+          "line": 574,
+          "names": [
+            "archive.read"
+          ]
+        },
+        {
+          "line": 696,
+          "names": [
+            "zipfile.ZipFile"
+          ]
+        },
+        {
+          "line": 703,
+          "names": [
+            "archive.read"
+          ]
+        },
+        {
+          "line": 1415,
+          "names": [
+            "self.adapter"
+          ]
+        },
+        {
+          "line": 1843,
+          "names": [
+            "connection.execute"
+          ]
+        },
+        {
+          "line": 1844,
+          "names": [
+            "connection.execute"
+          ]
+        },
+        {
+          "line": 1845,
+          "names": [
+            "connection.execute"
+          ]
+        },
+        {
+          "line": 1912,
+          "names": [
+            "adapter.events"
+          ]
+        },
+        {
+          "line": 2006,
+          "names": [
+            "payload.get"
+          ]
+        }
+      ],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 2241,
+      "path": "scripts/dev/lite/backend_runtime_promotion.py",
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "received_bytes": 135531,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": 131,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:122:PromotionError",
+          "name": "PromotionError",
+          "start": 122,
+          "status": "pending"
+        },
+        {
+          "end": 131,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:125:PromotionError.__init__",
+          "name": "PromotionError.__init__",
+          "start": 125,
+          "status": "pending"
+        },
+        {
+          "end": 135,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:132:_utc",
+          "name": "_utc",
+          "start": 132,
+          "status": "pending"
+        },
+        {
+          "end": 142,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:136:_epoch",
+          "name": "_epoch",
+          "start": 136,
+          "status": "pending"
+        },
+        {
+          "end": 146,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:143:_canonical",
+          "name": "_canonical",
+          "start": 143,
+          "status": "pending"
+        },
+        {
+          "end": 150,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:147:_sha256_bytes",
+          "name": "_sha256_bytes",
+          "start": 147,
+          "status": "pending"
+        },
+        {
+          "end": 158,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:151:_sha256",
+          "name": "_sha256",
+          "start": 151,
+          "status": "pending"
+        },
+        {
+          "end": 165,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:159:_safe_name",
+          "name": "_safe_name",
+          "start": 159,
+          "status": "pending"
+        },
+        {
+          "end": 172,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:166:_safe_sha",
+          "name": "_safe_sha",
+          "start": 166,
+          "status": "pending"
+        },
+        {
+          "end": 179,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:173:_safe_digest",
+          "name": "_safe_digest",
+          "start": 173,
+          "status": "pending"
+        },
+        {
+          "end": 195,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:180:_redact",
+          "name": "_redact",
+          "start": 180,
+          "status": "pending"
+        },
+        {
+          "end": 207,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:196:_fsync_directory",
+          "name": "_fsync_directory",
+          "start": 196,
+          "status": "pending"
+        },
+        {
+          "end": 230,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:208:_atomic_json",
+          "name": "_atomic_json",
+          "start": 208,
+          "status": "pending"
+        },
+        {
+          "end": 240,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:231:_read_json",
+          "name": "_read_json",
+          "start": 231,
+          "status": "pending"
+        },
+        {
+          "end": 249,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:241:_ensure_regular",
+          "name": "_ensure_regular",
+          "start": 241,
+          "status": "pending"
+        },
+        {
+          "end": 259,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:250:_safe_relative",
+          "name": "_safe_relative",
+          "start": 250,
+          "status": "pending"
+        },
+        {
+          "end": 269,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:260:_forbidden_path",
+          "name": "_forbidden_path",
+          "start": 260,
+          "status": "pending"
+        },
+        {
+          "end": 276,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:270:_contains_embedded_secret_marker",
+          "name": "_contains_embedded_secret_marker",
+          "start": 270,
+          "status": "pending"
+        },
+        {
+          "end": 334,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:277:_source_tree_files",
+          "name": "_source_tree_files",
+          "start": 277,
+          "status": "pending"
+        },
+        {
+          "end": 351,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:335:migration_contract",
+          "name": "migration_contract",
+          "start": 335,
+          "status": "pending"
+        },
+        {
+          "end": 363,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:352:_target_schema",
+          "name": "_target_schema",
+          "start": 352,
+          "status": "pending"
+        },
+        {
+          "end": 400,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:364:_artifact_inner_manifest",
+          "name": "_artifact_inner_manifest",
+          "start": 364,
+          "status": "pending"
+        },
+        {
+          "end": 423,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:401:_zip_bytes",
+          "name": "_zip_bytes",
+          "start": 401,
+          "status": "pending"
+        },
+        {
+          "end": 468,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:424:prepare_artifact",
+          "name": "prepare_artifact",
+          "start": 424,
+          "status": "pending"
+        },
+        {
+          "end": 481,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:469:_load_checksums",
+          "name": "_load_checksums",
+          "start": 469,
+          "status": "pending"
+        },
+        {
+          "end": 559,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:482:verify_artifact",
+          "name": "verify_artifact",
+          "start": 482,
+          "status": "pending"
+        },
+        {
+          "end": 580,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:560:_extract_artifact",
+          "name": "_extract_artifact",
+          "start": 560,
+          "status": "pending"
+        },
+        {
+          "end": 614,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:581:stage_artifact",
+          "name": "stage_artifact",
+          "start": 581,
+          "status": "pending"
+        },
+        {
+          "end": 629,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:615:_migration_rows",
+          "name": "_migration_rows",
+          "start": 615,
+          "status": "pending"
+        },
+        {
+          "end": 644,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:630:_validate_migration_rows",
+          "name": "_validate_migration_rows",
+          "start": 630,
+          "status": "pending"
+        },
+        {
+          "end": 679,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:645:validate_database",
+          "name": "validate_database",
+          "start": 645,
+          "status": "pending"
+        },
+        {
+          "end": 692,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:680:_migration_statements",
+          "name": "_migration_statements",
+          "start": 680,
+          "status": "pending"
+        },
+        {
+          "end": 711,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:693:_artifact_migration_sql",
+          "name": "_artifact_migration_sql",
+          "start": 693,
+          "status": "pending"
+        },
+        {
+          "end": 747,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:712:apply_migrations",
+          "name": "apply_migrations",
+          "start": 712,
+          "status": "pending"
+        },
+        {
+          "end": 780,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:748:_copy_sqlite_backup",
+          "name": "_copy_sqlite_backup",
+          "start": 748,
+          "status": "pending"
+        },
+        {
+          "end": 820,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:781:create_backup",
+          "name": "create_backup",
+          "start": 781,
+          "status": "pending"
+        },
+        {
+          "end": 827,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:821:_receipt_binding",
+          "name": "_receipt_binding",
+          "start": 821,
+          "status": "pending"
+        },
+        {
+          "end": 857,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:828:restore_rehearsal",
+          "name": "restore_rehearsal",
+          "start": 828,
+          "status": "pending"
+        },
+        {
+          "end": 905,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:858:migration_rehearsal",
+          "name": "migration_rehearsal",
+          "start": 858,
+          "status": "pending"
+        },
+        {
+          "end": 918,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:906:_run_json",
+          "name": "_run_json",
+          "start": 906,
+          "status": "pending"
+        },
+        {
+          "end": 934,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:919:_pm2_snapshot",
+          "name": "_pm2_snapshot",
+          "start": 919,
+          "status": "pending"
+        },
+        {
+          "end": 948,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:935:_http_probe",
+          "name": "_http_probe",
+          "start": 935,
+          "status": "pending"
+        },
+        {
+          "end": 955,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:949:_worker_heartbeat",
+          "name": "_worker_heartbeat",
+          "start": 949,
+          "status": "pending"
+        },
+        {
+          "end": 992,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:956:_cutover_was_observed",
+          "name": "_cutover_was_observed",
+          "start": 956,
+          "status": "pending"
+        },
+        {
+          "end": 997,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:993:_guardian_present",
+          "name": "_guardian_present",
+          "start": 993,
+          "status": "pending"
+        },
+        {
+          "end": 1007,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:998:_memory_available",
+          "name": "_memory_available",
+          "start": 998,
+          "status": "pending"
+        },
+        {
+          "end": 1025,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1008:_battery_thermal",
+          "name": "_battery_thermal",
+          "start": 1008,
+          "status": "pending"
+        },
+        {
+          "end": 1041,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1026:_database_server_identity",
+          "name": "_database_server_identity",
+          "start": 1026,
+          "status": "pending"
+        },
+        {
+          "end": 1110,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1042:collect_runtime_snapshot",
+          "name": "collect_runtime_snapshot",
+          "start": 1042,
+          "status": "pending"
+        },
+        {
+          "end": 1114,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1111:_b64u",
+          "name": "_b64u",
+          "start": 1111,
+          "status": "pending"
+        },
+        {
+          "end": 1121,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1115:_b64u_decode",
+          "name": "_b64u_decode",
+          "start": 1115,
+          "status": "pending"
+        },
+        {
+          "end": 1135,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1122:_load_private_key",
+          "name": "_load_private_key",
+          "start": 1122,
+          "status": "pending"
+        },
+        {
+          "end": 1147,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1136:_load_public_key",
+          "name": "_load_public_key",
+          "start": 1136,
+          "status": "pending"
+        },
+        {
+          "end": 1170,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1148:authorization_payload",
+          "name": "authorization_payload",
+          "start": 1148,
+          "status": "pending"
+        },
+        {
+          "end": 1182,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1171:issue_authorization",
+          "name": "issue_authorization",
+          "start": 1171,
+          "status": "pending"
+        },
+        {
+          "end": 1207,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1183:verify_authorization",
+          "name": "verify_authorization",
+          "start": 1183,
+          "status": "pending"
+        },
+        {
+          "end": 1228,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1208:issue_recovery_authorization",
+          "name": "issue_recovery_authorization",
+          "start": 1208,
+          "status": "pending"
+        },
+        {
+          "end": 1256,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1229:_FileLock",
+          "name": "_FileLock",
+          "start": 1229,
+          "status": "pending"
+        },
+        {
+          "end": 1233,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1230:_FileLock.__init__",
+          "name": "_FileLock.__init__",
+          "start": 1230,
+          "status": "pending"
+        },
+        {
+          "end": 1249,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1234:_FileLock.__enter__",
+          "name": "_FileLock.__enter__",
+          "start": 1234,
+          "status": "pending"
+        },
+        {
+          "end": 1256,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1250:_FileLock.__exit__",
+          "name": "_FileLock.__exit__",
+          "start": 1250,
+          "status": "pending"
+        },
+        {
+          "end": 1260,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1257:_pointer_path",
+          "name": "_pointer_path",
+          "start": 1257,
+          "status": "pending"
+        },
+        {
+          "end": 1267,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1261:_read_pointer",
+          "name": "_read_pointer",
+          "start": 1261,
+          "status": "pending"
+        },
+        {
+          "end": 1271,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1268:_write_pointer",
+          "name": "_write_pointer",
+          "start": 1268,
+          "status": "pending"
+        },
+        {
+          "end": 1293,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1272:ServiceAdapter",
+          "name": "ServiceAdapter",
+          "start": 1272,
+          "status": "pending"
+        },
+        {
+          "end": 1277,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1275:ServiceAdapter.snapshot",
+          "name": "ServiceAdapter.snapshot",
+          "start": 1275,
+          "status": "pending"
+        },
+        {
+          "end": 1280,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1278:ServiceAdapter.quiesce",
+          "name": "ServiceAdapter.quiesce",
+          "start": 1278,
+          "status": "pending"
+        },
+        {
+          "end": 1283,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1281:ServiceAdapter.activate",
+          "name": "ServiceAdapter.activate",
+          "start": 1281,
+          "status": "pending"
+        },
+        {
+          "end": 1286,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1284:ServiceAdapter.resume",
+          "name": "ServiceAdapter.resume",
+          "start": 1284,
+          "status": "pending"
+        },
+        {
+          "end": 1289,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1287:ServiceAdapter.health",
+          "name": "ServiceAdapter.health",
+          "start": 1287,
+          "status": "pending"
+        },
+        {
+          "end": 1293,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1290:ServiceAdapter.writes_observed",
+          "name": "ServiceAdapter.writes_observed",
+          "start": 1290,
+          "status": "pending"
+        },
+        {
+          "end": 1322,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1294:SimulationAdapter",
+          "name": "SimulationAdapter",
+          "start": 1294,
+          "status": "pending"
+        },
+        {
+          "end": 1299,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1295:SimulationAdapter.__init__",
+          "name": "SimulationAdapter.__init__",
+          "start": 1295,
+          "status": "pending"
+        },
+        {
+          "end": 1302,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1300:SimulationAdapter.snapshot",
+          "name": "SimulationAdapter.snapshot",
+          "start": 1300,
+          "status": "pending"
+        },
+        {
+          "end": 1306,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1303:SimulationAdapter.quiesce",
+          "name": "SimulationAdapter.quiesce",
+          "start": 1303,
+          "status": "pending"
+        },
+        {
+          "end": 1310,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1307:SimulationAdapter.activate",
+          "name": "SimulationAdapter.activate",
+          "start": 1307,
+          "status": "pending"
+        },
+        {
+          "end": 1314,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1311:SimulationAdapter.resume",
+          "name": "SimulationAdapter.resume",
+          "start": 1311,
+          "status": "pending"
+        },
+        {
+          "end": 1318,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1315:SimulationAdapter.health",
+          "name": "SimulationAdapter.health",
+          "start": 1315,
+          "status": "pending"
+        },
+        {
+          "end": 1322,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1319:SimulationAdapter.writes_observed",
+          "name": "SimulationAdapter.writes_observed",
+          "start": 1319,
+          "status": "pending"
+        },
+        {
+          "end": 1380,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1323:ProductionServiceAdapter",
+          "name": "ProductionServiceAdapter",
+          "start": 1323,
+          "status": "pending"
+        },
+        {
+          "end": 1328,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1324:ProductionServiceAdapter.__init__",
+          "name": "ProductionServiceAdapter.__init__",
+          "start": 1324,
+          "status": "pending"
+        },
+        {
+          "end": 1331,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1329:ProductionServiceAdapter.snapshot",
+          "name": "ProductionServiceAdapter.snapshot",
+          "start": 1329,
+          "status": "pending"
+        },
+        {
+          "end": 1338,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1332:ProductionServiceAdapter._pm2",
+          "name": "ProductionServiceAdapter._pm2",
+          "start": 1332,
+          "status": "pending"
+        },
+        {
+          "end": 1346,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1339:ProductionServiceAdapter.quiesce",
+          "name": "ProductionServiceAdapter.quiesce",
+          "start": 1339,
+          "status": "pending"
+        },
+        {
+          "end": 1351,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1347:ProductionServiceAdapter._reconcile_script",
+          "name": "ProductionServiceAdapter._reconcile_script",
+          "start": 1347,
+          "status": "pending"
+        },
+        {
+          "end": 1365,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1352:ProductionServiceAdapter.activate",
+          "name": "ProductionServiceAdapter.activate",
+          "start": 1352,
+          "status": "pending"
+        },
+        {
+          "end": 1380,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1366:ProductionServiceAdapter.health",
+          "name": "ProductionServiceAdapter.health",
+          "start": 1366,
+          "status": "pending"
+        },
+        {
+          "end": 1396,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1382:PromotionInputs",
+          "name": "PromotionInputs",
+          "start": 1382,
+          "status": "pending"
+        },
+        {
+          "end": 1816,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1397:PromotionController",
+          "name": "PromotionController",
+          "start": 1397,
+          "status": "pending"
+        },
+        {
+          "end": 1404,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1398:PromotionController.__init__",
+          "name": "PromotionController.__init__",
+          "start": 1398,
+          "status": "pending"
+        },
+        {
+          "end": 1412,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1405:PromotionController._journal",
+          "name": "PromotionController._journal",
+          "start": 1405,
+          "status": "pending"
+        },
+        {
+          "end": 1425,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1413:PromotionController._check_legacy_gate",
+          "name": "PromotionController._check_legacy_gate",
+          "start": 1413,
+          "status": "pending"
+        },
+        {
+          "end": 1459,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1426:PromotionController._quiesced_database",
+          "name": "PromotionController._quiesced_database",
+          "start": 1426,
+          "status": "pending"
+        },
+        {
+          "end": 1470,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1460:PromotionController.activate",
+          "name": "PromotionController.activate",
+          "start": 1460,
+          "status": "pending"
+        },
+        {
+          "end": 1486,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1472:PromotionController.for_existing_journal",
+          "name": "PromotionController.for_existing_journal",
+          "start": 1472,
+          "status": "pending"
+        },
+        {
+          "end": 1597,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1487:PromotionController.recover",
+          "name": "PromotionController.recover",
+          "start": 1487,
+          "status": "pending"
+        },
+        {
+          "end": 1755,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1598:PromotionController._activate_locked",
+          "name": "PromotionController._activate_locked",
+          "start": 1598,
+          "status": "pending"
+        },
+        {
+          "end": 1625,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1624:PromotionController._activate_locked.key_bytes",
+          "name": "PromotionController._activate_locked.key_bytes",
+          "start": 1624,
+          "status": "pending"
+        },
+        {
+          "end": 1773,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1756:PromotionController._consume_once",
+          "name": "PromotionController._consume_once",
+          "start": 1756,
+          "status": "pending"
+        },
+        {
+          "end": 1778,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1774:PromotionController._consumed_marker",
+          "name": "PromotionController._consumed_marker",
+          "start": 1774,
+          "status": "pending"
+        },
+        {
+          "end": 1793,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1779:PromotionController._assert_not_consumed",
+          "name": "PromotionController._assert_not_consumed",
+          "start": 1779,
+          "status": "pending"
+        },
+        {
+          "end": 1816,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1794:PromotionController._verify_recovery",
+          "name": "PromotionController._verify_recovery",
+          "start": 1794,
+          "status": "pending"
+        },
+        {
+          "end": 1822,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1817:_make_test_database",
+          "name": "_make_test_database",
+          "start": 1817,
+          "status": "pending"
+        },
+        {
+          "end": 1914,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1850:qualify_isolated",
+          "name": "qualify_isolated",
+          "start": 1850,
+          "status": "pending"
+        },
+        {
+          "end": 1947,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1915:recover_from_journal",
+          "name": "recover_from_journal",
+          "start": 1915,
+          "status": "pending"
+        },
+        {
+          "end": 1951,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1948:_contract_from_manifest",
+          "name": "_contract_from_manifest",
+          "start": 1948,
+          "status": "pending"
+        },
+        {
+          "end": 2043,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1952:reconcile_promotions",
+          "name": "reconcile_promotions",
+          "start": 1952,
+          "status": "pending"
+        },
+        {
+          "end": 1965,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1962:reconcile_promotions.blocked",
+          "name": "reconcile_promotions.blocked",
+          "start": 1962,
+          "status": "pending"
+        },
+        {
+          "end": 1985,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:1966:reconcile_promotions.read_journal",
+          "name": "reconcile_promotions.read_journal",
+          "start": 1966,
+          "status": "pending"
+        },
+        {
+          "end": 2101,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:2044:_activate_from_cli",
+          "name": "_activate_from_cli",
+          "start": 2044,
+          "status": "pending"
+        },
+        {
+          "end": 2163,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:2102:_parser",
+          "name": "_parser",
+          "start": 2102,
+          "status": "pending"
+        },
+        {
+          "end": 2239,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/backend_runtime_promotion.py:2164:main",
+          "name": "main",
+          "start": 2164,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 135531
+    },
+    {
+      "blob": "b67386de817a2f2d890c1d46cad26968aa6fe373",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 8,
+          "status": "pending",
+          "text": "from __future__ import annotations"
+        },
+        {
+          "line": 10,
+          "status": "pending",
+          "text": "import contextlib"
+        },
+        {
+          "line": 11,
+          "status": "pending",
+          "text": "import hashlib"
+        },
+        {
+          "line": 12,
+          "status": "pending",
+          "text": "import json"
+        },
+        {
+          "line": 13,
+          "status": "pending",
+          "text": "import os"
+        },
+        {
+          "line": 14,
+          "status": "pending",
+          "text": "from pathlib import Path"
+        },
+        {
+          "line": 15,
+          "status": "pending",
+          "text": "import shutil"
+        },
+        {
+          "line": 16,
+          "status": "pending",
+          "text": "import sqlite3"
+        },
+        {
+          "line": 17,
+          "status": "pending",
+          "text": "import subprocess"
+        },
+        {
+          "line": 18,
+          "status": "pending",
+          "text": "import time"
+        },
+        {
+          "line": 19,
+          "status": "pending",
+          "text": "from urllib.parse import urlsplit"
+        },
+        {
+          "line": 20,
+          "status": "pending",
+          "text": "from urllib.request import urlopen"
+        },
+        {
+          "line": 26,
+          "status": "pending",
+          "text": "import sys"
+        },
+        {
+          "line": 27,
+          "status": "pending",
+          "text": "from scripts.dev.lite import backend_runtime_promotion as native"
+        },
+        {
+          "line": 29,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_lifecycle_release_execution as execution"
+        },
+        {
+          "line": 30,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_release_trust_runtime as trust"
+        },
+        {
+          "line": 31,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_release_coordinated_preflight as preflight"
+        },
+        {
+          "line": 32,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_release_package as package"
+        },
+        {
+          "line": 33,
+          "status": "pending",
+          "text": "from api_fastapi.services import qualification_context as qualification"
+        },
+        {
+          "line": 34,
+          "status": "pending",
+          "text": "from api_fastapi.db.connection import database_path, read_connection"
+        },
+        {
+          "line": 62,
+          "status": "pending",
+          "text": "import re"
+        },
+        {
+          "line": 413,
+          "status": "pending",
+          "text": "from api_fastapi.db.migrations import discover_migrations"
+        },
+        {
+          "line": 494,
+          "status": "pending",
+          "text": "from api_fastapi.db.migrations import discover_migrations,_statements"
+        },
+        {
+          "line": 495,
+          "status": "pending",
+          "text": "from api_fastapi.services.lite_release_migration_rehearsal import _authorizer,MAX_STATEMENTS"
+        },
+        {
+          "line": 496,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_release_package as package"
+        },
+        {
+          "line": 777,
+          "status": "pending",
+          "text": "from api_fastapi.db.connection import connection"
+        },
+        {
+          "line": 778,
+          "status": "pending",
+          "text": "from api_fastapi.services import lite_runtime_identity"
+        },
+        {
+          "line": 1025,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
+        },
+        {
+          "line": 1113,
+          "status": "pending",
+          "text": "from api_fastapi.db.migrations import discover_migrations"
+        },
+        {
+          "line": 1383,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives import serialization"
+        },
+        {
+          "line": 1416,
+          "status": "pending",
+          "text": "from api_fastapi.services.lite_lifecycle_policy_execution import prove_loaded"
+        },
+        {
+          "line": 1430,
+          "status": "pending",
+          "text": "from api_fastapi.db.migrations import discover_migrations"
+        }
+      ],
+      "lexical_reference_hints": [
+        {
+          "line": 33,
+          "names": [
+            "api_fastapi.services"
+          ]
+        },
+        {
+          "line": 115,
+          "names": [
+            "qualification.root"
+          ]
+        },
+        {
+          "line": 116,
+          "names": [
+            "qualification._resolved_without_symlink_escape",
+            "qualification.root"
+          ]
+        },
+        {
+          "line": 139,
+          "names": [
+            "raw.replace"
+          ]
+        },
+        {
+          "line": 223,
+          "names": [
+            "os.environ"
+          ]
+        },
+        {
+          "line": 280,
+          "names": [
+            "parent.parent"
+          ]
+        },
+        {
+          "line": 291,
+          "names": [
+            "path.resolve"
+          ]
+        },
+        {
+          "line": 293,
+          "names": [
+            "native.PromotionError"
+          ]
+        },
+        {
+          "line": 302,
+          "names": [
+            "parent.parent"
+          ]
+        },
+        {
+          "line": 314,
+          "names": [
+            "release_root.relative_to"
+          ]
+        },
+        {
+          "line": 316,
+          "names": [
+            "native.PromotionError"
+          ]
+        },
+        {
+          "line": 634,
+          "names": [
+            "self.native"
+          ]
+        },
+        {
+          "line": 748,
+          "names": [
+            "self._run",
+            "self.env",
+            "self.runtime_root"
+          ]
+        },
+        {
+          "line": 1043,
+          "names": [
+            "os.environ"
+          ]
+        },
+        {
+          "line": 1096,
+          "names": [
+            "controller._journal"
+          ]
+        },
+        {
+          "line": 1402,
+          "names": [
+            "os.environ"
+          ]
+        },
+        {
+          "line": 1420,
+          "names": [
+            "controller._journal"
+          ]
+        }
+      ],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 1474,
+      "path": "scripts/dev/lite/coordinated_runtime_promotion.py",
+      "producer_ids": [
+        "release-evidence"
+      ],
+      "received_bytes": 88019,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": 37,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:23:_runtime",
+          "name": "_runtime",
+          "start": 23,
+          "status": "pending"
+        },
+        {
+          "end": 51,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:38:_tree_digest",
+          "name": "_tree_digest",
+          "start": 38,
+          "status": "pending"
+        },
+        {
+          "end": 112,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:52:_staged_policy_is_valid",
+          "name": "_staged_policy_is_valid",
+          "start": 52,
+          "status": "pending"
+        },
+        {
+          "end": 122,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:113:_workspace",
+          "name": "_workspace",
+          "start": 113,
+          "status": "pending"
+        },
+        {
+          "end": 134,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:123:_contained",
+          "name": "_contained",
+          "start": 123,
+          "status": "pending"
+        },
+        {
+          "end": 147,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:135:_sanitize_owner_output",
+          "name": "_sanitize_owner_output",
+          "start": 135,
+          "status": "pending"
+        },
+        {
+          "end": 157,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:148:_runtime_owner_exception_details",
+          "name": "_runtime_owner_exception_details",
+          "start": 148,
+          "status": "pending"
+        },
+        {
+          "end": 171,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:158:_coordinated_generation",
+          "name": "_coordinated_generation",
+          "start": 158,
+          "status": "pending"
+        },
+        {
+          "end": 208,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:180:_qualification_interrupt_after",
+          "name": "_qualification_interrupt_after",
+          "start": 180,
+          "status": "pending"
+        },
+        {
+          "end": 218,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:209:_loopback_url",
+          "name": "_loopback_url",
+          "start": 209,
+          "status": "pending"
+        },
+        {
+          "end": 247,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:219:_live_binding",
+          "name": "_live_binding",
+          "start": 219,
+          "status": "pending"
+        },
+        {
+          "end": 259,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:248:_copy_regular_tree",
+          "name": "_copy_regular_tree",
+          "start": 248,
+          "status": "pending"
+        },
+        {
+          "end": 271,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:260:_materialize_runtime_tree",
+          "name": "_materialize_runtime_tree",
+          "start": 260,
+          "status": "pending"
+        },
+        {
+          "end": 299,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:272:_authenticated_backend_inputs",
+          "name": "_authenticated_backend_inputs",
+          "start": 272,
+          "status": "pending"
+        },
+        {
+          "end": 331,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:300:_stage_authenticated_backend",
+          "name": "_stage_authenticated_backend",
+          "start": 300,
+          "status": "pending"
+        },
+        {
+          "end": 350,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:332:_copy_handoff_asset",
+          "name": "_copy_handoff_asset",
+          "start": 332,
+          "status": "pending"
+        },
+        {
+          "end": 467,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:351:prepare",
+          "name": "prepare",
+          "start": 351,
+          "status": "pending"
+        },
+        {
+          "end": 474,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:468:_pin",
+          "name": "_pin",
+          "start": 468,
+          "status": "pending"
+        },
+        {
+          "end": 492,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:475:_revoke_generation_authority",
+          "name": "_revoke_generation_authority",
+          "start": 475,
+          "status": "pending"
+        },
+        {
+          "end": 523,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:493:_migrate_copy",
+          "name": "_migrate_copy",
+          "start": 493,
+          "status": "pending"
+        },
+        {
+          "end": 542,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:524:_capture_quiesced_checkpoint",
+          "name": "_capture_quiesced_checkpoint",
+          "start": 524,
+          "status": "pending"
+        },
+        {
+          "end": 1018,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:543:LiveQualificationServiceAdapter",
+          "name": "LiveQualificationServiceAdapter",
+          "start": 543,
+          "status": "pending"
+        },
+        {
+          "end": 615,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:551:LiveQualificationServiceAdapter.__init__",
+          "name": "LiveQualificationServiceAdapter.__init__",
+          "start": 551,
+          "status": "pending"
+        },
+        {
+          "end": 625,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:617:LiveQualificationServiceAdapter._relative_target",
+          "name": "LiveQualificationServiceAdapter._relative_target",
+          "start": 617,
+          "status": "pending"
+        },
+        {
+          "end": 643,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:626:LiveQualificationServiceAdapter._restore_pointer",
+          "name": "LiveQualificationServiceAdapter._restore_pointer",
+          "start": 626,
+          "status": "pending"
+        },
+        {
+          "end": 665,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:644:LiveQualificationServiceAdapter._run",
+          "name": "LiveQualificationServiceAdapter._run",
+          "start": 644,
+          "status": "pending"
+        },
+        {
+          "end": 673,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:666:LiveQualificationServiceAdapter._pm2_json",
+          "name": "LiveQualificationServiceAdapter._pm2_json",
+          "start": 666,
+          "status": "pending"
+        },
+        {
+          "end": 686,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:674:LiveQualificationServiceAdapter._snapshot",
+          "name": "LiveQualificationServiceAdapter._snapshot",
+          "start": 674,
+          "status": "pending"
+        },
+        {
+          "end": 689,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:687:LiveQualificationServiceAdapter.snapshot",
+          "name": "LiveQualificationServiceAdapter.snapshot",
+          "start": 687,
+          "status": "pending"
+        },
+        {
+          "end": 701,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:690:LiveQualificationServiceAdapter.quiesce",
+          "name": "LiveQualificationServiceAdapter.quiesce",
+          "start": 690,
+          "status": "pending"
+        },
+        {
+          "end": 714,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:702:LiveQualificationServiceAdapter._activate_opa",
+          "name": "LiveQualificationServiceAdapter._activate_opa",
+          "start": 702,
+          "status": "pending"
+        },
+        {
+          "end": 751,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:715:LiveQualificationServiceAdapter.activate",
+          "name": "LiveQualificationServiceAdapter.activate",
+          "start": 715,
+          "status": "pending"
+        },
+        {
+          "end": 767,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:752:LiveQualificationServiceAdapter._probe",
+          "name": "LiveQualificationServiceAdapter._probe",
+          "start": 752,
+          "status": "pending"
+        },
+        {
+          "end": 783,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:768:LiveQualificationServiceAdapter._runtime_identity",
+          "name": "LiveQualificationServiceAdapter._runtime_identity",
+          "start": 768,
+          "status": "pending"
+        },
+        {
+          "end": 795,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:784:LiveQualificationServiceAdapter._pwa_identity",
+          "name": "LiveQualificationServiceAdapter._pwa_identity",
+          "start": 784,
+          "status": "pending"
+        },
+        {
+          "end": 805,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:796:LiveQualificationServiceAdapter._pwa_matches",
+          "name": "LiveQualificationServiceAdapter._pwa_matches",
+          "start": 796,
+          "status": "pending"
+        },
+        {
+          "end": 809,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:806:LiveQualificationServiceAdapter._opa_matches",
+          "name": "LiveQualificationServiceAdapter._opa_matches",
+          "start": 806,
+          "status": "pending"
+        },
+        {
+          "end": 821,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:810:LiveQualificationServiceAdapter._database_schema",
+          "name": "LiveQualificationServiceAdapter._database_schema",
+          "start": 810,
+          "status": "pending"
+        },
+        {
+          "end": 828,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:822:LiveQualificationServiceAdapter._observed_opa_revision",
+          "name": "LiveQualificationServiceAdapter._observed_opa_revision",
+          "start": 822,
+          "status": "pending"
+        },
+        {
+          "end": 845,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:829:LiveQualificationServiceAdapter.capture_previous_identity",
+          "name": "LiveQualificationServiceAdapter.capture_previous_identity",
+          "start": 829,
+          "status": "pending"
+        },
+        {
+          "end": 858,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:846:LiveQualificationServiceAdapter.set_recovery_identity",
+          "name": "LiveQualificationServiceAdapter.set_recovery_identity",
+          "start": 846,
+          "status": "pending"
+        },
+        {
+          "end": 895,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:859:LiveQualificationServiceAdapter.restore_previous_identity",
+          "name": "LiveQualificationServiceAdapter.restore_previous_identity",
+          "start": 859,
+          "status": "pending"
+        },
+        {
+          "end": 982,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:896:LiveQualificationServiceAdapter.health",
+          "name": "LiveQualificationServiceAdapter.health",
+          "start": 896,
+          "status": "pending"
+        },
+        {
+          "end": 986,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:983:LiveQualificationServiceAdapter.resume",
+          "name": "LiveQualificationServiceAdapter.resume",
+          "start": 983,
+          "status": "pending"
+        },
+        {
+          "end": 989,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:987:LiveQualificationServiceAdapter.writes_observed",
+          "name": "LiveQualificationServiceAdapter.writes_observed",
+          "start": 987,
+          "status": "pending"
+        },
+        {
+          "end": 1018,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:990:LiveQualificationServiceAdapter.finalize_recovery_claim",
+          "name": "LiveQualificationServiceAdapter.finalize_recovery_claim",
+          "start": 990,
+          "status": "pending"
+        },
+        {
+          "end": 1246,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:1019:_live_activate",
+          "name": "_live_activate",
+          "start": 1019,
+          "status": "pending"
+        },
+        {
+          "end": 1276,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:1247:_finalize_recovered_claim",
+          "name": "_finalize_recovered_claim",
+          "start": 1247,
+          "status": "pending"
+        },
+        {
+          "end": 1359,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:1277:recover_live",
+          "name": "recover_live",
+          "start": 1277,
+          "status": "pending"
+        },
+        {
+          "end": 1371,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:1360:recover_live_from_cli",
+          "name": "recover_live_from_cli",
+          "start": 1360,
+          "status": "pending"
+        },
+        {
+          "end": 1474,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/coordinated_runtime_promotion.py:1372:activate",
+          "name": "activate",
+          "start": 1372,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 88019
+    },
+    {
+      "blob": "12bd615ff0c98d184233302ccedc8d7b0087fce9",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [],
+      "lexical_reference_hints": [],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 131,
+      "path": "scripts/dev/lite/dev-scratch.sh",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "received_bytes": 3766,
+      "semantic_status": "pending",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:7:pocketlab_dev_scratch_die",
+          "name": "pocketlab_dev_scratch_die",
+          "start": 7,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:12:pocketlab_dev_scratch_validate_namespace",
+          "name": "pocketlab_dev_scratch_validate_namespace",
+          "start": 12,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:18:pocketlab_dev_scratch_root",
+          "name": "pocketlab_dev_scratch_root",
+          "start": 18,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:35:pocketlab_dev_scratch_path",
+          "name": "pocketlab_dev_scratch_path",
+          "start": 35,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:49:pocketlab_dev_scratch_activate",
+          "name": "pocketlab_dev_scratch_activate",
+          "start": 49,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:62:pocketlab_dev_scratch_check",
+          "name": "pocketlab_dev_scratch_check",
+          "start": 62,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:80:pocketlab_dev_scratch_usage",
+          "name": "pocketlab_dev_scratch_usage",
+          "start": 80,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:82:Usage",
+          "name": "Usage",
+          "start": 82,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:87:Contract",
+          "name": "Contract",
+          "start": 87,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:91:Contract.Default",
+          "name": "Contract.Default",
+          "start": 91,
+          "status": "pending"
+        },
+        {
+          "end": null,
+          "extent": "declaration_only",
+          "id": "scripts/dev/lite/dev-scratch.sh:94:Namespaces",
+          "name": "Namespaces",
+          "start": 94,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 3766
+    },
+    {
+      "blob": "84444588df057b6441650d445d7aad8d1229363f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "extent": "exact_size",
+      "imports": [
+        {
+          "line": 8,
+          "status": "pending",
+          "text": "from __future__ import annotations"
+        },
+        {
+          "line": 10,
+          "status": "pending",
+          "text": "from datetime import timedelta"
+        },
+        {
+          "line": 11,
+          "status": "pending",
+          "text": "import hashlib"
+        },
+        {
+          "line": 12,
+          "status": "pending",
+          "text": "import os"
+        },
+        {
+          "line": 13,
+          "status": "pending",
+          "text": "import re"
+        },
+        {
+          "line": 14,
+          "status": "pending",
+          "text": "import uuid"
+        },
+        {
+          "line": 16,
+          "status": "pending",
+          "text": "import dev_storage_policy as p"
+        },
+        {
+          "line": 17,
+          "status": "pending",
+          "text": "import dev_storage_profiles as profiles"
+        },
+        {
+          "line": 18,
+          "status": "pending",
+          "text": "import dev_storage_assurance as assurance"
+        },
+        {
+          "line": 19,
+          "status": "pending",
+          "text": "import dev_storage_case_evidence as case_evidence"
+        },
+        {
+          "line": 20,
+          "status": "pending",
+          "text": "import dev_storage_accounting_trust as accounting_trust"
+        },
+        {
+          "line": 21,
+          "status": "pending",
+          "text": "import dev_storage_trust_anchor as anchor"
+        },
+        {
+          "line": 22,
+          "status": "pending",
+          "text": "from dev_storage_authority import workspace_identity"
+        },
+        {
+          "line": 23,
+          "status": "pending",
+          "text": "from dev_storage_fs import relative_dir"
+        },
+        {
+          "line": 24,
+          "status": "pending",
+          "text": "from dev_storage_planning import check_id, now_utc"
+        },
+        {
+          "line": 25,
+          "status": "pending",
+          "text": "from dev_storage_receipts import atomic_bytes, atomic_record, exists, record"
+        },
+        {
+          "line": 63,
+          "status": "pending",
+          "text": "from cryptography.exceptions import InvalidSignature"
+        },
+        {
+          "line": 64,
+          "status": "pending",
+          "text": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey"
+        }
+      ],
+      "lexical_reference_hints": [
+        {
+          "line": 16,
+          "names": [
+            "dev_storage_policy"
+          ]
+        },
+        {
+          "line": 17,
+          "names": [
+            "dev_storage_profiles"
+          ]
+        },
+        {
+          "line": 18,
+          "names": [
+            "dev_storage_assurance"
+          ]
+        },
+        {
+          "line": 19,
+          "names": [
+            "dev_storage_case_evidence"
+          ]
+        },
+        {
+          "line": 20,
+          "names": [
+            "dev_storage_accounting_trust"
+          ]
+        },
+        {
+          "line": 21,
+          "names": [
+            "dev_storage_trust_anchor"
+          ]
+        },
+        {
+          "line": 22,
+          "names": [
+            "dev_storage_authority"
+          ]
+        },
+        {
+          "line": 23,
+          "names": [
+            "dev_storage_fs"
+          ]
+        },
+        {
+          "line": 24,
+          "names": [
+            "dev_storage_planning"
+          ]
+        },
+        {
+          "line": 25,
+          "names": [
+            "dev_storage_receipts"
+          ]
+        },
+        {
+          "line": 28,
+          "names": [
+            "lite.p4"
+          ]
+        },
+        {
+          "line": 29,
+          "names": [
+            "trust.json"
+          ]
+        },
+        {
+          "line": 54,
+          "names": [
+            "lite.p4"
+          ]
+        },
+        {
+          "line": 219,
+          "names": [
+            "lite.p4"
+          ]
+        },
+        {
+          "line": 257,
+          "names": [
+            "p.validate_schema"
+          ]
+        },
+        {
+          "line": 298,
+          "names": [
+            "accounting_trust.validate_policy"
+          ]
+        },
+        {
+          "line": 305,
+          "names": [
+            "accounting_trust.authority_for"
+          ]
+        },
+        {
+          "line": 395,
+          "names": [
+            "evidence_body.get"
+          ]
+        },
+        {
+          "line": 777,
+          "names": [
+            "case_evidence.validate_historical_schema"
+          ]
+        },
+        {
+          "line": 1065,
+          "names": [
+            "case_evidence.publish_bundle"
+          ]
+        }
+      ],
+      "limitations": "Mechanical lexical candidates, not AST, call-graph edges, exclusions, or semantic review. Entire source text retrieved into connector script; no repository code executed.",
+      "line_count": 1131,
+      "path": "scripts/dev/lite/dev_storage_activation.py",
+      "producer_ids": [
+        "browser-tests",
+        "pocketlab-lite.docs-playwright"
+      ],
+      "received_bytes": 64705,
+      "semantic_status": "in_review",
+      "status": "pending",
+      "symbols": [
+        {
+          "end": 48,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:43:_hex",
+          "name": "_hex",
+          "start": 43,
+          "status": "pending"
+        },
+        {
+          "end": 60,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:49:_initial_trust",
+          "name": "_initial_trust",
+          "start": 49,
+          "status": "pending"
+        },
+        {
+          "end": 73,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:61:_verify_signature",
+          "name": "_verify_signature",
+          "start": 61,
+          "status": "pending"
+        },
+        {
+          "end": 109,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:74:_trust_history",
+          "name": "_trust_history",
+          "start": 74,
+          "status": "pending"
+        },
+        {
+          "end": 119,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:110:_trust",
+          "name": "_trust",
+          "start": 110,
+          "status": "pending"
+        },
+        {
+          "end": 136,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:120:rotation_binding",
+          "name": "rotation_binding",
+          "start": 120,
+          "status": "pending"
+        },
+        {
+          "end": 202,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:137:rotate_trust",
+          "name": "rotate_trust",
+          "start": 137,
+          "status": "pending"
+        },
+        {
+          "end": 163,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:155:rotate_trust.exact",
+          "name": "rotate_trust.exact",
+          "start": 155,
+          "status": "pending"
+        },
+        {
+          "end": 210,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:203:trust_status",
+          "name": "trust_status",
+          "start": 203,
+          "status": "pending"
+        },
+        {
+          "end": 227,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:211:provision_trust",
+          "name": "provision_trust",
+          "start": 211,
+          "status": "pending"
+        },
+        {
+          "end": 239,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:235:binding",
+          "name": "binding",
+          "start": 235,
+          "status": "pending"
+        },
+        {
+          "end": 253,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:240:binding_for_workspace",
+          "name": "binding_for_workspace",
+          "start": 240,
+          "status": "pending"
+        },
+        {
+          "end": 282,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:254:verify",
+          "name": "verify",
+          "start": 254,
+          "status": "pending"
+        },
+        {
+          "end": 310,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:283:_require_operational_accounting",
+          "name": "_require_operational_accounting",
+          "start": 283,
+          "status": "pending"
+        },
+        {
+          "end": 332,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:311:_require_standard_assurance",
+          "name": "_require_standard_assurance",
+          "start": 311,
+          "status": "pending"
+        },
+        {
+          "end": 339,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:336:scopes_for",
+          "name": "scopes_for",
+          "start": 336,
+          "status": "pending"
+        },
+        {
+          "end": 350,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:340:scope_label",
+          "name": "scope_label",
+          "start": 340,
+          "status": "pending"
+        },
+        {
+          "end": 354,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:351:_namespace",
+          "name": "_namespace",
+          "start": 351,
+          "status": "pending"
+        },
+        {
+          "end": 358,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:355:scoped_mode",
+          "name": "scoped_mode",
+          "start": 355,
+          "status": "pending"
+        },
+        {
+          "end": 362,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:359:expected_scope",
+          "name": "expected_scope",
+          "start": 359,
+          "status": "pending"
+        },
+        {
+          "end": 413,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:363:_events",
+          "name": "_events",
+          "start": 363,
+          "status": "pending"
+        },
+        {
+          "end": 417,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:414:_anchor_scope",
+          "name": "_anchor_scope",
+          "start": 414,
+          "status": "pending"
+        },
+        {
+          "end": 446,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:418:_anchor_state",
+          "name": "_anchor_state",
+          "start": 418,
+          "status": "pending"
+        },
+        {
+          "end": 468,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:447:_prepare_anchor",
+          "name": "_prepare_anchor",
+          "start": 447,
+          "status": "pending"
+        },
+        {
+          "end": 476,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:469:_replace_record",
+          "name": "_replace_record",
+          "start": 469,
+          "status": "pending"
+        },
+        {
+          "end": 489,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:477:_migration_receipt",
+          "name": "_migration_receipt",
+          "start": 477,
+          "status": "pending"
+        },
+        {
+          "end": 512,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:490:_lineage_body",
+          "name": "_lineage_body",
+          "start": 490,
+          "status": "pending"
+        },
+        {
+          "end": 536,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:513:_read_migration_lineage",
+          "name": "_read_migration_lineage",
+          "start": 513,
+          "status": "pending"
+        },
+        {
+          "end": 576,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:537:_write_migration_lineage",
+          "name": "_write_migration_lineage",
+          "start": 537,
+          "status": "pending"
+        },
+        {
+          "end": 583,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:577:_finalize_migration_lineage",
+          "name": "_finalize_migration_lineage",
+          "start": 577,
+          "status": "pending"
+        },
+        {
+          "end": 589,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:584:_commit_anchor",
+          "name": "_commit_anchor",
+          "start": 584,
+          "status": "pending"
+        },
+        {
+          "end": 606,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:590:_reconcile_anchor",
+          "name": "_reconcile_anchor",
+          "start": 590,
+          "status": "pending"
+        },
+        {
+          "end": 620,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:607:_migration_receipt_body",
+          "name": "_migration_receipt_body",
+          "start": 607,
+          "status": "pending"
+        },
+        {
+          "end": 631,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:621:_migration_intent_body",
+          "name": "_migration_intent_body",
+          "start": 621,
+          "status": "pending"
+        },
+        {
+          "end": 651,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:632:_require_migration_intent",
+          "name": "_require_migration_intent",
+          "start": 632,
+          "status": "pending"
+        },
+        {
+          "end": 719,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:652:_require_migration_receipt",
+          "name": "_require_migration_receipt",
+          "start": 652,
+          "status": "pending"
+        },
+        {
+          "end": 727,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:720:_current_anchor",
+          "name": "_current_anchor",
+          "start": 720,
+          "status": "pending"
+        },
+        {
+          "end": 746,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:728:anchor_status",
+          "name": "anchor_status",
+          "start": 728,
+          "status": "pending"
+        },
+        {
+          "end": 754,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:747:_association_set",
+          "name": "_association_set",
+          "start": 747,
+          "status": "pending"
+        },
+        {
+          "end": 797,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:755:_historical_association",
+          "name": "_historical_association",
+          "start": 755,
+          "status": "pending"
+        },
+        {
+          "end": 817,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:798:record_historical_associations",
+          "name": "record_historical_associations",
+          "start": 798,
+          "status": "pending"
+        },
+        {
+          "end": 895,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:818:historical_manifest",
+          "name": "historical_manifest",
+          "start": 818,
+          "status": "pending"
+        },
+        {
+          "end": 909,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:896:migration_candidate",
+          "name": "migration_candidate",
+          "start": 896,
+          "status": "pending"
+        },
+        {
+          "end": 965,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:910:record_migration_intent",
+          "name": "record_migration_intent",
+          "start": 910,
+          "status": "pending"
+        },
+        {
+          "end": 1004,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:966:reconcile_anchor",
+          "name": "reconcile_anchor",
+          "start": 966,
+          "status": "pending"
+        },
+        {
+          "end": 1022,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1005:_append",
+          "name": "_append",
+          "start": 1005,
+          "status": "pending"
+        },
+        {
+          "end": 1071,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1023:activate",
+          "name": "activate",
+          "start": 1023,
+          "status": "pending"
+        },
+        {
+          "end": 1082,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1072:revoke",
+          "name": "revoke",
+          "start": 1072,
+          "status": "pending"
+        },
+        {
+          "end": 1097,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1083:admit",
+          "name": "admit",
+          "start": 1083,
+          "status": "pending"
+        },
+        {
+          "end": 1113,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1098:historical_admission",
+          "name": "historical_admission",
+          "start": 1098,
+          "status": "pending"
+        },
+        {
+          "end": 1131,
+          "extent": "lexical_indent_candidate",
+          "id": "scripts/dev/lite/dev_storage_activation.py:1114:status",
+          "name": "status",
+          "start": 1114,
+          "status": "pending"
+        }
+      ],
+      "tree_bytes": 64705
+    }
+  ],
+  "historical_checkpoint": {
+    "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+    "source": "prior published Package A artifact retained for traceability",
+    "status": "pending_semantic_review"
+  },
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
+  "schema_version": "pocketlab-lite.r01-001-a-static-discovery/v1",
+  "scope": "declared_source_contract",
+  "status": "source_reconciled"
+}

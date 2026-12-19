@@ -118,6 +118,25 @@ def admit_release_preparation(payload: release_execution.ReleasePreparationReque
     return _call(request, response, release_execution.admit, payload, write=True)
 
 
+@router.post("/release/qualification/preparation")
+def admit_machine_release_preparation(payload: release_execution.ReleasePreparationRequest, request: Request, response: Response):
+    # No browser cookie, role field or Owner assurance fallback.
+    from ..services import lite_harness
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        context = lite_harness.authenticate_request(request)
+        return release_execution.admit_machine(context, payload)
+    except lite_harness.HarnessError as exc:
+        raise HTTPException(exc.status_code, detail={"reason_code":exc.reason_code,
+            "message":"Qualification machine authorization is required."}) from None
+    except lite_policy_opa.PolicyDecisionError as exc:
+        raise HTTPException(exc.status_code, detail={"reason_code":exc.reason_code,
+            "message":"Qualification machine authorization is required."}) from None
+    except (PermissionError, ValueError, KeyError, TypeError):
+        raise HTTPException(403, detail={"reason_code":"qualification_machine_authority_unproved",
+            "message":"Qualification machine authorization is required."}) from None
+
+
 @router.post("/release/preparation/revoke")
 def revoke_release_preparation(payload: release_execution.ReleasePreparationRevoke, request: Request, response: Response):
     return _call(request, response, release_execution.revoke, payload, write=True)

@@ -526,11 +526,23 @@ def _environment(root: Path, run_id: str, commit: str, ports: dict[str, int], bi
     state = root / "state"
     runtime_root = root / "runtime"
     allow = ",".join(SERVICE_NAMES)
+    # The candidate is deliberately materialized into a disposable root and
+    # therefore does not contain the repository's development virtualenv.  A
+    # qualification driver may still be running from the approved repository
+    # interpreter, so retain that interpreter directory before falling back to
+    # the primary checkout's virtualenv.  Otherwise bootstrap scripts that
+    # invoke ``python3`` can silently resolve the system interpreter and fail
+    # on candidate-only imports such as FastAPI.
+    # Do not resolve the interpreter symlink: a virtualenv's ``python3``
+    # commonly points at the system binary while its parent directory carries
+    # the virtualenv import path.
+    driver_python_dir = str(Path(sys.executable).parent)
     path_parts = [
         str(root / "bin"),
         str(binaries["nats"].parent),
         str(binaries["caddy"].parent),
         str(binaries["opa"].parent),
+        driver_python_dir,
         str(ROOT / ".venv" / "bin"),
     ]
     path_parts.extend(item for item in os.environ.get("PATH", "").split(os.pathsep) if item)
@@ -808,8 +820,13 @@ def main(argv: list[str] | None = None) -> int:
     repo = ROOT
     candidate = _exact_candidate(repo, args.candidate_sha)
     evidence_dir = (args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}").expanduser().resolve()
-    root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=os.environ.get("TMPDIR", "/tmp"))).resolve()
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
+    scratch = Path(tempfile.gettempdir()).absolute()
     run_id = secrets.token_hex(12)
+    storage_paths = [scratch, evidence_dir, *tool_paths(npm=True, pip=True)]
+    reservation = require_if_selected(repo, "coordinated-runtime", storage_paths, scope=run_id)
+    recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
+    root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=scratch)).resolve()
     env: dict[str, str] | None = None
     cleanup_ok = False
     storage_run_digest = None
@@ -1018,6 +1035,9 @@ def main(argv: list[str] | None = None) -> int:
                     root_removed=payload["cleanup"]["root_removed"])
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 runtime terminal provenance unavailable; no lifecycle authority", file=sys.stderr)
+    if cleanup_ok and storage_run_digest is not None and payload["cleanup"].get("status") == "PASS":
+        complete(repo, "coordinated-runtime", reservation, {"run_id": run_id, "cleanup": payload["cleanup"]}, scope=run_id)
+    notify_many(repo, "coordinated", "coordinated-runs", "runtime-summaries")
     print(json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2))
     return 0 if payload["status"] in {"PASS", "BLOCKED"} and payload.get("cleanup", {}).get("status") == "PASS" else 2
 

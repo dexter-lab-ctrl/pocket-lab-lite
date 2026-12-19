@@ -1448,7 +1448,7 @@ def _report(run: Mapping[str, Any], name: str, payload: Mapping[str, Any]) -> Pa
     return path
 
 
-def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int) -> dict[str, Any]:
+def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None) -> dict[str, Any]:
     runner = _runner()
     repo = ROOT
     candidate = _full_sha(candidate_sha, "candidate_sha")
@@ -1460,17 +1460,26 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         raise QualificationControllerError("candidate_checkout_mismatch", "The working checkout does not match the requested candidate SHA.")
     if _git(repo, "status", "--porcelain"):
         raise QualificationControllerError("candidate_checkout_dirty", "The candidate checkout is not clean.")
-    root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / _run_id())).expanduser().resolve()
+    selected_run_id = str(run_id_override or _run_id()).strip().lower()
+    if len(selected_run_id) != 24 or any(char not in "0123456789abcdef" for char in selected_run_id):
+        raise QualificationControllerError("run_identity_invalid", "The qualification run identity is invalid.")
+    root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / selected_run_id)).expanduser().resolve()
     newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
+    sibling = str(Path(__file__).resolve().parent)
+    if sibling not in sys.path:
+        sys.path.insert(0, sibling)
+    from dev_storage_admission import require_if_selected, tool_paths
+    run_id = selected_run_id
+    storage_paths = [root, (evidence_dir or root / "evidence").expanduser().resolve(), *tool_paths(npm=True, pip=True)]
+    reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
     # accepted process identity.
-    run_id = _run_id()
     storage_owner = None
     if newly_allocated and root.parent == ROOT / ".pocketlab-dev/qualification-runs":
         from scripts.dev.lite.dev_storage_protected import publish_root_owner
@@ -1564,6 +1573,10 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         "production_execution": False,
         "sanitized": True,
     }
+    if reservation.get("reservation_id"):
+        run["p5_reservation_id"] = reservation["reservation_id"]
+    if reservation.get("qualification_reservation_id"):
+        run["p5_qualification_reservation_id"] = reservation["qualification_reservation_id"]
     if storage_owner is not None:
         run["p4_storage_owner_digest"] = storage_owner
     path = _manifest_path(root)
@@ -1623,9 +1636,29 @@ def renew(run: dict[str, Any], *, ttl_minutes: int = DEFAULT_TTL_MINUTES) -> dic
     return updated
 
 
+def _recheck_storage_admission(validated):
+    if not (validated.get("p5_reservation_id") or validated.get("p5_qualification_reservation_id")):
+        # Old protected runs retain existing recovery/cleanup; no new
+        # allocation phase on them is admitted by the P5 producer path.
+        if validated.get("p4_storage_owner_digest"):
+            raise QualificationControllerError("storage_reservation_missing", "The exact run has no current storage reservation.")
+        return
+    sibling = str(Path(__file__).resolve().parent)
+    if sibling not in sys.path:
+        sys.path.insert(0, sibling)
+    from dev_storage_admission import recheck, tool_paths
+    paths = validated["paths_resolved"]
+    recheck(ROOT, "qualification-controller",
+            {"reservation_id": validated.get("p5_reservation_id"),
+             "qualification_reservation_id": validated.get("p5_qualification_reservation_id")},
+            [paths["manifest"].parent, paths["evidence"], *tool_paths(npm=True, pip=True)],
+            scope=validated["run_id"])
+
+
 def _start(run: dict[str, Any]) -> dict[str, Any]:
     runner = _runner()
     validated = _validate_run(run)
+    _recheck_storage_admission(validated)
     paths = validated["paths_resolved"]
     env = _base_env(validated)
     runner._assert_isolated_environment(env, paths["manifest"].parent)
@@ -2012,6 +2045,11 @@ def _candidate_review_env(
     # metadata here; the private key remains outside the repository and is
     # used in memory only by the policy-sync continuation.
     env.update(_qualification_assurance_env(validated))
+    machine = validated.get("machine_authority")
+    if isinstance(machine, Mapping):
+        from scripts.dev.lite.qualification_machine_controller import machine_environment
+        env.update(machine_environment(validated))
+        env.pop("POCKETLAB_HARNESS_PROVISIONING_TOKEN", None)
     if opa_port is not None:
         if not 1024 <= int(opa_port) <= 65535 or int(opa_port) == 8181:
             raise QualificationControllerError("candidate_opa_port_invalid", "The candidate OPA endpoint must use a run-owned loopback port.")
@@ -2264,6 +2302,7 @@ http://:{caddy_port} {{
 def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     """Start the candidate API/PWA review lane after trust is verified."""
     validated = _validate_run(run)
+    _recheck_storage_admission(validated)
     trust_review = validated.get("trust_review") if isinstance(validated.get("trust_review"), Mapping) else {}
     if trust_review.get("status") != "PASS":
         raise QualificationControllerError("qualification_trust_unavailable", "Candidate review requires a passing isolated release-trust review.")
@@ -3051,6 +3090,7 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     allowed_interrupts = {"checkpointed", "database_staged", "cutover_started", "pointer_and_database_promoted"}
     if interrupt_after is not None and interrupt_after not in allowed_interrupts:
         raise QualificationControllerError("qualification_interrupt_phase_invalid", "The requested qualification interruption phase is unsupported.")
+    _recheck_storage_admission(validated)
     validated = _ensure_prepared_handoff(validated, str(grant_id))
     owner = _owner_evidence(validated, owner_evidence)
     paths = validated["paths_resolved"]
@@ -3327,6 +3367,16 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
     _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
+    try:
+        sibling = str(Path(__file__).resolve().parent)
+        if sibling not in sys.path:
+            sys.path.insert(0, sibling)
+        from dev_storage_admission import notify_many, complete
+        if cleanup_ok and updated.get("p5_reservation_id") and updated.get("p4_storage_owner_digest"):
+            complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, {"run_id": updated["run_id"], "cleanup": updated["cleanup"]}, scope=updated["run_id"])
+        notify_many(ROOT, "qualification", "controller-summaries")
+    except ImportError:
+        pass
     return updated
 
 

@@ -64,6 +64,19 @@ def classes_for(producer):
     return set()
 
 
+def profile_for_class(producer, artifact_class):
+    """The exact real-producer class/profile pair; never a capability grant."""
+    if artifact_class not in classes_for(producer):
+        raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
+    if artifact_class == CACHE_CLASS:
+        return CACHE
+    if artifact_class == PACKAGE_CLASS:
+        return PACKAGE
+    if artifact_class == "sanitized-test-report-tree":
+        return TREE
+    return SMALL
+
+
 def binding(profile_id):
     if profile_id not in PROFILES:
         raise p.PolicyError("P4_PROFILE_UNSUPPORTED")
@@ -93,9 +106,13 @@ def owner_profile(producer, owner):
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
         return PACKAGE
     if producer in SUMMARY_PRODUCERS:
-        if owner.get("profile") not in {SMALL, TREE}:
+        profile = owner.get("profile")
+        expected_class = {SMALL: "deterministic-completion-summary",
+                          TREE: "sanitized-test-report-tree"}.get(profile)
+        if (expected_class is None
+                or owner.get("artifact_class", expected_class) != expected_class):
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")
-        return owner["profile"]
+        return profile
     if producer in COMPONENTS:
         if owner.get("profile") != SMALL or owner.get("artifact_class") != COMPONENTS[producer][0]:
             raise p.PolicyError("P4_PROFILE_AUTHORITY_UNSUPPORTED")

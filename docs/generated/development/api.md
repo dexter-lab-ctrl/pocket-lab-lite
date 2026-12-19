@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 7471a6cf8d580a64e5206dbf4c74c0eb78a05b434fc22bb7c38cf3feb33450a7
+source_fingerprint: b83e4b658b666126c55c2c2336704fb64e7566f9cc1f4a6e4b0d9c499de47841
 schema_revision: 1
 validation_status: generated
 ---
@@ -21,7 +21,7 @@ validation_status: generated
 
 FastAPI OpenAPI is the canonical browser/backend contract. Redocly validates the generated Lite-only view.
 
-## Lite paths (284)
+## Lite paths (285)
 
 - `/api/lite/apps/lifecycle`
 - `/api/lite/apps/lifecycle/{app_id}`
@@ -187,6 +187,7 @@ FastAPI OpenAPI is the canonical browser/backend contract. Redocly validates the
 - `/api/lite/lifecycle/release/preparation`
 - `/api/lite/lifecycle/release/preparation/review`
 - `/api/lite/lifecycle/release/preparation/revoke`
+- `/api/lite/lifecycle/release/qualification/preparation`
 - `/api/lite/lifecycle/summary`
 - `/api/lite/media-backup`
 - `/api/lite/owner-operations/client-pairings`

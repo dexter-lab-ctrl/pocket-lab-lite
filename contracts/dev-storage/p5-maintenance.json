@@ -1,0 +1,14 @@
+{
+  "schema_version": "pocketlab-lite.dev-storage-maintenance/v1",
+  "mode": "observe",
+  "paused": false,
+  "automation_enabled": false,
+  "automation_allowlist": [],
+  "schedule_enabled": false,
+  "metadata_limit": 100,
+  "plan_limit": 10,
+  "observation_seconds": 30,
+  "dirty_coalesce_seconds": 60,
+  "daily_seconds": 86400,
+  "weekly_seconds": 604800
+}

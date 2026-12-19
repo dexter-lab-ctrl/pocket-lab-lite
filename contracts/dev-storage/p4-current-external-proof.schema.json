@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Current external trust-anchor proof for one read invocation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "workspace", "anchor_digest", "state_digest",
+    "observed_at", "checked_at", "freshness_seconds", "trust_generation",
+    "invocation_digest", "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p4-current-external-proof/v1"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "anchor_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "checked_at": {"type": "string", "format": "date-time"},
+    "freshness_seconds": {"type": "integer", "minimum": 0, "maximum": 86400},
+    "trust_generation": {"type": "integer", "minimum": 1, "maximum": 33},
+    "invocation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "execution_authorization": {"const": false}
+  }
+}

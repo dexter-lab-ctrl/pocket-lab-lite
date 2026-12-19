@@ -1,0 +1,11 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-environment/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "qualification_worktree_role": "one detached exact-source native-ext4 worktree",
+  "filesystem": {"mount":"/dev/sdd","type":"ext4","device_id":2096,"proc_self":true,"descriptor_identity":true,"hardlinks":true,"sparse_files":true,"symlinks":true,"sqlite_wal":true},
+  "platform": {"kernel":"6.18.33.1-microsoft-standard-WSL2","architecture":"x86_64","cpu_count":8,"memory_total_kib":8097400,"memory_available_kib":6724240},
+  "dependencies": {"python":"3.14.4","pytest":"9.1.0","sqlite":"3.46.1","cryptography":"49.0.0","task":"3.50.0","syft":"1.50.0","syft_git_commit":"16223e6dd7893fe578787658ceb876257483d404","syft_sha256":"22f2b95baf524d45ad16b0ad5cdeb200c4b8a816493768cec50e4682b1f24b0e"},
+  "isolation": {"home":"session-owned isolated root","tmpdir":"session-owned native-ext4 root","xdg":"session-owned isolated roots","operational_endpoints":"not inherited","network":"loopback/disposable fixtures only"},
+  "resource_boundary": {"managed_budget_bytes":34359738368,"record_ceiling":8192,"above_ceiling":8193,"cached_status_seconds":1,"routine_seconds":5,"cooperative_seconds":30,"peak_rss_bytes":104857600,"performance_case_seconds":1800,"performance_outer_seconds":1860,"stress_case_seconds":3600,"stress_outer_seconds":3660},
+  "operational_safety": {"server_phone_access":false,"live_nats":false,"operational_sqlite":false,"pm2_mutation":false,"live_github_pypi_downloads":false,"live_external_trust":false,"production_activation":false,"production_lifecycle_effects":false}
+}

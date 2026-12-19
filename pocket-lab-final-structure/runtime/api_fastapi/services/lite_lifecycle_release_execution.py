@@ -189,6 +189,114 @@ def admit(context, payload):
             return {"grant_id":grant,"state":"pending","revision":rev,"cutover_authorized":False}
 
 
+def admit_machine(context, payload):
+    """Separate direct-loopback synthetic authority; never an Owner step-up."""
+    from . import lite_lifecycle_release_machine as machine, lite_harness as harness, lite_qli_run_state as qli_state
+    # Allocate the opaque one-shot identity before policy admission so the
+    # persisted OPA decision, grant row and QL-I run record share one value.
+    grant = uuid.uuid4().hex
+    harness.enforce_capability(context, action_id=ACTION,
+        target_type="lifecycle_release_preparation", target_id="local_workspace")
+    with read_connection() as conn:
+        scope = binding_fields(conn, payload)
+        binding, session_expiry = machine.binding_for(conn, context, payload, scope,
+                                                      grant_identity=grant)
+    fingerprint = digest(binding)
+    decision = opa.evaluate_authorization(auth_context=context, action_id=ACTION,
+        target_type="lifecycle_release_preparation", target_id="local_workspace",
+        target_revision=fingerprint, target={"change_digest":fingerprint, "contract_version":1,
+            "purpose":EXECUTOR,"execution_enabled":True,"authority_type":"qualification_machine",
+            "approved_policy_digest":binding["machine"]["policy_digest"],
+            "qli_binding":binding["qli_binding"],
+            "grant_identity":binding["qli_binding"]["grant_identity"],
+            "machine_binding":binding["machine"], "production_access":False},
+        request_context={"confirmation_present":True})
+    if (not decision.get("allow") or decision.get("reason_code")!="lifecycle_release_machine_preparation_allowed"
+            or decision.get("policy_revision")!=binding["policy_revision"]
+            or decision.get("continuation_approval_id") or decision.get("continuation_exception_id")):
+        raise PermissionError("qualification_machine_preparation_denied")
+    from .lite_lifecycle_policy_execution import prove_loaded
+    if not prove_loaded(binding["policy_revision"]):
+        raise PermissionError("loaded_policy_identity_unproved")
+    with connection() as conn:
+        with begin_immediate(conn) as tx:
+            current_scope = binding_fields(tx, payload)
+            again, expires = machine.binding_for(tx, context, payload, current_scope,
+                                                grant_identity=grant)
+            if again != binding or expires != session_expiry:
+                raise PermissionError("qualification_machine_binding_changed")
+            principal = binding["machine"]["principal_id"]
+            evidence = tx.execute("""SELECT actor_type,actor_id,action_id,target_revision,allow,policy_revision
+                FROM policy_decisions WHERE decision_id=?""",(decision["decision_id"],)).fetchone()
+            if (not evidence or evidence["actor_type"]!="synthetic_machine"
+                    or evidence["actor_id"]!=principal or evidence["action_id"]!=ACTION
+                    or evidence["target_revision"]!=fingerprint or not evidence["allow"]
+                    or evidence["policy_revision"]!=binding["policy_revision"]):
+                raise PermissionError("policy_decision_binding_changed")
+            now = authority._trusted_now(tx)
+            if now is None:
+                raise PermissionError("trusted_time_unavailable")
+            stamp = now.isoformat()
+            tx.execute("UPDATE lite_lifecycle_release_execution SET state='failed',reason_code='grant_expired',updated_at=? WHERE state IN ('pending','claimed','prepared') AND expires_at<=?", (stamp,stamp))
+            if tx.execute("SELECT 1 FROM lite_lifecycle_release_execution WHERE state IN ('pending','claimed','prepared','cutover_claimed') LIMIT 1").fetchone():
+                raise ValueError("coordinated_operation_in_progress")
+            # Single operation per bootstrap principal, even after a terminal.
+            if tx.execute("SELECT 1 FROM lite_lifecycle_release_execution WHERE owner_id=? LIMIT 1",(principal,)).fetchone():
+                raise PermissionError("qualification_machine_grant_replayed")
+            qli = binding["qli_binding"]
+            qli_record = {
+                "run_id": qli["qualification_run_id"],
+                "schema_version": "pocketlab-lite.qli-run-state/v1",
+                "repository": qli["repository"], "branch": qli["branch"],
+                "candidate_commit": qli["candidate_commit"], "candidate_tree": qli["candidate_tree"],
+                "baseline_commit": qli["baseline_commit"],
+                "workspace_identity": qli["workspace_identity"],
+                "runtime_identity": qli["runtime_identity"],
+                "target_identity": qli["target_identity"],
+                "policy_digest": qli["policy_digest"],
+                "policy_revision": qli["policy_revision"],
+                "authority_epoch": qli["authority_epoch"],
+                "delegation_revision": qli["delegation_revision"],
+                "principal_identity": qli["principal_identity"],
+                "session_identity": qli["session_identity"],
+                "grant_identity": grant,
+                "capability": qli["capability"], "purpose": qli["purpose"],
+                "artifact_identity": qli["artifact_identity"],
+                "artifact_digest": qli["artifact_digest"],
+                "resource_scope": qli["resource_scope"],
+                "resource_reservation": {
+                    "state": "policy_bound", "scope": qli["resource_scope"],
+                    "scope_digest": digest(qli["resource_scope"]),
+                    "observation": "deferred_until_qualification",
+                },
+                "trusted_key_pins": qli["trusted_key_pins"],
+                "expires_at": qli["expires_at"], "operation_id": qli["operation_id"],
+                "revocation_state": qli["revocation_state"],
+                "stage_identity": "authority",
+                "attempt_identity": qli["operation_id"],
+            }
+            qli_state.create_run_in_transaction(tx, qli_record)
+            tx.execute("""INSERT INTO lite_lifecycle_release_execution(grant_id,owner_id,metadata_sha256,executor_principal,
+                binding_json,binding_sha256,decision_id,issued_at,expires_at,state,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,'pending',?)""",
+                (grant,principal,payload.metadata_sha256,EXECUTOR,canonical_bytes(binding).decode("ascii"),
+                 fingerprint,decision["decision_id"],stamp,machine.expires_at(now,expires),stamp))
+            rev = authority._advance(tx,authority._workspace(tx))
+            authority._audit(tx,principal,"release_machine_preparation_admitted",rev,
+                             decision_id=decision["decision_id"],grant_id=grant)
+            qli_state.start_stage_in_transaction(
+                tx, run_id=qli["qualification_run_id"], stage="authority",
+                attempt=qli["operation_id"], operation=qli["operation_id"],
+                binding_digest=fingerprint)
+            qli_state.observe_stage_in_transaction(
+                tx, run_id=qli["qualification_run_id"], stage="authority",
+                attempt=qli["operation_id"],
+                observation_digest=digest({"grant_id": grant, "decision_id": decision["decision_id"],
+                                           "binding_digest": fingerprint}))
+            return {"grant_id":grant,"state":"pending","revision":rev,
+                    "authority_type":"qualification_machine","cutover_authorized":False}
+
+
 def revoke(context,payload):
     with connection() as conn:
         with begin_immediate(conn) as tx:
@@ -246,11 +354,18 @@ def current(conn,grant_id,*,lease=None,states=("pending","claimed","prepared"),
     scope = binding["release_preparation"]
     ws = authority._workspace(conn)
     prefs = authority._prefs(conn)
-    versions = automation._owner_versions(conn,row["owner_id"])
+    if binding.get("authority_type") == "qualification_machine":
+        from . import lite_lifecycle_release_machine as machine
+        subject_current = machine.current(conn, row, binding, scope, release_lease=lease)
+    elif "authority_type" not in binding:
+        versions = automation._owner_versions(conn,row["owner_id"])
+        subject_current = bool(versions and list(versions) == binding["versions"])
+    else:
+        subject_current = False
     enterprise = conn.execute("SELECT enabled FROM enterprise_configuration WHERE configuration_id=1").fetchone()
     release = conn.execute("SELECT installed_source_commit FROM release_runtime_projection WHERE owner='release'").fetchone()
     if (digest(binding) != row["binding_sha256"] or row["executor_principal"] != EXECUTOR
-            or not versions or list(versions) != binding["versions"] or bool(enterprise and enterprise["enabled"])
+            or not subject_current or bool(enterprise and enterprise["enabled"])
             or ws["workspace_id"] != binding["workspace"]
             or (ws["authority_epoch"] != binding["authority_epoch"]
                 and not _generation_fence_is_current(
@@ -478,9 +593,13 @@ def claim_cutover(grant_id,handoff_sha256,authorization_sha256):
             row,scope = current(tx,grant_id,states=("prepared",))
             if row["handoff_sha256"] != handoff_sha256:
                 raise PermissionError("handoff_binding_changed")
-            # Independently inspect persisted service and Owner decisions.
+            # Persisted admission provenance is disjoint. Never synthesize a
+            # human decision from a harness principal.
+            binding = json.loads(row["binding_json"])
+            actor_type = ("synthetic_machine" if binding.get("authority_type") == "qualification_machine"
+                          else "human")
             for decision_id,action,actor_type,actor_id in (
-                    (row["decision_id"],ACTION,"human",row["owner_id"]),
+                    (row["decision_id"],ACTION,actor_type,row["owner_id"]),
                     (row["claim_decision_id"],CLAIM,"service",EXECUTOR)):
                 evidence = tx.execute("""SELECT actor_type,actor_id,action_id,target_revision,allow,policy_revision
                     FROM policy_decisions WHERE decision_id=?""",(decision_id,)).fetchone()

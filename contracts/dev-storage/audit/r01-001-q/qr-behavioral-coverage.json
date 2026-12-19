@@ -1,0 +1,3775 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-qr-behavioral-coverage/v1",
+  "session_id": "r01-001-qr-jHUJjT",
+  "qualified_commit": "bc2230a874ce22695fddd1e050a1d9de6e4ca161",
+  "qualified_tree": "3fc65dc0d2279d3ee0a376e72b30d5248390432d",
+  "source_basis": "Current C/D/E manifest cases reconciled against the collected wider P3/P4/P5 corpus and targeted QR regressions; source-guard assertions remain separately identified.",
+  "collection": {
+    "package_c_nodes": 53,
+    "package_d_nodes": 46,
+    "package_e_nodes": 57,
+    "static_only_original": 119,
+    "targeted_qr_nodes": 3,
+    "wider_behavioral_tasks": [
+      "p3 regression: 176 passed",
+      "p4 qualification static: 8 passed",
+      "p4 regression: 241 passed, 1 skipped",
+      "p5 cumulative and focused lanes: passed"
+    ]
+  },
+  "records": [
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-workload-failure",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_browser_exception_after_success_does_not_publish_summary",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "failed child outcome does not publish a success summary or grant activation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-cancelled",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_cache_coordination.py::test_ordered_leases_reject_alias_and_release_on_cancellation",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "cancellation exits the ordered lease path and does not retain a writer lease",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-timeout",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_case_runner.py::test_actual_case_scope_consumes_the_shared_monotonic_deadline",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "deadline exhaustion is propagated as a bounded qualification failure",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-interrupted",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_browser.py::test_interrupted_run_preserves_owner_and_terminal",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "interruption publishes an interrupted terminal record with execution authorization false",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-undrained-child",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_retained_reports.py::test_detached_descendant_must_exit_before_browser_terminal",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "a detached descendant blocks terminal acceptance until the owned process tree is quiescent",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-incomplete-report",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_browser_exception_after_success_does_not_publish_summary",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "failed child outcome does not publish a success summary or grant activation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-missing-terminal-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_retained_reports.py::test_real_managed_child_binds_terminal_and_rejects_tamper",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "missing or tampered child terminal proof is rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-owner-mismatch",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_admission.py::test_durable_reservation_serializes_producers_and_binds_terminal",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "wrong producer/run terminal data cannot settle the active reservation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_reservation.py:exact",
+        "scripts/dev/lite/dev_storage_reservation.py:complete"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-run-mismatch",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_admission.py::test_durable_reservation_serializes_producers_and_binds_terminal",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "wrong producer/run terminal data cannot settle the active reservation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_reservation.py:exact",
+        "scripts/dev/lite/dev_storage_reservation.py:complete"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-admission-rejection",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_admission.py::test_explicit_required_lane_fails_before_allocation",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "admission rejection occurs before fixture allocation and remains non-authorizing",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:boundary_decision",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-derivative-publication-failure",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_report_derivative_requires_separate_activation_and_exact_tree",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "a derivative with changed or unbound tree evidence cannot enter an activation path",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-wrong-producer",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_r01_dependency_endpoint_rejects_cross_producer_class_profile",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "cross-producer, selector, class/profile and endpoint substitutions are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_profiles.py:profile_for_class"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-wrong-selector",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_r01_dependency_endpoint_rejects_cross_producer_class_profile",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "cross-producer, selector, class/profile and endpoint substitutions are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_profiles.py:profile_for_class"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-wrong-class-profile",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_r01_dependency_endpoint_rejects_cross_producer_class_profile",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "cross-producer, selector, class/profile and endpoint substitutions are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_profiles.py:profile_for_class"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-report-path-mismatch",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_r01_dependency_endpoint_rejects_cross_producer_class_profile",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "cross-producer, selector, class/profile and endpoint substitutions are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_profiles.py:profile_for_class",
+        "scripts/dev/lite/dev_storage_maintenance.py:accounting_class"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-root-replacement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_controller_cleanup_refuses_replaced_provenance",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "source/root/workspace provenance replacement is rejected without clobbering protected state",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-workspace-mismatch",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_controller_cleanup_refuses_replaced_provenance",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "source/root/workspace provenance replacement is rejected without clobbering protected state",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-contradictory-cleanup",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_components.py::test_terminal_inventory_rejects_recreated_role_identity",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "contradictory or recreated cleanup identity is rejected and terminal evidence is retained",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-failed-cleanup",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_components.py::test_terminal_inventory_rejects_recreated_role_identity",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "contradictory or recreated cleanup identity is rejected and terminal evidence is retained",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-missing-ownership",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_controller_cleanup_refuses_replaced_provenance",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "source/root/workspace provenance replacement is rejected without clobbering protected state",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-invalid-tool-result",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_case_runner.py::test_capture_output_budget_fails_closed",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "invalid or incomplete child output is represented as non-passing bounded evidence",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-receipt-mismatch",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c2_authority.py::test_signed_transaction_and_adversarial_terminal_proofs",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "terminal receipt binding changes and replay are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-stale-evidence",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_signed_evidence_expiry_renewal_and_replay",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "expired or replayed evidence cannot authorize a current action",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-unexpected-payload",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_changed_summary_and_copied_owner_fail_closed",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "changed payload or copied owner metadata fails closed before publication/accounting authority",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-corrupt-metadata",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_changed_summary_and_copied_owner_fail_closed",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "changed payload or copied owner metadata fails closed before publication/accounting authority",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-unknown-reader",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_unknown_or_partial_registry_members_fail_closed",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "unknown or incomplete consumer closure remains protective rather than zero",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-incomplete-settlement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c2_standard.py::test_managed_reservation_journal_is_durable_idempotent_and_conflict_safe",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "settlement is durable, idempotent only for the exact binding, and conflicts fail closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_reservation.py:exact",
+        "scripts/dev/lite/dev_storage_reservation.py:complete"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-duplicate-settlement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c2_standard.py::test_managed_reservation_journal_is_durable_idempotent_and_conflict_safe",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "settlement is durable, idempotent only for the exact binding, and conflicts fail closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_reservation.py:exact",
+        "scripts/dev/lite/dev_storage_reservation.py:complete"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-accounting-unavailable",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_r01_sqlite_resource_deferral_preserves_prior_publication",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "unavailable or partial accounting defers publication and preserves the prior result",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:boundary_decision",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Parameterized SQLite capacity/lock/deadline fault model; no operational accounting service.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-partial-accounting",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_r01_sqlite_resource_deferral_preserves_prior_publication",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "unavailable or partial accounting defers publication and preserves the prior result",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:boundary_decision",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Parameterized SQLite capacity/lock/deadline fault model; no operational accounting service.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-source-identity-change",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_controller_cleanup_refuses_replaced_provenance",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "source/root/workspace provenance replacement is rejected without clobbering protected state",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F002"
+      ],
+      "producer": "pocketlab-lite producer/coordinator fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-coordinator-interruption",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c2_standard.py::test_managed_recovery_adopts_exact_interrupted_reservation",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "an interrupted reservation can recover only against the exact binding",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects or preserves protected evidence without authorization",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-003",
+        "R01-015",
+        "R01-016",
+        "R01-021",
+        "R01-023",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "C",
+      "finding_ids": [
+        "R01-001-F005"
+      ],
+      "producer": "p3-qualification-fixture",
+      "artifact_class_profile": "exact producer/class/profile reservation and terminal binding",
+      "qualification_case_id": "QR-C-synthetic-real-substitution",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_c.py::test_synthetic_fixture_admission_is_explicitly_non_repository",
+      "evidence_type": "coordinator behavior",
+      "actual_behavior_exercised": "synthetic fixture admission is unsupported, non-repository and non-authorizing",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_profiles.py:classes_for"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "synthetic authority is isolated and cannot substitute for a real producer",
+      "actual_result": "passed",
+      "coverage_limitation": "Full producer execution is isolated; local fixtures exercise the authority/coordinator seams.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-valid-current-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_d.py::test_current_proof_binds_fresh_anchor_to_invocation",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "fresh anchor proof is invocation-bound and non-authorizing",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-missing-anchor",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_trust_anchor.py::test_independent_checkpoint_detects_whole_domain_rollback_and_pending",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "missing/pending anchor state requires owner review",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-unavailable-anchor",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_trust_anchor.py::test_independent_checkpoint_detects_whole_domain_rollback_and_pending",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "missing/pending anchor state requires owner review",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-invalid-signature",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_trust_anchor.py::test_migration_requires_independent_review_and_empty_ledger",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "invalid Ed25519 migration review is rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-wrong-signer",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c3_authority.py::test_reviewer_signature_must_be_a_distinct_uid_and_key",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "wrong signer/key or non-independent signer fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-wrong-anchor",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c3_authority.py::test_reviewer_signature_must_be_a_distinct_uid_and_key",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "wrong signer/key or non-independent signer fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-wrong-workspace",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "workspace/package binding is checked against actual archive bytes",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-wrong-package",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "workspace/package binding is checked against actual archive bytes",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-stale-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_d.py::test_current_proof_rejects_stale_or_future_anchor",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "stale and future-dated proof is rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-future-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_d.py::test_current_proof_rejects_stale_or_future_anchor",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "stale and future-dated proof is rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-contradictory-chronology",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_trust_anchor.py::test_independent_checkpoint_detects_whole_domain_rollback_and_pending",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "rollback, chronology regression and replay are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-replayed-historical-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_trust_anchor.py::test_independent_checkpoint_detects_whole_domain_rollback_and_pending",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "rollback, chronology regression and replay are rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-malformed-evidence",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_malformed_reconciliation_receipt_fails_closed",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "malformed migration evidence is rejected",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-changed-package-digest",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-tampered-archive",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+        "scripts/dev/lite/dev_storage_package_authority.py:_classification_key"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-manifest-substitution",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+        "scripts/dev/lite/dev_storage_package_authority.py:_classification_key"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-review-substitution",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+        "scripts/dev/lite/dev_storage_package_authority.py:_classification_key"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-wrong-source-identity",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+        "scripts/dev/lite/dev_storage_package_authority.py:_classification_key"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-incomplete-review",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_package_integrity.py::test_managed_package_verifies_actual_archive_bytes[modified-P4_PACKAGE_GIT_BLOB_CHANGED]",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "tampered archive, manifest, review, source or incomplete package identity fails closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_package_authority.py:verify_classification",
+        "scripts/dev/lite/dev_storage_package_authority.py:_classification_key"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-missing-current-proof",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_d.py::test_current_proof_rejects_stale_or_future_anchor",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "missing or non-current proof cannot satisfy a current-proof consumer",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:current_proof"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed_with_local_fixture",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-migration-receipt-missing",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_later_checkpoint_remains_bound_to_superseded_migration",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "migration receipt, lineage and read-only fence remain exact across interruption",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-inconsistent-lineage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_later_checkpoint_remains_bound_to_superseded_migration",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "migration receipt, lineage and read-only fence remain exact across interruption",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-interrupted-migration",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_later_checkpoint_remains_bound_to_superseded_migration",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "migration receipt, lineage and read-only fence remain exact across interruption",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-changed-trust-root",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_later_checkpoint_remains_bound_to_superseded_migration",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "migration receipt, lineage and read-only fence remain exact across interruption",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-read-only-repair-fence",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_migration_continuity.py::test_later_checkpoint_remains_bound_to_superseded_migration",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "migration receipt, lineage and read-only fence remain exact across interruption",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_activation.py:_require_migration_receipt"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-active-consumer",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_active_consumer_reference_has_durable_release_and_stale_protection",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "active or retained consumers keep mutation protection until exact release",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-retained-consumer",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_active_consumer_reference_has_durable_release_and_stale_protection",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "active or retained consumers keep mutation protection until exact release",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-unknown-reader",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_partial_multi_artifact_transaction_remains_protective",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "unknown, partial or contradictory dependency closure remains incomplete and protective",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-incomplete-consumer-census",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_partial_multi_artifact_transaction_remains_protective",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "unknown, partial or contradictory dependency closure remains incomplete and protective",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-contradictory-dependency",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_partial_multi_artifact_transaction_remains_protective",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "unknown, partial or contradictory dependency closure remains incomplete and protective",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-concurrent-reference-removal",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_partial_multi_artifact_transaction_remains_protective",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "unknown, partial or contradictory dependency closure remains incomplete and protective",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-dependency-unavailable",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_partial_multi_artifact_transaction_remains_protective",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "unknown, partial or contradictory dependency closure remains incomplete and protective",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_dependency_authority.py:target_status",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-audit-hold",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_summary_reference_contract_and_hold",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "audit/investigation holds prevent mutation and are not inferred away",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-investigation-hold",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_authority.py::test_summary_reference_contract_and_hold",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "audit/investigation holds prevent mutation and are not inferred away",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-replacement-substitution",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_replacement_lineage_is_exact_owner_to_owner_relation",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "replacement and reverse references require exact durable lineage",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-active-reverse-hold",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_replacement_lineage_is_exact_owner_to_owner_relation",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "replacement and reverse references require exact durable lineage",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-incomplete-replacement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_dependencies.py::test_replacement_lineage_is_exact_owner_to_owner_relation",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "replacement and reverse references require exact durable lineage",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_cache_authority.py:bind_replacement",
+        "scripts/dev/lite/dev_storage_references.py:consumer_read_leases"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-failed-producer-original",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_coordinated_run_exact_provenance_and_protected_terminal",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "failed/interrupted/cancelled originals remain protected and provenance-bound",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_component_authority.py:protected_component_inventory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-interrupted-original",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_coordinated_run_exact_provenance_and_protected_terminal",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "failed/interrupted/cancelled originals remain protected and provenance-bound",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_component_authority.py:protected_component_inventory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-cancelled-original",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_protected.py::test_coordinated_run_exact_provenance_and_protected_terminal",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "failed/interrupted/cancelled originals remain protected and provenance-bound",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_component_authority.py:protected_component_inventory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-016",
+        "R01-020",
+        "R01-025",
+        "R01-026"
+      ],
+      "package": "D",
+      "finding_ids": [
+        "R01-001-F004"
+      ],
+      "producer": "local disposable trust authority",
+      "artifact_class_profile": "current-proof / signed-review / preservation boundary",
+      "qualification_case_id": "QR-D-historical-evidence-retention",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c3_historical.py::test_historical_binding_uses_original_policy_and_registry",
+      "evidence_type": "local trust fixture behavior",
+      "actual_behavior_exercised": "historical evidence remains bound to its original policy and registry",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_component_authority.py:protected_component_inventory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "rejects invalid proof/evidence or preserves state",
+      "actual_result": "passed",
+      "coverage_limitation": "External trust services are not accessed; local cryptographic and disposable authority behavior is the qualified boundary.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-native-identity",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_r01_proof_reader_parity_and_unsafe_members",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "descriptor-bound identity and rechecks reject unsafe aliases",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-path-replacement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_namespace_stamp_rebases_retained_members_before_absence_reconciliation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "replacement and rename invalidate only the affected namespace while retained members are rebased",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-directory-replacement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_namespace_stamp_rebases_retained_members_before_absence_reconciliation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "replacement and rename invalidate only the affected namespace while retained members are rebased",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-root-replacement",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_namespace_stamp_rebases_retained_members_before_absence_reconciliation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "replacement and rename invalidate only the affected namespace while retained members are rebased",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-descriptor-recheck",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_r01_proof_reader_parity_and_unsafe_members",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "descriptor-bound identity and rechecks reject unsafe aliases",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-symlink",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_unsafe_native_objects_fail_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe links and special objects produce no valid proof observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-dangling-symlink",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_unsafe_native_objects_fail_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe links and special objects produce no valid proof observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-symlink-loop",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_unsafe_native_objects_fail_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe links and special objects produce no valid proof observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-mount-boundary",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_r01_openat2_never_falls_back_on_mount_rejection",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "mount rejection is fail-closed without unsafe fallback",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "deterministic EXDEV fault model; no privileged mount created",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed_with_fault_model",
+      "coverage_limitation": "Actual cross-mount fixture is unsupported without privileged mount authorization.",
+      "required_additional_test": null,
+      "final_disposition": "bounded_fault_model"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-fifo",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_unsafe_native_objects_fail_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe links and special objects produce no valid proof observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-socket",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_unsafe_native_objects_fail_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe links and special objects produce no valid proof observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-device-file",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_qr.py::test_r01_qr_permission_denied_native_probe_fails_closed",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unsafe special-object handling is bounded",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "No device node created; privileged device creation is outside scope.",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "unsupported",
+      "coverage_limitation": "Device-node behavior not executed because privileged device creation is unauthorized.",
+      "required_additional_test": null,
+      "final_disposition": "unsupported"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-permission-denied",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p4_c1b.py::test_open_member_diagnostic_is_bounded_for_unsafe_types",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "real chmod-000 descendant causes the actual openat2 proof probe to fail closed without a zero-sized observation",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none; disposable native permissions only",
+      "expected_result": "permission-denied descendant remains unresolved",
+      "actual_result": "passed",
+      "coverage_limitation": "The fixture is unprivileged and does not qualify privileged mount or cross-user ACL behavior.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_added"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-missing-entry",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_current_generation_missing_metadata_retains_existing_payload",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "missing metadata is retained as unresolved and is not converted to zero",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-concurrent-rename",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_namespace_stamp_rebases_retained_members_before_absence_reconciliation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "replacement and rename invalidate only the affected namespace while retained members are rebased",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:identity",
+        "scripts/dev/lite/dev_storage_fs.py:same_mount",
+        "scripts/dev/lite/dev_storage_fs.py:open_member",
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_tree.py:observe"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-logical-versus-allocated",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_sparse_measurement_does_not_assume_logical_allocation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "logical and allocated bytes remain distinct on sparse native files",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:measure"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-sparse-file",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_sparse_measurement_does_not_assume_logical_allocation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "logical and allocated bytes remain distinct on sparse native files",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:measure"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-hardlink-shared",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_hardlink_observation_is_incomplete_and_not_unique_reclaimable",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "hardlink ambiguity is incomplete and never claimed uniquely reclaimable",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-protected-hardlink",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_hardlink_observation_is_incomplete_and_not_unique_reclaimable",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "hardlink ambiguity is incomplete and never claimed uniquely reclaimable",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-unknown-hardlink-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_hardlink_observation_is_incomplete_and_not_unique_reclaimable",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "hardlink ambiguity is incomplete and never claimed uniquely reclaimable",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_fs.py:measure",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-nested-overlap",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_overlap_and_shared_identity_are_excluded_from_complete_totals",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "overlap and duplicate identities are excluded from complete totals",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pressure.py:disjoint_allocations",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-duplicate-selector",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_overlap_and_shared_identity_are_excluded_from_complete_totals",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "overlap and duplicate identities are excluded from complete totals",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pressure.py:disjoint_allocations",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-009",
+        "R01-010",
+        "R01-014",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-unknown-overlap",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_overlap_and_shared_identity_are_excluded_from_complete_totals",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "overlap and duplicate identities are excluded from complete totals",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pressure.py:disjoint_allocations",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-partial-enumeration",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pressure.py:disjoint_allocations",
+        "scripts/dev/lite/dev_storage_pressure.py:reduce_allocations",
+        "scripts/dev/lite/dev_storage_accounting.py:conflicts"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-complete-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project",
+        "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-unsupported-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project",
+        "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-unavailable-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project",
+        "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-stale-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project",
+        "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-conflicting-coverage",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_generation_change_stale_and_deleted_metadata_are_not_zero",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "partial, stale, unavailable and conflicting coverage remain non-complete; observed complete coverage is distinct",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting.py:project",
+        "scripts/dev/lite/dev_storage_accounting.py:current_scopes",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-capacity-dimensions",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_capacity_projection_keeps_dimensions_separate",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "source, guest, physical and NAS capacity dimensions remain separate",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_capacity.py:observe",
+        "scripts/dev/lite/dev_storage_maintenance.py:safe_capacity"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-low-boundary",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-high-boundary",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-partial-high-lower-bound",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-partial-low-withheld",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-hysteresis-high",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-015",
+        "R01-017",
+        "R01-018"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-hysteresis-low",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_r01_package_e.py::test_partial_lower_bound_can_raise_high_but_cannot_establish_low",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "exact integer pressure and hysteresis preserve unknown/partial distinctions",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_maintenance.py:hysteresis",
+        "scripts/dev/lite/dev_storage_maintenance.py:bounded_pressure",
+        "scripts/dev/lite/dev_storage_maintenance.py:pressure_memory"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-pagination-continuation",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_native_cookie_pages_above_old_enumeration_cap",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "native continuation reaches every member above the old enumeration cap",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pagination.py:batch",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-changed-source-invalidation",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_dirty_change_and_invalid_cookie",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "dirty revision and invalid retained cursor reset safely and invalidate stale coverage",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pagination.py:batch",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-002",
+        "R01-007",
+        "R01-019",
+        "R01-020",
+        "R01-021"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-sqlite-derived-projection",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_nonempty_cross_invocation_complete_replay_and_cached_read",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "durable nonempty projection converges across invocations and cached reads",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-002",
+        "R01-007",
+        "R01-019",
+        "R01-020",
+        "R01-021"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-sqlite-interrupted-write",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_process_exit_rolls_back_unpublished_page",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "interrupted publication rolls back unpublished state and preserves prior publication",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-018",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-admission-unknown-capacity",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_admission.py::test_unconsumed_reservations_count_once",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "unknown capacity and reservations block conservatively",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:preflight",
+        "scripts/dev/lite/dev_storage_reservation.py:reserve",
+        "scripts/dev/lite/dev_storage_reservation.py:complete",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-018",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-reservation-conflict",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_admission.py::test_changed_scope_and_capacity_never_clear_active",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "reservation source/capacity changes do not silently release active authority",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:preflight",
+        "scripts/dev/lite/dev_storage_reservation.py:reserve",
+        "scripts/dev/lite/dev_storage_reservation.py:complete",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-001",
+        "R01-018",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-concurrent-observation",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_orchestration.py::test_r01_coordinator_real_process_lease",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "coordinator process leases serialize observations and preserve non-authorizing publication",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_admission.py:preflight",
+        "scripts/dev/lite/dev_storage_reservation.py:reserve",
+        "scripts/dev/lite/dev_storage_reservation.py:complete",
+        "scripts/dev/lite/dev_storage_accounting.py:project"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-restart-recovery",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_sqlite.py::test_corruption_quarantine_and_read_only_preview",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "restart/corruption recovery quarantines bad state and keeps read-only preview",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pagination.py:batch",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    },
+    {
+      "requirement_ids": [
+        "R01-004",
+        "R01-005",
+        "R01-008",
+        "R01-009",
+        "R01-011",
+        "R01-012",
+        "R01-013",
+        "R01-014",
+        "R01-022"
+      ],
+      "package": "E",
+      "finding_ids": [
+        "R01-001-F001",
+        "R01-001-F003"
+      ],
+      "producer": "developer-storage-maintenance",
+      "artifact_class_profile": "native descriptor / bounded accounting / pressure projection",
+      "qualification_case_id": "QR-E-bounded-memory",
+      "existing_test_node_or_task": "tests/dev/test_dev_storage_p5_accounting.py::test_bounded_synthetic_ledger_instrumentation",
+      "evidence_type": "native filesystem behavior",
+      "actual_behavior_exercised": "bounded ledger and serialized state ceilings fail closed",
+      "actual_source_guard": [
+        "scripts/dev/lite/dev_storage_pagination.py:batch",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py:Ledger.project",
+        "scripts/dev/lite/dev_storage_maintenance.py:run_observation"
+      ],
+      "mocked_boundaries": "none beyond controlled disposable fixtures",
+      "expected_result": "conservative bounded behavior is preserved",
+      "actual_result": "passed",
+      "coverage_limitation": "Native ext4 is used; privileged mount/device and some adversarial races remain explicitly bounded or unsupported.",
+      "required_additional_test": null,
+      "final_disposition": "behaviorally_reused"
+    }
+  ],
+  "route_coverage": [
+    {
+      "route": "docs completion summary",
+      "test": "test_r01_real_docs_derivative_accounting[deterministic-completion-summary]",
+      "result": "passed",
+      "limitation": "fixture docs lifecycle, not live docs producer"
+    },
+    {
+      "route": "docs report tree",
+      "test": "test_r01_real_docs_derivative_accounting[sanitized-test-report-tree]",
+      "result": "passed",
+      "limitation": "fixture report tree"
+    },
+    {
+      "route": "browser completion summary",
+      "test": "test_r01_real_summary_accounting_without_activation",
+      "result": "passed",
+      "limitation": "contained child, no live browser service"
+    },
+    {
+      "route": "browser report tree",
+      "test": "test_r01_real_browser_report_accounting",
+      "result": "passed",
+      "limitation": "controlled fixture projection"
+    },
+    {
+      "route": "security validation summary",
+      "test": "test_r01_real_component_derivative_accounting[security-assurance]",
+      "result": "passed",
+      "limitation": "controlled validation receipt; no live scanner"
+    },
+    {
+      "route": "qualification controller cleanup summary",
+      "test": "test_r01_real_component_derivative_accounting[qualification-controller]",
+      "result": "passed",
+      "limitation": "fixture controller root"
+    },
+    {
+      "route": "coordinated runtime cleanup summary",
+      "test": "test_r01_real_component_derivative_accounting[coordinated-runtime]",
+      "result": "passed",
+      "limitation": "fixture runtime provenance"
+    },
+    {
+      "route": "managed source package",
+      "test": "test_r01_real_reviewed_package_accounting",
+      "result": "passed",
+      "limitation": "Syft 1.50.0 local approved binary; no release generation"
+    },
+    {
+      "route": "GitHub cache generation",
+      "test": "test_r01_real_cache_payload_accounting",
+      "result": "passed",
+      "limitation": "controlled local fetch response; no GitHub download"
+    },
+    {
+      "route": "PyPI cache generation",
+      "test": "test_r01_qr_pypi_generation_uses_actual_wheelhouse_and_offline_proof",
+      "result": "passed_with_controlled_external_boundary",
+      "limitation": "actual wheelhouse/manifest/offline proof path; live PyPI download and upstream service remain unauthorized"
+    }
+  ],
+  "status_counts": {
+    "behaviorally_reused": 111,
+    "behaviorally_added": 6,
+    "bounded_fault_model": 1,
+    "partial": 0,
+    "unsupported": 1
+  }
+}

@@ -219,6 +219,12 @@ class CacheAuthority(SummaryAuthority):
         self._namespace_stable(store)
         return {**owner, "activation": activation}
 
+    def accounting_owner(self, stack, store, run, *, at=None):
+        # Cache observations remain P2-protected where reader closure is
+        # incomplete; this is not cache lifecycle activation.
+        self.accounting_coordinate(stack, store, run)
+        return self._verified_owner(store, run)
+
     def reference_status(self, store, run, *, kind=None, intent=None, at=None):
         _repository(self.root, store)
         with relative_dir(store.root, self.base, private=True) as namespace, lock(namespace, shared=kind is None):

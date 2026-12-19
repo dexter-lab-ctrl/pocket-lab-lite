@@ -204,13 +204,18 @@ def _integration_digest():
              "dev_storage_pypi_generation.py", "dev_storage_cache_generation.py", "dev_storage_cache_payload.py", "dev_storage_cache_authority.py",
              "dev_storage_real_case.py", "dev_storage_real_lifecycle_case.py", "dev_storage_controller_case.py", "dev_storage_cache_coordination.py", "documentation_security_tools.py",
              "dev_storage_package_authority.py", "dev_storage_package_producer.py", "dev_storage_package_integrity.py",
-             "release_source_package.py", "release_source_sbom.py", "security_assurance_report.py")
+             "release_source_package.py", "release_source_sbom.py", "security_assurance_report.py",
+             "dev_storage_maintenance.py", "dev_storage_admission.py", "dev_storage_schedule.py",
+             "dev_storage_pressure.py", "dev_storage_reservation.py",
+             "dev_storage_observation.py", "dev_storage_accounting.py",
+             "dev_storage_accounting_sqlite.py", "dev_storage_pagination.py")
     return p.digest([[(n, hashlib.sha256((base / n).read_bytes()).hexdigest()) for n in names],
                      [(n, hashlib.sha256((base.parents[2] / n).read_bytes()).hexdigest()) for n in ("playwright.docs.config.ts", "playwright.managed.config.ts")],
                      p.load_json(p.CONTRACT / "p4-qualification-scenarios.json"),
                      p.load_json(p.CONTRACT / "p4-qualification-cases.json"),
                      p.load_json(p.CONTRACT / "policy.json"),
                      p.load_json(p.CONTRACT / "producer-registry.json"),
+                     p.load_json(p.CONTRACT / "p5-maintenance.json"),
                      [(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
                       for path in sorted(p.CONTRACT.glob("*.schema.json"))]])
 
@@ -479,6 +484,33 @@ class SummaryAuthority:
             self.coordinate_artifacts(stack, store, fd, run, shared=shared)
         self.admit(store)
 
+    def accounting_coordinate(self, stack, store, run):
+        """Advisory read coordination; never an operation admission."""
+
+        if qualification.current() is not None:
+            raise p.PolicyError("P5_TEST_AUTHORITY_FORBIDDEN")
+        _repository(self.root, store)
+        fd = stack.enter_context(relative_dir(store.root, self.base))
+        require_private(fd)
+        stack.enter_context(lock(fd, shared=True))
+        token = _NAMESPACE.set((self.base, identity(fd)))
+        stack.callback(_NAMESPACE.reset, token)
+        self._namespace_stable(store)
+        self.coordinate_artifacts(stack, store, fd, run, shared=True)
+        self._namespace_stable(store)
+
+    def accounting_owner(self, stack, store, run, *, at=None):
+        """Exact provenance/reference read without creating an activation."""
+        self.accounting_coordinate(stack, store, run)
+        owner = self._verified_owner(store, run)
+        # The producer namespace may have shared, non-private parents.  The
+        # exact run directory is the protected boundary and is checked below.
+        with relative_dir(store.root, self.base + "/" + run) as owned:
+            require_private(owned)
+            closure = references.inspect(store, owned, owner)
+        self._namespace_stable(store)
+        return {**owner, "reference_closure": closure}
+
     def coordinate_artifacts(self, stack, store, namespace, run, *, shared):
         fd = stack.enter_context(relative_dir(namespace, run_id(run), private=True))
         stack.enter_context(lock(fd, shared=shared))
@@ -532,7 +564,8 @@ class SummaryAuthority:
         self._namespace_stable(store)
         activation = self.admit(store)
         owner = self._verified_owner(store, run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+        with relative_dir(store.root, self.base + "/" + run) as fd:
+            require_private(fd)
             closure = references.inspect(store, fd, owner)
         self._namespace_stable(store)
         return {**owner, "activation": activation, "reference_closure": closure}

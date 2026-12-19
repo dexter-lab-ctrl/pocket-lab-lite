@@ -1,0 +1,45 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-d-trust-preservation/v1",
+  "package": "R01-001-D",
+  "status": "source_reconciled",
+  "execution": "not_executed",
+  "qualification_boundary": "IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q QUALIFICATION PENDING",
+  "source_manifest": "scripts/dev/lite/r01_package_d_trust.py",
+  "trust_case_source": "scripts/dev/lite/r01_package_d_trust.py:TRUST_CASE_SOURCE",
+  "regression_source": ["tests/dev/test_dev_storage_r01_package_d.py"],
+  "external_boundary_count": 10,
+  "external_boundary_source": "contracts/dev-storage/audit/r01-001-b/authority-matrix.json",
+  "trust_preservation_case_count": 41,
+  "source_corrections": [
+    {
+      "id": "R01-001-D-F004",
+      "paths": ["scripts/dev/lite/dev_storage_activation.py", "scripts/dev/lite/dev_storage_package_authority.py", "contracts/dev-storage/p4-current-external-proof.schema.json"],
+      "symbols": ["current_proof", "anchor_status", "trust_status", "admit", "historical_admission", "_classification_key", "PackageAuthority.accounting_owner"],
+      "disposition": "implemented",
+      "authority_grant": "none"
+    }
+  ],
+  "preservation_rules": [
+    "historical proof is not current proof",
+    "missing or unavailable anchor blocks current authority",
+    "read-only observation cannot repair migration lineage",
+    "unknown readers and incomplete census remain protected",
+    "replacement reverse holds remain durable",
+    "failed/interrupted originals remain protected",
+    "accounting and SQLite remain nonauthorizing"
+  ],
+  "finding_dispositions": {
+    "R01-001-F004": "source-reconciled; independent external-anchor and signed-review qualification pending"
+  },
+  "acceptance_gates": {
+    "D-G01": "source_implemented_not_executed", "D-G02": "source_implemented_not_executed",
+    "D-G03": "source_implemented_not_executed", "D-G04": "source_implemented_not_executed",
+    "D-G05": "source_implemented_not_executed", "D-G06": "source_implemented_not_executed",
+    "D-G07": "source_implemented_not_executed", "D-G08": "source_implemented_not_executed",
+    "D-G09": "source_implemented_not_executed", "D-G10": "source_implemented_not_executed",
+    "D-G11": "source_implemented_not_executed", "D-G12": "source_implemented_not_executed",
+    "D-G13": "source_implemented_not_executed", "D-G14": "source_implemented_not_executed",
+    "D-G15": "source_implemented_not_executed"
+  },
+  "package_e_handover": "Native filesystem identity, allocation, pressure and convergence source remains Package E."
+}

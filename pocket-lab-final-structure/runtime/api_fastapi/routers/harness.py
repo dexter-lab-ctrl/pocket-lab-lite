@@ -306,6 +306,8 @@ def revoke_authenticated_principal(request: Request, response: Response) -> dict
             action_id=(
                 "qualification.cleanup"
                 if auth_profile == lite_harness.HARNESS_UI_PERFORMANCE_PROFILE
+                else "qualification.runtime.self_revoke"
+                if auth_profile == lite_harness.HARNESS_RUNTIME_RELEASE_PROFILE
                 else "security.assurance.cleanup"
             ),
             target_type="security_assurance",

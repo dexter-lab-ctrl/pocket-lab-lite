@@ -14,12 +14,16 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import hashlib
+import http.client
 import json
 import os
 import platform
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -28,6 +32,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import quote, urlsplit
 import venv
 import zipfile
 from pathlib import Path
@@ -166,9 +171,160 @@ def request_headers(url: str) -> dict[str, str]:
     return headers
 
 
-def request(url: str, *, offline: bool = False, max_bytes: int | None = None) -> bytes:
+# Only the existing managed generation path uses this network policy.
+# It is a transport restriction, not independent QL-I execution authority.
+_MANAGED_TRANSIENT_HTTP = frozenset({429, 502, 503, 504})
+_MANAGED_RELEASE_CDN = frozenset({"release-assets.githubusercontent.com", "objects.githubusercontent.com"})
+_MANAGED_MAX_ATTEMPTS = 3
+_MANAGED_MAX_RETRY_AFTER = 30.0
+
+
+def _managed_https_host(url: str) -> str:
+    parsed = urlsplit(url)
+    host = parsed.hostname
+    if (parsed.scheme != "https" or host is None or parsed.netloc != host
+            or parsed.fragment or parsed.username or parsed.password):
+        raise ValueError("P4_MANAGED_NETWORK_DESTINATION_DENIED")
+    return host
+
+
+class _ManagedRedirect(urllib.request.HTTPRedirectHandler):
+    max_redirections = 3
+    max_repeats = 1
+
+    def __init__(self, release_asset: bool):
+        self.release_asset = release_asset
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not self.release_asset or _managed_https_host(newurl) not in _MANAGED_RELEASE_CDN:
+            raise ValueError("P4_MANAGED_NETWORK_REDIRECT_DENIED")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _managed_retry_delay(error, attempt: int) -> float | None:
+    delay = float(2 ** attempt)
+    if isinstance(error, urllib.error.HTTPError):
+        if error.code not in _MANAGED_TRANSIENT_HTTP:
+            return None
+        value = error.headers.get("Retry-After") if error.headers is not None else None
+        if value is not None:
+            try:
+                if re.fullmatch(r"[0-9]{1,9}", value):
+                    seconds = float(value)
+                else:
+                    instant = parsedate_to_datetime(value)
+                    if instant.tzinfo is None:
+                        return None
+                    seconds = max(0.0, (instant - datetime.now(timezone.utc)).total_seconds())
+            except (ValueError, TypeError, OverflowError):
+                return None
+            if seconds > _MANAGED_MAX_RETRY_AFTER:
+                # Never violate a server's requested wait to fit our budget.
+                return None
+            delay = max(delay, seconds)
+    else:
+        reason = error.reason if isinstance(error, urllib.error.URLError) else error
+        if not (isinstance(reason, (TimeoutError, ConnectionError, http.client.IncompleteRead))
+                or (isinstance(reason, socket.gaierror) and reason.errno == socket.EAI_AGAIN)):
+            return None
+    return delay
+
+
+def _managed_exchange(url: str, deadline: float, consume):
+    host = _managed_https_host(url)
+    release_asset = host == "github.com"
+    if host not in {"github.com", "api.github.com", "pypi.org"}:
+        raise ValueError("P4_MANAGED_NETWORK_DESTINATION_DENIED")
+    if urlsplit(url).query:
+        raise ValueError("P4_MANAGED_NETWORK_DESTINATION_DENIED")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _ManagedRedirect(release_asset))
+    # These are public upstream artifacts. Never attach a bearer credential,
+    # including one inherited from a development shell.
+    headers = {"User-Agent": "Pocket-Lab-Lite-managed-cache/1"}
+    for attempt in range(_MANAGED_MAX_ATTEMPTS):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ValueError("P4_MANAGED_NETWORK_DEADLINE")
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with opener.open(req, timeout=min(15.0, remaining)) as response:
+                return consume(response)
+        except (urllib.error.URLError, TimeoutError, ConnectionError,
+                http.client.IncompleteRead) as exc:
+            wait = _managed_retry_delay(exc, attempt)
+            if isinstance(exc, urllib.error.HTTPError):
+                exc.close()
+            if wait is None:
+                raise ValueError("P4_MANAGED_NETWORK_REJECTED") from None
+            if attempt + 1 == _MANAGED_MAX_ATTEMPTS:
+                raise ValueError("P4_MANAGED_NETWORK_RETRY_EXHAUSTED") from None
+            if time.monotonic() + wait >= deadline:
+                raise ValueError("P4_MANAGED_NETWORK_DEADLINE") from None
+            time.sleep(wait)
+    raise ValueError("P4_MANAGED_NETWORK_RETRY_EXHAUSTED")
+
+
+def _managed_body(response, *, max_bytes: int, deadline: float, write) -> int:
+    length = response.headers.get("Content-Length")
+    if length is not None:
+        if not re.fullmatch(r"[0-9]{1,12}", length) or int(length) > max_bytes:
+            raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+        expected = int(length)
+    else:
+        expected = None
+    total = 0
+    while True:
+        if time.monotonic() >= deadline:
+            raise ValueError("P4_MANAGED_NETWORK_DEADLINE")
+        chunk = response.read(min(64 * 1024, max_bytes - total + 1))
+        if time.monotonic() >= deadline:
+            raise ValueError("P4_MANAGED_NETWORK_DEADLINE")
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+        write(chunk)
+    if expected is not None and total != expected:
+        raise http.client.IncompleteRead(b"", expected - total)
+    return total
+
+
+def _managed_asset_url(spec: dict, asset: dict) -> str:
+    name = asset.get("name")
+    if (not isinstance(name, str) or Path(name).name != name
+            or name in {"", ".", ".."}):
+        raise ValueError("P4_CACHE_ASSET_NAME_INVALID")
+    expected = ("https://github.com/" + spec["repository"] + "/releases/download/"
+                + quote(spec["tag"], safe="") + "/" + quote(name, safe=""))
+    if asset.get("browser_download_url") != expected:
+        raise ValueError("P4_MANAGED_NETWORK_DESTINATION_DENIED")
+    return expected
+
+
+def request(url: str, *, offline: bool = False, max_bytes: int | None = None,
+            managed_deadline: float | None = None) -> bytes:
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
+    if os.environ.get("POCKETLAB_QLI_EGRESS_REQUIRED") == "1":
+        try:
+            from dev_storage_r01_live_policy import load, require_complete_qli_policy
+            from qualification_egress import fetch
+            policy, _ = load()
+            require_complete_qli_policy(policy)
+            return fetch(policy, url, deadline=managed_deadline or (time.monotonic() + 300),
+                         max_bytes=max_bytes or 2 * 1024 * 1024, cwd=ROOT)
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ValueError("QLI_EGRESS_CHILD_FAILED") from exc
+    if managed_deadline is not None:
+        if type(max_bytes) is not int or max_bytes <= 0:
+            raise ValueError("P4_CACHE_METADATA_LIMIT")
+        def consume(response):
+            data = bytearray()
+            _managed_body(response, max_bytes=max_bytes, deadline=managed_deadline,
+                          write=data.extend)
+            return bytes(data)
+        return _managed_exchange(url, managed_deadline, consume)
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=request_headers(url)), timeout=45) as response:
             data = response.read() if max_bytes is None else response.read(max_bytes + 1)
@@ -179,12 +335,56 @@ def request(url: str, *, offline: bool = False, max_bytes: int | None = None) ->
         fail(f"download failed safely for {url}: {type(exc).__name__}", 4)
 
 
-def download_file(url: str, target: Path, *, offline: bool = False, max_bytes: int | None = None, max_seconds: int | None = None) -> None:
+def download_file(url: str, target: Path, *, offline: bool = False, max_bytes: int | None = None,
+                  max_seconds: int | None = None, managed_deadline: float | None = None,
+                  expected_bytes: int | None = None) -> None:
     """Download to a cache file with safe best-effort HTTP Range resume."""
     if offline:
         fail(f"offline mode cannot fetch {url}", 4)
+    if os.environ.get("POCKETLAB_QLI_EGRESS_REQUIRED") == "1":
+        try:
+            from dev_storage_r01_live_policy import load, require_complete_qli_policy
+            from qualification_egress import run_child, validate_url
+            policy, _ = load()
+            require_complete_qli_policy(policy)
+            validate_url(policy, url)
+            if type(max_bytes) is not int or type(expected_bytes) is not int or not 0 < expected_bytes <= max_bytes:
+                raise ValueError("QLI_EGRESS_DOWNLOAD_LIMIT")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            partial = target.with_name(target.name + ".part")
+            if partial.exists() or partial.is_symlink():
+                raise ValueError("QLI_EGRESS_PARTIAL_DOWNLOAD_PRESENT")
+            run_child(policy, ["--fetch", url, "--max-bytes", str(max_bytes)],
+                      cwd=ROOT, deadline=managed_deadline or (time.monotonic() + (max_seconds or 300)),
+                      output=partial)
+            if partial.stat().st_size != expected_bytes:
+                raise ValueError("QLI_EGRESS_RESPONSE_SIZE_MISMATCH")
+            os.replace(partial, target)
+            return
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ValueError("QLI_EGRESS_CHILD_FAILED") from exc
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
+    if managed_deadline is not None:
+        if (type(max_bytes) is not int or type(expected_bytes) is not int
+                or not 0 < expected_bytes <= max_bytes):
+            raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
+        # Managed generations are fresh. Never resume a pre-existing partial.
+        # A retry restarts the same run-owned file rather than mixing responses.
+        with partial.open("xb") as fh:
+            def consume(response):
+                fh.seek(0)
+                fh.truncate()
+                count = _managed_body(response, max_bytes=expected_bytes,
+                                      deadline=managed_deadline, write=fh.write)
+                if count != expected_bytes:
+                    raise http.client.IncompleteRead(b"", expected_bytes - count)
+                return count
+            _managed_exchange(url, managed_deadline, consume)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(partial, target)
+        return
     start = partial.stat().st_size if partial.exists() else 0
     if max_bytes is not None and start > max_bytes:
         raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
@@ -326,8 +526,12 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
         fail(f"no verified offline cache for {tool['id']} {tool['version']} {arch}", 4)
 
     api = f"https://api.github.com/repos/{spec['repository']}/releases/tags/{spec['tag']}"
-    fetch = (lambda url: request(url, max_bytes=2 * 1024 * 1024)) if managed else request
+    deadline = time.monotonic() + 300 if managed else None
+    fetch = (lambda url: request(url, max_bytes=2 * 1024 * 1024,
+                                 managed_deadline=deadline)) if managed else request
     release = json.loads(fetch(api).decode("utf-8"))
+    if managed and release.get("tag_name") != spec["tag"]:
+        raise ValueError("P4_CACHE_RELEASE_TAG_CHANGED")
     assets = release.get("assets") or []
     matches = [a for a in assets if re.fullmatch(pattern, str(a.get("name", "")))]
     if len(matches) != 1:
@@ -340,7 +544,9 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     if managed:
         if type(asset.get("size")) is not int or not 0 < asset["size"] <= 256 * 1024 * 1024:
             raise ValueError("P4_CACHE_DOWNLOAD_LIMIT")
-        download_file(asset["browser_download_url"], artifact, max_bytes=256 * 1024 * 1024, max_seconds=300)
+        download_file(_managed_asset_url(spec, asset), artifact,
+                      max_bytes=256 * 1024 * 1024, managed_deadline=deadline,
+                      expected_bytes=asset["size"])
     else:
         download_file(asset["browser_download_url"], artifact)
 
@@ -351,7 +557,9 @@ def github_release(tool: dict[str, Any], cache_root: Path, arch: str, offline: b
     if not expected:
         checksum_assets = [a for a in assets if re.search(r"(?i)(sha256|checksums?)", str(a.get("name", "")))]
         for checksum_asset in checksum_assets:
-            text = fetch(checksum_asset["browser_download_url"]).decode("utf-8", errors="replace")
+            url = (_managed_asset_url(spec, checksum_asset) if managed
+                   else checksum_asset["browser_download_url"])
+            text = fetch(url).decode("utf-8", errors="replace")
             for line in text.splitlines():
                 stripped = line.strip()
                 m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$", stripped)
