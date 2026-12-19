@@ -90,7 +90,7 @@ def _record(policy: dict, qli_policy: dict, qli_digest: str, checked: dict,
             or request["trusted_bundle_digest"] != bundle["approval_digest"]):
         raise qtc.QTCError("QTC_DELEGATED_REQUEST_SCOPE_INVALID")
     source = request["candidate_source"]
-    actual = qtc.source_identity(Path(qli_policy["checkout"]))
+    actual = qtc.source_identity(Path(qli_policy["checkout"]), allow_non_owner=True)
     if (not isinstance(source, dict) or set(source) != {"repository", "branch", "commit", "tree", "dirty"}
             or source != actual or source["repository"] not in {
                 qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}

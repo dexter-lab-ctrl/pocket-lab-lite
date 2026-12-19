@@ -2500,7 +2500,7 @@ def _materialize_checkout(plan: dict, source: dict) -> tuple[Path, str]:
     if checkout.exists() or checkout.is_symlink():
         if checkout.is_symlink() or not checkout.is_dir():
             raise EnrollmentError("QTC_ENROLLMENT_CHECKOUT_CUSTODY_INVALID")
-        observed = qtc.source_identity(checkout)
+        observed = qtc.source_identity(checkout, allow_non_owner=True)
         if ({key: observed.get(key) for key in ("repository", "branch", "commit", "tree", "dirty")}
                 != {"repository": "https://github.com/" + qtc.REPOSITORY,
                    "branch": qtc.BRANCH, "commit": source["commit"],
@@ -2528,7 +2528,7 @@ def _materialize_checkout(plan: dict, source: dict) -> tuple[Path, str]:
                             "https://github.com/" + qtc.REPOSITORY], check=True,
                            timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env=env)
-            observed = qtc.source_identity(temporary)
+            observed = qtc.source_identity(temporary, allow_non_owner=True)
             if (observed.get("repository") != "https://github.com/" + qtc.REPOSITORY
                     or observed.get("branch") != qtc.BRANCH
                     or observed.get("commit") != source["commit"]

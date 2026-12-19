@@ -851,15 +851,25 @@ def _validate_bundle_file_metadata(metadata: object, relative: str,
         _fail("QTC_BUNDLE_FILE_METADATA_INVALID")
 
 
-def source_identity(root: Path) -> dict:
-    """Read candidate identity without treating it as an approval."""
+def source_identity(root: Path, *, allow_non_owner: bool = False) -> dict:
+    """Read candidate identity without treating it as an approval.
+
+    The fixed qualification checkout is intentionally owned by the executor,
+    but its administrator-side observers still need to inspect its Git
+    identity. Callers may opt into Git's exact-path ``safe.directory``
+    exception only after independently validating that fixed path's custody.
+    """
     root = Path(root).expanduser().resolve(strict=True)
     try:
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
                    GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
         def git(*args: str) -> str:
-            result = subprocess.run(["git", "-C", str(root), *args],
+            command = ["git"]
+            if allow_non_owner:
+                command.extend(["-c", "safe.directory=" + str(root)])
+            command.extend(["-C", str(root), *args])
+            result = subprocess.run(command,
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                     text=True, check=True, timeout=10, env=env)
             return result.stdout.strip()
@@ -2496,7 +2506,8 @@ def request_reconciliation(qli_policy: dict, qli_digest: str) -> dict:
     request = {"schema_version": REQUEST_VERSION, "operation": "reconcile",
                "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
                "policy_digest": policy_digest, "repository": REPOSITORY, "branch": BRANCH,
-               "candidate_source": source_identity(Path(qli_policy["checkout"])),
+               "candidate_source": source_identity(
+                   Path(qli_policy["checkout"]), allow_non_owner=True),
                "production_access": False}
     response = _socket_exchange(checked["paths"]["admin_socket"], request,
                                 expected_uid=checked["administrator"]["uid"])
@@ -2518,7 +2529,8 @@ def request_containment_observation(qli_policy: dict, qli_digest: str, run_id: s
     request = {"schema_version": REQUEST_VERSION, "operation": "refresh-containment",
                "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
                "policy_digest": policy_digest, "repository": REPOSITORY, "branch": BRANCH,
-               "run_id": run_id, "candidate_source": source_identity(Path(qli_policy["checkout"])),
+               "run_id": run_id, "candidate_source": source_identity(
+                   Path(qli_policy["checkout"]), allow_non_owner=True),
                "production_access": False}
     response = _socket_exchange(checked["paths"]["admin_socket"], request,
                                 expected_uid=checked["administrator"]["uid"])
@@ -2615,7 +2627,8 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                             or not _hex(request["request_id"], 32)
                             or request["policy_digest"] != policy_digest
                             or request["repository"] != REPOSITORY or request["branch"] != BRANCH
-                            or request["candidate_source"] != source_identity(Path(qli_policy["checkout"]))
+                            or request["candidate_source"] != source_identity(
+                                Path(qli_policy["checkout"]), allow_non_owner=True)
                             or (request["operation"] == "refresh-containment"
                                 and not _hex(request.get("run_id"), 32))
                             or (request["operation"] == "publish-candidate-eligibility"
@@ -2666,7 +2679,8 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                                           "effects": ["containment_observation_refreshed"]}
                             elif request["operation"] == "publish-candidate-eligibility":
                                 bundle = verify_trusted_bundle(policy, checked)
-                                source = source_identity(Path(qli_policy["checkout"]))
+                                source = source_identity(
+                                    Path(qli_policy["checkout"]), allow_non_owner=True)
                                 record = request["candidate_record"]
                                 _validate_candidate_record(
                                     qli_policy, policy, checked, record,

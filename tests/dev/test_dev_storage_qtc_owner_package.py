@@ -154,6 +154,7 @@ def _configure_publication_fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(enrollment, "PUBLISHER_SOURCE_ROOT", publisher_source)
     monkeypatch.setattr(enrollment, "PUBLISHER_ENTRYPOINT",
                         publisher_source / "scripts/dev/lite/qualification_host_enrollment.py")
+    monkeypatch.setattr(enrollment, "ENROLLMENT_ENTRYPOINT", bootstrap / "qli-enroll")
     monkeypatch.setattr(enrollment, "PUBLISHER_TRANSACTION_ROOT", publisher_transactions)
     monkeypatch.setattr(enrollment, "PUBLICATION_STATE", etc / "qtc-publication-state.json")
     monkeypatch.setattr(enrollment, "PUBLISHER_OWNER", os.getuid())

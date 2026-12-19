@@ -11,6 +11,7 @@ if str(ROOT / "scripts/dev/lite") not in sys.path:
 
 import qualification_cli as cli
 import qualification_host_enrollment as enrollment
+import qualification_trust_capsule as qtc
 
 
 def _source(name: str) -> str:
@@ -63,7 +64,8 @@ def test_delegated_authority_is_purpose_limited_and_replayed_durably():
     assert "shell=True" not in source
 
 
-def test_enrollment_status_and_guidance_are_truthful():
+def test_enrollment_status_and_guidance_are_truthful(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment, "ENROLLMENT_STATE", tmp_path / "enrollment-state.json")
     value = enrollment.status()
     assert value["status"] in {"INITIAL_TRUST_REQUIRED", "ENROLLMENT_BLOCKED"}
     assert value["production_access"] is False
@@ -72,6 +74,40 @@ def test_enrollment_status_and_guidance_are_truthful():
     assert guidance["sanitized"] is True
     assert guidance["authorization_required"] is True
     assert all("private" not in str(action).lower() for action in guidance["next_actions"])
+
+
+def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(
+    monkeypatch, tmp_path
+):
+    checkout = tmp_path / "executor-checkout"
+    checkout.mkdir()
+    outputs = iter([
+        "https://github.com/dexter-lab-ctrl/pocket-lab-lite",
+        "feat/dev-storage-p5-automated-maintenance",
+        "a" * 40,
+        "b" * 40,
+        "",
+    ])
+    commands = []
+
+    class _Result:
+        def __init__(self, stdout):
+            self.stdout = stdout
+
+    def _run(command, **_kwargs):
+        commands.append(command)
+        return _Result(next(outputs))
+
+    monkeypatch.setattr(qtc.subprocess, "run", _run)
+    assert qtc.source_identity(checkout, allow_non_owner=True) == {
+        "repository": "https://github.com/dexter-lab-ctrl/pocket-lab-lite",
+        "branch": "feat/dev-storage-p5-automated-maintenance",
+        "commit": "a" * 40,
+        "tree": "b" * 40,
+        "dirty": False,
+    }
+    expected = "safe.directory=" + str(checkout.resolve())
+    assert all(command[1:3] == ["-c", expected] for command in commands)
 
 
 def test_enrollment_renderer_presents_phases_without_pipe_summary(capsys):
