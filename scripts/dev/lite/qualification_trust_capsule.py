@@ -115,6 +115,8 @@ REQUIRED_BUNDLE_FILES = (
     "contracts/dev-storage/qtc-credential-lifecycle.schema.json",
     "contracts/dev-storage/qtc-enrollment-plan.schema.json",
     "contracts/dev-storage/qtc-enrollment-state.schema.json",
+    "contracts/dev-storage/qtc-upgrade-contract.schema.json",
+    "contracts/dev-storage/qtc-upgrade-state.schema.json",
     "contracts/dev-storage/qtc-host-readiness.schema.json",
     "contracts/dev-storage/qtc-producer-review-attestation.schema.json",
     "contracts/dev-storage/qtc-provisioning-policy.schema.json",

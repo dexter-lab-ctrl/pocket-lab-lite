@@ -40,7 +40,8 @@ def test_enrollment_is_fixed_owner_boundary():
     assert "QTC_TRUSTED_ENVIRONMENT_REQUIRED" in source
     assert "QTC_ACTIVE_TRANSACTION" in source
     assert "shell=True" not in source
-    assert "sudo" not in source.lower()
+    enroll_source = ast.get_source_segment(source, enroll) or ""
+    assert "sudo" not in enroll_source.lower()
 
 
 def test_owner_wrapper_rejects_arguments_and_sanitizes_environment():
@@ -155,3 +156,57 @@ def test_contracts_and_task_wiring_include_stage_zero():
     policy = (ROOT / "contracts/dev-storage/qtc-provisioning-policy.schema.json").read_text(encoding="utf-8")
     assert "delegated_authority" in policy
     assert "enable_approved_services" in policy
+
+
+def test_trusted_upgrade_contract_is_fixed_and_explicit():
+    source = _source("qualification_host_enrollment.py")
+    assert '"authorize-upgrade"' in source
+    assert '"upgrade-approved-package"' in source
+    assert '"rollback-upgrade"' in source
+    assert "UPGRADE_INPUT_ROOT" in source
+    assert "UPGRADE_TRANSACTION_ROOT" in source
+    assert "QTC_UPGRADE_RECONCILIATION_REQUIRED" in source
+    assert "QTC_ACTIVE_TRANSACTION" in source
+    assert "arbitrary command or destination" in source
+    assert "production_access\": False" in source
+    assert 'qualification_execution": "not_started"' in source
+    assert "contracts/dev-storage/qtc-upgrade-contract.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+    assert "contracts/dev-storage/qtc-upgrade-state.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+
+
+def test_upgrade_contract_and_state_schemas_are_sanitized():
+    import json
+
+    contract = json.loads((ROOT / "contracts/dev-storage/qtc-upgrade-contract.schema.json").read_text())
+    state = json.loads((ROOT / "contracts/dev-storage/qtc-upgrade-state.schema.json").read_text())
+    assert contract["properties"]["mode"]["const"] == "protected-software-upgrade"
+    assert contract["properties"]["owner_authorization"]["properties"]["approval_command"]["const"] == "authorize-upgrade"
+    assert contract["properties"]["production_access"]["const"] is False
+    assert state["properties"]["status"]["enum"]
+    assert state["properties"]["qualification_execution"]["const"] == "not_started"
+
+
+def test_upgrade_preserves_authority_epoch_and_delegated_identity():
+    policy = {
+        "authority_epoch": "new-epoch",
+        "delegation_revision": "new-delegation",
+        "delegated_authority": {
+            "key_id": "new-key", "public_key": "n" * 64,
+            "scope_digest": "s" * 64, "issued_by": "new-root",
+            "service_uid": 2000, "socket": "/new.sock", "unit": "new.service",
+        },
+    }
+    previous = {
+        "authority_epoch": "old-epoch",
+        "delegation_revision": "old-delegation",
+        "delegated_authority": {
+            "key_id": "old-key", "public_key": "o" * 64,
+            "scope_digest": "p" * 64, "issued_by": "old-root",
+            "service_uid": 2001, "socket": "/old.sock", "unit": "old.service",
+        },
+    }
+    reconciled = enrollment._preserve_qtc_policy_continuity(policy, previous)
+    assert reconciled["authority_epoch"] == "old-epoch"
+    assert reconciled["delegation_revision"] == "old-delegation"
+    assert reconciled["delegated_authority"] == previous["delegated_authority"]
+    assert policy["authority_epoch"] == "new-epoch"

@@ -167,13 +167,13 @@ def test_resolved_bindings_use_validator_ip_order_and_digest(monkeypatch):
     assert containment._semantic_bindings(sets, bindings) == bindings
 
 
-def test_owner_bootstrap_creates_fixed_source_materialization_parent():
+def test_owner_upgrade_uses_fixed_protected_publisher_boundary():
     source = _source("qualification_host_enrollment.py")
-    assert (
-        "install -d -o root -g root -m 0755 /opt/pocketlab-qualification "
-        "/opt/pocketlab-qualification/bootstrap "
-        "/opt/pocketlab-qualification/bootstrap/source-materialization"
-    ) in source
+    assert "UPGRADE_BOOTSTRAP_ROOT = PROTECTED_BOOTSTRAP_ROOT / \"publisher-upgrade\"" in source
+    assert "UPGRADE_INPUT_ROOT" in source
+    assert "UPGRADE_PUBLISHER_ENTRYPOINT" in source
+    assert "authorize-upgrade" in source
+    assert "upgrade-approved-package" in source
 
 
 def test_qli_authority_schema_comparison_does_not_hash_mutable_sets():

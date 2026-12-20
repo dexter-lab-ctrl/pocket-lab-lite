@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC trusted software upgrade state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "transaction_id", "status", "phase", "previous",
+    "replacement", "preserved_paths", "effects", "reason_codes",
+    "production_access", "qualification_execution", "sanitized"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-upgrade-state/v1"},
+    "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "status": {"enum": ["PREPARED", "HISTORICAL_PRESERVED", "PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION", "COMPLETED", "ROLLED_BACK", "ROLLING_BACK", "RECONCILIATION_REQUIRED"]},
+    "phase": {"type": "string", "minLength": 1},
+    "previous": {"type": "object", "minProperties": 1, "additionalProperties": true},
+    "replacement": {"type": "object", "minProperties": 1, "additionalProperties": true},
+    "preserved_paths": {"type": "array", "items": {"type": "string", "pattern": "^/"}},
+    "effects": {"type": "array", "items": {"type": "string"}},
+    "reason_codes": {"type": "array", "items": {"type": "string"}},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}

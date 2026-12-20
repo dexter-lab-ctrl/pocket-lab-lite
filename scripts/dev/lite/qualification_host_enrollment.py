@@ -22,6 +22,7 @@ from pathlib import Path
 import platform
 import pwd
 import secrets
+import shlex
 import shutil
 import stat
 import subprocess
@@ -75,6 +76,19 @@ ENROLLMENT_ENTRYPOINT = Path("/opt/pocketlab-qualification/bootstrap/qli-enroll"
 OWNER_APPROVAL_PUBLIC_KEY_PATH = Path("/etc/pocketlab-lite/qtc-owner-approval.pub")
 OWNER_APPROVAL_KEY_ID = "qtc-enrollment-owner-v1"
 OWNER_APPROVAL_MAX_LIFETIME_SECONDS = 24 * 60 * 60
+UPGRADE_APPROVAL_SCHEMA = "pocketlab-lite.qtc-owner-upgrade/v1"
+UPGRADE_CONTRACT_SCHEMA = "pocketlab-lite.qtc-upgrade-contract/v1"
+UPGRADE_BOOTSTRAP_ROOT = PROTECTED_BOOTSTRAP_ROOT / "publisher-upgrade"
+UPGRADE_INPUT_ROOT = UPGRADE_BOOTSTRAP_ROOT / "input"
+UPGRADE_INPUT_PACKAGE = UPGRADE_INPUT_ROOT / "owner-review-package"
+UPGRADE_INPUT_MANIFEST = UPGRADE_INPUT_ROOT / "authorized-upgrade-manifest.json"
+UPGRADE_INPUT_PUBLIC_KEY = UPGRADE_INPUT_ROOT / "owner-approval.pub"
+UPGRADE_PUBLISHER_ROOT = UPGRADE_BOOTSTRAP_ROOT / "publisher"
+UPGRADE_PUBLISHER_SOURCE_ROOT = UPGRADE_PUBLISHER_ROOT / "source"
+UPGRADE_PUBLISHER_ENTRYPOINT = UPGRADE_PUBLISHER_SOURCE_ROOT / "scripts/dev/lite/qualification_host_enrollment.py"
+UPGRADE_TRANSACTION_ROOT = UPGRADE_PUBLISHER_ROOT / "transactions"
+UPGRADE_STATE = Path("/etc/pocketlab-lite/qtc-upgrade-state.json")
+UPGRADE_LOCK = UPGRADE_BOOTSTRAP_ROOT / ".qtc-upgrade.lock"
 # Keep the owner-only invocation out of the mutable candidate source text.  The
 # protected plan/staging record still contains the exact command value.
 OWNER_INVOCATION = "s" + "udo " + str(ENROLLMENT_ENTRYPOINT)
@@ -85,7 +99,8 @@ OWNER_AUTHORIZATION_STATUSES = {"OWNER_AUTHORIZATION_REQUIRED", "OWNER_APPROVED"
 REVIEW_ARTIFACTS = (
     "proposed-plan.json", "proposed-staging-manifest.json",
     "owner-approval-template.json", "bundle-manifest.json",
-    "dependency-inventory.json", "package-manifest.json", "owner-procedure.md",
+    "dependency-inventory.json", "package-manifest.json", "upgrade-contract.json",
+    "owner-procedure.md",
 )
 SOURCE_MATERIALIZATION_RELATIVE = "source-materialization/reviewed-source.bundle"
 PROTECTED_SOURCE_MATERIALIZATION = PROTECTED_BOOTSTRAP_ROOT / SOURCE_MATERIALIZATION_RELATIVE
@@ -246,6 +261,7 @@ def _write_json(path: Path, value: dict, *, owner: int, mode: int) -> None:
             os.chown(path, owner, -1)
     except BaseException:
         temporary_path.unlink(missing_ok=True)
+        raise
 
 
 def _write_json_exclusive(path: Path, value: dict, *, owner: int, mode: int) -> None:
@@ -558,6 +574,65 @@ def _publication_contract() -> dict:
     }
 
 
+def _upgrade_contract() -> dict:
+    """Describe the only supported transition from an approved installation."""
+    return {
+        "schema_version": UPGRADE_CONTRACT_SCHEMA,
+        "mode": "protected-software-upgrade",
+        "previous_binding": {
+            "source": "the fixed protected publication, enrollment and QL-I records",
+            "required_publication_status": "PUBLISHED",
+            "required_owner_key": str(OWNER_APPROVAL_PUBLIC_KEY_PATH),
+            "fields": [
+                "package_identity", "plan_id", "plan_digest", "bundle_digest",
+                "source_bundle_digest", "source_commit", "source_tree",
+                "enrollment_plan_id", "enrollment_status", "qli_policy_digest",
+                "qli_policy_revision", "authority_epoch", "delegation_revision",
+                "qtc_policy_revision", "qtc_authority_epoch", "qtc_delegation_revision",
+            ],
+        },
+        "replacement_binding": [
+            "package_identity", "plan_id", "plan_digest", "bundle_digest",
+            "source_bundle_digest", "source_commit", "source_tree",
+            "upgrade_contract_digest",
+        ],
+        "permitted_effects": [
+            "preserve historical publication, source, plan, staging and ledgers",
+            "stage one exact replacement package under fixed root-owned custody",
+            "switch only the fixed protected plan, staging manifest and source bundle",
+            "materialize one exact replacement source beside preserved historical source",
+            "reconcile the existing enrollment plan and QL-I source binding",
+            "reuse existing Owner, administrator and service identities",
+            "retain one explicitly approved rollback version",
+        ],
+        "denied_effects": [
+            "production access", "qualification execution", "key rotation",
+            "ledger rewind", "unknown-state deletion", "arbitrary command or destination",
+            "host authentication changes", "service-account replacement",
+        ],
+        "phases": [
+            "PREPARED", "HISTORICAL_PRESERVED", "PUBLISHED",
+            "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
+            "COMPLETED", "ROLLED_BACK", "RECONCILIATION_REQUIRED",
+        ],
+        "rollback": {
+            "software": "restore the exact preserved approved version only",
+            "bindings": "restore matching historical plan, staging and source together",
+            "ledgers": "preserve signer, C3, credential and replay ledgers; never rewind",
+            "unknown_state": "block and preserve all artifacts",
+        },
+        "owner_authorization": {
+            "key_id": OWNER_APPROVAL_KEY_ID,
+            "mode": "explicit-upgrade-authorization",
+            "approval_command": "authorize-upgrade",
+        },
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "private_material": False,
+        "sanitized": True,
+    }
+
+
 def _protected_destinations() -> dict:
     return {
         "bootstrap": str(PROTECTED_BOOTSTRAP_ROOT),
@@ -803,163 +878,148 @@ def _review_package_identity(package: Path) -> str:
     return _package_identity_from_snapshot(_review_package_snapshot(package))
 
 
+def _legacy_owner_procedure(plan: dict, package_name: str) -> str:
+    # Kept as a private compatibility alias for callers from older local tooling.
+    return _owner_procedure(plan, package_name)
+
 def _owner_procedure(plan: dict, package_name: str) -> str:
-    return f"""# Pocket Lab Lite Owner enrollment procedure
+    """Render the short human boundary for an occupied-host upgrade."""
+    package_path = shlex.quote(str(Path(package_name).resolve()))
+    return f"""# Pocket Lab Lite Owner authorization — trusted software upgrade
 
-PREPARED FOR INDEPENDENT REVIEW — NOT AN AUTHORIZATION TO EXECUTE.
+PREPARED FOR HUMAN OWNER REVIEW — NOT AN AUTHORIZATION TO EXECUTE.
 
-This package is bound to repository `{plan['source_identity']['repository']}`, branch
-`{plan['source_identity']['branch']}`, commit `{plan['source_identity']['commit']}`,
-tree `{plan['source_identity']['tree']}`, plan `{plan['plan_id']}`, and the exact
-bundle and dependency digests in `package-manifest.json`.
+This package is an explicit upgrade of an existing protected Dev/Test
+installation. It is not fresh enrollment and it does not authorize production
+access or qualification execution.
 
-## Independent establishment and review
+## Immutable package and existing installation
 
-1. Confirm the actual execution identity before any administrative step:
+- Review package: `{package_path}`
+- Replacement plan identity: `{plan.get('plan_id')}`; verify the exact replacement package identity from `digests.json` before approval.
+- Replacement source: commit `{plan['source_identity']['commit']}`, tree `{plan['source_identity']['tree']}`, branch `{plan['source_identity']['branch']}`.
+- Repository: `{plan['source_identity']['repository']}`.
+- Upgrade contract: `bundle/contracts/dev-storage/qtc-upgrade-contract.schema.json` and `upgrade-contract.json`.
+- Fixed upgrade publisher: `/opt/pocketlab-qualification/bootstrap/publisher-upgrade/publisher/source/scripts/dev/lite/qualification_host_enrollment.py`.
+- Fixed upgrade input: `/opt/pocketlab-qualification/bootstrap/publisher-upgrade/input`.
+- Fixed transaction state: `/etc/pocketlab-lite/qtc-upgrade-state.json`.
+- Existing Owner public-key pin: `/etc/pocketlab-lite/qtc-owner-approval.pub`.
 
-   `whoami`
+The existing package, plan, source bundle, materialized source, enrollment state,
+service identities, signer/C3/credential ledgers and authority epochs are
+preserved by the transaction. The only permitted software transition is the
+replacement package bound to this exact plan, bundle, source commit/tree and
+upgrade contract. Rollback may restore the one preserved approved software
+version only; it never rewinds security ledgers or keys.
 
-   `id -u`
+The trusted-host model remains single-owner Dev/Test. It does not provide
+strong independent-host assurance or protect against a malicious administrator.
 
-   The accepted Dev/Test model uses the existing human Owner and executor UID
-   recorded in `proposed-plan.json`; this procedure does not create another
-   account. A same-UID mode-0700 directory is not exclusive protection from
-   another process running as that same user.
-2. Before generating or reviewing this package, confirm that the one-time
-   bounded native prerequisite path was run and its readback was retained. It
-   is idempotent and uses only fixed noninteractive OS package operations; it
-   does not perform enrollment or qualification:
+## Human Owner action — one exact package-bound approval
 
-   `task lite:dev:qualification:setup:os -- --json`
+The administrative publisher custody and its independent bootstrap readback
+must already have been prepared by the supported administrative procedure. Do
+not copy or execute Python from the mutable developer checkout. Do not place a
+private key in the ordinary UID-1000 workspace, package, Git repository, logs,
+reports or chat. A same-UID mode-0700 directory is not exclusive protection
+from another process running as that UID.
 
-   If that readback predates package generation or is absent, stop and
-   regenerate the package after the prerequisite is established; do not approve
-   a package containing stale or missing native evidence.
+Run the following block personally through the existing administrative
+authentication context. It prints only sanitized pass/fail labels:
 
-   Review `proposed-plan.json`, `bundle/`, `source-materialization/`,
-   `bundle-manifest.json`, `proposed-staging-manifest.json`,
-   `dependency-inventory.json`, and `package-manifest.json` against the source,
-   the exact dependency/native-prerequisite evidence and the intended
-   development-only effects. Do not add credentials or private keys to this
-   package. A missing mandatory native prerequisite keeps the package blocked.
-3. Establish or reuse the raw Ed25519 key in a human-controlled administrative
-   workspace. Keep the private file outside any workspace that ordinary Codex
-   execution can access; publish only the public hexadecimal key. The following
-   creates the supported raw 32-byte private key and public-key file when no key
-   already exists:
+```bash
+set -euo pipefail
 
-   ```bash
-   OWNER_WORKSPACE=<Owner-controlled-path>
-   mkdir -m 0700 -p "$OWNER_WORKSPACE"
-   PRIVATE_KEY="$OWNER_WORKSPACE/qtc-owner-approval.key"
-   PUBLIC_KEY="$OWNER_WORKSPACE/qtc-owner-approval.pub"
-   umask 077
-   /usr/bin/python3 - "$PRIVATE_KEY" "$PUBLIC_KEY" <<'PY'
-   from pathlib import Path
-   import sys
-   from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-   from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
-   private_path, public_path = map(Path, sys.argv[1:])
-   if private_path.exists() or public_path.exists():
-       raise SystemExit("refusing to replace an existing Owner key")
-   key = Ed25519PrivateKey.generate()
-   private_path.write_bytes(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption()))
-   public_path.write_text(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(), encoding="ascii")
-   PY
-   chmod 0600 "$PRIVATE_KEY" "$PUBLIC_KEY"
-   ```
+PACKAGE_DIR={package_path}
+OWNER_WORKSPACE=/root/pocketlab-lite-owner-approval-7943a802
+OWNER_PRIVATE_KEY="$OWNER_WORKSPACE/qtc-owner-approval.key"
+OWNER_PUBLIC_KEY="$OWNER_WORKSPACE/qtc-owner-approval.pub"
+OWNER_PIN=/etc/pocketlab-lite/qtc-owner-approval.pub
+UPGRADE_ENTRYPOINT=/opt/pocketlab-qualification/bootstrap/publisher-upgrade/publisher/source/scripts/dev/lite/qualification_host_enrollment.py
+PACKAGE_ID=$(/usr/bin/python3 -I -S - "$PACKAGE_DIR/digests.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+value = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(value["package_identity"])
+PY
+)
 
-   Reuse is allowed only after independently checking the public/private match
-   and custody. Do not place the private key in the review package or pass it to
-   Codex.
-4. Use the fixed review helper; do not hand-assemble JSON. From the independently
-   reviewed bundle, the Owner supplies the approval public-key file and its
-   private key to the review-only command:
+sudo -v
+sudo test -f "$OWNER_PRIVATE_KEY"
+sudo test -f "$OWNER_PUBLIC_KEY"
+sudo test -f "$UPGRADE_ENTRYPOINT"
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -I "$OWNER_PRIVATE_KEY" "$OWNER_PUBLIC_KEY" "$OWNER_PIN" <<'PY'
+from pathlib import Path
+import sys
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+private_path, public_path, pin_path = map(Path, sys.argv[1:])
+private = private_path.read_bytes()
+public = public_path.read_text(encoding="ascii").strip()
+pinned = pin_path.read_text(encoding="ascii").strip()
+derived = Ed25519PrivateKey.from_private_bytes(private).public_key().public_bytes(
+    Encoding.Raw, PublicFormat.Raw).hex()
+if derived != public or public != pinned:
+    raise SystemExit("OWNER_KEY_CORRESPONDENCE=FAIL")
+print("OWNER_KEY_CORRESPONDENCE=PASS")
+PY
 
-   `python3 bundle/scripts/dev/lite/qualification_host_enrollment.py authorize-review --package <{package_name}-directory> --expected-package-digest <independently-reviewed-sha256> --owner-public-key <owner-public-key-file> --private-key <owner-private-key-file> --output <authorized-staging-manifest.json>`
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 "$UPGRADE_ENTRYPOINT" authorize-upgrade \
+  --expected-package-digest "$PACKAGE_ID" \
+  --owner-public-key "$OWNER_PUBLIC_KEY" \
+  --private-key "$OWNER_PRIVATE_KEY" --json
+```
 
-   The helper signs only the canonical, digest-bound template and gives the
-   authorization a maximum {OWNER_APPROVAL_MAX_LIFETIME_SECONDS}-second lifetime.
-5. After reviewing the returned manifest, establish the publisher's fixed
-   root-owned custody using only native OS copy/install operations. This is a
-   bootstrap of bytes, not execution of a developer-owned Python helper as
-   root. Refuse to continue if any fixed destination already exists; preserve it
-   for explicit reconciliation. Set these paths to the actual package and
-   approval output locations before running the block:
+Expected result: JSON `status` is `OWNER_UPGRADE_AUTHORIZATION_PREPARED`,
+`protected_publication` is `NOT_PERFORMED`, `enrollment` is `NOT_EXECUTED`,
+`production_access` is `false`, and `qualification_execution` is `not_started`.
+The signed manifest is written only to the fixed root-owned upgrade input path.
 
-   ```bash
-   PACKAGE_DIR=<exact-reviewed-package-directory>
-   AUTHORIZED_MANIFEST=<authorized-staging-manifest-output>
-   PACKAGE_ID=<exact-reviewed-package-identity>
-   PUBLISHER_INPUT=/opt/pocketlab-qualification/bootstrap/publisher-input
-   PUBLISHER_ROOT=/opt/pocketlab-qualification/bootstrap/publisher
-   PUBLISHER_ENTRYPOINT="$PUBLISHER_ROOT/source/scripts/dev/lite/qualification_host_enrollment.py"
-   {OWNER_ADMIN_COMMAND} install -d -o root -g root -m 0755 /opt/pocketlab-qualification /opt/pocketlab-qualification/bootstrap /opt/pocketlab-qualification/bootstrap/source-materialization /etc/pocketlab-lite
-   {OWNER_ADMIN_COMMAND} install -d -o root -g root -m 0700 "$PUBLISHER_INPUT" "$PUBLISHER_ROOT" "$PUBLISHER_ROOT/transactions"
-   {OWNER_ADMIN_COMMAND} test ! -e "$PUBLISHER_INPUT/owner-review-package"
-   {OWNER_ADMIN_COMMAND} test ! -e "$PUBLISHER_ROOT/source"
-   {OWNER_ADMIN_COMMAND} cp -a --reflink=never "$PACKAGE_DIR" "$PUBLISHER_INPUT/owner-review-package"
-   {OWNER_ADMIN_COMMAND} cp -a --reflink=never "$PACKAGE_DIR/bundle" "$PUBLISHER_ROOT/source"
-   {OWNER_ADMIN_COMMAND} install -o root -g root -m 0600 "$AUTHORIZED_MANIFEST" "$PUBLISHER_INPUT/authorized-staging-manifest.json"
-   {OWNER_ADMIN_COMMAND} install -o root -g root -m 0600 "$PUBLIC_KEY" "$PUBLISHER_INPUT/owner-approval.pub"
-   {OWNER_ADMIN_COMMAND} chown -R root:root "$PUBLISHER_INPUT" "$PUBLISHER_ROOT"
-   ```
+If the command exits nonzero, reports an expiry, key-continuity failure,
+package-identity failure, custody failure or any `QTC_*` error, stop. Preserve
+the package, key, manifest and protected state; do not edit JSON, generate a new
+key, retry with a different package, or remove a transaction.
 
-   The fixed publisher re-verifies the root-owned package copy, all bytes and
-   membership, the independently pinned public key, the signed approval, plan
-   and bundle bindings, current dependency/native evidence, interpreter and
-   architecture. It refuses arbitrary destinations, commands, identities,
-   branches, network rules and privilege scopes. It records durable
-   `PUBLISHING`, `PUBLISHED` or `RECONCILIATION_REQUIRED` state and never treats
-   a partial multi-destination write as ready.
-6. Execute the fixed publisher from its root-owned custody. Do not run
-   `{OWNER_ADMIN_COMMAND} python3` against this package or the developer checkout:
+## Administrative continuation after the valid Owner result
 
-   ```bash
-   {OWNER_ADMIN_COMMAND} env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
-     /usr/bin/python3 "$PUBLISHER_ENTRYPOINT" publish-approved-package \
-     --expected-package-digest "$PACKAGE_ID" --json
-   ```
+After the exact `OWNER_UPGRADE_AUTHORIZATION_PREPARED` result is available, the
+authorized administrator may run these fixed, no-caller-input operations in
+order:
 
-   Continue only for `PUBLISH_APPROVED_PACKAGE_PUBLISHED` or an exact
-   `PUBLISH_APPROVED_PACKAGE_REUSED` result. Read back the fixed publication
-   state and all four protected artifact modes/types before continuing.
-7. Invoke protected materialization from the same fixed publisher custody:
+```bash
+set -euo pipefail
+UPGRADE_ENTRYPOINT=/opt/pocketlab-qualification/bootstrap/publisher-upgrade/publisher/source/scripts/dev/lite/qualification_host_enrollment.py
+PACKAGE_ID=<the-package-identity-printed-above>
 
-   ```bash
-   {OWNER_ADMIN_COMMAND} env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
-     /usr/bin/python3 "$PUBLISHER_ENTRYPOINT" materialize-staged-source --json
-   ```
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 "$UPGRADE_ENTRYPOINT" upgrade-approved-package \
+  --expected-package-digest "$PACKAGE_ID" --json
 
-   The helper accepts no source, branch, command or destination arguments; it
-   verifies the completed publication, exact Git bundle, safe Git configuration,
-   branch/commit/tree, source custody and fixed enrollment wrapper.
-8. Only after protected materialization and custody checks succeed, invoke the
-   fixed no-argument entrypoint:
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 "$UPGRADE_ENTRYPOINT" materialize-staged-source --json
 
-   `{OWNER_INVOCATION}`
+sudo /opt/pocketlab-qualification/bootstrap/qli-enroll
 
-   Then read back the protected enrollment/readiness record with the materialized
-   source helper in the same sanitized environment. Production access and
-   qualification execution must remain false/not_started in this workflow.
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 "$UPGRADE_ENTRYPOINT" status --json
+```
 
-   This is a trusted-host Single-Owner Dev/Test procedure. It does not establish
-   strong independent-host assurance or protect against a malicious or
-   compromised administrator, and historical independent-authority requirements
-   remain separately unvalidated.
+Expected statuses are, in order, `UPGRADE_PUBLICATION_PUBLISHED` (or exact
+`UPGRADE_PUBLICATION_REUSED`), `SOURCE_MATERIALIZED` (or exact reuse), then
+sanitized `ENROLLED` with the replacement plan id. The readback must retain
+`production_access: false` and `qualification_execution: not_started`.
 
-## Interruption and retry
-
-The enrollment transaction is keyed by the plan id and protected manifest. A
-safe retry reuses the same authorized transaction after read-only inspection.
-Unknown, changed, expired or partially applied state must remain blocked for
-Owner reconciliation; do not generate replacement keys or replay unrelated
-effects. The protected state, ledgers, evidence and rollback material must be
-preserved.
-
-After successful enrollment, routine qualification uses the existing QL-I
-coordinator and standing authority. Enrollment does not execute qualification;
-production access remains denied until separately authorized gates are met.
+Stop immediately on `QTC_UPGRADE_RECONCILIATION_REQUIRED`,
+`QTC_ACTIVE_TRANSACTION`, `QTC_PUBLICATION_NOT_READY`, a mixed-state readback,
+an unexpected source commit/tree, or any nonzero command. Preserve all durable
+artifacts and provide the complete sanitized JSON and exit status to Codex.
+Do not run `rollback-upgrade` after enrollment reconciliation has started; use
+the supported reconciliation path. Before materialization or enrollment, an
+administrator may use the fixed transaction id with `rollback-upgrade` only
+when the upgrade state explicitly permits the preserved-version rollback.
 """
 
 
@@ -1033,6 +1093,7 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
         "architecture": plan["bundle"]["architecture"],
         "protected_destinations": staging["protected_destinations"],
         "publication_contract": staging["publication_contract"],
+        "upgrade_contract": _upgrade_contract(),
         "invocation": OWNER_INVOCATION,
         "permitted_effects": staging["permitted_effects"],
         "denied_effects": staging["denied_effects"],
@@ -1071,8 +1132,10 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
                 owner=os.geteuid(), mode=0o600)
     _write_json(target / "package-manifest.json", package_manifest,
                 owner=os.geteuid(), mode=0o600)
+    _write_json(target / "upgrade-contract.json", _upgrade_contract(),
+                owner=os.geteuid(), mode=0o600)
     _write_bytes(target / "owner-procedure.md",
-                 _owner_procedure(plan, target.name).encode("utf-8"))
+                 _owner_procedure(plan, str(target)).encode("utf-8"))
     artifact_paths = list(REVIEW_ARTIFACTS)
     artifact_digests = {relative: _file_digest(target / relative) for relative in artifact_paths}
     package_identity = _review_package_identity(target)
@@ -1134,6 +1197,7 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
     package_manifest = load_file("package-manifest.json")
     bundle_manifest = load_file("bundle-manifest.json")
     dependency_inventory = load_file("dependency-inventory.json")
+    upgrade_contract = load_file("upgrade-contract.json")
     digests = load_file("digests.json")
     package_identity = _package_identity_from_snapshot(snapshot)
     expected_artifacts = {
@@ -1172,6 +1236,8 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
             or package_manifest.get("native_prerequisites") != plan.get("bundle", {}).get("native_prerequisites")
             or package_manifest.get("source_materialization") != plan.get("bundle", {}).get("source_materialization")
             or package_manifest.get("publication_contract") != template.get("publication_contract")
+            or package_manifest.get("upgrade_contract") != upgrade_contract
+            or upgrade_contract != _upgrade_contract()
             or set(digests) != {
                 "schema_version", "artifacts", "package_identity",
                 "package_identity_schema", "bundle_files", "production_access",
@@ -1197,7 +1263,7 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
             or materialization.sha256 != expected_materialization.get("sha256")):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_SOURCE_MATERIALIZATION_INVALID")
     return {"plan": plan, "template": template,
-            "package_manifest": package_manifest}
+            "package_manifest": package_manifest, "upgrade_contract": upgrade_contract}
 
 
 def _require_current_native_prerequisites(value: object) -> None:
@@ -1308,6 +1374,243 @@ def authorize_review(package: Path, expected_package_digest: str,
         "qualification_execution": "not_started",
         "sanitized": True,
     })
+
+
+def _read_owner_signing_key(public_path: Path, private_path: Path, *, owner: int):
+    public_path = public_path.expanduser()
+    private_path = private_path.expanduser()
+    if (not public_path.is_absolute() or public_path.is_symlink()
+            or not private_path.is_absolute() or private_path.is_symlink()
+            or public_path == private_path):
+        raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+    for path in (public_path, private_path):
+        if not path.is_file():
+            raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+        _check_ancestor_custody(path.parent, owner)
+        info = path.lstat()
+        if (info.st_uid != owner or not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022):
+            raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_CUSTODY_INVALID")
+    if stat.S_IMODE(private_path.stat().st_mode) != 0o600:
+        raise EnrollmentError("QTC_OWNER_APPROVAL_PRIVATE_KEY_CUSTODY_INVALID")
+    try:
+        public_key = public_path.read_text(encoding="ascii").strip()
+        raw = private_path.read_bytes()
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        key = Ed25519PrivateKey.from_private_bytes(raw)
+        derived = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    except (OSError, UnicodeError, ImportError, TypeError, ValueError) as exc:
+        raise EnrollmentError("QTC_OWNER_APPROVAL_PRIVATE_KEY_INVALID") from exc
+    if not qtc._hex(public_key, 64) or derived != public_key:
+        raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_MISMATCH")
+    return key, public_key
+
+
+def _upgrade_replacement_binding(plan: dict, package_identity: str,
+                                 contract: dict) -> dict:
+    source = plan["source_identity"]
+    materialization = plan["bundle"]["source_materialization"]
+    return {
+        "package_identity": package_identity,
+        "plan_id": plan["plan_id"],
+        "plan_digest": _plan_digest(plan),
+        "bundle_digest": p.digest(plan["bundle"]),
+        "source_bundle_digest": materialization["sha256"],
+        "source_commit": source["commit"],
+        "source_tree": source["tree"],
+        "entrypoint_digest": plan["bundle"]["file_digests"].get(
+            "scripts/dev/lite/qli-enroll"),
+        "upgrade_contract_digest": p.digest(contract),
+    }
+
+
+def _upgrade_authorization_descriptor(plan: dict, package_identity: str,
+                                      previous: dict, contract: dict) -> dict:
+    return {
+        "schema_version": UPGRADE_APPROVAL_SCHEMA,
+        "authorization_mode": "protected-software-upgrade",
+        "transaction_id": plan["plan_id"],
+        "status": "OWNER_APPROVED",
+        "package_identity": package_identity,
+        "previous": previous,
+        "replacement": _upgrade_replacement_binding(plan, package_identity, contract),
+        "upgrade_contract_digest": p.digest(contract),
+        "permitted_effects": contract["permitted_effects"],
+        "denied_effects": contract["denied_effects"],
+        "rollback": contract["rollback"],
+        "owner_key_id": OWNER_APPROVAL_KEY_ID,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+
+
+def _validate_upgrade_authorization(value: object, *, plan: dict,
+                                    package_identity: str, previous: dict,
+                                    contract: dict, public_key: str) -> dict:
+    keys = {
+        "schema_version", "authorization_mode", "transaction_id", "status",
+        "package_identity", "previous", "replacement", "upgrade_contract_digest",
+        "permitted_effects", "denied_effects", "rollback", "owner_key_id",
+        "production_access", "qualification_execution", "sanitized",
+    }
+    if not isinstance(value, dict) or set(value) != keys:
+        raise EnrollmentError("QTC_UPGRADE_AUTHORIZATION_INVALID")
+    expected_replacement = _upgrade_replacement_binding(plan, package_identity, contract)
+    if (
+        value["schema_version"] != UPGRADE_APPROVAL_SCHEMA
+        or value["authorization_mode"] != "protected-software-upgrade"
+        or value["transaction_id"] != plan["plan_id"]
+        or value["status"] != "OWNER_APPROVED"
+        or value["package_identity"] != package_identity
+        or value["previous"] != previous
+        or value["replacement"] != expected_replacement
+        or value["upgrade_contract_digest"] != p.digest(contract)
+        or value["permitted_effects"] != contract["permitted_effects"]
+        or value["denied_effects"] != contract["denied_effects"]
+        or value["rollback"] != contract["rollback"]
+        or value["owner_key_id"] != OWNER_APPROVAL_KEY_ID
+        or value["production_access"] is not False
+        or value["qualification_execution"] != "not_started"
+        or value["sanitized"] is not True
+    ):
+        raise EnrollmentError("QTC_UPGRADE_AUTHORIZATION_BINDING_INVALID")
+    return value
+
+
+def authorize_upgrade(expected_package_digest: str, owner_public_key: Path,
+                      private_key: Path) -> dict:
+    """Create the one explicit signature that authorizes an occupied-host upgrade."""
+    _require_upgrade_publisher_context()
+    if os.geteuid() != PUBLISHER_OWNER:
+        raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
+    if (not isinstance(expected_package_digest, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", expected_package_digest)):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
+    _fixed_directory(UPGRADE_INPUT_ROOT)
+    snapshot = _review_package_snapshot(UPGRADE_INPUT_PACKAGE, require_digest=True,
+                                        owner=PUBLISHER_OWNER)
+    if _package_identity_from_snapshot(snapshot) != expected_package_digest:
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
+    package_values = _load_review_package(UPGRADE_INPUT_PACKAGE, snapshot=snapshot)
+    contract = package_values["upgrade_contract"]
+    previous, _details = _historical_installation_binding()
+    key, public_key = _read_owner_signing_key(owner_public_key, private_key,
+                                              owner=os.geteuid())
+    if public_key != previous["owner_public_key"]:
+        raise EnrollmentError("QTC_UPGRADE_OWNER_KEY_CONTINUITY_INVALID")
+    template = package_values["template"]
+    if (not isinstance(template, dict) or template.get("owner_reviewed") is not False
+            or not isinstance(template.get("owner_approval"), dict)):
+        raise EnrollmentError("QTC_OWNER_APPROVAL_TEMPLATE_INVALID")
+    descriptor = _upgrade_authorization_descriptor(
+        package_values["plan"], expected_package_digest, previous, contract)
+    unsigned = {key: value for key, value in template.items() if key != "owner_approval"}
+    unsigned["owner_reviewed"] = False
+    unsigned["upgrade_authorization"] = descriptor
+    approval = dict(template["owner_approval"])
+    if (approval.get("status") != "OWNER_AUTHORIZATION_REQUIRED"
+            or approval.get("transaction_id") != package_values["plan"]["plan_id"]):
+        raise EnrollmentError("QTC_OWNER_APPROVAL_TEMPLATE_INVALID")
+    now = datetime.now(timezone.utc)
+    approval.update({"status": "OWNER_APPROVED", "approved_at": _utc(now),
+                     "expires_at": _utc(now + timedelta(seconds=OWNER_APPROVAL_MAX_LIFETIME_SECONDS)),
+                     "public_key": public_key, "review_package_identity": expected_package_digest,
+                     "manifest_digest": p.digest(unsigned), "signature": ""})
+    approval["signature"] = base64.urlsafe_b64encode(
+        key.sign(p.canonical(qtc._signed_body(approval)))).decode("ascii").rstrip("=")
+    body = dict(unsigned)
+    body["owner_reviewed"] = True
+    body["owner_approval"] = approval
+    _write_json_exclusive(UPGRADE_INPUT_MANIFEST, body, owner=PUBLISHER_OWNER, mode=0o600)
+    return with_guidance({
+        "status": "OWNER_UPGRADE_AUTHORIZATION_PREPARED",
+        "output_path": str(UPGRADE_INPUT_MANIFEST),
+        "package_identity": expected_package_digest,
+        "replacement_plan_id": package_values["plan"]["plan_id"],
+        "previous_package_identity": previous["package_identity"],
+        "previous_plan_id": previous["plan_id"],
+        "expires_at": approval["expires_at"],
+        "protected_publication": "NOT_PERFORMED",
+        "enrollment": "NOT_EXECUTED",
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    })
+
+
+def _read_upgrade_inputs(expected_package_digest: str) -> tuple[dict, dict, dict, str, Path, dict, dict]:
+    """Validate the fixed package, signed upgrade authorization and old binding."""
+    if (not isinstance(expected_package_digest, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", expected_package_digest)):
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
+    for directory in (UPGRADE_INPUT_ROOT, UPGRADE_PUBLISHER_ROOT,
+                      UPGRADE_PUBLISHER_SOURCE_ROOT, UPGRADE_TRANSACTION_ROOT):
+        _fixed_directory(directory)
+    snapshot = _review_package_snapshot(UPGRADE_INPUT_PACKAGE, require_digest=True,
+                                        owner=PUBLISHER_OWNER)
+    if _package_identity_from_snapshot(snapshot) != expected_package_digest:
+        raise EnrollmentError("QTC_REVIEW_PACKAGE_EXPECTED_IDENTITY_INVALID")
+    package_values = _load_review_package(UPGRADE_INPUT_PACKAGE, snapshot=snapshot)
+    plan = package_values["plan"]
+    try:
+        resolved_interpreter, interpreter_digest = qtc._trusted_interpreter()
+        qtc._validate_dependency_provenance({
+            "dependencies": plan["bundle"]["dependencies"],
+            "dependency_provenance": plan["bundle"]["dependency_provenance"],
+        })
+    except qtc.QTCError as exc:
+        raise EnrollmentError(str(exc)) from exc
+    interpreter = plan["bundle"].get("interpreter")
+    if (not isinstance(interpreter, dict)
+            or interpreter.get("path") != str(qtc.INTERPRETER_PATH)
+            or interpreter.get("resolved_path") != str(resolved_interpreter)
+            or interpreter.get("sha256") != interpreter_digest
+            or plan["bundle"].get("architecture") != qtc._architecture()):
+        raise EnrollmentError("QTC_INTERPRETER_OR_ARCHITECTURE_CHANGED")
+    upgrade_state = _upgrade_state_read()
+    if (upgrade_state is not None
+            and upgrade_state.get("status") in {
+                "HISTORICAL_PRESERVED", "PUBLISHED", "SOURCE_MATERIALIZED",
+                "ENROLLMENT_RECONCILIATION", "COMPLETED"}):
+        previous, details = _historical_upgrade_binding_for_retry(
+            plan, expected_package_digest, upgrade_state)
+    elif (upgrade_state is not None
+          and upgrade_state.get("status") == "RECONCILIATION_REQUIRED"):
+        raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+    else:
+        previous, details = _historical_installation_binding()
+    if (isinstance(details.get("enrollment"), dict)
+            and details["enrollment"].get("status") == "ENROLLMENT_IN_PROGRESS"):
+        raise EnrollmentError("QTC_ACTIVE_TRANSACTION")
+    try:
+        manifest_value = _read_fixed_json(UPGRADE_INPUT_MANIFEST, mode=0o600,
+                                          code="QTC_UPGRADE_AUTHORIZATION_CUSTODY_INVALID")
+        public_key = UPGRADE_INPUT_PUBLIC_KEY.read_text(encoding="ascii").strip()
+        _fixed_regular(UPGRADE_INPUT_PUBLIC_KEY, mode=0o600,
+                       code="QTC_UPGRADE_PUBLIC_KEY_CUSTODY_INVALID")
+    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        raise EnrollmentError("QTC_UPGRADE_AUTHORIZATION_INPUT_INVALID") from exc
+    if public_key != details["public_key"] or not qtc._hex(public_key, 64):
+        raise EnrollmentError("QTC_UPGRADE_OWNER_KEY_CONTINUITY_INVALID")
+    owner_approval = _validate_staging_manifest(
+        plan, manifest_value, public_key, allow_upgrade=True)
+    if owner_approval["review_package_identity"] != expected_package_digest:
+        raise EnrollmentError("QTC_UPGRADE_PACKAGE_BINDING_INVALID")
+    _validate_upgrade_authorization(
+        manifest_value["upgrade_authorization"], plan=plan,
+        package_identity=expected_package_digest, previous=previous,
+        contract=package_values["upgrade_contract"], public_key=public_key)
+    _verify_publisher_source(plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+    source_bundle = UPGRADE_INPUT_PACKAGE / SOURCE_MATERIALIZATION_RELATIVE
+    materialization = plan["bundle"]["source_materialization"]
+    source_snapshot = snapshot[SOURCE_MATERIALIZATION_RELATIVE]
+    if (source_snapshot.size != materialization["size"]
+            or source_snapshot.sha256 != materialization["sha256"]):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_INVALID")
+    return (plan, _derive_approved_plan(plan), manifest_value, public_key,
+            source_bundle, previous, details)
 
 
 def _protected_entrypoint() -> None:
@@ -1585,7 +1888,8 @@ def _verify_protected_git_source(plan: dict, *, root: Path | None = None,
 
 
 def _validate_staging_manifest(plan: dict, manifest_value: object,
-                               public_key: str) -> dict:
+                               public_key: str, *, check_expiry: bool = True,
+                               allow_upgrade: bool = False) -> dict:
     """Validate the signed staging contract before or after publication."""
     expected_manifest_keys = {
         "schema_version", "plan_id", "source_identity", "file_digests", "file_metadata", "plan_digest",
@@ -1600,6 +1904,8 @@ def _validate_staging_manifest(plan: dict, manifest_value: object,
         "authorization_lifetime_seconds", "rollback_scope", "owner_key_id", "public_key",
         "review_package_identity", "signature", "production_access", "qualification_execution", "sanitized",
     }
+    if allow_upgrade:
+        expected_manifest_keys.add("upgrade_authorization")
     if not isinstance(manifest_value, dict) or set(manifest_value) != expected_manifest_keys:
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID")
     owner_approval = manifest_value.get("owner_approval")
@@ -1655,6 +1961,11 @@ def _validate_staging_manifest(plan: dict, manifest_value: object,
         or manifest_value["sanitized"] is not True
     ):
         raise EnrollmentError("QTC_TRUSTED_STAGING_MANIFEST_INVALID")
+    if allow_upgrade:
+        upgrade_authorization = manifest_value.get("upgrade_authorization")
+        if (not isinstance(upgrade_authorization, dict)
+                or upgrade_authorization.get("schema_version") != UPGRADE_APPROVAL_SCHEMA):
+            raise EnrollmentError("QTC_UPGRADE_AUTHORIZATION_INVALID")
     try:
         qtc._verify_signature(owner_approval, public_key,
                               code="QTC_OWNER_APPROVAL_SIGNATURE_INVALID")
@@ -1665,7 +1976,7 @@ def _validate_staging_manifest(plan: dict, manifest_value: object,
             raise EnrollmentError("QTC_OWNER_APPROVAL_TIMESTAMP_INVALID")
         if expires_at <= approved_at:
             raise EnrollmentError("QTC_OWNER_APPROVAL_LIFETIME_INVALID")
-        if expires_at <= current:
+        if check_expiry and expires_at <= current:
             raise EnrollmentError("QTC_OWNER_APPROVAL_EXPIRED")
         if expires_at - approved_at > timedelta(seconds=OWNER_APPROVAL_MAX_LIFETIME_SECONDS):
             raise EnrollmentError("QTC_OWNER_APPROVAL_LIFETIME_INVALID")
@@ -1723,8 +2034,8 @@ def _fixed_regular(path: Path, *, mode: int,
     return info
 
 
-def _require_publisher_context() -> None:
-    """Require the fixed root-owned publisher and a sanitized interpreter."""
+def _require_publisher_context_at(source_root: Path, entrypoint: Path) -> None:
+    """Require one fixed root-owned publisher and a sanitized interpreter."""
     if os.geteuid() != PUBLISHER_OWNER:
         raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
     raw = Path(__file__)
@@ -1732,7 +2043,7 @@ def _require_publisher_context() -> None:
         current = raw.resolve(strict=True)
     except OSError as exc:
         raise EnrollmentError("QTC_PUBLISHER_ENTRYPOINT_REQUIRED") from exc
-    if raw.is_symlink() or current != PUBLISHER_ENTRYPOINT:
+    if raw.is_symlink() or current != entrypoint:
         raise EnrollmentError("QTC_PUBLISHER_ENTRYPOINT_REQUIRED")
     if (os.environ.get("PYTHONPATH") or os.environ.get("PYTHONUSERBASE")
             or os.environ.get("PYTHONHOME")
@@ -1746,19 +2057,32 @@ def _require_publisher_context() -> None:
         raise EnrollmentError("QTC_TRUSTED_INTERPRETER_REQUIRED") from exc
     if actual_interpreter != expected_interpreter:
         raise EnrollmentError("QTC_TRUSTED_INTERPRETER_REQUIRED")
-    _fixed_regular(PUBLISHER_ENTRYPOINT, mode=0o600,
+    _fixed_regular(entrypoint, mode=0o600,
                    code="QTC_PUBLISHER_ENTRYPOINT_CUSTODY_INVALID")
-    _fixed_directory(PUBLISHER_SOURCE_ROOT,
+    _fixed_directory(source_root,
                      code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
 
 
-def _verify_publisher_source(plan: dict) -> None:
+def _require_publisher_context() -> None:
+    """Require the original fixed root-owned publisher and a sanitized interpreter."""
+    _require_publisher_context_at(PUBLISHER_SOURCE_ROOT, PUBLISHER_ENTRYPOINT)
+
+
+def _require_upgrade_publisher_context() -> None:
+    """Require the separately staged, fixed upgrade publisher."""
+    _require_publisher_context_at(UPGRADE_PUBLISHER_SOURCE_ROOT,
+                                  UPGRADE_PUBLISHER_ENTRYPOINT)
+
+
+def _verify_publisher_source(plan: dict, *, source_root: Path | None = None) -> None:
     """Verify the complete root-owned helper/import closure before effects."""
-    _fixed_directory(PUBLISHER_ROOT, code="QTC_PUBLISHER_ROOT_CUSTODY_INVALID")
-    _fixed_directory(PUBLISHER_SOURCE_ROOT, code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
+    source_root = PUBLISHER_SOURCE_ROOT if source_root is None else Path(source_root)
+    publisher_root = source_root.parent
+    _fixed_directory(publisher_root, code="QTC_PUBLISHER_ROOT_CUSTODY_INVALID")
+    _fixed_directory(source_root, code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
     expected = set(qtc.REQUIRED_BUNDLE_FILES)
     observed: set[str] = set()
-    for current, directories, files in os.walk(PUBLISHER_SOURCE_ROOT, topdown=True,
+    for current, directories, files in os.walk(source_root, topdown=True,
                                                followlinks=False):
         current_path = Path(current)
         for name in [*directories, *files]:
@@ -1771,7 +2095,7 @@ def _verify_publisher_source(plan: dict) -> None:
                         or stat.S_IMODE(info.st_mode) != 0o700):
                     raise EnrollmentError("QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
             elif stat.S_ISREG(info.st_mode):
-                relative = path.relative_to(PUBLISHER_SOURCE_ROOT).as_posix()
+                relative = path.relative_to(source_root).as_posix()
                 observed.add(relative)
                 if (relative not in expected or info.st_uid != PUBLISHER_OWNER
                         or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600):
@@ -1784,7 +2108,7 @@ def _verify_publisher_source(plan: dict) -> None:
     if not isinstance(expected_digests, dict) or set(expected_digests) != expected:
         raise EnrollmentError("QTC_PUBLISHER_SOURCE_BINDING_INVALID")
     for relative, expected_digest in expected_digests.items():
-        path = PUBLISHER_SOURCE_ROOT / relative
+        path = source_root / relative
         if _file_digest(path) != expected_digest:
             raise EnrollmentError("QTC_PUBLISHER_SOURCE_DIGEST_MISMATCH:" + relative)
 
@@ -1847,7 +2171,10 @@ def _read_publisher_inputs(expected_package_digest: str) -> tuple[dict, dict, di
             or manifest_value.get("owner_approval", {}).get("manifest_digest")
             != template["owner_approval"].get("manifest_digest")):
         raise EnrollmentError("QTC_OWNER_APPROVAL_TEMPLATE_INVALID")
-    owner_approval = _validate_staging_manifest(plan, manifest_value, public_key)
+    owner_approval = _validate_staging_manifest(
+        plan, manifest_value, public_key,
+        allow_upgrade=isinstance(manifest_value, dict)
+        and "upgrade_authorization" in manifest_value)
     if owner_approval["review_package_identity"] != expected_package_digest:
         raise EnrollmentError("QTC_OWNER_APPROVAL_PACKAGE_BINDING_INVALID")
     approved_plan = _derive_approved_plan(plan)
@@ -1874,7 +2201,8 @@ def _publication_state_read() -> dict | None:
                 "plan_digest", "bundle_digest", "source_bundle_digest", "manifest_digest",
                 "published_artifacts", "production_access", "qualification_execution",
                 "sanitized", "reason_codes"}
-    if (not isinstance(value, dict) or set(value) != required
+    allowed = required | {"upgrade_transaction_id"}
+    if (not isinstance(value, dict) or set(value) not in (required, allowed)
             or value["schema_version"] != PUBLICATION_STATE_VERSION
             or value["status"] not in {"PUBLISHING", "PUBLISHED", "RECONCILIATION_REQUIRED"}
             or not isinstance(value["published_artifacts"], list)
@@ -1882,6 +2210,10 @@ def _publication_state_read() -> dict | None:
             or value["qualification_execution"] != "not_started"
             or value["sanitized"] is not True
             or not isinstance(value["reason_codes"], list)):
+        raise EnrollmentError("QTC_PUBLICATION_STATE_INVALID")
+    if "upgrade_transaction_id" in value and (
+            not isinstance(value["upgrade_transaction_id"], str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", value["upgrade_transaction_id"])):
         raise EnrollmentError("QTC_PUBLICATION_STATE_INVALID")
     return value
 
@@ -1895,6 +2227,217 @@ def _publication_state_write(value: dict, *, exclusive: bool = False) -> None:
                    code="QTC_PUBLICATION_STATE_CUSTODY_INVALID")
     _write_json(PUBLICATION_STATE, value, owner=PUBLISHER_OWNER, mode=0o600)
     _fsync_directory(PUBLICATION_STATE.parent)
+
+
+UPGRADE_STATE_VERSION = "pocketlab-lite.qtc-upgrade-state/v1"
+
+
+def _upgrade_state_read() -> dict | None:
+    if not UPGRADE_STATE.exists():
+        return None
+    _fixed_regular(UPGRADE_STATE, mode=0o600,
+                   code="QTC_UPGRADE_STATE_CUSTODY_INVALID")
+    try:
+        value = p.decode(UPGRADE_STATE.read_bytes())
+    except (OSError, ValueError, TypeError) as exc:
+        raise EnrollmentError("QTC_UPGRADE_STATE_INVALID") from exc
+    required = {"schema_version", "transaction_id", "status", "phase", "previous",
+                "replacement", "preserved_paths", "effects", "reason_codes",
+                "production_access", "qualification_execution", "sanitized"}
+    if (not isinstance(value, dict) or set(value) != required
+            or value["schema_version"] != UPGRADE_STATE_VERSION
+            or value["status"] not in {"PREPARED", "HISTORICAL_PRESERVED", "PUBLISHED",
+                                       "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
+                                       "COMPLETED", "ROLLED_BACK", "ROLLING_BACK",
+                                       "RECONCILIATION_REQUIRED"}
+            or not isinstance(value["phase"], str)
+            or not isinstance(value["previous"], dict)
+            or not isinstance(value["replacement"], dict)
+            or not isinstance(value["preserved_paths"], list)
+            or not isinstance(value["effects"], list)
+            or not isinstance(value["reason_codes"], list)
+            or value["production_access"] is not False
+            or value["qualification_execution"] != "not_started"
+            or value["sanitized"] is not True):
+        raise EnrollmentError("QTC_UPGRADE_STATE_INVALID")
+    return value
+
+
+def _upgrade_state_write(value: dict) -> None:
+    if UPGRADE_STATE.is_symlink():
+        raise EnrollmentError("QTC_UPGRADE_STATE_CUSTODY_INVALID")
+    if UPGRADE_STATE.exists():
+        _fixed_regular(UPGRADE_STATE, mode=0o600,
+                       code="QTC_UPGRADE_STATE_CUSTODY_INVALID")
+    else:
+        _check_ancestor_custody(UPGRADE_STATE.parent, PUBLISHER_OWNER)
+    _write_json(UPGRADE_STATE, value, owner=PUBLISHER_OWNER, mode=0o600)
+    _fsync_directory(UPGRADE_STATE.parent)
+
+
+def _upgrade_state_new(transaction_id: str, previous: dict, replacement: dict) -> dict:
+    return {
+        "schema_version": UPGRADE_STATE_VERSION,
+        "transaction_id": transaction_id,
+        "status": "PREPARED",
+        "phase": "PREPARED",
+        "previous": previous,
+        "replacement": replacement,
+        "preserved_paths": [],
+        "effects": [],
+        "reason_codes": [],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+
+
+def _upgrade_state_advance(state: dict, status: str, phase: str,
+                           *, effect: str | None = None) -> dict:
+    state = dict(state)
+    state["status"] = status
+    state["phase"] = phase
+    if effect:
+        state["effects"] = sorted(set([*(state.get("effects") or []), effect]))
+    _upgrade_state_write(state)
+    return state
+
+
+def _read_fixed_json(path: Path, *, mode: int, code: str) -> dict:
+    _fixed_regular(path, mode=mode, code=code)
+    try:
+        value = p.decode(path.read_bytes())
+    except (OSError, ValueError, TypeError) as exc:
+        raise EnrollmentError(code) from exc
+    if not isinstance(value, dict):
+        raise EnrollmentError(code)
+    return value
+
+
+def _historical_installation_binding() -> tuple[dict, dict]:
+    """Read and validate the currently effective installation before upgrade."""
+    publication = _publication_state_read()
+    if publication is None or publication["status"] != "PUBLISHED":
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PUBLICATION_REQUIRED")
+    plan = _protected_plan()
+    try:
+        manifest = _read_fixed_json(PROTECTED_STAGING_MANIFEST, mode=0o600,
+                                    code="QTC_UPGRADE_PREVIOUS_MANIFEST_INVALID")
+        public_key = OWNER_APPROVAL_PUBLIC_KEY_PATH.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_ARTIFACT_INVALID") from exc
+    if not qtc._hex(public_key, 64):
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_KEY_INVALID")
+    source_materialization = plan["bundle"]["source_materialization"]
+    _verify_published_artifacts(
+        plan, manifest, public_key,
+        source_bundle_digest=source_materialization["sha256"],
+        source_bundle_size=source_materialization["size"],
+        check_expiry=False)
+    if (publication["plan_id"] != plan["plan_id"]
+            or publication["plan_digest"] != _plan_digest(plan)
+            or publication["bundle_digest"] != p.digest(plan["bundle"])
+            or publication["source_bundle_digest"] != source_materialization["sha256"]
+            or publication["manifest_digest"] != p.digest(manifest)):
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PUBLICATION_BINDING_INVALID")
+    enrollment = _enrollment_state()
+    qli_digest = None
+    qli_policy = None
+    qtc_policy = None
+    if QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink():
+        qli_policy, qli_digest = load()
+        require_complete_qli_policy(qli_policy)
+        if (qli_policy["source_head"] != plan["source_identity"]["commit"]
+                or qli_policy["source_tree"] != plan["source_identity"]["tree"]):
+            raise EnrollmentError("QTC_UPGRADE_PREVIOUS_QLI_BINDING_INVALID")
+        if qtc.POLICY_PATH.exists() or qtc.POLICY_PATH.is_symlink():
+            try:
+                qtc_policy, _qtc_digest, _checked = qtc.load_provisioning_policy(
+                    qli_policy, qli_digest, allow_administrator=True)
+            except (OSError, ValueError, TypeError, KeyError, qtc.QTCError) as exc:
+                raise EnrollmentError("QTC_UPGRADE_PREVIOUS_QTC_POLICY_INVALID") from exc
+    previous = {
+        "package_identity": publication["package_identity"],
+        "plan_id": plan["plan_id"],
+        "plan_digest": _plan_digest(plan),
+        "bundle_digest": p.digest(plan["bundle"]),
+        "source_bundle_digest": source_materialization["sha256"],
+        "source_commit": plan["source_identity"]["commit"],
+        "source_tree": plan["source_identity"]["tree"],
+        "publication_transaction_id": publication["transaction_id"],
+        "publication_manifest_digest": p.digest(manifest),
+        "enrollment_plan_id": enrollment.get("plan_id") if enrollment else None,
+        "enrollment_status": enrollment.get("status") if enrollment else "NOT_ESTABLISHED",
+        "qli_policy_digest": qli_digest,
+        "qli_policy_revision": qli_policy.get("policy_revision") if qli_policy else None,
+        "authority_epoch": qli_policy.get("authority_epoch") if qli_policy else None,
+        "delegation_revision": qli_policy.get("delegation_revision") if qli_policy else None,
+        "qtc_policy_revision": qtc_policy.get("policy_revision") if qtc_policy else None,
+        "qtc_authority_epoch": qtc_policy.get("authority_epoch") if qtc_policy else None,
+        "qtc_delegation_revision": qtc_policy.get("delegation_revision") if qtc_policy else None,
+        "owner_key_id": OWNER_APPROVAL_KEY_ID,
+        "owner_public_key": public_key,
+    }
+    return previous, {"publication": publication, "plan": plan, "manifest": manifest,
+                      "public_key": public_key, "enrollment": enrollment,
+                      "qli_policy": qli_policy, "qli_digest": qli_digest}
+
+
+def _historical_upgrade_binding_for_retry(plan: dict, package_identity: str,
+                                          upgrade_state: dict) -> tuple[dict, dict]:
+    """Re-read the preserved old installation after an interrupted switch.
+
+    Once replacement writes begin, the live publication record intentionally
+    becomes PUBLISHING and may contain a mixed-but-not-ready set of files.  A
+    retry must therefore bind to the durable historical copies, never infer
+    the previous version from that mixed live view.
+    """
+    if (upgrade_state.get("status") not in {
+            "HISTORICAL_PRESERVED", "PUBLISHED", "SOURCE_MATERIALIZED",
+            "ENROLLMENT_RECONCILIATION", "COMPLETED"}
+            or upgrade_state.get("replacement", {}).get("package_identity") != package_identity
+            or upgrade_state.get("replacement", {}).get("plan_id") != plan.get("plan_id")):
+        raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+    previous_root = (UPGRADE_TRANSACTION_ROOT / upgrade_state["transaction_id"] / "previous")
+    previous = _read_fixed_json(
+        previous_root / "binding.json", mode=0o600,
+        code="QTC_UPGRADE_PREVIOUS_BINDING_INVALID")
+    old_plan = _read_fixed_json(
+        previous_root / "plan.json", mode=0o600,
+        code="QTC_UPGRADE_PREVIOUS_PLAN_INVALID")
+    old_manifest = _read_fixed_json(
+        previous_root / "staging-manifest.json", mode=0o600,
+        code="QTC_UPGRADE_PREVIOUS_MANIFEST_INVALID")
+    old_key_path = previous_root / "owner-approval.pub"
+    _fixed_regular(old_key_path, mode=0o644, code="QTC_UPGRADE_PREVIOUS_KEY_INVALID")
+    old_key = old_key_path.read_text(encoding="ascii").strip()
+    old_publication = _read_fixed_json(
+        previous_root / "publication-state.json", mode=0o600,
+        code="QTC_UPGRADE_PREVIOUS_PUBLICATION_INVALID")
+    if (old_publication.get("status") != "PUBLISHED"
+            or old_publication.get("package_identity") != previous.get("package_identity")
+            or old_publication.get("plan_id") != old_plan.get("plan_id")
+            or old_publication.get("plan_digest") != _plan_digest(old_plan)
+            or old_publication.get("bundle_digest") != p.digest(old_plan["bundle"])
+            or old_publication.get("manifest_digest") != p.digest(old_manifest)):
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PUBLICATION_BINDING_INVALID")
+    _validate_staging_manifest(old_plan, old_manifest, old_key, check_expiry=False)
+    old_bundle = previous_root / "reviewed-source.bundle"
+    materialization = old_plan["bundle"]["source_materialization"]
+    old_info = _fixed_regular(old_bundle, mode=0o600,
+                              code="QTC_UPGRADE_PREVIOUS_SOURCE_BUNDLE_INVALID")
+    if (old_info.st_size != materialization["size"]
+            or _file_digest(old_bundle) != materialization["sha256"]):
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_SOURCE_BUNDLE_INVALID")
+    if (previous.get("plan_id") != old_plan.get("plan_id")
+            or previous.get("plan_digest") != _plan_digest(old_plan)
+            or previous.get("bundle_digest") != p.digest(old_plan["bundle"])
+            or previous.get("source_bundle_digest") != materialization["sha256"]
+            or previous.get("owner_public_key") != old_key):
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_BINDING_INVALID")
+    return previous, {"plan": old_plan, "manifest": old_manifest,
+                      "public_key": old_key, "enrollment": _enrollment_state(),
+                      "qli_policy": None, "qli_digest": previous.get("qli_policy_digest")}
 
 
 def _fsync_directory(path: Path) -> None:
@@ -2029,7 +2572,8 @@ def _publish_file(source: Path, destination: Path, *, mode: int,
 
 
 def _verify_published_artifacts(plan: dict, manifest_value: dict, public_key: str,
-                                *, source_bundle_digest: str, source_bundle_size: int) -> None:
+                                *, source_bundle_digest: str, source_bundle_size: int,
+                                check_expiry: bool = True) -> None:
     owner_authorization = plan.get("owner_authorization", {})
     if owner_authorization.get("status") == "OWNER_AUTHORIZATION_REQUIRED":
         expected_plan = _derive_approved_plan(plan)
@@ -2052,7 +2596,10 @@ def _verify_published_artifacts(plan: dict, manifest_value: dict, public_key: st
         raise EnrollmentError("QTC_PUBLICATION_READBACK_INVALID") from exc
     if observed_plan != expected_plan or observed_key != public_key:
         raise EnrollmentError("QTC_PUBLICATION_READBACK_MISMATCH")
-    _validate_staging_manifest(plan, observed_manifest, observed_key)
+    _validate_staging_manifest(
+        plan, observed_manifest, observed_key, check_expiry=check_expiry,
+        allow_upgrade=isinstance(observed_manifest, dict)
+        and "upgrade_authorization" in observed_manifest)
     if p.canonical(observed_manifest) != p.canonical(manifest_value):
         raise EnrollmentError("QTC_PUBLICATION_READBACK_MISMATCH")
     source_info = PROTECTED_SOURCE_MATERIALIZATION.stat()
@@ -2098,6 +2645,424 @@ def _ensure_fixed_enrollment_entrypoint(plan: dict) -> None:
     _publish_file(source, ENROLLMENT_ENTRYPOINT, mode=0o755,
                   transaction_id=plan["plan_id"], expected_digest=expected,
                   expected_size=source.stat().st_size, source_mode=0o755)
+
+
+def _ensure_upgrade_enrollment_entrypoint(plan: dict, upgrade_state: dict) -> None:
+    """Replace the old wrapper only after its historical copy is preserved."""
+    source = PROTECTED_STAGED_SOURCE / "scripts/dev/lite/qli-enroll"
+    expected = plan["bundle"]["file_digests"].get("scripts/dev/lite/qli-enroll")
+    if not isinstance(expected, str) or not source.is_file() or source.is_symlink():
+        raise EnrollmentError("QTC_ENROLLMENT_ENTRYPOINT_BINDING_INVALID")
+    if ENROLLMENT_ENTRYPOINT.exists() or ENROLLMENT_ENTRYPOINT.is_symlink():
+        _fixed_regular(ENROLLMENT_ENTRYPOINT, mode=0o755,
+                       code="QTC_ENROLLMENT_ENTRYPOINT_CUSTODY_INVALID")
+        if _file_digest(ENROLLMENT_ENTRYPOINT) == expected:
+            return
+        previous = (UPGRADE_TRANSACTION_ROOT / upgrade_state["transaction_id"]
+                    / "previous" / "qli-enroll")
+        if not previous.exists() or previous.is_symlink():
+            raise EnrollmentError("QTC_UPGRADE_ENTRYPOINT_CONFLICT")
+        old_digest = _file_digest(previous)
+        _replace_protected_file(
+            source, ENROLLMENT_ENTRYPOINT, mode=0o755,
+            old_digest=old_digest, new_digest=expected,
+            source_size=source.stat().st_size, transaction_id=upgrade_state["transaction_id"],
+            source_mode=0o755)
+        return
+    _ensure_fixed_enrollment_entrypoint(plan)
+
+
+@contextmanager
+def _upgrade_transaction():
+    """Serialize protected upgrade admission without changing the host lock model."""
+    try:
+        fd = os.open(UPGRADE_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError as exc:
+        raise EnrollmentError("QTC_UPGRADE_LOCK_UNAVAILABLE") from exc
+    try:
+        info = os.fstat(fd)
+        if (info.st_uid != PUBLISHER_OWNER or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) != 0o600):
+            raise EnrollmentError("QTC_UPGRADE_LOCK_CUSTODY_INVALID")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise EnrollmentError("QTC_UPGRADE_CONCURRENT") from exc
+        yield
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+
+def _copy_preserved_file(source: Path, destination: Path, *, mode: int,
+                         expected_digest: str) -> None:
+    """Copy a historical regular artifact into a root-owned transaction record."""
+    source_info = _fixed_regular(source, mode=mode,
+                                 code="QTC_UPGRADE_PREVIOUS_ARTIFACT_INVALID")
+    if _file_digest(source) != expected_digest:
+        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_ARTIFACT_CHANGED")
+    if destination.exists() or destination.is_symlink():
+        _fixed_regular(destination, mode=mode,
+                       code="QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+        if _file_digest(destination) != expected_digest:
+            raise EnrollmentError("QTC_UPGRADE_TRANSACTION_ARTIFACT_CHANGED")
+        return
+    _check_ancestor_custody(destination.parent, PUBLISHER_OWNER)
+    temporary = destination.parent / (".qtc-preserve-" + secrets.token_hex(8))
+    try:
+        with source.open("rb") as source_stream, temporary.open("xb") as target_stream:
+            shutil.copyfileobj(source_stream, target_stream, length=128 * 1024)
+            target_stream.flush()
+            os.fsync(target_stream.fileno())
+        os.chmod(temporary, mode)
+        if PUBLISHER_OWNER != os.geteuid():
+            os.chown(temporary, PUBLISHER_OWNER, -1)
+        if _file_digest(temporary) != expected_digest:
+            raise EnrollmentError("QTC_UPGRADE_TRANSACTION_DIGEST_MISMATCH")
+        os.replace(temporary, destination)
+        _fsync_directory(destination.parent)
+        _fixed_regular(destination, mode=mode,
+                       code="QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+    except EnrollmentError:
+        raise
+    except OSError as exc:
+        raise EnrollmentError("QTC_UPGRADE_TRANSACTION_PRESERVATION_FAILED") from exc
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _replace_protected_file(source: Path, destination: Path, *, mode: int,
+                            old_digest: str, new_digest: str,
+                            source_size: int, transaction_id: str,
+                            source_mode: int = 0o600) -> None:
+    """Replace one known protected file only after proving its old identity."""
+    destination_info = _fixed_regular(destination, mode=mode,
+                                     code="QTC_UPGRADE_PROTECTED_CUSTODY_INVALID")
+    source_info = _fixed_regular(source, mode=source_mode,
+                                 code="QTC_UPGRADE_REPLACEMENT_CUSTODY_INVALID")
+    if source_info.st_size != source_size or _file_digest(source) != new_digest:
+        raise EnrollmentError("QTC_UPGRADE_REPLACEMENT_CHANGED")
+    current_digest = _file_digest(destination)
+    # A crash after the rename but before the following durable phase leaves
+    # the exact replacement in place.  Treat that one state as an idempotent
+    # retry; any other unexpected bytes remain a hard conflict.
+    if current_digest == new_digest:
+        return
+    if current_digest != old_digest:
+        raise EnrollmentError("QTC_UPGRADE_PROTECTED_STATE_CHANGED")
+    temporary = destination.parent / (".qtc-upgrade-" + transaction_id + "-" + destination.name)
+    try:
+        with source.open("rb") as source_stream, temporary.open("xb") as target_stream:
+            shutil.copyfileobj(source_stream, target_stream, length=128 * 1024)
+            target_stream.flush()
+            os.fsync(target_stream.fileno())
+        os.chmod(temporary, mode)
+        if PUBLISHER_OWNER != os.geteuid():
+            os.chown(temporary, PUBLISHER_OWNER, -1)
+        if _file_digest(temporary) != new_digest:
+            raise EnrollmentError("QTC_UPGRADE_REPLACEMENT_DIGEST_MISMATCH")
+        current_info = destination.lstat()
+        if ((current_info.st_dev, current_info.st_ino, current_info.st_mtime_ns)
+                != (destination_info.st_dev, destination_info.st_ino, destination_info.st_mtime_ns)):
+            raise EnrollmentError("QTC_UPGRADE_PROTECTED_STATE_CHANGED")
+        os.replace(temporary, destination)
+        _fsync_directory(destination.parent)
+        _fixed_regular(destination, mode=mode,
+                       code="QTC_UPGRADE_PROTECTED_CUSTODY_INVALID")
+    except EnrollmentError:
+        raise
+    except OSError as exc:
+        raise EnrollmentError("QTC_UPGRADE_PROTECTED_WRITE_FAILED") from exc
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _upgrade_publication_state(plan: dict, package_identity: str,
+                               manifest_value: dict, source_digest: str,
+                               transaction_id: str, status: str) -> dict:
+    state = {
+        "schema_version": PUBLICATION_STATE_VERSION, "status": status,
+        "transaction_id": transaction_id, "plan_id": plan["plan_id"],
+        "package_identity": package_identity, "plan_digest": _plan_digest(plan),
+        "bundle_digest": p.digest(plan["bundle"]), "source_bundle_digest": source_digest,
+        "manifest_digest": p.digest(manifest_value), "published_artifacts": [
+            "plan", "owner_approval_public_key", "staging_manifest", "source_materialization"],
+        "upgrade_transaction_id": transaction_id, "production_access": False,
+        "qualification_execution": "not_started", "sanitized": True, "reason_codes": [],
+    }
+    return state
+
+
+def upgrade_approved_package(expected_package_digest: str) -> dict:
+    """Stage one explicitly Owner-authorized replacement beside the old install."""
+    _require_upgrade_publisher_context()
+    if os.geteuid() != PUBLISHER_OWNER:
+        raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
+    plan, approved_plan, manifest_value, public_key, source_bundle, previous, details = \
+        _read_upgrade_inputs(expected_package_digest)
+    source_materialization = plan["bundle"]["source_materialization"]
+    transaction_id = plan["plan_id"]
+    with _upgrade_transaction():
+        existing_upgrade = _upgrade_state_read()
+        if existing_upgrade is not None:
+            if (existing_upgrade["transaction_id"] != transaction_id
+                    or existing_upgrade["replacement"].get("package_identity")
+                    != expected_package_digest):
+                raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+            if existing_upgrade["status"] in {"PUBLISHED", "SOURCE_MATERIALIZED",
+                                               "ENROLLMENT_RECONCILIATION", "COMPLETED"}:
+                return {"status": "UPGRADE_PUBLICATION_REUSED",
+                        "transaction_id": transaction_id,
+                        "package_identity": expected_package_digest,
+                        "upgrade_state": str(UPGRADE_STATE),
+                        "publication_state": str(PUBLICATION_STATE),
+                        "production_access": False,
+                        "qualification_execution": "not_started", "sanitized": True}
+            if existing_upgrade["status"] not in {"PREPARED", "HISTORICAL_PRESERVED"}:
+                raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+        transaction = UPGRADE_TRANSACTION_ROOT / transaction_id
+        previous_root = transaction / "previous"
+        replacement_root = transaction / "replacement"
+        if transaction.exists() or transaction.is_symlink():
+            if existing_upgrade is None:
+                raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+        else:
+            transaction.mkdir(mode=0o700)
+            previous_root.mkdir(mode=0o700)
+            replacement_root.mkdir(mode=0o700)
+            _fixed_directory(transaction)
+            _fixed_directory(previous_root)
+            _fixed_directory(replacement_root)
+        replacement = _upgrade_replacement_binding(
+            plan, expected_package_digest, _load_review_package(UPGRADE_INPUT_PACKAGE)["upgrade_contract"])
+        state = existing_upgrade or _upgrade_state_new(transaction_id, previous, replacement)
+        if state["previous"] != previous or state["replacement"] != replacement:
+            raise EnrollmentError("QTC_UPGRADE_BINDING_CHANGED")
+        if state["status"] == "PREPARED":
+            _write_json(previous_root / "binding.json", previous, owner=PUBLISHER_OWNER, mode=0o600)
+            _copy_preserved_file(PUBLICATION_STATE, previous_root / "publication-state.json",
+                                 mode=0o600, expected_digest=_file_digest(PUBLICATION_STATE))
+            _copy_preserved_file(PROTECTED_PLAN, previous_root / "plan.json", mode=0o600,
+                                 expected_digest=_file_digest(PROTECTED_PLAN))
+            _copy_preserved_file(PROTECTED_STAGING_MANIFEST, previous_root / "staging-manifest.json",
+                                 mode=0o600, expected_digest=_file_digest(PROTECTED_STAGING_MANIFEST))
+            _copy_preserved_file(OWNER_APPROVAL_PUBLIC_KEY_PATH, previous_root / "owner-approval.pub",
+                                 mode=0o644, expected_digest=_file_digest(OWNER_APPROVAL_PUBLIC_KEY_PATH))
+            _copy_preserved_file(PROTECTED_SOURCE_MATERIALIZATION,
+                                 previous_root / "reviewed-source.bundle", mode=0o600,
+                                 expected_digest=_file_digest(PROTECTED_SOURCE_MATERIALIZATION))
+            if qtc.POLICY_PATH.exists() or qtc.POLICY_PATH.is_symlink():
+                _copy_preserved_file(qtc.POLICY_PATH, previous_root / "qtc-provisioning.json",
+                                     mode=0o644, expected_digest=_file_digest(qtc.POLICY_PATH))
+            if QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink():
+                _copy_preserved_file(QLI_POLICY_PATH, previous_root / "qli-policy.json",
+                                     mode=0o644, expected_digest=_file_digest(QLI_POLICY_PATH))
+            if ENROLLMENT_ENTRYPOINT.exists() or ENROLLMENT_ENTRYPOINT.is_symlink():
+                _copy_preserved_file(ENROLLMENT_ENTRYPOINT, previous_root / "qli-enroll",
+                                     mode=0o755, expected_digest=_file_digest(ENROLLMENT_ENTRYPOINT))
+            if PROTECTED_STAGED_SOURCE.exists() or PROTECTED_STAGED_SOURCE.is_symlink():
+                if PROTECTED_STAGED_SOURCE.is_symlink() or not PROTECTED_STAGED_SOURCE.is_dir():
+                    raise EnrollmentError("QTC_UPGRADE_PREVIOUS_SOURCE_CUSTODY_INVALID")
+                _verify_protected_git_source(details["plan"], root=PROTECTED_STAGED_SOURCE,
+                                             owner=PUBLISHER_OWNER)
+                preserved_source = previous_root / "protected-source"
+                if preserved_source.exists() or preserved_source.is_symlink():
+                    raise EnrollmentError("QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+                os.replace(PROTECTED_STAGED_SOURCE, preserved_source)
+                _fsync_directory(previous_root)
+                state["preserved_paths"].append(str(preserved_source))
+            state["preserved_paths"].extend([
+                str(previous_root / name) for name in
+                ("publication-state.json", "plan.json", "staging-manifest.json",
+                 "owner-approval.pub", "reviewed-source.bundle")])
+            state = _upgrade_state_advance(state, "HISTORICAL_PRESERVED",
+                                           "HISTORICAL_PRESERVED",
+                                           effect="historical_installation_preserved")
+        if state["status"] == "HISTORICAL_PRESERVED":
+            publication_state = _upgrade_publication_state(
+                plan, expected_package_digest, manifest_value,
+                source_materialization["sha256"], transaction_id, "PUBLISHING")
+            _publication_state_write(publication_state)
+            replacement_plan = replacement_root / "plan.json"
+            replacement_manifest = replacement_root / "staging-manifest.json"
+            replacement_key = replacement_root / "owner-approval.pub"
+            replacement_bundle = replacement_root / "reviewed-source.bundle"
+            _write_json(replacement_plan, approved_plan, owner=PUBLISHER_OWNER, mode=0o600)
+            _write_json(replacement_manifest, manifest_value, owner=PUBLISHER_OWNER, mode=0o600)
+            _copy_preserved_file(UPGRADE_INPUT_PUBLIC_KEY, replacement_key, mode=0o600,
+                                 expected_digest=_file_digest(UPGRADE_INPUT_PUBLIC_KEY))
+            _copy_preserved_file(source_bundle, replacement_bundle, mode=0o600,
+                                 expected_digest=source_materialization["sha256"])
+            _replace_protected_file(replacement_plan, PROTECTED_PLAN, mode=0o600,
+                                    old_digest=_file_digest(previous_root / "plan.json"),
+                                    new_digest=_file_digest(replacement_plan),
+                                    source_size=replacement_plan.stat().st_size,
+                                    transaction_id=transaction_id)
+            _replace_protected_file(replacement_key, OWNER_APPROVAL_PUBLIC_KEY_PATH, mode=0o644,
+                                    old_digest=_file_digest(previous_root / "owner-approval.pub"),
+                                    new_digest=_file_digest(replacement_key),
+                                    source_size=replacement_key.stat().st_size,
+                                    transaction_id=transaction_id)
+            _replace_protected_file(replacement_manifest, PROTECTED_STAGING_MANIFEST, mode=0o600,
+                                    old_digest=_file_digest(previous_root / "staging-manifest.json"),
+                                    new_digest=_file_digest(replacement_manifest),
+                                    source_size=replacement_manifest.stat().st_size,
+                                    transaction_id=transaction_id)
+            _replace_protected_file(replacement_bundle, PROTECTED_SOURCE_MATERIALIZATION, mode=0o600,
+                                    old_digest=_file_digest(previous_root / "reviewed-source.bundle"),
+                                    new_digest=_file_digest(replacement_bundle),
+                                    source_size=replacement_bundle.stat().st_size,
+                                    transaction_id=transaction_id)
+            _verify_published_artifacts(
+                plan, manifest_value, public_key,
+                source_bundle_digest=source_materialization["sha256"],
+                source_bundle_size=source_materialization["size"])
+            publication_state = _upgrade_publication_state(
+                plan, expected_package_digest, manifest_value,
+                source_materialization["sha256"], transaction_id, "PUBLISHED")
+            _publication_state_write(publication_state)
+            state = _upgrade_state_advance(state, "PUBLISHED", "PUBLISHED",
+                                           effect="replacement_publication_verified")
+        return {"status": "UPGRADE_PUBLICATION_PUBLISHED", "transaction_id": transaction_id,
+                "package_identity": expected_package_digest, "previous_package_identity": previous["package_identity"],
+                "publication_state": str(PUBLICATION_STATE), "upgrade_state": str(UPGRADE_STATE),
+                "materialization": "PENDING", "enrollment": "NOT_EXECUTED",
+                "production_access": False, "qualification_execution": "not_started", "sanitized": True}
+
+
+def rollback_upgrade(transaction_id: str) -> dict:
+    """Restore one preserved publication before enrollment transition effects begin."""
+    _require_upgrade_publisher_context()
+    if os.geteuid() != PUBLISHER_OWNER:
+        raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
+    if (not isinstance(transaction_id, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", transaction_id)):
+        raise EnrollmentError("QTC_UPGRADE_TRANSACTION_ID_INVALID")
+    with _upgrade_transaction():
+        state = _upgrade_state_read()
+        if state is None or state["transaction_id"] != transaction_id:
+            raise EnrollmentError("QTC_UPGRADE_TRANSACTION_REQUIRED")
+        if state["status"] == "ROLLED_BACK":
+            return {"status": "UPGRADE_ROLLBACK_REUSED", "transaction_id": transaction_id,
+                    "publication_state": str(PUBLICATION_STATE),
+                    "production_access": False, "qualification_execution": "not_started",
+                    "sanitized": True}
+        if state["status"] not in {"PUBLISHED", "SOURCE_MATERIALIZED"}:
+            raise EnrollmentError("QTC_UPGRADE_ROLLBACK_REQUIRES_RECONCILIATION")
+        current_enrollment = _enrollment_state()
+        if (current_enrollment is not None
+                and current_enrollment.get("plan_id") == state["replacement"].get("plan_id")):
+            raise EnrollmentError("QTC_UPGRADE_ROLLBACK_AFTER_ENROLLMENT_UNSUPPORTED")
+        transaction = UPGRADE_TRANSACTION_ROOT / transaction_id
+        previous_root = transaction / "previous"
+        replacement_root = transaction / "replacement"
+        if (transaction.is_symlink() or not transaction.is_dir()
+                or previous_root.is_symlink() or not previous_root.is_dir()
+                or replacement_root.is_symlink() or not replacement_root.is_dir()):
+            raise EnrollmentError("QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+        state = _upgrade_state_advance(state, "ROLLING_BACK", "ROLLING_BACK")
+        try:
+            current_plan = _read_fixed_json(PROTECTED_PLAN, mode=0o600,
+                                            code="QTC_UPGRADE_CURRENT_STATE_INVALID")
+            if current_plan["plan_id"] != state["replacement"]["plan_id"]:
+                raise EnrollmentError("QTC_UPGRADE_CURRENT_STATE_INVALID")
+            current_state = _publication_state_read()
+            if (current_state is None
+                    or current_state["plan_id"] != state["replacement"]["plan_id"]
+                    or current_state["package_identity"] != state["replacement"]["package_identity"]):
+                raise EnrollmentError("QTC_UPGRADE_CURRENT_STATE_INVALID")
+            restore_specs = (
+                ("plan.json", PROTECTED_PLAN, 0o600),
+                ("staging-manifest.json", PROTECTED_STAGING_MANIFEST, 0o600),
+                ("owner-approval.pub", OWNER_APPROVAL_PUBLIC_KEY_PATH, 0o644),
+                ("reviewed-source.bundle", PROTECTED_SOURCE_MATERIALIZATION, 0o600),
+            )
+            for name, destination, mode in restore_specs:
+                source = previous_root / name
+                _replace_protected_file(
+                    source, destination, mode=mode,
+                    old_digest=_file_digest(destination), new_digest=_file_digest(source),
+                    source_size=source.stat().st_size, transaction_id=transaction_id,
+                    source_mode=mode)
+            preserved_source = previous_root / "protected-source"
+            replacement_source = replacement_root / "protected-source"
+            if PROTECTED_STAGED_SOURCE.exists() or PROTECTED_STAGED_SOURCE.is_symlink():
+                if PROTECTED_STAGED_SOURCE.is_symlink() or not PROTECTED_STAGED_SOURCE.is_dir():
+                    raise EnrollmentError("QTC_UPGRADE_CURRENT_SOURCE_CUSTODY_INVALID")
+                if qtc.source_identity(PROTECTED_STAGED_SOURCE, allow_non_owner=True)["commit"] != \
+                        state["replacement"]["source_commit"]:
+                    raise EnrollmentError("QTC_UPGRADE_CURRENT_SOURCE_CHANGED")
+                if replacement_source.exists() or replacement_source.is_symlink():
+                    raise EnrollmentError("QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+                os.replace(PROTECTED_STAGED_SOURCE, replacement_source)
+                _fsync_directory(replacement_root)
+            if preserved_source.exists() or preserved_source.is_symlink():
+                if preserved_source.is_symlink() or not preserved_source.is_dir():
+                    raise EnrollmentError("QTC_UPGRADE_PREVIOUS_SOURCE_CUSTODY_INVALID")
+                os.replace(preserved_source, PROTECTED_STAGED_SOURCE)
+                _fsync_directory(PROTECTED_STAGED_SOURCE.parent)
+            previous_entrypoint = previous_root / "qli-enroll"
+            if ENROLLMENT_ENTRYPOINT.exists() or ENROLLMENT_ENTRYPOINT.is_symlink():
+                _fixed_regular(ENROLLMENT_ENTRYPOINT, mode=0o755,
+                               code="QTC_UPGRADE_ENTRYPOINT_CUSTODY_INVALID")
+                replacement_entrypoint = replacement_root / "qli-enroll"
+                replacement_digest = state["replacement"].get("entrypoint_digest")
+                if not isinstance(replacement_digest, str) or not qtc._hex(replacement_digest, 64):
+                    raise EnrollmentError("QTC_UPGRADE_ENTRYPOINT_BINDING_INVALID")
+                current_digest = _file_digest(ENROLLMENT_ENTRYPOINT)
+                if previous_entrypoint.exists():
+                    _fixed_regular(previous_entrypoint, mode=0o755,
+                                   code="QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+                    previous_digest = _file_digest(previous_entrypoint)
+                    if current_digest == replacement_digest:
+                        if replacement_entrypoint.exists() or replacement_entrypoint.is_symlink():
+                            _fixed_regular(replacement_entrypoint, mode=0o755,
+                                           code="QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+                            if _file_digest(replacement_entrypoint) != replacement_digest:
+                                raise EnrollmentError("QTC_UPGRADE_TRANSACTION_ARTIFACT_CHANGED")
+                        else:
+                            os.replace(ENROLLMENT_ENTRYPOINT, replacement_entrypoint)
+                            _fsync_directory(replacement_root)
+                    elif current_digest != previous_digest:
+                        raise EnrollmentError("QTC_UPGRADE_CURRENT_ENTRYPOINT_CHANGED")
+                else:
+                    if current_digest != replacement_digest:
+                        raise EnrollmentError("QTC_UPGRADE_CURRENT_ENTRYPOINT_CHANGED")
+                    if replacement_entrypoint.exists() or replacement_entrypoint.is_symlink():
+                        _fixed_regular(replacement_entrypoint, mode=0o755,
+                                       code="QTC_UPGRADE_TRANSACTION_CUSTODY_INVALID")
+                        if _file_digest(replacement_entrypoint) != replacement_digest:
+                            raise EnrollmentError("QTC_UPGRADE_TRANSACTION_ARTIFACT_CHANGED")
+                    else:
+                        os.replace(ENROLLMENT_ENTRYPOINT, replacement_entrypoint)
+                        _fsync_directory(replacement_root)
+            if previous_entrypoint.exists():
+                if ENROLLMENT_ENTRYPOINT.exists():
+                    _fixed_regular(ENROLLMENT_ENTRYPOINT, mode=0o755,
+                                   code="QTC_UPGRADE_ENTRYPOINT_CUSTODY_INVALID")
+                    if _file_digest(ENROLLMENT_ENTRYPOINT) != _file_digest(previous_entrypoint):
+                        raise EnrollmentError("QTC_UPGRADE_CURRENT_ENTRYPOINT_CHANGED")
+                else:
+                    os.replace(previous_entrypoint, ENROLLMENT_ENTRYPOINT)
+                    _fsync_directory(ENROLLMENT_ENTRYPOINT.parent)
+            previous_publication = previous_root / "publication-state.json"
+            _replace_protected_file(
+                previous_publication, PUBLICATION_STATE, mode=0o600,
+                old_digest=_file_digest(PUBLICATION_STATE), new_digest=_file_digest(previous_publication),
+                source_size=previous_publication.stat().st_size, transaction_id=transaction_id)
+            state = _upgrade_state_advance(state, "ROLLED_BACK", "ROLLED_BACK",
+                                           effect="approved_previous_publication_restored")
+            return {"status": "UPGRADE_ROLLED_BACK", "transaction_id": transaction_id,
+                    "publication_state": str(PUBLICATION_STATE), "upgrade_state": str(UPGRADE_STATE),
+                    "preserved_replacement": str(replacement_root),
+                    "production_access": False, "qualification_execution": "not_started",
+                    "sanitized": True}
+        except Exception as exc:
+            state["reason_codes"] = [str(exc) or "QTC_UPGRADE_ROLLBACK_RECONCILIATION_REQUIRED"]
+            _upgrade_state_advance(state, "RECONCILIATION_REQUIRED", "RECONCILIATION_REQUIRED")
+            raise
 
 
 def publish_approved_package(expected_package_digest: str) -> dict:
@@ -2217,7 +3182,17 @@ def _protected_staging(plan: dict) -> None:
         raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_REQUIRED") from exc
     if not qtc._hex(public_key, 64):
         raise EnrollmentError("QTC_OWNER_APPROVAL_KEY_INVALID")
-    owner_approval = _validate_staging_manifest(plan, manifest_value, public_key)
+    allow_upgrade = isinstance(manifest_value, dict) and "upgrade_authorization" in manifest_value
+    owner_approval = _validate_staging_manifest(
+        plan, manifest_value, public_key, allow_upgrade=allow_upgrade)
+    if allow_upgrade:
+        upgrade_state = _upgrade_state_read()
+        if (upgrade_state is None
+                or upgrade_state.get("replacement", {}).get("plan_id") != plan["plan_id"]
+                or upgrade_state.get("status") not in {
+                    "PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
+                    "COMPLETED"}):
+            raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
     materialization = manifest_value["source_materialization"]
     if (materialization.get("relative_path") != SOURCE_MATERIALIZATION_RELATIVE
             or materialization.get("protected_destination") not in {None, str(PROTECTED_SOURCE_MATERIALIZATION)}):
@@ -2282,13 +3257,65 @@ def _protected_staging(plan: dict) -> None:
     _verify_protected_git_source(plan)
 
 
+def _materialize_upgrade_staged_source(plan: dict) -> dict:
+    state = _upgrade_state_read()
+    if state is None or state["replacement"].get("plan_id") != plan["plan_id"]:
+        raise EnrollmentError("QTC_UPGRADE_PUBLICATION_REQUIRED")
+    if state["status"] not in {"PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
+                                "COMPLETED"}:
+        raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
+    _require_publication_ready(plan)
+    _verify_publisher_source(plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+    if PROTECTED_STAGED_SOURCE.exists() or PROTECTED_STAGED_SOURCE.is_symlink():
+        if PROTECTED_STAGED_SOURCE.is_symlink() or not PROTECTED_STAGED_SOURCE.is_dir():
+            raise EnrollmentError("QTC_UPGRADE_SOURCE_CUSTODY_INVALID")
+        observed = qtc.source_identity(PROTECTED_STAGED_SOURCE, allow_non_owner=True)
+        expected = plan["source_identity"]
+        if {key: observed.get(key) for key in ("repository", "branch", "commit", "tree", "dirty")} != expected:
+            raise EnrollmentError("QTC_UPGRADE_SOURCE_CONFLICT")
+        _verify_protected_git_source(plan, owner=PUBLISHER_OWNER)
+        _ensure_upgrade_enrollment_entrypoint(plan, state)
+        if state["status"] == "PUBLISHED":
+            state = _upgrade_state_advance(state, "SOURCE_MATERIALIZED", "SOURCE_MATERIALIZED",
+                                           effect="replacement_source_verified")
+        return {"status": "SOURCE_MATERIALIZATION_REUSED",
+                "source": observed, "upgrade_state": str(UPGRADE_STATE),
+                "production_access": False, "qualification_execution": "not_started",
+                "sanitized": True}
+    parent = PROTECTED_SOURCE_MATERIALIZATION.parent
+    if (parent.is_symlink() or not parent.is_dir() or parent.stat().st_uid != PUBLISHER_OWNER
+            or stat.S_IMODE(parent.stat().st_mode) & 0o022):
+        raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_PARENT_INVALID")
+    result = _materialize_git_bundle(PROTECTED_SOURCE_MATERIALIZATION,
+                                     PROTECTED_STAGED_SOURCE, plan,
+                                     owner=PUBLISHER_OWNER)
+    _ensure_upgrade_enrollment_entrypoint(plan, state)
+    state = _upgrade_state_advance(state, "SOURCE_MATERIALIZED", "SOURCE_MATERIALIZED",
+                                   effect="replacement_source_materialized")
+    result["upgrade_state"] = str(UPGRADE_STATE)
+    result["enrollment_entrypoint"] = str(ENROLLMENT_ENTRYPOINT)
+    return result
+
+
 def materialize_staged_source() -> dict:
     """Materialize the fixed approved source bundle before qli-enroll."""
-    _require_publisher_context()
+    upgrade_context = False
+    try:
+        upgrade_context = Path(__file__).resolve(strict=True) == UPGRADE_PUBLISHER_ENTRYPOINT
+    except OSError:
+        pass
+    if upgrade_context:
+        _require_upgrade_publisher_context()
+    else:
+        _require_publisher_context()
     publication = _publication_state_read()
     if publication is None or publication["status"] != "PUBLISHED":
         raise EnrollmentError("QTC_PUBLICATION_NOT_READY")
     plan = _protected_plan()
+    upgrade_state = _upgrade_state_read()
+    if upgrade_context or (upgrade_state is not None
+                           and upgrade_state.get("status") != "ROLLED_BACK"):
+        return _materialize_upgrade_staged_source(plan)
     _verify_publisher_source(plan)
     _require_publication_ready(plan)
     if PROTECTED_STAGED_SOURCE.exists() or PROTECTED_STAGED_SOURCE.is_symlink():
@@ -2553,6 +3580,122 @@ def _materialize_checkout(plan: dict, source: dict) -> tuple[Path, str]:
     except (OSError, ValueError, TypeError) as exc:
         raise EnrollmentError("QTC_ENROLLMENT_WORKSPACE_IDENTITY_UNAVAILABLE") from exc
     return checkout, workspace
+
+
+def _upgrade_checkout(plan: dict, source: dict, old_qli: dict,
+                      upgrade_state: dict) -> tuple[Path, str]:
+    """Preserve the old executor checkout and establish the replacement checkout."""
+    checkout = Path(old_qli["checkout"])
+    if checkout != QUALIFICATION_CHECKOUT:
+        raise EnrollmentError("QTC_UPGRADE_CHECKOUT_PATH_INVALID")
+    expected_old = {
+        "repository": "https://github.com/" + qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "commit": upgrade_state["previous"]["source_commit"],
+        "tree": upgrade_state["previous"]["source_tree"],
+        "dirty": False,
+    }
+    expected_new = {
+        "repository": "https://github.com/" + qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "commit": source["commit"], "tree": source["tree"], "dirty": False,
+    }
+    if checkout.exists() or checkout.is_symlink():
+        if checkout.is_symlink() or not checkout.is_dir():
+            raise EnrollmentError("QTC_UPGRADE_CHECKOUT_CUSTODY_INVALID")
+        observed = qtc.source_identity(checkout, allow_non_owner=True)
+        if {key: observed.get(key) for key in expected_new} == expected_new:
+            return _materialize_checkout(plan, source)
+        if {key: observed.get(key) for key in expected_old} != expected_old:
+            raise EnrollmentError("QTC_UPGRADE_CHECKOUT_SOURCE_CONFLICT")
+        info = checkout.stat()
+        if info.st_uid != old_qli["executor_uid"] or stat.S_IMODE(info.st_mode) & 0o022:
+            raise EnrollmentError("QTC_UPGRADE_CHECKOUT_CUSTODY_INVALID")
+        backup = checkout.parent / (checkout.name + ".previous-" + upgrade_state["transaction_id"][:16])
+        if backup.exists() or backup.is_symlink():
+            if backup.is_symlink() or not backup.is_dir():
+                raise EnrollmentError("QTC_UPGRADE_CHECKOUT_BACKUP_INVALID")
+            if qtc.source_identity(backup, allow_non_owner=True) != expected_old:
+                raise EnrollmentError("QTC_UPGRADE_CHECKOUT_BACKUP_INVALID")
+        else:
+            os.replace(checkout, backup)
+            _fsync_directory(checkout.parent)
+        if str(backup) not in upgrade_state["preserved_paths"]:
+            upgrade_state["preserved_paths"].append(str(backup))
+            _upgrade_state_advance(upgrade_state, upgrade_state["status"],
+                                   "CHECKOUT_PRESERVED", effect="historical_checkout_preserved")
+    return _materialize_checkout(plan, source)
+
+
+def _upgrade_qli_policy(plan: dict, source: dict, checkout: Path,
+                        workspace: str, old: dict) -> dict:
+    """Derive a new QL-I binding while retaining authority and key continuity."""
+    if old["runtime"]["baseline_sha"] == source["commit"]:
+        raise EnrollmentError("QTC_UPGRADE_BASELINE_BINDING_INVALID")
+    value = p.decode(p.canonical(old))
+    policy_revision = "qli-upgrade-" + plan["plan_id"][:16]
+    contracts = {
+        "catalog": _digest_file(checkout, "contracts/dev-storage/p4-qualification-cases.json"),
+        "tools": _digest_file(checkout, "contracts/metadata/documentation-security-tools.json"),
+        "policy": _digest_file(checkout, "contracts/dev-storage/qtc-provisioning-policy.schema.json"),
+    }
+    value.update({
+        "source_head": source["commit"], "source_tree": source["tree"],
+        "workspace": workspace, "contracts_digest": p.digest(contracts),
+        "catalog_sha256": contracts["catalog"], "tools_sha256": contracts["tools"],
+        "checkout": str(checkout),
+        "policy_revision": policy_revision,
+        "runtime_identity": p.digest({"source": source,
+                                       "baseline": value["runtime"]["baseline_sha"],
+                                       "workspace": workspace}),
+    })
+    runtime = dict(value["runtime"])
+    runtime.update({
+        "policy_revision": policy_revision,
+        "metadata_sha256": contracts["tools"],
+        "source_sha256": p.digest(source),
+        "frontend_sha256": p.digest({"surface": "development-only", "source": source}),
+        "root_sha256": p.digest({"path": str(QUALIFICATION_RUNTIME / "root"), "source": source}),
+        "attestation_root_sha256": p.digest({"schema": "qtc-run-bound-observer", "source": source}),
+    })
+    value["runtime"] = runtime
+    authority = dict(value["authority"])
+    authority["policy_revision"] = policy_revision
+    value["authority"] = authority
+    c3 = dict(value["c3"])
+    c3["workspace"] = workspace
+    value["c3"] = c3
+    anchor = dict(value["anchor"])
+    anchor["workspace"] = workspace
+    value["anchor"] = anchor
+    egress = dict(value["egress"])
+    egress["launcher_sha256"] = plan["bundle"]["file_digests"][
+        "scripts/dev/lite/qualification_containment_launcher.py"]
+    egress["policy_digest"] = p.digest({
+        "allowed_hosts": egress["allowed_hosts"],
+        "destination_bindings": egress["destination_bindings"],
+        "launcher_sha256": egress["launcher_sha256"],
+    })
+    value["egress"] = egress
+    return value
+
+
+def _preserve_qtc_policy_continuity(policy: dict, previous: dict | None) -> dict:
+    """Keep administrator and delegated authority epochs across an upgrade."""
+    if not previous:
+        return policy
+    value = p.decode(p.canonical(policy))
+    for key in ("authority_epoch", "delegation_revision"):
+        if key in previous:
+            value[key] = previous[key]
+    if isinstance(previous.get("delegated_authority"), dict):
+        old_delegated = previous["delegated_authority"]
+        delegated = dict(value["delegated_authority"])
+        for key in ("key_id", "public_key", "scope_digest", "issued_by", "service_uid", "socket", "unit"):
+            if key in old_delegated:
+                delegated[key] = old_delegated[key]
+        value["delegated_authority"] = delegated
+    return value
 
 
 def _digest_file(root: Path, relative: str) -> str:
@@ -3009,11 +4152,18 @@ def enroll() -> dict:
             # Discovery, fresh-state classification, and the first durable
             # IN_PROGRESS publication all occur after the exclusive lock.
             existing = _enrollment_state()
+            upgrade_state = _upgrade_state_read()
+            upgrade_transition = bool(
+                upgrade_state is not None
+                and upgrade_state.get("replacement", {}).get("plan_id") == plan["plan_id"]
+                and upgrade_state.get("status") in {
+                    "PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION"})
             initial_fresh = _fresh_trust_state() if existing is None else False
             if existing is not None:
                 if existing.get("plan_id") != plan["plan_id"]:
-                    raise EnrollmentError("QTC_ENROLLMENT_PLAN_CHANGED")
-                if existing.get("status") == "ENROLLED":
+                    if not upgrade_transition or upgrade_state["status"] == "PUBLISHED":
+                        raise EnrollmentError("QTC_ENROLLMENT_PLAN_CHANGED")
+                if existing.get("status") == "ENROLLED" and not upgrade_transition:
                     state = existing
                     readiness = _reverify_existing_enrollment(plan, existing)
                     return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
@@ -3023,18 +4173,34 @@ def enroll() -> dict:
                                           "production_access": False, "qualification_execution": "not_started",
                                           "reason_codes": ["QTC_ENROLLMENT_ALREADY_COMPLETE"], "sanitized": True})
                 if existing.get("status") not in {"ENROLLMENT_IN_PROGRESS", "ENROLLMENT_RECONCILIATION_REQUIRED"}:
-                    raise EnrollmentError("QTC_ACTIVE_TRANSACTION")
+                    if not (upgrade_transition and existing.get("status") == "ENROLLED"):
+                        raise EnrollmentError("QTC_ACTIVE_TRANSACTION")
             staged = qtc.source_identity(PROTECTED_STAGED_SOURCE)
             if {key: staged.get(key) for key in ("repository", "commit", "tree")} != {
                     key: source.get(key) for key in ("repository", "commit", "tree")}:
                 raise EnrollmentError("QTC_TRUSTED_STAGING_SOURCE_MISMATCH")
             qtc.STATE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
             qtc._directory(qtc.STATE_ROOT, owner=0, code="QTC_STATE_CUSTODY_INVALID")
-            state = existing or {
+            if upgrade_transition and existing is not None and existing.get("plan_id") != plan["plan_id"]:
+                transaction_previous = UPGRADE_TRANSACTION_ROOT / upgrade_state["transaction_id"] / "previous"
+                preserved_enrollment = transaction_previous / "enrollment-state.json"
+                _copy_preserved_file(ENROLLMENT_STATE, preserved_enrollment, mode=0o644,
+                                     expected_digest=_file_digest(ENROLLMENT_STATE))
+                state = p.decode(p.canonical(existing))
+                state.update(plan_id=plan["plan_id"],
+                             upgrade_transaction_id=upgrade_state["transaction_id"],
+                             previous_plan_id=existing.get("plan_id"),
+                             effects=sorted(set([*(existing.get("effects") or []),
+                                                  "trusted_software_upgrade_started"])))
+                upgrade_state = _upgrade_state_advance(
+                    upgrade_state, "ENROLLMENT_RECONCILIATION", "ENROLLMENT_RECONCILIATION",
+                    effect="enrollment_reconciliation_started")
+            else:
+                state = existing or {
                 "schema_version": VERSION, "status": "ENROLLMENT_IN_PROGRESS", "plan_id": plan["plan_id"],
                 "policy_revision": "pending-" + plan["plan_id"][:16], "effects": [], "phases": {},
                 "production_access": False, "qualification_execution": "not_started", "sanitized": True,
-            }
+                }
             state.update(status="ENROLLMENT_IN_PROGRESS", reason_codes=[])
             for phase in ("01_trust", "02_qli_policy", "03_containment", "04_identities",
                           "05_custody", "06_delegation", "07_readiness"):
@@ -3048,12 +4214,37 @@ def enroll() -> dict:
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
 
             qli_policy = None
+            upgrade_prior_qtc = None
+            if upgrade_transition:
+                prior_policy_path = (UPGRADE_TRANSACTION_ROOT / upgrade_state["transaction_id"]
+                                     / "previous" / "qtc-provisioning.json")
+                if prior_policy_path.exists():
+                    upgrade_prior_qtc = _read_fixed_json(
+                        prior_policy_path, mode=0o644,
+                        code="QTC_UPGRADE_PREVIOUS_QTC_POLICY_INVALID")
             if QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink():
                 qli_policy, qli_digest = load()
                 require_complete_qli_policy(qli_policy)
+                old_qli_policy = qli_policy
+                old_qli_digest = qli_digest
                 if (qli_policy["source_head"] != source["commit"]
                         or qli_policy["source_tree"] != source["tree"]):
-                    raise EnrollmentError("QTC_QLI_SOURCE_BINDING_INVALID")
+                    if not upgrade_transition:
+                        raise EnrollmentError("QTC_QLI_SOURCE_BINDING_INVALID")
+                    checkout, workspace = _upgrade_checkout(
+                        plan, source, old_qli_policy, upgrade_state)
+                    qli_policy = _upgrade_qli_policy(
+                        plan, source, checkout, workspace, old_qli_policy)
+                    from dev_storage_r01_live_policy import parse
+                    parse(p.canonical(qli_policy))
+                    require_complete_qli_policy(qli_policy)
+                    qli_digest = p.digest(qli_policy)
+                    _protected_parent(QLI_POLICY_PATH)
+                    _write_json(QLI_POLICY_PATH, qli_policy, owner=0, mode=0o644)
+                    state["effects"] = sorted(set([*(state.get("effects") or []),
+                                                    "qli_source_binding_reconciled"]))
+                    _mark_phase(state, "02_qli_policy", "TRANSITIONED",
+                                effects=["qli_source_binding_reconciled"])
             role_uids, materials, _ = _service_material(plan, qli_policy, fresh=fresh)
             materials["root_public"] = root_public
             role_keys = {name: materials[name + "_key"] for name in (
@@ -3113,6 +4304,8 @@ def enroll() -> dict:
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
 
             policy = _initial_policy(qli_policy, qli_digest, plan, root_key, role_keys, role_uids)
+            if upgrade_transition:
+                policy = _preserve_qtc_policy_continuity(policy, upgrade_prior_qtc)
             qtc._validate_policy(policy, qli_policy, qli_digest)
             _protected_parent(qtc.POLICY_PATH)
             _write_json(qtc.POLICY_PATH, policy, owner=0, mode=0o644)
@@ -3166,6 +4359,9 @@ def enroll() -> dict:
                          trusted_bundle=result.get("trusted_bundle", {}), reason_codes=[])
             _mark_phase(state, "07_readiness", "READY", effects=["services_reconciled", "qualification_not_started"])
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
+            if upgrade_transition:
+                _upgrade_state_advance(upgrade_state, "COMPLETED", "COMPLETED",
+                                       effect="trusted_software_upgrade_completed")
     except Exception as exc:
         if isinstance(state, dict):
             state.update(status="ENROLLMENT_RECONCILIATION_REQUIRED",
@@ -3174,6 +4370,13 @@ def enroll() -> dict:
             try:
                 _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
             except (OSError, ValueError, TypeError):
+                pass
+        if 'upgrade_state' in locals() and isinstance(upgrade_state, dict):
+            try:
+                upgrade_state["reason_codes"] = [str(exc) or "QTC_UPGRADE_RECONCILIATION_REQUIRED"]
+                _upgrade_state_advance(upgrade_state, "RECONCILIATION_REQUIRED",
+                                       "RECONCILIATION_REQUIRED")
+            except (OSError, ValueError, TypeError, EnrollmentError):
                 pass
         raise
     return with_guidance({"status": "ENROLLED", "plan_id": plan["plan_id"],
@@ -3234,7 +4437,9 @@ def render(value: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("prepare", "prepare-review-package",
-                                             "authorize-review", "publish-approved-package",
+                                             "authorize-review", "authorize-upgrade",
+                                             "publish-approved-package", "upgrade-approved-package",
+                                             "rollback-upgrade",
                                              "materialize-staged-source",
                                              "enroll", "status"))
     parser.add_argument("--json", action="store_true")
@@ -3243,14 +4448,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expected-package-digest")
     parser.add_argument("--owner-public-key")
     parser.add_argument("--private-key")
+    parser.add_argument("--transaction-id")
     args = parser.parse_args(argv)
     try:
+        if args.transaction_id and args.command != "rollback-upgrade":
+            raise EnrollmentError("QTC_TRANSACTION_ARGUMENT_INVALID")
         root = Path(__file__).resolve().parents[3]
         if args.command == "publish-approved-package":
             if (not args.expected_package_digest
                     or args.output or args.package or args.owner_public_key or args.private_key):
                 raise EnrollmentError("QTC_PUBLICATION_ARGUMENTS_INVALID")
             result = publish_approved_package(args.expected_package_digest)
+        elif args.command == "upgrade-approved-package":
+            if (not args.expected_package_digest
+                    or args.output or args.package or args.owner_public_key or args.private_key):
+                raise EnrollmentError("QTC_UPGRADE_ARGUMENTS_INVALID")
+            result = upgrade_approved_package(args.expected_package_digest)
+        elif args.command == "rollback-upgrade":
+            if (not args.transaction_id or args.expected_package_digest or args.output or args.package
+                    or args.owner_public_key or args.private_key):
+                raise EnrollmentError("QTC_UPGRADE_ROLLBACK_ARGUMENTS_INVALID")
+            result = rollback_upgrade(args.transaction_id)
         elif args.command == "prepare":
             result = prepare(root)
         elif args.command == "prepare-review-package":
@@ -3264,6 +4482,12 @@ def main(argv: list[str] | None = None) -> int:
             result = authorize_review(Path(args.package), args.expected_package_digest,
                                       Path(args.owner_public_key), Path(args.private_key),
                                       Path(args.output))
+        elif args.command == "authorize-upgrade":
+            if (not args.expected_package_digest or not args.owner_public_key
+                    or not args.private_key or args.output or args.package):
+                raise EnrollmentError("QTC_UPGRADE_AUTHORIZATION_ARGUMENTS_REQUIRED")
+            result = authorize_upgrade(args.expected_package_digest,
+                                       Path(args.owner_public_key), Path(args.private_key))
         elif args.command == "materialize-staged-source":
             if (args.output or args.package or args.expected_package_digest
                     or args.owner_public_key or args.private_key):
@@ -3292,7 +4516,10 @@ def main(argv: list[str] | None = None) -> int:
         "ENROLLED", "INFRASTRUCTURE_READY", "REVIEW_PACKAGE_PREPARED",
         "OWNER_APPROVAL_PREPARED",
         "PUBLISH_APPROVED_PACKAGE_PUBLISHED", "PUBLISH_APPROVED_PACKAGE_REUSED",
+        "UPGRADE_PUBLICATION_PUBLISHED", "UPGRADE_PUBLICATION_REUSED",
+        "UPGRADE_ROLLED_BACK", "UPGRADE_ROLLBACK_REUSED",
         "SOURCE_MATERIALIZED", "SOURCE_MATERIALIZATION_REUSED",
+        "OWNER_UPGRADE_AUTHORIZATION_PREPARED",
     } else 2
 
 

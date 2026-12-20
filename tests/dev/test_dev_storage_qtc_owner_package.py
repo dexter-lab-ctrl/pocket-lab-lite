@@ -137,6 +137,11 @@ def _configure_publication_fixture(monkeypatch, tmp_path):
     publisher_root = bootstrap / "publisher"
     publisher_source = publisher_root / "source"
     publisher_transactions = publisher_root / "transactions"
+    upgrade_root = bootstrap / "publisher-upgrade"
+    upgrade_input = upgrade_root / "input"
+    upgrade_publisher = upgrade_root / "publisher"
+    upgrade_source = upgrade_publisher / "source"
+    upgrade_transactions = upgrade_publisher / "transactions"
     monkeypatch.setattr(enrollment, "PROTECTED_BOOTSTRAP_ROOT", bootstrap)
     monkeypatch.setattr(enrollment, "PROTECTED_STAGED_SOURCE", bootstrap / "source")
     monkeypatch.setattr(enrollment, "PROTECTED_PLAN", etc / "qtc-enrollment-plan.json")
@@ -157,6 +162,18 @@ def _configure_publication_fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(enrollment, "ENROLLMENT_ENTRYPOINT", bootstrap / "qli-enroll")
     monkeypatch.setattr(enrollment, "PUBLISHER_TRANSACTION_ROOT", publisher_transactions)
     monkeypatch.setattr(enrollment, "PUBLICATION_STATE", etc / "qtc-publication-state.json")
+    monkeypatch.setattr(enrollment, "UPGRADE_BOOTSTRAP_ROOT", upgrade_root)
+    monkeypatch.setattr(enrollment, "UPGRADE_INPUT_ROOT", upgrade_input)
+    monkeypatch.setattr(enrollment, "UPGRADE_INPUT_PACKAGE", upgrade_input / "owner-review-package")
+    monkeypatch.setattr(enrollment, "UPGRADE_INPUT_MANIFEST", upgrade_input / "authorized-upgrade-manifest.json")
+    monkeypatch.setattr(enrollment, "UPGRADE_INPUT_PUBLIC_KEY", upgrade_input / "owner-approval.pub")
+    monkeypatch.setattr(enrollment, "UPGRADE_PUBLISHER_ROOT", upgrade_publisher)
+    monkeypatch.setattr(enrollment, "UPGRADE_PUBLISHER_SOURCE_ROOT", upgrade_source)
+    monkeypatch.setattr(enrollment, "UPGRADE_PUBLISHER_ENTRYPOINT",
+                        upgrade_source / "scripts/dev/lite/qualification_host_enrollment.py")
+    monkeypatch.setattr(enrollment, "UPGRADE_TRANSACTION_ROOT", upgrade_transactions)
+    monkeypatch.setattr(enrollment, "UPGRADE_STATE", etc / "qtc-upgrade-state.json")
+    monkeypatch.setattr(enrollment, "UPGRADE_LOCK", upgrade_root / ".qtc-upgrade.lock")
     monkeypatch.setattr(enrollment, "PUBLISHER_OWNER", os.getuid())
     monkeypatch.setattr(enrollment, "_require_publisher_context", lambda: None)
     return publisher_input, publisher_root, publisher_source, publisher_transactions
@@ -233,6 +250,103 @@ def test_publish_approved_package_verifies_fixture_and_replays_exactly(
     assert state["plan_id"] == plan["plan_id"]
     replay = enrollment.publish_approved_package(result["package_identity"])
     assert replay["status"] == "PUBLISH_APPROVED_PACKAGE_REUSED"
+
+
+def test_authorized_upgrade_preserves_previous_publication_and_binds_replacement(
+    monkeypatch, tmp_path
+):
+    result, package, _authorized, public_path, old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "QLI_POLICY_PATH", tmp_path / "etc" / "r01-live-qualification.json")
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    real_preserve = enrollment._copy_preserved_file
+    def _preserve_without_host_qtc_policy(source, destination, **kwargs):
+        if source == qtc.POLICY_PATH:
+            return
+        return real_preserve(source, destination, **kwargs)
+    monkeypatch.setattr(enrollment, "_copy_preserved_file", _preserve_without_host_qtc_policy)
+
+    upgrade_plan = _fake_plan()
+    upgrade_source = dict(upgrade_plan["source_identity"])
+    upgrade_source.update(commit="d" * 40, tree="e" * 40)
+    upgrade_plan["source_identity"] = upgrade_source
+    upgrade_plan["bundle"]["source_identity"] = upgrade_source
+    materialization = dict(upgrade_plan["bundle"]["source_materialization"])
+    materialization.update(source_identity={
+        "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+        "commit": "d" * 40, "tree": "e" * 40,
+    }, head="d" * 40)
+    upgrade_plan["bundle"]["source_materialization"] = materialization
+    upgrade_plan["bundle"]["file_digests"]["scripts/fixed.py"] = enrollment._file_digest(
+        tmp_path / "repo" / "scripts/fixed.py")
+    upgrade_plan["bundle"]["file_metadata"]["scripts/fixed.py"]["sha256"] = \
+        upgrade_plan["bundle"]["file_digests"]["scripts/fixed.py"]
+    upgrade_plan["plan_id"] = enrollment._plan_identity(upgrade_plan)
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: upgrade_plan)
+    def _upgrade_bundle_writer(_root, output):
+        observed = _fake_bundle_writer(_root, output)
+        observed["source_identity"] = materialization["source_identity"]
+        observed["head"] = "d" * 40
+        return observed
+    monkeypatch.setattr(enrollment, "_git_bundle", _upgrade_bundle_writer)
+    package2 = tmp_path.parent / (tmp_path.name + "-owner-review-package-upgrade")
+    result2 = enrollment.prepare_review_package(tmp_path / "repo", package2)
+
+    enrollment.UPGRADE_INPUT_ROOT.mkdir(mode=0o700, parents=True)
+    enrollment.UPGRADE_PUBLISHER_ROOT.mkdir(mode=0o700, parents=True)
+    enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT.mkdir(mode=0o700, parents=True)
+    enrollment.UPGRADE_TRANSACTION_ROOT.mkdir(mode=0o700)
+    shutil.copytree(package2, enrollment.UPGRADE_INPUT_PACKAGE)
+    shutil.copytree(package2 / "bundle", enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT,
+                    dirs_exist_ok=True)
+    shutil.copyfile(public_path, enrollment.UPGRADE_INPUT_PUBLIC_KEY)
+    os.chmod(enrollment.UPGRADE_INPUT_PUBLIC_KEY, 0o600)
+    private_path = tmp_path / "owner.key"
+
+    authorized = enrollment.authorize_upgrade(
+        result2["package_identity"], public_path, private_path)
+    assert authorized["status"] == "OWNER_UPGRADE_AUTHORIZATION_PREPARED"
+    real_replace = enrollment._replace_protected_file
+    calls = {"count": 0}
+    def _interrupt_after_one_replacement(*args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise enrollment.EnrollmentError("QTC_FIXTURE_UPGRADE_INTERRUPTION")
+        return real_replace(*args, **kwargs)
+    monkeypatch.setattr(enrollment, "_replace_protected_file", _interrupt_after_one_replacement)
+    with pytest.raises(enrollment.EnrollmentError, match="QTC_FIXTURE_UPGRADE_INTERRUPTION"):
+        enrollment.upgrade_approved_package(result2["package_identity"])
+    assert p.decode(enrollment.PUBLICATION_STATE.read_bytes())["status"] == "PUBLISHING"
+    assert p.decode(enrollment.UPGRADE_STATE.read_bytes())["status"] == "HISTORICAL_PRESERVED"
+    monkeypatch.setattr(enrollment, "_replace_protected_file", real_replace)
+    published = enrollment.upgrade_approved_package(result2["package_identity"])
+    assert published["status"] == "UPGRADE_PUBLICATION_PUBLISHED"
+    replay = enrollment.upgrade_approved_package(result2["package_identity"])
+    assert replay["status"] == "UPGRADE_PUBLICATION_REUSED"
+    state = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    assert state["status"] == "PUBLISHED"
+    assert state["previous"]["plan_id"] == old_plan["plan_id"]
+    assert state["replacement"]["plan_id"] == upgrade_plan["plan_id"]
+    assert (enrollment.UPGRADE_TRANSACTION_ROOT / upgrade_plan["plan_id"] /
+            "previous/plan.json").exists()
+    assert p.decode(enrollment.PROTECTED_PLAN.read_bytes())["plan_id"] == upgrade_plan["plan_id"]
+    assert enrollment.PUBLICATION_STATE.exists()
+    rolled_back = enrollment.rollback_upgrade(upgrade_plan["plan_id"])
+    assert rolled_back["status"] == "UPGRADE_ROLLED_BACK"
+    assert p.decode(enrollment.PROTECTED_PLAN.read_bytes())["plan_id"] == old_plan["plan_id"]
+    assert p.decode(enrollment.UPGRADE_STATE.read_bytes())["status"] == "ROLLED_BACK"
+
+
+def test_upgrade_requires_administrator_before_any_read_or_effect(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment.os, "geteuid", lambda: 1000)
+    with pytest.raises(enrollment.EnrollmentError, match="QTC_OWNER_ADMINISTRATOR_REQUIRED"):
+        enrollment.upgrade_approved_package("a" * 64)
+    with pytest.raises(enrollment.EnrollmentError, match="QTC_OWNER_ADMINISTRATOR_REQUIRED"):
+        enrollment.rollback_upgrade("a" * 64)
+    assert not list(tmp_path.iterdir())
 
 
 def test_publish_approved_package_requires_administrator_before_effects(monkeypatch, tmp_path):
