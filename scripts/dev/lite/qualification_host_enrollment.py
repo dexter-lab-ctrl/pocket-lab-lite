@@ -143,6 +143,11 @@ RESOURCE_SCOPE = {
 # preserved its recovery lineage.  Keep the allow-list deliberately narrow so
 # an arbitrary blocked state cannot be promoted into another upgrade.
 REPAIRABLE_OPERATIONAL_FAILURE_PREFIXES = (
+    # A fixed service can be unavailable while its signed recovery lineage is
+    # otherwise intact (for example, after a stale Unix socket is reconciled).
+    # Keep this as a bounded operational observation; it does not authorize a
+    # new anchor mutation or fabricate a checkpoint.
+    "P4_ANCHOR_UNAVAILABLE",
     "QTC_SERVICE_NOT_ACTIVE:",
     "QTC_SERVICE_ENDPOINT_NOT_READY:",
     "QTC_SERVICE_ENDPOINT_CUSTODY_INVALID:",
@@ -679,6 +684,7 @@ def _upgrade_contract() -> dict:
                 {
                     "mode": UPGRADE_RECOVERY_OPERATIONAL_MODE,
                     "trigger_reason_codes": [
+                        "P4_ANCHOR_UNAVAILABLE",
                         "QTC_SERVICE_NOT_ACTIVE:<fixed-unit>",
                         "QTC_SERVICE_ENDPOINT_NOT_READY:<fixed-role>",
                         "QTC_SERVICE_PROTOCOL_READBACK_UNPROVED",
@@ -1340,6 +1346,31 @@ def _historical_service_start_upgrade_contract() -> dict:
     return contract
 
 
+def _historical_operational_upgrade_contract() -> dict:
+    """Return the prior contract before P4 operational retry admission."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["trigger_reason_codes"] = [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED",
+    ]
+    historical_modes = []
+    for item in recovery["supported_modes"]:
+        if item["mode"] != UPGRADE_RECOVERY_OPERATIONAL_MODE:
+            historical_modes.append(item)
+            continue
+        historical_item = dict(item)
+        historical_item["trigger_reason_codes"] = [
+            "QTC_SERVICE_NOT_ACTIVE:<fixed-unit>",
+            "QTC_SERVICE_ENDPOINT_NOT_READY:<fixed-role>",
+            "QTC_SERVICE_PROTOCOL_READBACK_UNPROVED",
+        ]
+        historical_modes.append(historical_item)
+    recovery["supported_modes"] = historical_modes
+    contract["recovery"] = recovery
+    return contract
+
+
 def _legacy_upgrade_contract() -> dict:
     """Return the exact pre-admin-readback contract for preserved history."""
     contract = _historical_admin_upgrade_contract()
@@ -1361,6 +1392,7 @@ def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bo
     """Accept current contracts, or one exact contract from preserved history."""
     return value == _upgrade_contract() or (
         allow_historical and value in (
+            _historical_operational_upgrade_contract(),
             _historical_service_start_upgrade_contract(),
             _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
         )
@@ -2923,6 +2955,81 @@ def _latest_operational_failure(upgrade_state: dict) -> str | None:
     return _operational_failure_code(upgrade_state)
 
 
+def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
+    """Require durable lineage/effect predicates before an operational retry.
+
+    The reason code is only the latest observation.  Retry admission also
+    requires the preserved replacement, completed publication/materialization
+    effects and the development-only execution boundary.  This accepts the
+    legacy checkpoint written before ``operational_failure`` was added while
+    still rejecting a hand-built reason-code-only state.
+    """
+    if (not isinstance(upgrade_state, dict)
+            or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"):
+        return False
+    reasons = upgrade_state.get("reason_codes")
+    if (not isinstance(reasons, list) or len(reasons) != 1
+            or not _is_repairable_operational_failure(reasons[0])):
+        return False
+    recovery = upgrade_state.get("recovery")
+    if (not isinstance(recovery, dict)
+            or recovery.get("mode") not in {
+                UPGRADE_RECOVERY_SERVICE_START_MODE,
+                UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            }
+            or not isinstance(recovery.get("failed_transaction_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_transaction_id"])
+            or not isinstance(recovery.get("failed_package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_package_identity"])
+            or not isinstance(recovery.get("failed_plan_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_plan_id"])
+            or not isinstance(recovery.get("failed_reason_codes"), list)
+            or len(recovery["failed_reason_codes"]) != 1
+            or not _is_repairable_operational_failure(
+                recovery["failed_reason_codes"][0])):
+        return False
+    replacement = upgrade_state.get("replacement")
+    if (not isinstance(replacement, dict)
+            or not isinstance(upgrade_state.get("transaction_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", upgrade_state["transaction_id"])
+            or not isinstance(replacement.get("package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["package_identity"])
+            or not isinstance(replacement.get("plan_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["plan_id"])):
+        return False
+    required_effects = {
+        "failed_upgrade_preserved", "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    if not required_effects.issubset(set(upgrade_state.get("effects") or [])):
+        return False
+    for failure in (upgrade_state.get("operational_failure"),
+                    recovery.get("operational_failure")):
+        if failure is None:
+            continue
+        if (not isinstance(failure, dict)
+                or not _is_repairable_operational_failure(failure.get("code"))
+                or failure.get("phase") != "07_readiness"):
+            return False
+        for key in ("transaction_id", "plan_id", "enrollment_plan_id"):
+            if (key in failure and failure[key] not in {
+                    upgrade_state.get("transaction_id"), replacement.get("plan_id"),
+                    recovery.get("failed_transaction_id"), recovery.get("failed_plan_id")
+            }):
+                return False
+    return True
+
+
 def _upgrade_state_read() -> dict | None:
     if not UPGRADE_STATE.exists():
         return None
@@ -3019,9 +3126,12 @@ def _recovery_checkpoint_kind(upgrade_state: dict | None) -> str | None:
             and isinstance(recovery, dict)
             and recovery.get("mode") == UPGRADE_RECOVERY_ADMIN_READ_MODE):
         return UPGRADE_RECOVERY_SERVICE_START_MODE
-    if (isinstance(recovery, dict)
-            and recovery.get("mode") == UPGRADE_RECOVERY_SERVICE_START_MODE
-            and _is_repairable_operational_failure(_latest_operational_failure(upgrade_state))):
+    if (_operational_retry_state_is_bound(upgrade_state)
+            and isinstance(recovery, dict)
+            and recovery.get("mode") in {
+                UPGRADE_RECOVERY_SERVICE_START_MODE,
+                UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            }):
         return UPGRADE_RECOVERY_OPERATIONAL_MODE
     return None
 
@@ -3036,8 +3146,7 @@ def _reconciliation_recovery_mode(upgrade_state: dict | None) -> str | None:
         return None
     mode = recovery.get("mode")
     if mode == UPGRADE_RECOVERY_OPERATIONAL_MODE:
-        return mode if _is_repairable_operational_failure(
-            _latest_operational_failure(upgrade_state)) else None
+        return mode if _operational_retry_state_is_bound(upgrade_state) else None
     return mode if _recovery_checkpoint_kind(upgrade_state) == mode else None
 
 
@@ -3522,13 +3631,26 @@ def _service_start_recovery_binding(
     failed = upgrade_state.get("replacement")
     old_recovery = upgrade_state.get("recovery")
     failed_transaction_id = upgrade_state.get("transaction_id")
-    if (not isinstance(failed, dict) or not isinstance(old_recovery, dict)
-            or old_recovery.get("mode") != (
-                UPGRADE_RECOVERY_SERVICE_START_MODE
-                if operational_transition else UPGRADE_RECOVERY_ADMIN_READ_MODE)
-            or old_recovery.get("failed_reason_codes") != (
-                ["QTC_SERVICE_START_FAILED"]
-                if operational_transition else ["P4_ANCHOR_UNAVAILABLE"])
+    expected_old_mode = (None if operational_transition
+                         else UPGRADE_RECOVERY_ADMIN_READ_MODE)
+    if expected_old_mode is None:
+        old_mode_valid = (
+            isinstance(old_recovery, dict)
+            and old_recovery.get("mode") in {
+                UPGRADE_RECOVERY_SERVICE_START_MODE,
+                UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            }
+            and isinstance(old_recovery.get("failed_reason_codes"), list)
+            and len(old_recovery["failed_reason_codes"]) == 1
+            and _is_repairable_operational_failure(
+                old_recovery["failed_reason_codes"][0]))
+    else:
+        old_mode_valid = (
+            isinstance(old_recovery, dict)
+            and old_recovery.get("mode") == expected_old_mode
+            and old_recovery.get("failed_reason_codes")
+            == ["P4_ANCHOR_UNAVAILABLE"])
+    if (not isinstance(failed, dict) or not old_mode_valid
             or not isinstance(failed_transaction_id, str)
             or not __import__("re").fullmatch(r"[a-f0-9]{64}", failed_transaction_id)
             or not isinstance(package_identity, str)
@@ -4138,7 +4260,10 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
                 chained_operational_recovery = (
                     same_failed_checkpoint
                     and isinstance(existing_recovery, dict)
-                    and existing_recovery.get("mode") == UPGRADE_RECOVERY_SERVICE_START_MODE
+                    and existing_recovery.get("mode") in {
+                        UPGRADE_RECOVERY_SERVICE_START_MODE,
+                        UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                    }
                     and recovery.get("mode") == UPGRADE_RECOVERY_OPERATIONAL_MODE
                     and recovery.get("prior_recovery_transaction_id")
                     == existing_recovery.get("failed_transaction_id")

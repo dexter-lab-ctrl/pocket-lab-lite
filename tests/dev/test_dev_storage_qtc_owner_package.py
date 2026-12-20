@@ -750,15 +750,189 @@ def test_service_start_recovery_binds_workspace_continuity_and_prior_lineage(
 def test_mutable_service_failure_keeps_recovery_lineage_and_selects_operational_recovery():
     state = {
         "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
         "reason_codes": ["QTC_SERVICE_NOT_ACTIVE:pocketlab-qualification-signer.service"],
+        "transaction_id": "b" * 64,
+        "replacement": {"package_identity": "c" * 64, "plan_id": "d" * 64},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
         "recovery": {
             "mode": enrollment.UPGRADE_RECOVERY_SERVICE_START_MODE,
             "failed_transaction_id": "a" * 64,
+            "failed_package_identity": "e" * 64,
+            "failed_plan_id": "f" * 64,
             "failed_reason_codes": ["QTC_SERVICE_START_FAILED"],
         },
     }
     assert enrollment._recovery_checkpoint_kind(state) == \
         enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+
+def test_anchor_unavailable_is_bounded_operational_retry_after_recovery():
+    transaction_id = "a" * 64
+    package_identity = "b" * 64
+    plan_id = "c" * 64
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "transaction_id": transaction_id,
+        "replacement": {"package_identity": package_identity, "plan_id": plan_id},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": transaction_id,
+            "failed_package_identity": package_identity,
+            "failed_plan_id": plan_id,
+            "failed_reason_codes": ["QTC_SERVICE_NOT_ACTIVE:pocketlab-qualification-signer.service"],
+        },
+    }
+
+    assert enrollment._is_repairable_operational_failure(
+        "P4_ANCHOR_UNAVAILABLE")
+    assert enrollment._reconciliation_recovery_mode(state) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+
+def test_reason_code_only_operational_state_is_not_retryable():
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": "a" * 64,
+            "failed_package_identity": "b" * 64,
+            "failed_plan_id": "c" * 64,
+            "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        },
+    }
+    assert enrollment._reconciliation_recovery_mode(state) is None
+
+
+def test_operational_recovery_checkpoint_can_chain_after_service_recovery():
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "transaction_id": "a" * 64,
+        "replacement": {"package_identity": "b" * 64, "plan_id": "c" * 64},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": "d" * 64,
+            "failed_package_identity": "e" * 64,
+            "failed_plan_id": "f" * 64,
+            "failed_reason_codes": ["QTC_SERVICE_START_FAILED"],
+            "prior_recovery_transaction_id": "g" * 64,
+            "prior_recovery_digest": "1" * 64,
+            "observed_failure": {"code": "QTC_SERVICE_NOT_ACTIVE:fixed"},
+            "operational_failure": {
+                "code": "QTC_SERVICE_NOT_ACTIVE:fixed",
+                "phase": "07_readiness",
+            },
+        },
+    }
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+
+def test_materialize_entrypoint_resumes_bound_p4_retry_without_new_signature(
+    monkeypatch, tmp_path
+):
+    """Exercise the real materialization admission on a disposable upgrade."""
+    result, _package, _authorized, public_path, _old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+    enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path, tmp_path / "owner.key")
+    published = enrollment.upgrade_approved_package(upgrade_result["package_identity"])
+    assert published["status"] == "UPGRADE_PUBLICATION_PUBLISHED"
+
+    state = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    state["effects"] = sorted(set(state["effects"] + [
+        "failed_upgrade_preserved", "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    ]))
+    state["recovery"] = {
+        "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+        "failed_transaction_id": "a" * 64,
+        "failed_package_identity": "b" * 64,
+        "failed_plan_id": "c" * 64,
+        "failed_reason_codes": ["QTC_SERVICE_START_FAILED"],
+        "prior_recovery_transaction_id": "d" * 64,
+        "prior_recovery_digest": "e" * 64,
+        "observed_failure": {"code": "QTC_SERVICE_NOT_ACTIVE:fixed"},
+        "operational_failure": {
+            "code": "QTC_SERVICE_NOT_ACTIVE:fixed", "phase": "07_readiness",
+        },
+    }
+    enrollment._upgrade_state_write(state)
+    failed = enrollment._record_upgrade_failure(
+        state, "P4_ANCHOR_UNAVAILABLE", phase="07_readiness")
+    assert enrollment._reconciliation_recovery_mode(failed) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+    def materialize_fixture(_bundle, destination, plan, *, owner):
+        destination.mkdir(mode=0o700, parents=True)
+        (destination / ".git").mkdir(mode=0o700)
+        return {"status": "SOURCE_MATERIALIZATION_PUBLISHED",
+                "source": plan["source_identity"], "owner": owner}
+
+    monkeypatch.setattr(enrollment, "_materialize_git_bundle", materialize_fixture)
+    monkeypatch.setattr(enrollment, "_verify_protected_git_source", lambda *a, **k: None)
+    monkeypatch.setattr(enrollment, "_ensure_upgrade_enrollment_entrypoint",
+                        lambda *a, **k: None)
+    materialized = enrollment.materialize_staged_source()
+    assert materialized["status"] == "SOURCE_MATERIALIZATION_PUBLISHED"
+    current = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    assert current["status"] == "SOURCE_MATERIALIZED"
+    assert current["transaction_id"] == state["transaction_id"]
+    assert current["recovery"] == state["recovery"]
+    assert current["replacement"]["plan_id"] == upgrade_plan["plan_id"]
+    assert current["production_access"] is False
+    assert current["qualification_execution"] == "not_started"
+
+
+def test_current_operational_contract_declares_anchor_retry_and_preserves_history():
+    current = enrollment._upgrade_contract()
+    current_operational = next(
+        item for item in current["recovery"]["supported_modes"]
+        if item["mode"] == enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE)
+    assert "P4_ANCHOR_UNAVAILABLE" in current_operational["trigger_reason_codes"]
+
+    historical = enrollment._historical_operational_upgrade_contract()
+    historical_operational = next(
+        item for item in historical["recovery"]["supported_modes"]
+        if item["mode"] == enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE)
+    assert "P4_ANCHOR_UNAVAILABLE" not in historical_operational["trigger_reason_codes"]
+    assert enrollment._upgrade_contract_compatible(
+        historical, allow_historical=True)
 
 
 def test_upgrade_failure_record_preserves_recovery_lineage(monkeypatch, tmp_path):
