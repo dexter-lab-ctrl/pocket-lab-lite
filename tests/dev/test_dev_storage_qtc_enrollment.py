@@ -165,6 +165,9 @@ def test_trusted_upgrade_contract_is_fixed_and_explicit():
     assert '"authorize-upgrade"' in source
     assert '"upgrade-approved-package"' in source
     assert '"rollback-upgrade"' in source
+    assert '"refresh-upgrade-bootstrap"' in source
+    assert "_forward_recovery_binding" in source
+    assert "QTC_UPGRADE_RECOVERY_REASON_INVALID" in source
     assert "UPGRADE_INPUT_ROOT" in source
     assert "UPGRADE_TRANSACTION_ROOT" in source
     assert "QTC_UPGRADE_RECONCILIATION_REQUIRED" in source
@@ -183,6 +186,8 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     state = json.loads((ROOT / "contracts/dev-storage/qtc-upgrade-state.schema.json").read_text())
     assert contract["properties"]["mode"]["const"] == "protected-software-upgrade"
     assert contract["properties"]["owner_authorization"]["properties"]["approval_command"]["const"] == "authorize-upgrade"
+    assert contract["properties"]["recovery"]["properties"]["trigger_status"]["const"] == "RECONCILIATION_REQUIRED"
+    assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
     assert contract["properties"]["production_access"]["const"] is False
     assert state["properties"]["status"]["enum"]
     assert state["properties"]["qualification_execution"]["const"] == "not_started"

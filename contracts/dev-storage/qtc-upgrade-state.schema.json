@@ -18,6 +18,18 @@
     "preserved_paths": {"type": "array", "items": {"type": "string", "pattern": "^/"}},
     "effects": {"type": "array", "items": {"type": "string"}},
     "reason_codes": {"type": "array", "items": {"type": "string"}},
+    "recovery": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["mode", "failed_transaction_id", "failed_package_identity", "failed_plan_id", "failed_reason_codes"],
+      "properties": {
+        "mode": {"const": "forward-recovery-after-reconciliation-required"},
+        "failed_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "failed_package_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "failed_plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "failed_reason_codes": {"const": ["QTC_POLICY_SIGNATURE_INVALID"]}
+      }
+    },
     "production_access": {"const": false},
     "qualification_execution": {"const": "not_started"},
     "sanitized": {"const": true}
