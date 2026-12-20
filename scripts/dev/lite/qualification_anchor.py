@@ -35,6 +35,14 @@ def _require_custodied_file(path: Path, owner: int, code: str) -> None:
         _fail(code)
 
 
+def _validate_identity_separation(*, service_uid: int, client_uid: int,
+                                  caller_uid: int) -> None:
+    """Permit root readback without collapsing the C3 service identity."""
+    if (service_uid in {client_uid, caller_uid}
+            or caller_uid != 0 and client_uid != caller_uid):
+        _fail("QLI_C3_IDENTITY_SEPARATION_INVALID")
+
+
 def discover(policy: dict, root: Path) -> dict:
     anchor = policy.get("anchor")
     c3 = policy.get("c3")
@@ -43,10 +51,11 @@ def discover(policy: dict, root: Path) -> dict:
         _fail("QLI_C3_ADMINISTRATOR_CONFIGURATION_REQUIRED")
     if (anchor["service_uid"] != c3["service_uid"]
             or anchor["workspace"] != c3["workspace"]
-            or anchor["public_key"] != c3["public_key"]
-            or c3["client_uid"] != os.geteuid()
-            or c3["service_uid"] == os.geteuid()):
+            or anchor["public_key"] != c3["public_key"]):
         _fail("QLI_C3_IDENTITY_SEPARATION_INVALID")
+    _validate_identity_separation(
+        service_uid=c3["service_uid"], client_uid=c3["client_uid"],
+        caller_uid=os.geteuid())
     socket_path = Path(c3["socket"])
     if socket_path != Path(anchor["socket"]):
         _fail("QLI_C3_SOCKET_PIN_INVALID")

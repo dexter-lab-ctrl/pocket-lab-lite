@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import qualification_independent_authority as authority
+import qualification_anchor as anchor
+import qualification_credentials as credentials
 import qualification_runtime_readback as runtime_readback
 import qualification_trust_capsule as qtc
 from qualification_ql_i import RunState, RunStateError
@@ -126,6 +128,19 @@ def test_authority_discovery_allows_root_readback_without_collapsing_identities(
                        match="QLI_AUTHORITY_READBACK_IDENTITY_INVALID"):
         authority._validate_identity_separation(
             service_uid=999, client_uid=1000, observer_uid=1000, caller_uid=0)
+
+
+@pytest.mark.parametrize("validator,error", [
+    (anchor._validate_identity_separation, "QLI_C3_IDENTITY_SEPARATION_INVALID"),
+    (credentials._validate_identity_separation, "QLI_CREDENTIAL_CUSTODY_INVALID"),
+])
+def test_root_readback_allows_c3_and_credentials_without_identity_collapse(validator, error):
+    validator(service_uid=993, client_uid=1000, caller_uid=0)
+    validator(service_uid=993, client_uid=1000, caller_uid=1000)
+    with pytest.raises(ValueError, match=error):
+        validator(service_uid=1000, client_uid=1000, caller_uid=0)
+    with pytest.raises(ValueError, match=error):
+        validator(service_uid=993, client_uid=1000, caller_uid=1001)
 
 
 def test_signer_service_admission_signs_only_bound_exact_request(monkeypatch, tmp_path):

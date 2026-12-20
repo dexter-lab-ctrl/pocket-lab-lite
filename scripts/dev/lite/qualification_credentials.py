@@ -94,6 +94,14 @@ def _config(policy: dict) -> dict:
     return value
 
 
+def _validate_identity_separation(*, service_uid: int, client_uid: int,
+                                  caller_uid: int) -> None:
+    """Permit root readback without collapsing the custodian identity."""
+    if (service_uid in {client_uid, caller_uid}
+            or caller_uid != 0 and client_uid != caller_uid):
+        _fail("QLI_CREDENTIAL_CUSTODY_INVALID")
+
+
 def _private_key(path: Path, owner: int):
     if path.is_symlink() or not path.is_file():
         _fail("QLI_CREDENTIAL_CUSTODIAN_KEY_UNAVAILABLE")
@@ -285,10 +293,11 @@ def discover(policy: dict, root: Path | None = None) -> dict:
             or socket_info.st_uid != int(config["service_uid"])
             or not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
             or parent_info.st_uid != int(config["service_uid"])
-            or stat.S_IMODE(parent_info.st_mode) & 0o022
-            or int(config["service_uid"]) == os.geteuid()
-            or int(config["client_uid"]) != os.geteuid()):
+            or stat.S_IMODE(parent_info.st_mode) & 0o022):
         _fail("QLI_CREDENTIAL_CUSTODY_INVALID")
+    _validate_identity_separation(
+        service_uid=int(config["service_uid"]),
+        client_uid=int(config["client_uid"]), caller_uid=os.geteuid())
     return {
         "status": "credential_custodian_observed",
         "socket": str(socket_path),
