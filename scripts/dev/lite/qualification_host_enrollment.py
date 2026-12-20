@@ -1316,6 +1316,30 @@ def _historical_admin_upgrade_contract() -> dict:
     return contract
 
 
+def _historical_service_start_upgrade_contract() -> dict:
+    """Return the exact contract used before operational retry metadata."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["trigger_reason_codes"] = [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED",
+    ]
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] in {
+            UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+            UPGRADE_RECOVERY_ADMIN_READ_MODE,
+            UPGRADE_RECOVERY_SERVICE_START_MODE,
+        }
+    ]
+    recovery["required_bindings"] = [
+        item for item in recovery["required_bindings"]
+        if item not in {"operational_failure", "attempt_history"}
+    ]
+    contract["recovery"] = recovery
+    return contract
+
+
 def _legacy_upgrade_contract() -> dict:
     """Return the exact pre-admin-readback contract for preserved history."""
     contract = _historical_admin_upgrade_contract()
@@ -1337,6 +1361,7 @@ def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bo
     """Accept current contracts, or one exact contract from preserved history."""
     return value == _upgrade_contract() or (
         allow_historical and value in (
+            _historical_service_start_upgrade_contract(),
             _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
         )
     )

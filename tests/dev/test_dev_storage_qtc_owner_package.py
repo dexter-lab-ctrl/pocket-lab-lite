@@ -1006,6 +1006,31 @@ def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
     assert not enrollment.UPGRADE_PENDING_PACKAGE.exists()
 
 
+def test_historical_service_start_contract_accepts_preserved_package_contract():
+    current = enrollment._upgrade_contract()
+    preserved = dict(current)
+    recovery = dict(current["recovery"])
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] in {
+            enrollment.UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+            enrollment.UPGRADE_RECOVERY_ADMIN_READ_MODE,
+            enrollment.UPGRADE_RECOVERY_SERVICE_START_MODE,
+        }
+    ]
+    recovery["required_bindings"] = [
+        item for item in recovery["required_bindings"]
+        if item not in {"operational_failure", "attempt_history"}
+    ]
+    preserved["recovery"] = recovery
+
+    assert preserved != current
+    assert not enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=False)
+    assert enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=True)
+
+
 def test_recovery_checkpoint_rejects_unpaired_mode_and_reason():
     state = {
         "status": "RECONCILIATION_REQUIRED",
