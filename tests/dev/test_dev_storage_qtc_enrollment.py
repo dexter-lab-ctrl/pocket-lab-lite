@@ -188,6 +188,8 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     assert contract["properties"]["owner_authorization"]["properties"]["approval_command"]["const"] == "authorize-upgrade"
     assert contract["properties"]["recovery"]["properties"]["trigger_status"]["const"] == "RECONCILIATION_REQUIRED"
     assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
+    assert contract["properties"]["bootstrap_refresh"]["properties"]["candidate_entrypoint"]["const"].endswith(
+        "/publisher/.candidate/source/scripts/dev/lite/qualification_host_enrollment.py")
     assert contract["properties"]["production_access"]["const"] is False
     assert state["properties"]["status"]["enum"]
     assert state["properties"]["qualification_execution"]["const"] == "not_started"

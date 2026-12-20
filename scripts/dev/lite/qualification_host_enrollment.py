@@ -91,6 +91,11 @@ UPGRADE_HISTORY_ROOT = UPGRADE_BOOTSTRAP_ROOT / "history"
 UPGRADE_PENDING_ROOT = UPGRADE_BOOTSTRAP_ROOT / "pending"
 UPGRADE_PENDING_PACKAGE = UPGRADE_PENDING_ROOT / "owner-review-package"
 UPGRADE_BOOTSTRAP_STATE = UPGRADE_BOOTSTRAP_ROOT / "bootstrap-state.json"
+UPGRADE_CANDIDATE_ROOT = UPGRADE_PUBLISHER_ROOT / ".candidate"
+UPGRADE_CANDIDATE_SOURCE_ROOT = UPGRADE_CANDIDATE_ROOT / "source"
+UPGRADE_CANDIDATE_ENTRYPOINT = (
+    UPGRADE_CANDIDATE_SOURCE_ROOT / "scripts/dev/lite/qualification_host_enrollment.py"
+)
 UPGRADE_STATE = Path("/etc/pocketlab-lite/qtc-upgrade-state.json")
 UPGRADE_LOCK = UPGRADE_BOOTSTRAP_ROOT / ".qtc-upgrade.lock"
 # Keep the owner-only invocation out of the mutable candidate source text.  The
@@ -660,6 +665,8 @@ def _upgrade_contract() -> dict:
             "pending_package": str(UPGRADE_PENDING_PACKAGE),
             "history_root": str(UPGRADE_HISTORY_ROOT),
             "state": str(UPGRADE_BOOTSTRAP_STATE),
+            "candidate_source": str(UPGRADE_CANDIDATE_SOURCE_ROOT),
+            "candidate_entrypoint": str(UPGRADE_CANDIDATE_ENTRYPOINT),
             "command": "refresh-upgrade-bootstrap",
         },
         "production_access": False,
@@ -969,7 +976,10 @@ from another process running as that UID.
 
 For the known interrupted-upgrade checkpoint, the administrator first places
 the exact reviewed package at the fixed pending path from the upgrade contract
-and runs the protected `refresh-upgrade-bootstrap` command. That command
+and establishes the fixed candidate publisher source from that package using
+the independently verified root-controlled bootstrap procedure. The candidate
+entrypoint is fixed by the contract and is not caller-selectable. The
+candidate then runs the protected `refresh-upgrade-bootstrap` command. That command
 verifies the pending package, preserves the failed package, signed manifest
 and publisher under the fixed history root, then installs the new publisher
 source. It has no caller-selected destination and does not sign or publish.
@@ -2203,9 +2213,48 @@ def _publisher_source_digest(source_root: Path) -> str:
     return p.digest(values)
 
 
+def _require_upgrade_bootstrap_context() -> bool:
+    """Accept only the fixed publisher or the fixed root-owned candidate."""
+    raw = Path(__file__)
+    try:
+        current = raw.resolve(strict=True)
+    except OSError as exc:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_ENTRYPOINT_INVALID") from exc
+    if raw.is_symlink():
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_ENTRYPOINT_INVALID")
+    if current == UPGRADE_PUBLISHER_ENTRYPOINT:
+        _require_upgrade_publisher_context()
+        return False
+    if current != UPGRADE_CANDIDATE_ENTRYPOINT:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_ENTRYPOINT_INVALID")
+    _fixed_directory(UPGRADE_PUBLISHER_ROOT,
+                     code="QTC_UPGRADE_BOOTSTRAP_CUSTODY_INVALID")
+    _fixed_directory(UPGRADE_CANDIDATE_ROOT,
+                     code="QTC_UPGRADE_BOOTSTRAP_CANDIDATE_CUSTODY_INVALID")
+    _require_publisher_context_at(
+        UPGRADE_CANDIDATE_SOURCE_ROOT, UPGRADE_CANDIDATE_ENTRYPOINT)
+    _fixed_directory(UPGRADE_PUBLISHER_SOURCE_ROOT,
+                     code="QTC_UPGRADE_BOOTSTRAP_CUSTODY_INVALID")
+    return True
+
+
+def _remove_verified_bootstrap_candidate(plan: dict, state: dict) -> None:
+    """Remove only the exact candidate left by a completed refresh."""
+    if not UPGRADE_CANDIDATE_ROOT.exists() and not UPGRADE_CANDIDATE_ROOT.is_symlink():
+        return
+    _fixed_directory(UPGRADE_CANDIDATE_ROOT,
+                     code="QTC_UPGRADE_BOOTSTRAP_CANDIDATE_CUSTODY_INVALID")
+    _verify_publisher_source(plan, source_root=UPGRADE_CANDIDATE_SOURCE_ROOT)
+    observed = _publisher_source_digest(UPGRADE_CANDIDATE_SOURCE_ROOT)
+    if observed != state["replacement_publisher_source_digest"]:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CANDIDATE_CONFLICT")
+    shutil.rmtree(UPGRADE_CANDIDATE_ROOT)
+    _fsync_directory(UPGRADE_PUBLISHER_ROOT)
+
+
 def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     """Refresh fixed upgrade custody while preserving the failed publisher."""
-    _require_upgrade_publisher_context()
+    candidate_context = _require_upgrade_bootstrap_context()
     if os.geteuid() != PUBLISHER_OWNER:
         raise EnrollmentError("QTC_OWNER_ADMINISTRATOR_REQUIRED")
     if (not isinstance(expected_package_digest, str)
@@ -2226,6 +2275,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
         values = _load_review_package(UPGRADE_INPUT_PACKAGE, snapshot=snapshot)
         _verify_publisher_source(values["plan"], source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+        _remove_verified_bootstrap_candidate(values["plan"], bootstrap_state)
         if _file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(OWNER_APPROVAL_PUBLIC_KEY_PATH):
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_CONFLICT")
         return {"status": "UPGRADE_BOOTSTRAP_REFRESHED_REUSED",
@@ -2358,6 +2408,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         refresh_state.update(status="REFRESHED")
         _write_json(UPGRADE_BOOTSTRAP_STATE, refresh_state,
                     owner=PUBLISHER_OWNER, mode=0o600)
+        if candidate_context:
+            _remove_verified_bootstrap_candidate(replacement_plan, refresh_state)
     finally:
         if staged_source.exists() or staged_source.is_symlink():
             shutil.rmtree(staged_source, ignore_errors=False)

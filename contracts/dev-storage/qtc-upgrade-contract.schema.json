@@ -70,12 +70,14 @@
     "bootstrap_refresh": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mode", "pending_package", "history_root", "state", "command"],
+      "required": ["mode", "pending_package", "history_root", "state", "candidate_source", "candidate_entrypoint", "command"],
       "properties": {
         "mode": {"const": "fixed-pending-package-and-preserved-publisher"},
         "pending_package": {"const": "/opt/pocketlab-qualification/bootstrap/publisher-upgrade/pending/owner-review-package"},
         "history_root": {"const": "/opt/pocketlab-qualification/bootstrap/publisher-upgrade/history"},
         "state": {"const": "/opt/pocketlab-qualification/bootstrap/publisher-upgrade/bootstrap-state.json"},
+        "candidate_source": {"const": "/opt/pocketlab-qualification/bootstrap/publisher-upgrade/publisher/.candidate/source"},
+        "candidate_entrypoint": {"const": "/opt/pocketlab-qualification/bootstrap/publisher-upgrade/publisher/.candidate/source/scripts/dev/lite/qualification_host_enrollment.py"},
         "command": {"const": "refresh-upgrade-bootstrap"}
       }
     },

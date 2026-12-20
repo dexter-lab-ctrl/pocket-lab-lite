@@ -178,6 +178,13 @@ def _configure_publication_fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(enrollment, "UPGRADE_PENDING_ROOT", upgrade_pending)
     monkeypatch.setattr(enrollment, "UPGRADE_PENDING_PACKAGE", upgrade_pending / "owner-review-package")
     monkeypatch.setattr(enrollment, "UPGRADE_BOOTSTRAP_STATE", upgrade_root / "bootstrap-state.json")
+    upgrade_candidate = upgrade_publisher / ".candidate"
+    upgrade_candidate_source = upgrade_candidate / "source"
+    monkeypatch.setattr(enrollment, "UPGRADE_CANDIDATE_ROOT", upgrade_candidate)
+    monkeypatch.setattr(enrollment, "UPGRADE_CANDIDATE_SOURCE_ROOT", upgrade_candidate_source)
+    monkeypatch.setattr(
+        enrollment, "UPGRADE_CANDIDATE_ENTRYPOINT",
+        upgrade_candidate_source / "scripts/dev/lite/qualification_host_enrollment.py")
     monkeypatch.setattr(enrollment, "UPGRADE_STATE", etc / "qtc-upgrade-state.json")
     monkeypatch.setattr(enrollment, "UPGRADE_LOCK", upgrade_root / ".qtc-upgrade.lock")
     monkeypatch.setattr(enrollment, "ENROLLMENT_STATE", etc / "enrollment-state.json")
@@ -500,7 +507,7 @@ def test_bootstrap_refresh_rejects_unknown_checkpoint_without_mutation(monkeypat
     enrollment.UPGRADE_PUBLISHER_ROOT.mkdir(mode=0o700, parents=True)
     enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT.mkdir(mode=0o700, parents=True)
     enrollment.UPGRADE_TRANSACTION_ROOT.mkdir(mode=0o700, parents=True)
-    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    monkeypatch.setattr(enrollment, "_require_upgrade_bootstrap_context", lambda: False)
     state = enrollment._upgrade_state_new("a" * 64, {}, {"package_identity": "b" * 64})
     state.update(status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
                  reason_codes=["QTC_UNKNOWN_FAILURE"])
@@ -518,7 +525,7 @@ def test_bootstrap_refresh_archives_failed_inputs_and_installs_pending_publisher
     result, package, authorized, public_path, old_plan = \
         _signed_publication_fixture(monkeypatch, tmp_path)
     enrollment.publish_approved_package(result["package_identity"])
-    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    monkeypatch.setattr(enrollment, "_require_upgrade_bootstrap_context", lambda: False)
     upgrade_result, upgrade_package, upgrade_plan = _prepare_upgrade_package(
         monkeypatch, tmp_path)
     shutil.rmtree(enrollment.UPGRADE_INPUT_PACKAGE)
@@ -563,6 +570,14 @@ def test_bootstrap_refresh_archives_failed_inputs_and_installs_pending_publisher
     bootstrap_state = p.decode(enrollment.UPGRADE_BOOTSTRAP_STATE.read_bytes())
     assert bootstrap_state["status"] == "REFRESHED"
     assert bootstrap_state["replacement_package_identity"] == upgrade_result["package_identity"]
+
+
+def test_bootstrap_context_rejects_caller_selected_entrypoint(monkeypatch, tmp_path):
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    monkeypatch.setattr(enrollment, "__file__", str(tmp_path / "arbitrary.py"))
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_BOOTSTRAP_ENTRYPOINT_INVALID"):
+        enrollment._require_upgrade_bootstrap_context()
 
 
 def test_upgrade_requires_administrator_before_any_read_or_effect(monkeypatch, tmp_path):
