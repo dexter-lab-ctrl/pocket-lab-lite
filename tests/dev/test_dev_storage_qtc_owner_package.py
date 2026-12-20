@@ -727,9 +727,15 @@ def test_bootstrap_refresh_archives_failed_inputs_and_installs_pending_publisher
 def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
     monkeypatch, tmp_path
 ):
+    current_contract = enrollment._upgrade_contract
+    legacy_contract = enrollment._legacy_upgrade_contract()
+    monkeypatch.setattr(enrollment, "_upgrade_contract", lambda: legacy_contract)
     result, package, authorized, public_path, old_plan = \
         _signed_publication_fixture(monkeypatch, tmp_path)
     enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_upgrade_contract", current_contract)
+    monkeypatch.setattr(enrollment, "_legacy_upgrade_contract",
+                        lambda: legacy_contract)
     monkeypatch.setattr(enrollment, "_require_upgrade_bootstrap_context", lambda: False)
     upgrade_result, upgrade_package, upgrade_plan = _prepare_upgrade_package(
         monkeypatch, tmp_path)

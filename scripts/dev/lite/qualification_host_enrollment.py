@@ -1255,7 +1255,36 @@ def prepare_review_package(root: Path, destination: Path) -> dict:
     })
 
 
-def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | None = None) -> dict:
+def _legacy_upgrade_contract() -> dict:
+    """Return the exact pre-admin-readback contract for preserved history."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["required_bindings"] = [
+        "failed_transaction_id", "failed_package_identity", "failed_plan_id",
+        "failed_plan_digest", "failed_bundle_digest", "failed_source_commit",
+        "failed_source_tree", "failed_reason_codes", "completed_effects",
+        "effective_publication_transaction_id", "effective_qli_policy_digest",
+        "effective_qtc_policy_digest", "enrollment_status",
+    ]
+    recovery["trigger_reason_codes"] = ["QTC_POLICY_SIGNATURE_INVALID"]
+    recovery.pop("supported_modes", None)
+    contract["recovery"] = recovery
+    return contract
+
+
+def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bool:
+    """Accept current contracts, or one exact contract from preserved history."""
+    return value == _upgrade_contract() or (
+        allow_historical and value == _legacy_upgrade_contract()
+    )
+
+
+def _load_review_package(
+    package: Path,
+    *,
+    snapshot: dict[str, _VerifiedFile] | None = None,
+    allow_historical_upgrade_contract: bool = False,
+) -> dict:
     snapshot = (_review_package_snapshot(package, require_digest=True)
                 if snapshot is None else snapshot)
 
@@ -1320,7 +1349,8 @@ def _load_review_package(package: Path, *, snapshot: dict[str, _VerifiedFile] | 
             or package_manifest.get("source_materialization") != plan.get("bundle", {}).get("source_materialization")
             or package_manifest.get("publication_contract") != template.get("publication_contract")
             or package_manifest.get("upgrade_contract") != upgrade_contract
-            or upgrade_contract != _upgrade_contract()
+            or not _upgrade_contract_compatible(
+                upgrade_contract, allow_historical=allow_historical_upgrade_contract)
             or set(digests) != {
                 "schema_version", "artifacts", "package_identity",
                 "package_identity_schema", "bundle_files", "production_access",
@@ -2328,7 +2358,11 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
                 or current_upgrade.get("replacement", {}).get("package_identity")
                 != current_input_identity):
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
-        current_values = _load_review_package(UPGRADE_INPUT_PACKAGE, snapshot=snapshot)
+        current_values = _load_review_package(
+            UPGRADE_INPUT_PACKAGE,
+            snapshot=snapshot,
+            allow_historical_upgrade_contract=True,
+        )
         _verify_publisher_source(
             current_values["plan"], source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
         if _publisher_source_digest(UPGRADE_PUBLISHER_SOURCE_ROOT) != \
