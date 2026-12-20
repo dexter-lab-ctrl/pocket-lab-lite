@@ -2439,15 +2439,27 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         _fixed_directory(UPGRADE_HISTORY_ROOT)
     history = UPGRADE_HISTORY_ROOT / failed_transaction_id
     if history.exists() or history.is_symlink():
-        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
-    history.mkdir(mode=0o700)
-    _fixed_directory(history)
-    archived_bootstrap_state = None
+        _fixed_directory(history)
+        history_children = {path.name for path in history.iterdir()}
+        archived_bootstrap_state = history / "previous-bootstrap-state.json"
+        if (not bootstrap_rollover
+                or history_children != {"previous-bootstrap-state.json"}
+                or not archived_bootstrap_state.is_file()
+                or archived_bootstrap_state.is_symlink()
+                or _file_digest(archived_bootstrap_state) != bootstrap_state_digest):
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+        _fixed_regular(archived_bootstrap_state, mode=0o600,
+                       code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    else:
+        history.mkdir(mode=0o700)
+        _fixed_directory(history)
+        archived_bootstrap_state = None
     if bootstrap_rollover:
         archived_bootstrap_state = history / "previous-bootstrap-state.json"
-        _copy_preserved_file(
-            UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
-            expected_digest=bootstrap_state_digest)
+        if not archived_bootstrap_state.exists():
+            _copy_preserved_file(
+                UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
+                expected_digest=bootstrap_state_digest)
     staged_source = UPGRADE_PUBLISHER_ROOT / (".source-refresh-" + expected_package_digest)
     if staged_source.exists() or staged_source.is_symlink():
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_TEMP_CONFLICT")

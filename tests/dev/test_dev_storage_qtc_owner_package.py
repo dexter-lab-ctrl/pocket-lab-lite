@@ -793,6 +793,13 @@ def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
         "archived_paths": [], "production_access": False,
         "qualification_execution": "not_started", "sanitized": True,
     }, owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    enrollment.UPGRADE_HISTORY_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(enrollment.UPGRADE_HISTORY_ROOT, 0o700)
+    partial_history = enrollment.UPGRADE_HISTORY_ROOT / failed_transaction_id
+    partial_history.mkdir(mode=0o700, parents=True)
+    shutil.copyfile(enrollment.UPGRADE_BOOTSTRAP_STATE,
+                    partial_history / "previous-bootstrap-state.json")
+    os.chmod(partial_history / "previous-bootstrap-state.json", 0o600)
     refreshed = enrollment.refresh_upgrade_bootstrap(upgrade_result["package_identity"])
     assert refreshed["status"] == "UPGRADE_BOOTSTRAP_REFRESHED"
     history = enrollment.UPGRADE_HISTORY_ROOT / failed_transaction_id
