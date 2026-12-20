@@ -367,6 +367,11 @@ def test_authorized_upgrade_preserves_previous_publication_and_binds_replacement
     authorized = enrollment.authorize_upgrade(
         result2["package_identity"], public_path, private_path)
     assert authorized["status"] == "OWNER_UPGRADE_AUTHORIZATION_PREPARED"
+    reused = enrollment.authorize_upgrade(
+        result2["package_identity"], public_path, tmp_path / "not-read-on-reuse.key")
+    assert reused["status"] == "OWNER_UPGRADE_AUTHORIZATION_REUSED"
+    assert reused["authorization_reused"] is True
+    assert reused["manifest_digest"] == authorized["manifest_digest"]
     real_replace = enrollment._replace_protected_file
     calls = {"count": 0}
     def _interrupt_after_one_replacement(*args, **kwargs):
@@ -645,7 +650,7 @@ def test_administrative_readback_recovery_binds_current_effective_lineage(
     assert recovery["observed_failure"]["phase"] == "07_readiness"
 
 
-def test_service_start_recovery_binds_workspace_mismatch_and_prior_lineage(
+def test_service_start_recovery_binds_workspace_continuity_and_prior_lineage(
     monkeypatch, tmp_path
 ):
     result, _package, _authorized, public_path, current_plan = \
@@ -664,7 +669,7 @@ def test_service_start_recovery_binds_workspace_mismatch_and_prior_lineage(
                        package_identity=result["package_identity"],
                        plan_id=current_plan["plan_id"])
     policy_workspace = "p" * 64
-    ledger_workspace = "l" * 64
+    ledger_workspace = policy_workspace
     qli_policy = {
         "source_head": current_plan["source_identity"]["commit"],
         "source_tree": current_plan["source_identity"]["tree"],
@@ -732,6 +737,51 @@ def test_service_start_recovery_binds_workspace_mismatch_and_prior_lineage(
     assert recovery["observed_failure"]["c3_ledger_workspace"] == ledger_workspace
     assert recovery["prior_recovery_transaction_id"] == prior_transaction_id
     assert recovery["prior_recovery_digest"] == p.digest(old_recovery)
+
+    details["qli_policy"]["workspace"] = "q" * 64
+    details["qli_policy"]["c3"]["workspace"] = "q" * 64
+    details["qli_policy"]["anchor"]["workspace"] = "q" * 64
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_RECOVERY_WORKSPACE_CHECKPOINT_INVALID"):
+        enrollment._service_start_recovery_binding(
+            upgrade_plan, upgrade_result["package_identity"], state)
+
+
+def test_mutable_service_failure_keeps_recovery_lineage_and_selects_operational_recovery():
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["QTC_SERVICE_NOT_ACTIVE:pocketlab-qualification-signer.service"],
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_SERVICE_START_MODE,
+            "failed_transaction_id": "a" * 64,
+            "failed_reason_codes": ["QTC_SERVICE_START_FAILED"],
+        },
+    }
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+
+def test_upgrade_failure_record_preserves_recovery_lineage(monkeypatch, tmp_path):
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    state = {
+        "schema_version": enrollment.UPGRADE_STATE_VERSION,
+        "transaction_id": "a" * 64, "status": "ENROLLMENT_RECONCILIATION",
+        "phase": "ENROLLMENT_RECONCILIATION", "previous": {}, "replacement": {},
+        "preserved_paths": [], "effects": [], "reason_codes": [],
+        "recovery": {"mode": enrollment.UPGRADE_RECOVERY_SERVICE_START_MODE,
+                     "failed_transaction_id": "b" * 64,
+                     "failed_reason_codes": ["QTC_SERVICE_START_FAILED"]},
+        "production_access": False, "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+    recorded = enrollment._record_upgrade_failure(
+        state, "QTC_SERVICE_NOT_ACTIVE:pocketlab-qualification-signer.service",
+        phase="07_readiness")
+    assert recorded["recovery"] == state["recovery"]
+    assert recorded["reason_codes"] == [
+        "QTC_SERVICE_NOT_ACTIVE:pocketlab-qualification-signer.service"]
+    assert recorded["operational_failure"]["attempt"] == 1
+    assert enrollment._upgrade_state_read()["recovery"] == state["recovery"]
 
 
 def test_upgrade_policy_keeps_preserved_c3_workspace(monkeypatch, tmp_path):

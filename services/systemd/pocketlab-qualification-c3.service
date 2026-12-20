@@ -7,7 +7,11 @@ ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualif
 Type=simple
 User=pocketlab-qualification-c3
 Group=pocketlab-qualification-c3
-ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py c3
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py c3
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
 Restart=on-failure
 RestartSec=2s
 NoNewPrivileges=yes

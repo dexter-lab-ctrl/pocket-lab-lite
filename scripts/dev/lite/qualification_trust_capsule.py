@@ -57,6 +57,7 @@ MAX_MESSAGE = 96 * 1024
 SOCKET_TIMEOUT = 5
 FRESHNESS_SKEW_SECONDS = 5
 CONTAINMENT_PROBE_ID = "qtc-containment-fixed-v1"
+SERVICE_READINESS_TIMEOUT = 30.0
 
 TRUST_ROOT = Path("/opt/pocketlab-qualification")
 APPROVED_BUNDLE_ROOT = TRUST_ROOT / "approved"
@@ -75,6 +76,7 @@ CANDIDATE_RECORD_PATH = Path("/etc/pocketlab-lite/qtc-candidate-eligibility.json
 ARTIFACT_MANIFEST_PATH = STATE_ROOT / "producer-reviewer" / "artifact-manifest.json"
 CONTAINMENT_NETNS_PATH = Path("/run/netns/pocketlab-qualification")
 CONTAINMENT_LAUNCHER_SOCKET = RUN_ROOT / "containment-launcher.sock"
+SERVICE_UNIT_TRANSITION_STATE = TRUST_ROOT / "service-unit-transition.json"
 
 REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/qualification_host_setup.py",
@@ -1478,6 +1480,17 @@ def _independent_service_protocol_observation(policy: dict, checked: dict) -> di
     # pending or empty state during first establishment; the service boundary
     # must still be reachable and the result must not be treated as success.
     transition = read_transition_view(policy, root)
+    current = transition.get("current")
+    pending = transition.get("pending")
+    if current is None and pending is None:
+        checkpoint_status = "INITIALIZED_EMPTY"
+        first_checkpoint_required = True
+    elif current is None and pending is not None:
+        checkpoint_status = "PENDING"
+        first_checkpoint_required = False
+    else:
+        checkpoint_status = "COMMITTED"
+        first_checkpoint_required = False
     expected_pins = {
         "signer": policy["authority"]["evidence_public_key"],
         "runtime_observer": policy["authority"]["runtime_observer_public_key"],
@@ -1500,8 +1513,10 @@ def _independent_service_protocol_observation(policy: dict, checked: dict) -> di
         "credentials": credentials,
         "anchor": anchor,
         "transition": {"status": transition.get("status"),
-                        "pending": transition.get("pending") is not None,
-                        "current_observed": isinstance(transition.get("current"), dict)},
+                        "pending": pending is not None,
+                        "current_observed": isinstance(current, dict),
+                        "checkpoint_status": checkpoint_status,
+                        "first_checkpoint_required": first_checkpoint_required},
         "execution_authorization": False,
         "production_access": False,
         "sanitized": True,
@@ -2310,6 +2325,75 @@ def _install_approved_bundle(policy: dict, checked: dict, bundle: dict) -> list[
     return effects
 
 
+def _previous_approved_unit(checked: dict, unit: str) -> Path | None:
+    """Resolve only the immediately previous root-owned approved unit."""
+    active_record_path = checked["paths"]["trusted_root"] / "active-version.json"
+    if not active_record_path.exists() or active_record_path.is_symlink():
+        return None
+    record = _read_record(active_record_path, owner=os.geteuid())
+    previous = record.get("previous_bundle")
+    if previous is None:
+        return None
+    if not isinstance(previous, str):
+        _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+    versions = checked["paths"]["trusted_root"] / "versions"
+    previous_root = Path(previous)
+    if (not previous_root.is_absolute() or previous_root.parent != versions
+            or previous_root.is_symlink() or not previous_root.is_dir()):
+        _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+    source = previous_root / "services/systemd" / unit
+    if source.is_symlink() or not source.is_file():
+        _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+    _regular(source, owner=os.geteuid(), code="QTC_SERVICE_UNIT_TRANSITION_INVALID")
+    return source
+
+
+def _atomic_copy_unit(source: Path, destination: Path,
+                      *, expected_destination: os.stat_result | None = None) -> None:
+    fd, temporary = tempfile.mkstemp(prefix="." + destination.name + ".qtc-",
+                                     dir=str(destination.parent))
+    temporary_path = Path(temporary)
+    try:
+        with os.fdopen(fd, "wb") as stream, source.open("rb") as input_stream:
+            shutil.copyfileobj(input_stream, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except BaseException:
+        temporary_path.unlink(missing_ok=True)
+        raise
+    try:
+        if expected_destination is not None:
+            observed = destination.lstat()
+            if ((observed.st_dev, observed.st_ino, observed.st_mtime_ns)
+                    != (expected_destination.st_dev, expected_destination.st_ino,
+                        expected_destination.st_mtime_ns)):
+                _fail("QTC_SERVICE_UNIT_DRIFTED")
+        os.chmod(temporary_path, 0o644)
+        os.chown(temporary_path, 0, -1)
+        os.replace(temporary_path, destination)
+        directory_fd = os.open(destination.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except BaseException:
+        temporary_path.unlink(missing_ok=True)
+        raise
+
+
+def _record_unit_transition(value: dict) -> None:
+    if SERVICE_UNIT_TRANSITION_STATE.exists() or SERVICE_UNIT_TRANSITION_STATE.is_symlink():
+        existing = _read_record(SERVICE_UNIT_TRANSITION_STATE, owner=os.geteuid())
+        if existing.get("schema_version") != "pocketlab-lite.qtc-service-unit-transition/v1":
+            _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+        history = existing.get("history")
+        if not isinstance(history, list):
+            _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+        value = dict(value)
+        value["history"] = [*history[-15:], value.get("summary", {})]
+    _atomic_write(SERVICE_UNIT_TRANSITION_STATE, value, owner=os.geteuid(), mode=0o600)
+
+
 def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
@@ -2318,24 +2402,42 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
     bundle_root = checked["paths"]["trusted_root"] / "versions" / bundle["bundle_version"]
     unit_source_root = bundle_root / "services/systemd"
     changed = []
+    replaced = []
     units = list(SERVICE_UNITS.values()) + list(AUXILIARY_UNITS)
     for unit in units:
         source = unit_source_root / unit
         if not source.is_file() or source.is_symlink():
             _fail("QTC_SERVICE_UNIT_MISSING")
+        _regular(source, owner=os.geteuid(), code="QTC_SERVICE_UNIT_CUSTODY_INVALID")
         destination = unit_root / unit
         if destination.exists() or destination.is_symlink():
             _regular(destination, owner=0, code="QTC_SERVICE_UNIT_CUSTODY_INVALID")
-            if _file_digest(destination) != _file_digest(source):
+            current_digest = _file_digest(destination)
+            desired_digest = _file_digest(source)
+            if current_digest == desired_digest:
+                continue
+            previous = _previous_approved_unit(checked, unit)
+            if previous is None or _file_digest(previous) != current_digest:
                 _fail("QTC_SERVICE_UNIT_DRIFTED")
+            _atomic_copy_unit(source, destination, expected_destination=destination.lstat())
+            changed.append(unit)
+            replaced.append({"unit": unit, "from": str(previous), "to": str(source)})
             continue
-        temporary = unit_root / ("." + unit + ".qtc-installing")
-        if temporary.exists() or temporary.is_symlink():
-            _fail("QTC_ACTIVE_TRANSACTION")
-        shutil.copyfile(source, temporary)
-        os.chmod(temporary, 0o644)
-        os.replace(temporary, destination)
+        _atomic_copy_unit(source, destination)
         changed.append(unit)
+
+    if changed:
+        _record_unit_transition({
+            "schema_version": "pocketlab-lite.qtc-service-unit-transition/v1",
+            "status": "PUBLISHED",
+            "target_bundle": bundle["bundle_version"],
+            "summary": {"replaced": replaced, "created": [
+                unit for unit in changed if unit not in {item["unit"] for item in replaced}
+            ]},
+            "production_access": False,
+            "qualification_execution": "not_started",
+            "sanitized": True,
+        })
     launcher_dropin = unit_root / (AUXILIARY_UNITS[1] + ".d")
     if launcher_dropin.exists() or launcher_dropin.is_symlink():
         _directory(launcher_dropin, owner=0, code="QTC_LAUNCHER_SOCKET_CUSTODY_INVALID")
@@ -2376,13 +2478,103 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
     return changed
 
 
+def _prepare_service_endpoint_for_start(name: str, checked: dict) -> str:
+    """Remove only a provably stale fixed socket before a supported start."""
+    services = checked.get("services") if isinstance(checked, dict) else None
+    service = services.get(name) if isinstance(services, dict) else None
+    if not isinstance(service, dict):
+        _fail("QTC_SERVICE_ENDPOINT_INVALID")
+    path = Path(service["socket"])
+    expected_uid = int(service["uid"])
+    if (not path.is_absolute() or path.is_symlink()
+            or not path.is_relative_to(RUN_ROOT)):
+        _fail("QTC_SERVICE_ENDPOINT_INVALID")
+    parent = path.parent
+    try:
+        root_info = RUN_ROOT.lstat()
+        parent_info = parent.lstat()
+    except OSError as exc:
+        raise QTCError("QTC_SERVICE_ENDPOINT_PARENT_INVALID") from exc
+    if (not stat.S_ISDIR(root_info.st_mode) or root_info.st_nlink < 2
+            or stat.S_IMODE(root_info.st_mode) & 0o022
+            or parent.is_symlink()
+            or not stat.S_ISDIR(parent_info.st_mode) or parent_info.st_nlink < 2
+            or parent_info.st_uid != expected_uid
+            or stat.S_IMODE(parent_info.st_mode) & 0o022):
+        _fail("QTC_SERVICE_ENDPOINT_PARENT_INVALID")
+    if not path.exists() and not path.is_symlink():
+        return "absent"
+    try:
+        info = path.lstat()
+    except OSError as exc:
+        raise QTCError("QTC_SERVICE_ENDPOINT_STATE_UNKNOWN") from exc
+    if (not stat.S_ISSOCK(info.st_mode) or info.st_uid != expected_uid
+            or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o660):
+        _fail("QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
+            stream.settimeout(0.5)
+            stream.connect(str(path))
+        return "live"
+    except ConnectionRefusedError:
+        pass
+    except FileNotFoundError:
+        return "absent"
+    except OSError as exc:
+        raise QTCError("QTC_SERVICE_ENDPOINT_STATE_UNKNOWN") from exc
+    try:
+        current = path.lstat()
+    except OSError as exc:
+        raise QTCError("QTC_SERVICE_ENDPOINT_STATE_UNKNOWN") from exc
+    if ((current.st_dev, current.st_ino, current.st_mtime_ns)
+            != (info.st_dev, info.st_ino, info.st_mtime_ns)):
+        _fail("QTC_SERVICE_ENDPOINT_STATE_UNKNOWN")
+    path.unlink()
+    directory_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
+    return "stale_removed"
+
+
+def _wait_for_service_readiness(policy: dict, checked: dict, *,
+                                include_administrator: bool = False,
+                                protocol_policy: dict | None = None) -> dict:
+    deadline = time.monotonic() + SERVICE_READINESS_TIMEOUT
+    last_error = None
+    while True:
+        try:
+            return _service_readiness(
+                policy, checked, include_administrator=include_administrator,
+                protocol_policy=protocol_policy)
+        except QTCError as exc:
+            last_error = exc
+            code = str(exc)
+            transient = code.startswith((
+                "QTC_SERVICE_NOT_ACTIVE:",
+                "QTC_SERVICE_ENDPOINT_NOT_READY:",
+                "QTC_LAUNCHER_SOCKET_NOT_READY",
+            ))
+            if not transient or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
+    raise last_error  # pragma: no cover
+
+
 def _start_services(policy: dict, checked: dict, protocol_policy: dict,
                     *, restart_existing: bool = False) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
     allowed = [AUXILIARY_UNITS[1]] + [SERVICE_UNITS[name] for name in SERVICE_NAMES
                                       if name not in {"administrator", "containment_observer"}]
+    service_names = [name for name in SERVICE_NAMES
+                     if name not in {"administrator", "containment_observer"}]
     try:
+        endpoint_states = {
+            name: _prepare_service_endpoint_for_start(name, checked)
+            for name in service_names
+        }
         subprocess.run(["systemctl", "daemon-reload"], check=True, timeout=20,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
@@ -2395,13 +2587,15 @@ def _start_services(policy: dict, checked: dict, protocol_policy: dict,
             subprocess.run(["systemctl", action, unit], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
-        _service_readiness(policy, checked, protocol_policy=protocol_policy)
+        _wait_for_service_readiness(policy, checked, protocol_policy=protocol_policy)
     except (OSError, subprocess.SubprocessError) as exc:
         raise QTCError("QTC_SERVICE_START_FAILED") from exc
     effects = (["approved_services_enabled"]
                if "enable_approved_services" in policy["allowed_actions"] else [])
     effects.append("approved_services_restarted" if restart_existing
                    else "approved_services_started")
+    effects.extend("stale_endpoint_removed:" + name for name, state in endpoint_states.items()
+                   if state == "stale_removed")
     return effects + allowed
 
 

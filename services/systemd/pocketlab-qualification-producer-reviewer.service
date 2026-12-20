@@ -8,7 +8,11 @@ Type=simple
 User=pocketlab-qualification-producer-reviewer
 Group=pocketlab-qualification-producer-reviewer
 SupplementaryGroups=pocketlab-qualification-delegated-authority
-ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py producer-reviewer
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py producer-reviewer
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
 Restart=on-failure
 RestartSec=2s
 NoNewPrivileges=yes

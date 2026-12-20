@@ -111,7 +111,7 @@ def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
         encoding="utf-8"
     )
     assert "NetworkNamespacePath=/run/netns/pocketlab-qualification" in launcher_service
-    assert "ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
+    assert "ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
     assert "ListenStream=/run/pocketlab-qualification/containment-launcher.sock" in launcher_socket
     assert "SO_PEERCRED" in launcher
 
@@ -243,6 +243,16 @@ def test_service_socket_keeps_peer_uid_boundary_for_reviewer_operation():
     assert "delegated_group.gr_gid" in source
     assert "SupplementaryGroups=pocketlab-qualification-delegated-authority" in unit
     assert "RestrictAddressFamilies=AF_UNIX" in unit
+
+
+def test_all_python_service_units_disable_bytecode_and_user_imports():
+    for path in sorted((ROOT / "services/systemd").glob("*.service")):
+        text = path.read_text(encoding="utf-8")
+        if "ExecStart=/usr/bin/python3" not in text:
+            continue
+        assert "ExecStart=/usr/bin/python3 -B " in text
+        assert "Environment=PYTHONDONTWRITEBYTECODE=1" in text
+        assert "Environment=PYTHONNOUSERSITE=1" in text
 
 
 def test_initial_custody_has_role_specific_ledgers_and_keys():

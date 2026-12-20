@@ -8,7 +8,11 @@ Type=oneshot
 User=pocketlab-qualification-containment-observer
 Group=pocketlab-qualification-containment-observer
 EnvironmentFile=-/etc/pocketlab-lite/qtc-run.env
-ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_observer.py observe --json
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_observer.py observe --json
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
 NetworkNamespacePath=/run/netns/pocketlab-qualification
 BindReadOnlyPaths=/run/netns/pocketlab-qualification
 NoNewPrivileges=yes

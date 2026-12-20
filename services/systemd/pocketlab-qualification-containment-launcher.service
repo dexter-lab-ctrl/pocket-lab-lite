@@ -8,9 +8,10 @@ ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualif
 Type=simple
 User=root
 Group=root
-ExecStart=/usr/bin/python3 /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve
 Environment=PATH=/usr/bin:/bin
 Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONPATH=
 Environment=PYTHONHOME=
 Restart=on-failure

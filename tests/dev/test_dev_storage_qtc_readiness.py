@@ -114,6 +114,8 @@ def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch
         qtc, "_service_readiness",
         lambda *_args, **_kwargs: {"status": "READY"},
     )
+    monkeypatch.setattr(qtc, "_prepare_service_endpoint_for_start",
+                        lambda *_args, **_kwargs: "absent")
     effects = qtc._start_services(
         {"allowed_actions": ["enable_approved_services"]},
         {"administrator": {"uid": os.geteuid()}},
@@ -126,3 +128,41 @@ def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch
     assert restart_commands
     assert all(command[1] != "start" for command in commands)
     assert "approved_services_restarted" in effects
+
+
+def test_fixed_socket_cleanup_removes_only_provably_stale_endpoint(monkeypatch, tmp_path):
+    run_root = tmp_path / "run"
+    endpoint_parent = run_root / "c3"
+    endpoint_parent.mkdir(mode=0o700, parents=True)
+    endpoint = endpoint_parent / "c3.sock"
+    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    stale.bind(str(endpoint))
+    stale.close()
+    os.chmod(endpoint, 0o660)
+    monkeypatch.setattr(qtc, "RUN_ROOT", run_root)
+    checked = {"services": {"c3": {"socket": str(endpoint), "uid": os.geteuid()}}}
+    assert qtc._prepare_service_endpoint_for_start("c3", checked) == "stale_removed"
+    assert not endpoint.exists()
+
+    live = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    live.bind(str(endpoint))
+    live.listen(1)
+    os.chmod(endpoint, 0o660)
+    try:
+        assert qtc._prepare_service_endpoint_for_start("c3", checked) == "live"
+        assert endpoint.exists()
+    finally:
+        live.close()
+
+
+def test_fixed_socket_cleanup_rejects_unknown_endpoint_type(monkeypatch, tmp_path):
+    run_root = tmp_path / "run"
+    endpoint_parent = run_root / "c3"
+    endpoint_parent.mkdir(mode=0o700, parents=True)
+    endpoint = endpoint_parent / "c3.sock"
+    endpoint.write_text("not a socket", encoding="ascii")
+    os.chmod(endpoint, 0o660)
+    monkeypatch.setattr(qtc, "RUN_ROOT", run_root)
+    checked = {"services": {"c3": {"socket": str(endpoint), "uid": os.geteuid()}}}
+    with pytest.raises(qtc.QTCError, match="QTC_SERVICE_ENDPOINT_CUSTODY_INVALID"):
+        qtc._prepare_service_endpoint_for_start("c3", checked)
