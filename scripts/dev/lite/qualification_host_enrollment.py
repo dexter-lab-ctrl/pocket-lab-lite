@@ -4644,6 +4644,29 @@ def publish_approved_package(expected_package_digest: str) -> dict:
             "qualification_execution": "not_started", "sanitized": True}
 
 
+def _upgrade_staging_state_is_admissible(plan: dict,
+                                         upgrade_state: dict | None) -> bool:
+    """Admit only a bound upgrade state at the protected staging boundary.
+
+    A repairable operational failure can leave a fully published and
+    materialized transaction in ``RECONCILIATION_REQUIRED``.  That state is
+    retryable only when the durable lineage/effect predicates have already
+    been verified; a status or reason code alone must remain insufficient.
+    """
+    if not isinstance(plan, dict) or not isinstance(upgrade_state, dict):
+        return False
+    replacement = upgrade_state.get("replacement")
+    if (not isinstance(replacement, dict)
+            or replacement.get("plan_id") != plan.get("plan_id")):
+        return False
+    if upgrade_state.get("status") in {
+            "PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
+            "COMPLETED"}:
+        return True
+    return (upgrade_state.get("status") == "RECONCILIATION_REQUIRED"
+            and _operational_retry_state_is_bound(upgrade_state))
+
+
 def _protected_staging(plan: dict) -> None:
     for path in (PROTECTED_BOOTSTRAP_ROOT, PROTECTED_STAGED_SOURCE):
         if path.is_symlink() or not path.is_dir():
@@ -4682,11 +4705,7 @@ def _protected_staging(plan: dict) -> None:
         plan, manifest_value, public_key, allow_upgrade=allow_upgrade)
     if allow_upgrade:
         upgrade_state = _upgrade_state_read()
-        if (upgrade_state is None
-                or upgrade_state.get("replacement", {}).get("plan_id") != plan["plan_id"]
-                or upgrade_state.get("status") not in {
-                    "PUBLISHED", "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
-                    "COMPLETED"}):
+        if not _upgrade_staging_state_is_admissible(plan, upgrade_state):
             raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
     materialization = manifest_value["source_materialization"]
     if (materialization.get("relative_path") != SOURCE_MATERIALIZATION_RELATIVE

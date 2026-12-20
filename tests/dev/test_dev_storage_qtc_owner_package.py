@@ -823,6 +823,44 @@ def test_reason_code_only_operational_state_is_not_retryable():
     assert enrollment._reconciliation_recovery_mode(state) is None
 
 
+def test_protected_staging_admits_only_bound_operational_retry_state():
+    plan = {"plan_id": "c" * 64}
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "transaction_id": "a" * 64,
+        "replacement": {"package_identity": "b" * 64,
+                        "plan_id": plan["plan_id"]},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": "d" * 64,
+            "failed_package_identity": "e" * 64,
+            "failed_plan_id": "f" * 64,
+            "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        },
+    }
+
+    assert enrollment._upgrade_staging_state_is_admissible(plan, state)
+
+    reason_only = dict(state)
+    reason_only.pop("transaction_id")
+    reason_only.pop("replacement")
+    assert not enrollment._upgrade_staging_state_is_admissible(plan, reason_only)
+
+    wrong_plan = dict(state)
+    wrong_plan["replacement"] = {"package_identity": "b" * 64,
+                                  "plan_id": "9" * 64}
+    assert not enrollment._upgrade_staging_state_is_admissible(plan, wrong_plan)
+
+
 def test_operational_recovery_checkpoint_can_chain_after_service_recovery():
     state = {
         "status": "RECONCILIATION_REQUIRED",
