@@ -191,7 +191,8 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     assert contract["properties"]["recovery"]["properties"]["trigger_status"]["const"] == "RECONCILIATION_REQUIRED"
     assert "supported_modes" in contract["properties"]["recovery"]["required"]
     assert contract["properties"]["recovery"]["properties"]["trigger_reason_codes"]["const"] == [
-        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE"
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED",
     ]
     assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
     assert contract["properties"]["bootstrap_refresh"]["properties"]["candidate_entrypoint"]["const"].endswith(

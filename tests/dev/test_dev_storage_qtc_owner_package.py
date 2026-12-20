@@ -5,6 +5,7 @@ from pathlib import Path
 import hashlib
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 
@@ -622,6 +623,8 @@ def test_administrative_readback_recovery_binds_current_effective_lineage(
         "qli_digest": "3" * 64,
         "qtc_policy": {"policy_revision": "qtc-current"},
     }
+    enrollment._write_json(enrollment.qtc.POLICY_PATH, {"fixture": True},
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o644)
     monkeypatch.setattr(enrollment, "_historical_installation_binding",
                         lambda: (current_previous, details))
     upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
@@ -640,6 +643,144 @@ def test_administrative_readback_recovery_binds_current_effective_lineage(
     assert recovery["prior_recovery_digest"] == p.digest(old_recovery)
     assert recovery["effective_source_commit"] == current_plan["source_identity"]["commit"]
     assert recovery["observed_failure"]["phase"] == "07_readiness"
+
+
+def test_service_start_recovery_binds_workspace_mismatch_and_prior_lineage(
+    monkeypatch, tmp_path
+):
+    result, _package, _authorized, public_path, current_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    current_previous, current_details = enrollment._historical_installation_binding()
+    failed_transaction_id = "f" * 64
+    prior_transaction_id = "a" * 64
+    current_previous["publication_transaction_id"] = failed_transaction_id
+    failed_replacement = enrollment._upgrade_replacement_binding(
+        current_plan, result["package_identity"], enrollment._upgrade_contract())
+    publication = dict(current_details["publication"])
+    publication.update(transaction_id=failed_transaction_id,
+                       package_identity=result["package_identity"],
+                       plan_id=current_plan["plan_id"])
+    policy_workspace = "p" * 64
+    ledger_workspace = "l" * 64
+    qli_policy = {
+        "source_head": current_plan["source_identity"]["commit"],
+        "source_tree": current_plan["source_identity"]["tree"],
+        "workspace": policy_workspace,
+        "c3": {"workspace": policy_workspace},
+        "anchor": {"workspace": policy_workspace},
+        "authority_epoch": "epoch-current", "delegation_revision": "delegation-current",
+    }
+    enrollment_state = {
+        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "plan_id": current_plan["plan_id"],
+        "upgrade_transaction_id": failed_transaction_id,
+        "reason_codes": ["QTC_SERVICE_START_FAILED"],
+        "production_access": False, "qualification_execution": "not_started",
+        "phases": {"07_readiness": {"status": "BLOCKED",
+                                     "reason_codes": ["QTC_SERVICE_START_FAILED"]}},
+    }
+    old_recovery = {
+        "mode": enrollment.UPGRADE_RECOVERY_ADMIN_READ_MODE,
+        "failed_transaction_id": prior_transaction_id,
+        "failed_package_identity": "1" * 64,
+        "failed_plan_id": "2" * 64,
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+    }
+    state = enrollment._upgrade_state_new(
+        failed_transaction_id, {"historical": True}, failed_replacement,
+        recovery=old_recovery)
+    state.update(
+        status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
+        reason_codes=["QTC_SERVICE_START_FAILED"],
+        effects=["failed_upgrade_preserved", "historical_installation_preserved",
+                 "replacement_publication_verified", "replacement_source_materialized",
+                 "enrollment_reconciliation_started"],
+    )
+    details = {
+        "publication": publication,
+        "plan": current_plan,
+        "manifest": current_details["manifest"],
+        "public_key": public_path.read_text(encoding="ascii").strip(),
+        "enrollment": enrollment_state,
+        "qli_policy": qli_policy,
+        "qli_digest": "3" * 64,
+        "qtc_policy": {"policy_revision": "qtc-current"},
+    }
+    enrollment._write_json(enrollment.qtc.POLICY_PATH, {"fixture": True},
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o644)
+    monkeypatch.setattr(enrollment, "_historical_installation_binding",
+                        lambda: (current_previous, details))
+    monkeypatch.setattr(enrollment, "_read_c3_ledger_workspace",
+                        lambda _policy: ledger_workspace)
+    upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+    (enrollment.UPGRADE_TRANSACTION_ROOT / prior_transaction_id).mkdir(
+        mode=0o700, parents=True)
+
+    previous, bound = enrollment._service_start_recovery_binding(
+        upgrade_plan, upgrade_result["package_identity"], state)
+    recovery = bound["recovery"]
+    assert previous == current_previous
+    assert recovery["mode"] == enrollment.UPGRADE_RECOVERY_SERVICE_START_MODE
+    assert recovery["failed_transaction_id"] == failed_transaction_id
+    assert recovery["failed_reason_codes"] == ["QTC_SERVICE_START_FAILED"]
+    assert recovery["effective_c3_ledger_workspace"] == ledger_workspace
+    assert recovery["observed_failure"]["policy_workspace"] == policy_workspace
+    assert recovery["observed_failure"]["c3_ledger_workspace"] == ledger_workspace
+    assert recovery["prior_recovery_transaction_id"] == prior_transaction_id
+    assert recovery["prior_recovery_digest"] == p.digest(old_recovery)
+
+
+def test_upgrade_policy_keeps_preserved_c3_workspace(monkeypatch, tmp_path):
+    plan = {"plan_id": "a" * 64,
+            "bundle": {"file_digests": {
+                "scripts/dev/lite/qualification_containment_launcher.py": "b" * 64}}}
+    source = {"commit": "c" * 40, "tree": "d" * 40}
+    old_workspace = "e" * 64
+    old = {
+        "runtime": {"baseline_sha": "f" * 40},
+        "authority": {}, "c3": {"workspace": old_workspace},
+        "anchor": {"workspace": old_workspace},
+        "egress": {"allowed_hosts": [], "destination_bindings": {}},
+    }
+    monkeypatch.setattr(enrollment, "_digest_file", lambda *_args: "1" * 64)
+    value = enrollment._upgrade_qli_policy(
+        plan, source, tmp_path, "9" * 64, old)
+    assert value["workspace"] == "9" * 64
+    assert value["c3"]["workspace"] == "9" * 64
+    assert value["anchor"]["workspace"] == "9" * 64
+
+
+def test_c3_ledger_workspace_readback_is_custody_checked_and_read_only(
+    monkeypatch, tmp_path
+):
+    state_root = tmp_path / "state"
+    ledger_directory = state_root / "c3"
+    ledger_directory.mkdir(mode=0o700, parents=True)
+    ledger_path = ledger_directory / "anchor.sqlite3"
+    connection = sqlite3.connect(ledger_path)
+    try:
+        connection.execute("CREATE TABLE identity (workspace TEXT NOT NULL)")
+        connection.execute("INSERT INTO identity(workspace) VALUES (?)", ("a" * 64,))
+        connection.commit()
+    finally:
+        connection.close()
+    os.chmod(ledger_path, 0o600)
+    monkeypatch.setattr(qtc, "STATE_ROOT", state_root)
+
+    assert enrollment._read_c3_ledger_workspace({
+        "c3": {"service_uid": os.getuid(), "ledger_path": str(ledger_path)}
+    }) == "a" * 64
+
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_C3_LEDGER_BINDING_INVALID"):
+        enrollment._read_c3_ledger_workspace({
+            "c3": {"service_uid": os.getuid(),
+                   "ledger_path": str(tmp_path / "other.sqlite3")}
+        })
 
 
 def test_forward_recovery_rejects_unrecognized_failure(monkeypatch):

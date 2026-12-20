@@ -100,3 +100,29 @@ def test_readiness_rejects_manager_only_or_unproved_protocol_state(tmp_path):
         for stream in sockets:
             stream.close()
         shutil.rmtree(root)
+
+
+def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch):
+    commands = []
+
+    def runner(command, **_kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=0, stdout="")
+
+    monkeypatch.setattr(qtc.subprocess, "run", runner)
+    monkeypatch.setattr(
+        qtc, "_service_readiness",
+        lambda *_args, **_kwargs: {"status": "READY"},
+    )
+    effects = qtc._start_services(
+        {"allowed_actions": ["enable_approved_services"]},
+        {"administrator": {"uid": os.geteuid()}},
+        {},
+        restart_existing=True,
+    )
+
+    restart_commands = [command for command in commands
+                        if len(command) >= 2 and command[:2] == ["systemctl", "restart"]]
+    assert restart_commands
+    assert all(command[1] != "start" for command in commands)
+    assert "approved_services_restarted" in effects

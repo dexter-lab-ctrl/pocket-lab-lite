@@ -2376,7 +2376,8 @@ def _publish_units(policy: dict, checked: dict, bundle: dict) -> list[str]:
     return changed
 
 
-def _start_services(policy: dict, checked: dict, protocol_policy: dict) -> list[str]:
+def _start_services(policy: dict, checked: dict, protocol_policy: dict,
+                    *, restart_existing: bool = False) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
     allowed = [AUXILIARY_UNITS[1]] + [SERVICE_UNITS[name] for name in SERVICE_NAMES
@@ -2389,18 +2390,23 @@ def _start_services(policy: dict, checked: dict, protocol_policy: dict) -> list[
             subprocess.run(["systemctl", "enable", *allowed], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
+        action = "restart" if restart_existing else "start"
         for unit in allowed:
-            subprocess.run(["systemctl", "start", unit], check=True, timeout=20,
+            subprocess.run(["systemctl", action, unit], check=True, timeout=20,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
         _service_readiness(policy, checked, protocol_policy=protocol_policy)
     except (OSError, subprocess.SubprocessError) as exc:
         raise QTCError("QTC_SERVICE_START_FAILED") from exc
-    return (["approved_services_enabled"] if "enable_approved_services" in policy["allowed_actions"]
-            else []) + allowed
+    effects = (["approved_services_enabled"]
+               if "enable_approved_services" in policy["allowed_actions"] else [])
+    effects.append("approved_services_restarted" if restart_existing
+                   else "approved_services_started")
+    return effects + allowed
 
 
-def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False) -> dict:
+def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False,
+              restart_services: bool = False) -> dict:
     """Reconcile only the fixed approved operation from the protected boundary."""
     policy, policy_digest, checked = load_provisioning_policy(
         qli_policy, qli_digest, allow_administrator=True)
@@ -2442,7 +2448,8 @@ def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False) -> dict
     if "publish_service_units" in policy["allowed_actions"]:
         effects.extend(_publish_units(policy, checked, bundle))
     if "start_approved_services" in policy["allowed_actions"]:
-        effects.extend(_start_services(policy, checked, qli_policy))
+        effects.extend(_start_services(
+            policy, checked, qli_policy, restart_existing=restart_services))
     return {"schema_version": VERSION, "status": "RECONCILED", "policy_digest": policy_digest,
             "effects": sorted(set(effects)), "trusted_bundle": bundle,
             "execution_authorization": False, "production_access": False, "sanitized": True}

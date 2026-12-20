@@ -23,7 +23,7 @@
       "additionalProperties": true,
       "required": ["mode", "failed_transaction_id", "failed_package_identity", "failed_plan_id", "failed_reason_codes"],
       "properties": {
-        "mode": {"enum": ["forward-recovery-after-reconciliation-required", "forward-recovery-after-administrative-readback-failure"]},
+        "mode": {"enum": ["forward-recovery-after-reconciliation-required", "forward-recovery-after-administrative-readback-failure", "forward-recovery-after-service-start-failure"]},
         "failed_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "failed_package_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "failed_plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
@@ -40,6 +40,12 @@
           "properties": {
             "mode": {"const": "forward-recovery-after-administrative-readback-failure"},
             "failed_reason_codes": {"const": ["P4_ANCHOR_UNAVAILABLE"]}
+          }
+        },
+        {
+          "properties": {
+            "mode": {"const": "forward-recovery-after-service-start-failure"},
+            "failed_reason_codes": {"const": ["QTC_SERVICE_START_FAILED"]}
           }
         }
       ]
