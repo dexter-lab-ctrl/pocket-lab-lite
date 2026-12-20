@@ -3984,8 +3984,15 @@ def _signed(value: dict, key) -> dict:
     return value
 
 
+def _sign_qtc_policy(body: dict, root_key, previous: dict | None = None) -> dict:
+    """Finalize upgrade continuity before signing the protected QTC policy."""
+    if previous:
+        body = _preserve_qtc_policy_continuity(body, previous)
+    return _signed(body, root_key)
+
+
 def _initial_policy(qli: dict, qli_digest: str, plan: dict, root_key, role_keys: dict,
-                    role_uids: dict) -> dict:
+                    role_uids: dict, previous: dict | None = None) -> dict:
     authority = qli["authority"]
     c3 = qli["c3"]
     credentials = qli["credentials"]
@@ -4074,7 +4081,7 @@ def _initial_policy(qli: dict, qli_digest: str, plan: dict, root_key, role_keys:
                             **containment_resource_scope, "environment": "development-only"},
         "production_access": False, "qualification_execution": "not_started", "signature": "", "sanitized": True,
     }
-    return _signed(body, root_key)
+    return _sign_qtc_policy(body, root_key, previous)
 
 
 def _start_administrator_service(qli_policy: dict | None = None,
@@ -4303,9 +4310,9 @@ def enroll() -> dict:
                 _mark_phase(state, "05_custody", "REUSED", effects=ledgers["effects"])
             _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
 
-            policy = _initial_policy(qli_policy, qli_digest, plan, root_key, role_keys, role_uids)
-            if upgrade_transition:
-                policy = _preserve_qtc_policy_continuity(policy, upgrade_prior_qtc)
+            policy = _initial_policy(
+                qli_policy, qli_digest, plan, root_key, role_keys, role_uids,
+                previous=upgrade_prior_qtc if upgrade_transition else None)
             qtc._validate_policy(policy, qli_policy, qli_digest)
             _protected_parent(qtc.POLICY_PATH)
             _write_json(qtc.POLICY_PATH, policy, owner=0, mode=0o644)

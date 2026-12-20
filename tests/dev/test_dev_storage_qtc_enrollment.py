@@ -5,6 +5,8 @@ import ast
 from pathlib import Path
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "scripts/dev/lite") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
@@ -210,3 +212,43 @@ def test_upgrade_preserves_authority_epoch_and_delegated_identity():
     assert reconciled["delegation_revision"] == "old-delegation"
     assert reconciled["delegated_authority"] == previous["delegated_authority"]
     assert policy["authority_epoch"] == "new-epoch"
+
+
+def test_upgrade_policy_continuity_is_finalized_before_qtc_signature():
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    key = Ed25519PrivateKey.generate()
+    body = {
+        "authority_epoch": "new-epoch",
+        "delegation_revision": "new-delegation",
+        "delegated_authority": {
+            "key_id": "new-key", "public_key": "n" * 64,
+            "scope_digest": "s" * 64, "issued_by": "new-root",
+            "service_uid": 2000, "socket": "/new.sock", "unit": "old.service",
+        },
+        "signature": "",
+    }
+    previous = {
+        "authority_epoch": "old-epoch",
+        "delegation_revision": "old-delegation",
+        "delegated_authority": {
+            "key_id": "old-key", "public_key": "o" * 64,
+            "scope_digest": "p" * 64, "issued_by": "old-root",
+            "service_uid": 2001, "socket": "/old.sock", "unit": "old.service",
+        },
+    }
+
+    signed_before_continuity = enrollment._signed(body, key)
+    mutated_after_signature = enrollment._preserve_qtc_policy_continuity(
+        signed_before_continuity, previous)
+    with pytest.raises(qtc.QTCError, match="QTC_POLICY_SIGNATURE_INVALID"):
+        qtc._verify_signature(
+            mutated_after_signature, enrollment._public_hex(key),
+            code="QTC_POLICY_SIGNATURE_INVALID")
+
+    finalized = enrollment._sign_qtc_policy(body, key, previous)
+    assert finalized["authority_epoch"] == "old-epoch"
+    assert finalized["delegation_revision"] == "old-delegation"
+    assert finalized["delegated_authority"] == previous["delegated_authority"]
+    qtc._verify_signature(
+        finalized, enrollment._public_hex(key), code="QTC_POLICY_SIGNATURE_INVALID")
