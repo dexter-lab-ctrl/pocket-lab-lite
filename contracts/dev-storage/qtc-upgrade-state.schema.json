@@ -23,12 +23,26 @@
       "additionalProperties": true,
       "required": ["mode", "failed_transaction_id", "failed_package_identity", "failed_plan_id", "failed_reason_codes"],
       "properties": {
-        "mode": {"const": "forward-recovery-after-reconciliation-required"},
+        "mode": {"enum": ["forward-recovery-after-reconciliation-required", "forward-recovery-after-administrative-readback-failure"]},
         "failed_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "failed_package_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "failed_plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "failed_reason_codes": {"const": ["QTC_POLICY_SIGNATURE_INVALID"]}
-      }
+        "failed_reason_codes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {"const": "forward-recovery-after-reconciliation-required"},
+            "failed_reason_codes": {"const": ["QTC_POLICY_SIGNATURE_INVALID"]}
+          }
+        },
+        {
+          "properties": {
+            "mode": {"const": "forward-recovery-after-administrative-readback-failure"},
+            "failed_reason_codes": {"const": ["P4_ANCHOR_UNAVAILABLE"]}
+          }
+        }
+      ]
     },
     "production_access": {"const": false},
     "qualification_execution": {"const": "not_started"},

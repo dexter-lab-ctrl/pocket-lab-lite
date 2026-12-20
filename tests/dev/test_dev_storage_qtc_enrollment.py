@@ -167,6 +167,8 @@ def test_trusted_upgrade_contract_is_fixed_and_explicit():
     assert '"rollback-upgrade"' in source
     assert '"refresh-upgrade-bootstrap"' in source
     assert "_forward_recovery_binding" in source
+    assert "UPGRADE_RECOVERY_ADMIN_READ_MODE" in source
+    assert "P4_ANCHOR_ADMINISTRATIVE_READ_ONLY" in _source("dev_storage_anchor_service.py")
     assert "QTC_UPGRADE_RECOVERY_REASON_INVALID" in source
     assert "UPGRADE_INPUT_ROOT" in source
     assert "UPGRADE_TRANSACTION_ROOT" in source
@@ -187,6 +189,10 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     assert contract["properties"]["mode"]["const"] == "protected-software-upgrade"
     assert contract["properties"]["owner_authorization"]["properties"]["approval_command"]["const"] == "authorize-upgrade"
     assert contract["properties"]["recovery"]["properties"]["trigger_status"]["const"] == "RECONCILIATION_REQUIRED"
+    assert "supported_modes" in contract["properties"]["recovery"]["required"]
+    assert contract["properties"]["recovery"]["properties"]["trigger_reason_codes"]["const"] == [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE"
+    ]
     assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
     assert contract["properties"]["bootstrap_refresh"]["properties"]["candidate_entrypoint"]["const"].endswith(
         "/publisher/.candidate/source/scripts/dev/lite/qualification_host_enrollment.py")

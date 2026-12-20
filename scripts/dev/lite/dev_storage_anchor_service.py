@@ -531,13 +531,18 @@ class Ledger:
                 "status": "ok", "reason": None}
 
 
+def _blocked_response(ledger, key, request, reason="P4_ANCHOR_REQUEST_BLOCKED"):
+    body = {"workspace": ledger.workspace, "nonce": request.get("nonce"),
+            "current": None, "pending": None, "migration_origin": None,
+            "status": "blocked", "reason": reason}
+    return {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+
+
 def signed_response(ledger, key, request):
     try:
         body = ledger.dispatch(request)
     except (p.PolicyError, sqlite3.Error, TypeError, KeyError):
-        body = {"workspace": ledger.workspace, "nonce": request.get("nonce"),
-                "current": None, "pending": None, "migration_origin": None, "status": "blocked",
-                "reason": "P4_ANCHOR_REQUEST_BLOCKED"}
+        return _blocked_response(ledger, key, request)
     return {"body": body, "signature": key.sign(p.canonical(body)).hex()}
 
 
@@ -599,8 +604,9 @@ def initialize_database_as_administrator(state_dir, workspace, service_uid):
     return path
 
 
-def serve(ledger, key, path, client_uid):
-    if client_uid == os.geteuid() or not path.is_absolute() or ".." in path.parts:
+def serve(ledger, key, path, client_uid, *, allow_administrator_read=False):
+    if (client_uid == os.geteuid() or not path.is_absolute() or ".." in path.parts
+            or type(allow_administrator_read) is not bool):
         raise p.PolicyError("P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT")
     with absolute_dir(path.parent) as fd:
         info = os.fstat(fd)
@@ -620,12 +626,20 @@ def serve(ledger, key, path, client_uid):
                     try:
                         _, uid, _ = struct.unpack("3i", connection.getsockopt(
                             socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
-                        if uid != client_uid:
+                        administrative_read = (
+                            allow_administrator_read and uid == 0
+                        )
+                        if uid != client_uid and not administrative_read:
                             continue
                         request = receive(connection)
                         if not isinstance(request, dict):
                             continue
-                        send(connection, signed_response(ledger, key, request))
+                        if administrative_read and request.get("action") != "read":
+                            send(connection, _blocked_response(
+                                ledger, key, request,
+                                "P4_ANCHOR_ADMINISTRATIVE_READ_ONLY"))
+                        else:
+                            send(connection, signed_response(ledger, key, request))
                     except (OSError, ValueError, TypeError, KeyError):
                         continue
 

@@ -99,7 +99,11 @@ def run(command: str) -> None:
         key = Ed25519PrivateKey.from_private_bytes(raw)
         if key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex() != checked["services"]["c3"]["public_key"]:
             raise ValueError("QTC_C3_KEY_PIN_CHANGED")
-        serve(ledger, key, Path(c3["socket"]), int(c3["client_uid"]))
+        # Root is used only for the fixed enrollment/readback operation.  The
+        # service still authenticates the configured executor through
+        # SO_PEERCRED and never grants root prepare/commit access.
+        serve(ledger, key, Path(c3["socket"]), int(c3["client_uid"]),
+              allow_administrator_read=True)
         return
     raise ValueError("QTC_SERVICE_ENTRYPOINT_INVALID")
 

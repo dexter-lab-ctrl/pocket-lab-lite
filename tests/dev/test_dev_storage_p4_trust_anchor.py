@@ -1,7 +1,14 @@
 """Disposable independent-anchor protocol regression fixtures; not operational assurance."""
 from pathlib import Path
+import json
+import os
+import signal
 import sqlite3
+import subprocess
 import sys
+import tempfile
+import time
+import shutil
 
 import pytest
 
@@ -12,6 +19,7 @@ import dev_storage_policy as p
 from dev_storage_anchor_service import Ledger, signed_response
 from dev_storage_trust_anchor import Client
 
+ROOT = Path(__file__).resolve().parents[2]
 AT = "2026-12-06T00:00:00Z"
 WORKSPACE = "a" * 64
 
@@ -63,6 +71,152 @@ def test_anchor_response_is_nonce_bound():
                                         "action": "read", "expected": None, "checkpoint": None})
     with pytest.raises(p.PolicyError, match="P4_ANCHOR_RESPONSE_INVALID"):
         Client(public, lambda request: stale).request(WORKSPACE, "read")
+
+
+def test_real_socket_admits_executor_and_root_read_only_but_not_root_mutation():
+    """Exercise SO_PEERCRED with the fixed administrative observation seam."""
+    if os.getuid() != 1000:
+        pytest.skip("the bounded integration fixture targets executor UID 1000")
+    sudo = subprocess.run(["sudo", "-n", "true"],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if sudo.returncode != 0:
+        pytest.skip("passwordless sudo is required for the disposable UID fixture")
+
+    root = Path(tempfile.mkdtemp(prefix="pocketlab-c3-integration-"))
+    os.chmod(root, 0o755)
+    state_dir = root / "state"
+    socket_dir = root / "socket"
+    client_root = root / "client-root"
+    module_dir = root / "modules"
+    state_dir.mkdir(mode=0o700)
+    socket_dir.mkdir(mode=0o750)
+    client_root.mkdir(mode=0o700)
+    os.chmod(socket_dir, 0o750)
+    module_dir.mkdir(mode=0o755)
+    for name in ("dev_storage_anchor_service.py", "dev_storage_policy.py",
+                 "dev_storage_fs.py", "dev_storage_observation.py",
+                 "dev_storage_trust_anchor.py"):
+        shutil.copyfile(ROOT / "scripts/dev/lite" / name, module_dir / name)
+        os.chmod(module_dir / name, 0o644)
+    (module_dir / "dev_storage_planning.py").write_text(
+        "from datetime import datetime, timezone\n"
+        "def now_utc():\n"
+        "    return datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')\n",
+        encoding="utf-8")
+    os.chmod(module_dir / "dev_storage_planning.py", 0o644)
+    key = Ed25519PrivateKey.generate()
+    key_path = state_dir / "service.key"
+    key_path.write_bytes(key.private_bytes_raw())
+    os.chmod(key_path, 0o600)
+    socket_path = socket_dir / "c3.sock"
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    subprocess.run(["sudo", "-n", "chown", "993:983", str(state_dir)], check=True)
+    subprocess.run(["sudo", "-n", "chown", "993:983", str(key_path)], check=True)
+    subprocess.run(["sudo", "-n", "chown", f"993:{os.getgid()}", str(socket_dir)], check=True)
+
+    helper = """
+from pathlib import Path
+import sys
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from dev_storage_anchor_service import open_database, serve
+state_dir, workspace, socket_path, key_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+ledger = open_database(state_dir, workspace, initialize=True)
+key = Ed25519PrivateKey.from_private_bytes(key_path.read_bytes())
+serve(ledger, key, socket_path, 1000, allow_administrator_read=True)
+"""
+    process = subprocess.Popen(
+        ["sudo", "-n", "-u", "#993", "env", "-i",
+             "PATH=/usr/bin:/bin", "PYTHONPATH=" + str(module_dir),
+         "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1", "/usr/bin/python3",
+         "-c", helper, str(state_dir), WORKSPACE, str(socket_path), str(key_path)],
+        start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 5
+        while not socket_path.exists() and time.monotonic() < deadline:
+            if process.poll() is not None:
+                stderr = process.stderr.read() if process.stderr else ""
+                pytest.fail("C3 fixture exited before binding: " + stderr)
+            time.sleep(0.02)
+        assert socket_path.exists()
+        # The fixture models the intended configured-executor group custody;
+        # the protected host's existing socket mode is not changed by this test.
+        subprocess.run(["sudo", "-n", "chown", f"993:{os.getgid()}",
+                         str(socket_path)], check=True)
+
+        from dev_storage_trust_anchor import _socket_exchange
+        client = Client(public, lambda request: _socket_exchange(
+            client_root, socket_path, request, expected_uid=993))
+        try:
+            assert client.request(WORKSPACE, "read")["current"] is None
+        except p.PolicyError as exc:
+            details = subprocess.run(
+                ["sudo", "-n", "stat", "-c", "%a %u:%g %F %n", str(socket_dir),
+                 str(socket_path)], capture_output=True, text=True, check=False)
+            pytest.fail(str(exc) + "\n" + details.stdout + details.stderr)
+
+        root_helper = """
+import json
+from pathlib import Path
+import sys
+from dev_storage_trust_anchor import _socket_exchange
+root, workspace, socket_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+action = sys.argv[4]
+request = {"workspace": workspace, "nonce": "a" * 64,
+           "action": action, "expected": None, "checkpoint": None}
+print(json.dumps(_socket_exchange(root, socket_path, request, expected_uid=993)["body"]))
+"""
+        def admin_body(action):
+            result = subprocess.run(
+                ["sudo", "-n", "env", "-i", "PATH=/usr/bin:/bin",
+                 "PYTHONPATH=" + str(module_dir),
+                 "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1",
+                 "/usr/bin/python3", "-c", root_helper, str(client_root),
+                 WORKSPACE, str(socket_path), action],
+                check=True, capture_output=True, text=True,
+            )
+            return json.loads(result.stdout)
+
+        assert admin_body("read")["status"] == "ok"
+        blocked = admin_body("prepare")
+        assert blocked["status"] == "blocked"
+        assert blocked["reason"] == "P4_ANCHOR_ADMINISTRATIVE_READ_ONLY"
+
+        # Give an otherwise unprivileged fixture caller only transport access;
+        # the service must reject it from the SO_PEERCRED admission branch.
+        subprocess.run(["sudo", "-n", "chmod", "0755", str(socket_dir)], check=True)
+        subprocess.run(["sudo", "-n", "chown", "993:65534", str(socket_path)], check=True)
+        unauthorized_helper = root_helper.replace(
+            'print(json.dumps(_socket_exchange(root, socket_path, request, expected_uid=993)["body"]))',
+            'try:\n'
+            '    _socket_exchange(root, socket_path, request, expected_uid=993)\n'
+            'except Exception as exc:\n'
+            '    if str(exc).startswith("P4_ANCHOR_"):\n'
+            '        print("UNAUTHORIZED_CALLER_REJECTED=" + str(exc))\n'
+            '        raise SystemExit(0)\n'
+            '    raise\n'
+            'raise SystemExit("UNAUTHORIZED_CALLER_ACCEPTED")')
+        unauthorized = subprocess.run(
+            ["sudo", "-n", "-u", "#65534", "env", "-i", "PATH=/usr/bin:/bin",
+             "PYTHONPATH=" + str(module_dir), "PYTHONNOUSERSITE=1",
+             "PYTHONDONTWRITEBYTECODE=1", "/usr/bin/python3", "-c",
+             unauthorized_helper, str(client_root), WORKSPACE, str(socket_path), "read"],
+            check=False, capture_output=True, text=True,
+        )
+        assert unauthorized.returncode == 0, unauthorized.stdout + unauthorized.stderr
+        assert "UNAUTHORIZED_CALLER_REJECTED=P4_ANCHOR_" in unauthorized.stdout
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=3)
+        subprocess.run(["sudo", "-n", "rm", "-rf", "--", str(root)], check=True)
 
 
 def test_migration_requires_independent_review_and_empty_ledger(monkeypatch, tmp_path):

@@ -57,11 +57,26 @@
     "recovery": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mode", "trigger_status", "trigger_reason_codes", "required_bindings", "permitted_effects", "denied_effects"],
+      "required": ["mode", "trigger_status", "trigger_reason_codes", "supported_modes", "required_bindings", "permitted_effects", "denied_effects"],
       "properties": {
         "mode": {"const": "forward-recovery-after-reconciliation-required"},
         "trigger_status": {"const": "RECONCILIATION_REQUIRED"},
-        "trigger_reason_codes": {"const": ["QTC_POLICY_SIGNATURE_INVALID"]},
+        "trigger_reason_codes": {"const": ["QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE"]},
+        "supported_modes": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "trigger_reason_codes", "lineage"],
+            "properties": {
+              "mode": {"enum": ["forward-recovery-after-reconciliation-required", "forward-recovery-after-administrative-readback-failure"]},
+              "trigger_reason_codes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+              "lineage": {"type": "string", "minLength": 1}
+            }
+          }
+        },
         "required_bindings": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
         "permitted_effects": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "denied_effects": {"type": "array", "minItems": 1, "items": {"type": "string"}}

@@ -397,6 +397,76 @@ def test_authorized_upgrade_preserves_previous_publication_and_binds_replacement
     assert p.decode(enrollment.UPGRADE_STATE.read_bytes())["status"] == "ROLLED_BACK"
 
 
+def test_historical_upgrade_replay_accepts_preserved_upgrade_manifest(
+    monkeypatch, tmp_path
+):
+    result, _package, _authorized, public_path, old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    upgrade_result, upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+    private_path = tmp_path / "owner.key"
+    enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path, private_path)
+
+    transaction_id = "f" * 64
+    previous_root = enrollment.UPGRADE_TRANSACTION_ROOT / transaction_id / "previous"
+    previous_root.mkdir(mode=0o700, parents=True)
+    old_manifest = p.decode(enrollment.UPGRADE_INPUT_MANIFEST.read_bytes())
+    old_public_key = public_path.read_text(encoding="ascii").strip()
+    previous = {
+        "package_identity": upgrade_result["package_identity"],
+        "plan_id": upgrade_plan["plan_id"],
+        "plan_digest": enrollment._plan_digest(upgrade_plan),
+        "bundle_digest": p.digest(upgrade_plan["bundle"]),
+        "source_bundle_digest": upgrade_plan["bundle"]["source_materialization"]["sha256"],
+        "source_commit": upgrade_plan["source_identity"]["commit"],
+        "source_tree": upgrade_plan["source_identity"]["tree"],
+        "publication_transaction_id": transaction_id,
+        "publication_manifest_digest": p.digest(old_manifest),
+        "enrollment_plan_id": upgrade_plan["plan_id"],
+        "enrollment_status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "qli_policy_digest": None, "qli_policy_revision": None,
+        "authority_epoch": None, "delegation_revision": None,
+        "qtc_policy_revision": None, "qtc_authority_epoch": None,
+        "qtc_delegation_revision": None,
+        "owner_key_id": enrollment.OWNER_APPROVAL_KEY_ID,
+        "owner_public_key": old_public_key,
+    }
+    enrollment._write_json(previous_root / "binding.json", previous,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    enrollment._write_json(previous_root / "plan.json", upgrade_plan,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    enrollment._write_json(previous_root / "staging-manifest.json", old_manifest,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    enrollment._write_json(previous_root / "publication-state.json", {
+        "status": "PUBLISHED", "package_identity": upgrade_result["package_identity"],
+        "plan_id": upgrade_plan["plan_id"],
+        "plan_digest": enrollment._plan_digest(upgrade_plan),
+        "bundle_digest": p.digest(upgrade_plan["bundle"]),
+        "manifest_digest": p.digest(old_manifest),
+    }, owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    shutil.copyfile(public_path, previous_root / "owner-approval.pub")
+    os.chmod(previous_root / "owner-approval.pub", 0o644)
+    shutil.copyfile(upgrade_package / enrollment.SOURCE_MATERIALIZATION_RELATIVE,
+                    previous_root / "reviewed-source.bundle")
+    os.chmod(previous_root / "reviewed-source.bundle", 0o600)
+
+    replacement = enrollment._upgrade_replacement_binding(
+        upgrade_plan, upgrade_result["package_identity"], enrollment._upgrade_contract())
+    state = enrollment._upgrade_state_new(transaction_id, previous, replacement)
+    state.update(status="PUBLISHED", phase="PUBLISHED")
+    enrollment._upgrade_state_write(state)
+    replay_previous, details = enrollment._historical_upgrade_binding_for_retry(
+        upgrade_plan, upgrade_result["package_identity"], state)
+    assert replay_previous == previous
+    assert details["manifest"]["upgrade_authorization"]["authorization_mode"] == \
+        "protected-software-upgrade"
+
+
 def test_forward_recovery_binds_failed_checkpoint_and_preserves_it(
     monkeypatch, tmp_path
 ):
@@ -490,6 +560,88 @@ def test_forward_recovery_binds_failed_checkpoint_and_preserves_it(
         upgrade_result["package_identity"]
 
 
+def test_administrative_readback_recovery_binds_current_effective_lineage(
+    monkeypatch, tmp_path
+):
+    result, _package, _authorized, public_path, current_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    current_previous, current_details = enrollment._historical_installation_binding()
+    failed_transaction_id = "f" * 64
+    prior_transaction_id = "a" * 64
+    current_previous["publication_transaction_id"] = failed_transaction_id
+    failed_replacement = enrollment._upgrade_replacement_binding(
+        current_plan, result["package_identity"], enrollment._upgrade_contract())
+    publication = dict(current_details["publication"])
+    publication.update(transaction_id=failed_transaction_id,
+                       package_identity=result["package_identity"],
+                       plan_id=current_plan["plan_id"])
+    enrollment._write_json(enrollment.qtc.POLICY_PATH, {"fixture": True},
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o644)
+    qli_policy = {
+        "source_head": current_plan["source_identity"]["commit"],
+        "source_tree": current_plan["source_identity"]["tree"],
+        "authority_epoch": "epoch-current", "delegation_revision": "delegation-current",
+    }
+    enrollment_state = {
+        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "plan_id": current_plan["plan_id"],
+        "upgrade_transaction_id": failed_transaction_id,
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "production_access": False, "qualification_execution": "not_started",
+        "phases": {"07_readiness": {"status": "BLOCKED",
+                                     "reason_codes": ["P4_ANCHOR_UNAVAILABLE"]}},
+    }
+    old_recovery = {
+        "mode": enrollment.UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+        "failed_transaction_id": prior_transaction_id,
+        "failed_package_identity": "1" * 64,
+        "failed_plan_id": "2" * 64,
+        "failed_reason_codes": ["QTC_POLICY_SIGNATURE_INVALID"],
+    }
+    state = enrollment._upgrade_state_new(
+        failed_transaction_id, {"historical": True}, failed_replacement,
+        recovery=old_recovery)
+    state.update(
+        status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
+        reason_codes=["P4_ANCHOR_UNAVAILABLE"],
+        effects=["failed_upgrade_preserved", "historical_installation_preserved",
+                 "replacement_publication_verified", "replacement_source_materialized",
+                 "enrollment_reconciliation_started"],
+    )
+    details = {
+        "publication": publication,
+        "plan": current_plan,
+        "manifest": current_details["manifest"],
+        "public_key": public_path.read_text(encoding="ascii").strip(),
+        "enrollment": enrollment_state,
+        "qli_policy": qli_policy,
+        "qli_digest": "3" * 64,
+        "qtc_policy": {"policy_revision": "qtc-current"},
+    }
+    monkeypatch.setattr(enrollment, "_historical_installation_binding",
+                        lambda: (current_previous, details))
+    upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+    (enrollment.UPGRADE_TRANSACTION_ROOT / prior_transaction_id).mkdir(
+        mode=0o700, parents=True)
+
+    previous, bound = enrollment._administrative_readback_recovery_binding(
+        upgrade_plan, upgrade_result["package_identity"], state)
+    recovery = bound["recovery"]
+    assert previous == current_previous
+    assert recovery["mode"] == enrollment.UPGRADE_RECOVERY_ADMIN_READ_MODE
+    assert recovery["failed_transaction_id"] == failed_transaction_id
+    assert recovery["failed_reason_codes"] == ["P4_ANCHOR_UNAVAILABLE"]
+    assert recovery["prior_recovery_transaction_id"] == prior_transaction_id
+    assert recovery["prior_recovery_digest"] == p.digest(old_recovery)
+    assert recovery["effective_source_commit"] == current_plan["source_identity"]["commit"]
+    assert recovery["observed_failure"]["phase"] == "07_readiness"
+
+
 def test_forward_recovery_rejects_unrecognized_failure(monkeypatch):
     state = {
         "status": "RECONCILIATION_REQUIRED",
@@ -570,6 +722,96 @@ def test_bootstrap_refresh_archives_failed_inputs_and_installs_pending_publisher
     bootstrap_state = p.decode(enrollment.UPGRADE_BOOTSTRAP_STATE.read_bytes())
     assert bootstrap_state["status"] == "REFRESHED"
     assert bootstrap_state["replacement_package_identity"] == upgrade_result["package_identity"]
+
+
+def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
+    monkeypatch, tmp_path
+):
+    result, package, authorized, public_path, old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_require_upgrade_bootstrap_context", lambda: False)
+    upgrade_result, upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+
+    enrollment.UPGRADE_INPUT_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    enrollment.UPGRADE_PUBLISHER_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shutil.rmtree(enrollment.UPGRADE_INPUT_PACKAGE)
+    shutil.rmtree(enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT)
+    shutil.copytree(package, enrollment.UPGRADE_INPUT_PACKAGE)
+    shutil.copytree(package / "bundle", enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT,
+                    dirs_exist_ok=True)
+    shutil.copyfile(authorized, enrollment.UPGRADE_INPUT_MANIFEST)
+    shutil.copyfile(enrollment.OWNER_APPROVAL_PUBLIC_KEY_PATH,
+                    enrollment.UPGRADE_INPUT_PUBLIC_KEY)
+    os.chmod(enrollment.UPGRADE_INPUT_MANIFEST, 0o600)
+    os.chmod(enrollment.UPGRADE_INPUT_PUBLIC_KEY, 0o600)
+    enrollment.UPGRADE_PENDING_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shutil.copytree(upgrade_package, enrollment.UPGRADE_PENDING_PACKAGE)
+
+    failed_transaction_id = "f" * 64
+    failed_replacement = enrollment._upgrade_replacement_binding(
+        old_plan, result["package_identity"], enrollment._upgrade_contract())
+    old_recovery = {
+        "mode": enrollment.UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+        "failed_transaction_id": "a" * 64,
+        "failed_package_identity": "1" * 64,
+        "failed_plan_id": "2" * 64,
+        "failed_reason_codes": ["QTC_POLICY_SIGNATURE_INVALID"],
+    }
+    failed_state = enrollment._upgrade_state_new(
+        failed_transaction_id, {"historical": True}, failed_replacement,
+        recovery=old_recovery)
+    failed_state.update(
+        status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
+        reason_codes=["P4_ANCHOR_UNAVAILABLE"],
+        effects=["failed_upgrade_preserved", "historical_installation_preserved",
+                 "replacement_publication_verified", "replacement_source_materialized",
+                 "enrollment_reconciliation_started"],
+    )
+    enrollment._upgrade_state_write(failed_state)
+    replacement_root = enrollment.UPGRADE_TRANSACTION_ROOT / failed_transaction_id / "replacement"
+    replacement_root.mkdir(mode=0o700, parents=True)
+    enrollment._write_json(replacement_root / "plan.json", old_plan,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    publisher_digest = enrollment._publisher_source_digest(
+        enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT)
+    enrollment._write_json(enrollment.UPGRADE_BOOTSTRAP_STATE, {
+        "schema_version": enrollment.UPGRADE_BOOTSTRAP_STATE_VERSION,
+        "status": "REFRESHED", "failed_transaction_id": failed_transaction_id,
+        "previous_package_identity": result["package_identity"],
+        "replacement_package_identity": result["package_identity"],
+        "previous_publisher_source_digest": publisher_digest,
+        "replacement_publisher_source_digest": publisher_digest,
+        "archived_paths": [], "production_access": False,
+        "qualification_execution": "not_started", "sanitized": True,
+    }, owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+    refreshed = enrollment.refresh_upgrade_bootstrap(upgrade_result["package_identity"])
+    assert refreshed["status"] == "UPGRADE_BOOTSTRAP_REFRESHED"
+    history = enrollment.UPGRADE_HISTORY_ROOT / failed_transaction_id
+    assert (history / "previous-bootstrap-state.json").is_file()
+    assert (history / "owner-review-package").is_dir()
+    assert (history / "publisher-source").is_dir()
+    assert enrollment._package_identity_from_snapshot(
+        enrollment._review_package_snapshot(
+            enrollment.UPGRADE_INPUT_PACKAGE, require_digest=True,
+            owner=enrollment.PUBLISHER_OWNER)) == upgrade_result["package_identity"]
+    enrollment._verify_publisher_source(
+        upgrade_plan, source_root=enrollment.UPGRADE_PUBLISHER_SOURCE_ROOT)
+    assert not enrollment.UPGRADE_PENDING_PACKAGE.exists()
+
+
+def test_recovery_checkpoint_rejects_unpaired_mode_and_reason():
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_ADMIN_READ_MODE,
+            "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        },
+    }
+    assert enrollment._recovery_checkpoint_kind(state) is None
 
 
 def test_bootstrap_context_rejects_caller_selected_entrypoint(monkeypatch, tmp_path):
