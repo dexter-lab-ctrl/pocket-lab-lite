@@ -1919,6 +1919,7 @@ def test_existing_host_upgrade_plan_binds_completed_predecessor_and_executor(
         return replacement
 
     monkeypatch.setattr(enrollment, "_plan_body", _replacement_plan)
+    (tmp_path / "repo").mkdir()
     output = tmp_path / "reviewed-source.bundle"
     plan = enrollment._upgrade_plan_body(tmp_path / "repo",
                                          source_materialization_output=output)

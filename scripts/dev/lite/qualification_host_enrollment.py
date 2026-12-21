@@ -183,13 +183,17 @@ def _safe_workspace(root: Path) -> Path:
     return expected
 
 
-def _git_output(root: Path, *args: str) -> str:
+def _git_output(root: Path, *args: str, allow_non_owner: bool = False) -> str:
     """Run one fixed, read-only Git identity query for the review plan."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
                GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
     try:
-        result = subprocess.run(["git", "-C", str(root), *args], check=True,
+        command = ["git"]
+        if allow_non_owner:
+            command.extend(["-c", "safe.directory=" + str(root)])
+        command.extend(["-C", str(root), *args])
+        result = subprocess.run(command, check=True,
                                 timeout=10, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, text=True, env=env)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -365,9 +369,10 @@ def _file_digest(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _git_file_mode(root: Path, relative: str) -> str:
+def _git_file_mode(root: Path, relative: str, *, allow_non_owner: bool = False) -> str:
     """Read executable intent from the exact Git index, never from chmod state."""
-    value = _git_output(root, "ls-files", "--stage", "--", relative)
+    value = _git_output(root, "ls-files", "--stage", "--", relative,
+                        allow_non_owner=allow_non_owner)
     rows = [row for row in value.splitlines() if row.strip()]
     if len(rows) != 1:
         raise EnrollmentError("QTC_ENROLLMENT_FILE_METADATA_INVALID:" + relative)
@@ -377,7 +382,7 @@ def _git_file_mode(root: Path, relative: str) -> str:
     return mode
 
 
-def _bundle_file_metadata(root: Path) -> dict:
+def _bundle_file_metadata(root: Path, *, allow_non_owner: bool = False) -> dict:
     """Describe the fixed protected installation contract for every bundle file."""
     metadata = {}
     for relative in qtc.REQUIRED_BUNDLE_FILES:
@@ -385,7 +390,7 @@ def _bundle_file_metadata(root: Path) -> dict:
         if (not path.is_relative_to(root) or path.is_symlink()
                 or not path.is_file()):
             raise EnrollmentError("QTC_ENROLLMENT_BUNDLE_FILE_MISSING:" + relative)
-        git_mode = _git_file_mode(root, relative)
+        git_mode = _git_file_mode(root, relative, allow_non_owner=allow_non_owner)
         metadata[relative] = {
             "file_type": "regular",
             "git_mode": git_mode,
@@ -421,13 +426,16 @@ def _git_environment() -> dict[str, str]:
     }
 
 
-def _git_bundle(root: Path, output: Path) -> dict:
+def _git_bundle(root: Path, output: Path, *, allow_non_owner: bool = False) -> dict:
     """Create and independently inspect one exact-source Git bundle."""
     if output.exists() or output.is_symlink():
         raise EnrollmentError("QTC_SOURCE_MATERIALIZATION_DESTINATION_EXISTS")
-    source = qtc.source_identity(root)
+    source = qtc.source_identity(root, allow_non_owner=allow_non_owner)
+    git = ["git"]
+    if allow_non_owner:
+        git.extend(["-c", "safe.directory=" + str(root)])
     try:
-        subprocess.run(["git", "-C", str(root), "bundle", "create", str(output), "HEAD"],
+        subprocess.run([*git, "-C", str(root), "bundle", "create", str(output), "HEAD"],
                        check=True, timeout=180, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, env=_git_environment())
         subprocess.run(["git", "bundle", "verify", str(output)], check=True, timeout=60,
@@ -466,13 +474,16 @@ def _source_materialization_metadata(root: Path) -> dict:
         return _git_bundle(root, Path(temporary) / "reviewed-source.bundle")
 
 
-def _bundle(root: Path, *, source_materialization_output: Path | None = None) -> dict:
-    metadata = _bundle_file_metadata(root)
+def _bundle(root: Path, *, source_materialization_output: Path | None = None,
+            allow_non_owner_source: bool = False) -> dict:
+    metadata = _bundle_file_metadata(root, allow_non_owner=allow_non_owner_source)
     files = {relative: item["sha256"] for relative, item in metadata.items()}
     resolved, interpreter_digest = qtc._trusted_interpreter()
     observations = [_dependency_observation(name) for name in qtc.DEPENDENCY_NAMES]
     source_materialization = (
-        _git_bundle(root, source_materialization_output)
+        (_git_bundle(root, source_materialization_output,
+                     allow_non_owner=allow_non_owner_source)
+         if allow_non_owner_source else _git_bundle(root, source_materialization_output))
         if source_materialization_output is not None
         else _source_materialization_metadata(root)
     )
@@ -499,15 +510,17 @@ def _service_definitions() -> list[dict]:
 
 
 def _plan_body(root: Path, *, source_materialization_output: Path | None = None,
-               executor_uid: int | None = None) -> dict:
-    source = qtc.source_identity(root)
+               executor_uid: int | None = None,
+               allow_non_owner_source: bool = False) -> dict:
+    source = qtc.source_identity(root, allow_non_owner=allow_non_owner_source)
     if source["repository"] not in {qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}:
         raise EnrollmentError("QTC_ENROLLMENT_REPOSITORY_INVALID")
     if source["branch"] != qtc.BRANCH:
         raise EnrollmentError("QTC_ENROLLMENT_BRANCH_INVALID")
     if source["dirty"] is not False:
         raise EnrollmentError("QTC_ENROLLMENT_SOURCE_DIRTY")
-    bundle = _bundle(root, source_materialization_output=source_materialization_output)
+    bundle = _bundle(root, source_materialization_output=source_materialization_output,
+                     allow_non_owner_source=allow_non_owner_source)
     qli_status = "not_observed"
     try:
         qli_policy, qli_digest = load()
@@ -592,12 +605,25 @@ def _upgrade_plan_body(root: Path, *, source_materialization_output: Path | None
             }):
         raise EnrollmentError("QTC_UPGRADE_ACTIVE_TRANSACTION")
     first = current_plan.get("first_enrollment")
-    if not isinstance(first, dict) or not isinstance(first.get("executor_uid"), int):
+    if (not isinstance(first, dict)
+            or not isinstance(first.get("executor_uid"), int)
+            or first["executor_uid"] <= 0):
         raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PLAN_INVALID")
+    try:
+        checkout_info = root.lstat()
+    except OSError as exc:
+        raise EnrollmentError("QTC_UPGRADE_SOURCE_CUSTODY_INVALID") from exc
+    if (root.is_symlink() or not stat.S_ISDIR(checkout_info.st_mode)
+            or checkout_info.st_uid != first["executor_uid"]
+            or checkout_info.st_nlink < 2
+            or stat.S_IMODE(checkout_info.st_mode) & 0o022):
+        raise EnrollmentError("QTC_UPGRADE_SOURCE_CUSTODY_INVALID")
+    _check_ancestor_custody(root, first["executor_uid"])
     plan = _plan_body(
         root,
         source_materialization_output=source_materialization_output,
         executor_uid=first["executor_uid"],
+        allow_non_owner_source=True,
     )
     scope = dict(plan["scope"])
     scope.update({
