@@ -1890,6 +1890,48 @@ def test_owner_procedure_retains_upgrade_lifecycle_for_occupied_host_plans():
     assert "publisher-upgrade" in procedure
 
 
+def test_existing_host_upgrade_plan_binds_completed_predecessor_and_executor(
+    monkeypatch, tmp_path
+):
+    current_plan = _fake_plan()
+    current_plan["first_enrollment"] = {"executor_uid": 1000}
+    current_plan["plan_id"] = enrollment._plan_identity(current_plan)
+    previous = {
+        "package_identity": "1" * 64,
+        "plan_id": current_plan["plan_id"],
+        "plan_digest": enrollment._plan_digest(current_plan),
+        "bundle_digest": p.digest(current_plan["bundle"]),
+        "source_bundle_digest": current_plan["bundle"]["source_materialization"]["sha256"],
+        "source_commit": current_plan["source_identity"]["commit"],
+        "source_tree": current_plan["source_identity"]["tree"],
+    }
+    monkeypatch.setattr(
+        enrollment, "_historical_installation_binding",
+        lambda: (previous, {"plan": current_plan}),
+    )
+    monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: None)
+    calls = {}
+    replacement = _fake_plan()
+
+    def _replacement_plan(_root, **kwargs):
+        calls.update(kwargs)
+        replacement["first_enrollment"] = {"executor_uid": kwargs["executor_uid"]}
+        return replacement
+
+    monkeypatch.setattr(enrollment, "_plan_body", _replacement_plan)
+    output = tmp_path / "reviewed-source.bundle"
+    plan = enrollment._upgrade_plan_body(tmp_path / "repo",
+                                         source_materialization_output=output)
+
+    assert plan["scope"]["purpose"] == enrollment.EXISTING_HOST_UPGRADE_PURPOSE
+    assert plan["scope"]["existing_installation"] == previous
+    assert plan["scope"]["previous_plan_id"] == current_plan["plan_id"]
+    assert plan["scope"]["previous_source_identity"] == current_plan["source_identity"]
+    assert plan["first_enrollment"]["executor_uid"] == 1000
+    assert calls["executor_uid"] == 1000
+    assert plan["plan_id"] == enrollment._plan_identity(plan)
+
+
 def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
     monkeypatch, tmp_path
 ):

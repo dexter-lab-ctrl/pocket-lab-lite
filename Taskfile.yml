@@ -306,6 +306,12 @@ tasks:
     cmds:
       - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare-review-package {{.CLI_ARGS}}'
 
+  lite:dev:qualification:qtc:enrollment:upgrade-review-package:
+    desc: Generate the exact existing-host upgrade package from fixed protected readback
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/dev/lite/qualification_host_enrollment.py prepare-upgrade-review-package {{.CLI_ARGS}}'
+
   lite:dev:qualification:qtc:enrollment:status:
     desc: Read-only Stage Zero Owner-enrollment status
     silent: true
