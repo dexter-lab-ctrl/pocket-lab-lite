@@ -204,8 +204,9 @@ def _git_output(root: Path, *args: str, allow_non_owner: bool = False) -> str:
     return value
 
 
-def _baseline_commit(root: Path) -> str:
-    value = _git_output(root, "rev-parse", "origin/main")
+def _baseline_commit(root: Path, *, allow_non_owner: bool = False) -> str:
+    value = _git_output(root, "rev-parse", "origin/main",
+                        allow_non_owner=allow_non_owner)
     if not __import__("re").fullmatch(r"[a-f0-9]{40}", value):
         raise EnrollmentError("QTC_ENROLLMENT_BASELINE_INVALID")
     return value
@@ -254,14 +255,16 @@ def _approved_upstream_hosts(root: Path) -> list[str]:
     return sorted(hosts)
 
 
-def _first_enrollment(root: Path, source: dict, *, executor_uid: int | None = None) -> dict:
+def _first_enrollment(root: Path, source: dict, *, executor_uid: int | None = None,
+                      allow_non_owner_source: bool = False) -> dict:
     executor_uid = os.getuid() if executor_uid is None else executor_uid
     if executor_uid <= 0:
         raise EnrollmentError("QTC_ENROLLMENT_EXECUTOR_INVALID")
     return {
         "schema_version": "pocketlab-lite.qtc-first-enrollment/v1",
         "executor_uid": executor_uid,
-        "baseline_commit": _baseline_commit(root),
+        "baseline_commit": _baseline_commit(
+            root, allow_non_owner=allow_non_owner_source),
         "checkout": str(QUALIFICATION_CHECKOUT),
         "evidence_root": str(QUALIFICATION_EVIDENCE),
         "runtime_root": str(QUALIFICATION_RUNTIME),
@@ -575,7 +578,9 @@ def _plan_body(root: Path, *, source_materialization_output: Path | None = None,
                                     "independent_review": "required",
                                     "protected_staging": "required",
                                     "administrator_root_key": "must be protected and independently pinned"},
-        "first_enrollment": _first_enrollment(root, source, executor_uid=executor_uid),
+        "first_enrollment": _first_enrollment(
+            root, source, executor_uid=executor_uid,
+            allow_non_owner_source=allow_non_owner_source),
         "production_access": False,
         "qualification_execution": "not_started",
         "sanitized": True,
