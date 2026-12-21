@@ -1,8 +1,14 @@
 """Fresh-install P3/P4 bootstrap and policy-binding lifecycle regressions."""
 from pathlib import Path
 import importlib.util
+import os
+import shutil
+import signal
 import sqlite3
+import subprocess
 import sys
+import tempfile
+import time
 
 import pytest
 
@@ -135,6 +141,148 @@ def test_bootstrap_driver_composes_p3_initializer_and_p4_service(monkeypatch, tm
     assert second["p3_evidence"] == "reused"
     assert second["p4"]["checkpoint_digest"] == first["p4"]["checkpoint_digest"]
     assert "bind-fresh-anchor --json" in first["next_operation"]
+
+
+def test_bootstrap_driver_uses_real_uid_socket_and_replays_external_checkpoint(
+    monkeypatch, tmp_path
+):
+    """Exercise the P3/P4 bridge against a real protected-style C3 process.
+
+    The existing unit fixture uses an in-process exchange, and the separate
+    P4 test exercises SO_PEERCRED.  This composition gate proves that the
+    fresh bootstrap driver itself can initialize the supported P3 domain and
+    complete an exact external P4 bootstrap/replay over the real Unix socket.
+    It deliberately stops before QL-I policy mutation or qualification.
+    """
+    if os.getuid() != 1000:
+        pytest.skip("the bounded integration fixture targets executor UID 1000")
+    if subprocess.run(["sudo", "-n", "true"], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode != 0:
+        pytest.skip("passwordless sudo is required for the disposable UID fixture")
+
+    integration_root = Path(tempfile.mkdtemp(prefix="pocketlab-fresh-c3-", dir="/tmp"))
+    os.chmod(integration_root, 0o755)
+    repo = integration_root / "repo"
+    repo.mkdir(mode=0o700)
+    subprocess.run(["git", "-C", str(repo), "init", "--quiet"], check=True)
+    state_dir = integration_root / "state"
+    socket_dir = integration_root / "socket"
+    client_root = integration_root / "client-root"
+    module_dir = integration_root / "scripts" / "dev" / "lite"
+    contract_dir = integration_root / "contracts" / "dev-storage"
+    state_dir.mkdir(mode=0o700)
+    socket_dir.mkdir(mode=0o750)
+    client_root.mkdir(mode=0o700)
+    module_dir.mkdir(mode=0o755, parents=True)
+    contract_dir.mkdir(mode=0o755, parents=True)
+    shutil.copyfile(
+        ROOT / "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json",
+        contract_dir / "p4-trust-anchor-checkpoint.schema.json",
+    )
+    for name in ("dev_storage_anchor_service.py", "dev_storage_policy.py",
+                 "dev_storage_fs.py", "dev_storage_observation.py",
+                 "dev_storage_trust_anchor.py"):
+        shutil.copyfile(LITE / name, module_dir / name)
+        os.chmod(module_dir / name, 0o644)
+    (module_dir / "dev_storage_planning.py").write_text(
+        "from datetime import datetime, timezone\n"
+        "def now_utc():\n"
+        "    return datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')\n",
+        encoding="utf-8",
+    )
+    os.chmod(module_dir / "dev_storage_planning.py", 0o644)
+
+    service_key = Ed25519PrivateKey.generate()
+    key_path = state_dir / "service.key"
+    key_path.write_bytes(service_key.private_bytes_raw())
+    os.chmod(key_path, 0o600)
+    socket_path = socket_dir / "c3.sock"
+    workspace = "7" * 64
+    public = _public(service_key)
+    subprocess.run(["sudo", "-n", "chown", "993:983", str(state_dir)], check=True)
+    subprocess.run(["sudo", "-n", "chown", "993:983", str(key_path)], check=True)
+    subprocess.run(["sudo", "-n", "chown", f"993:{os.getgid()}", str(socket_dir)], check=True)
+
+    helper = """
+from pathlib import Path
+import sys
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import dev_storage_anchor_service as service
+state_dir, workspace, socket_path, key_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+ledger = service.open_database(state_dir, workspace, initialize=True)
+key = Ed25519PrivateKey.from_private_bytes(key_path.read_bytes())
+service.serve(ledger, key, socket_path, 1000, allow_administrator_read=True)
+"""
+    process = subprocess.Popen(
+        ["sudo", "-n", "-u", "#993", "env", "-i",
+         "PATH=/usr/bin:/bin", "PYTHONPATH=" + str(module_dir),
+         "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1", "/usr/bin/python3",
+         "-c", helper, str(state_dir), workspace, str(socket_path), str(key_path)],
+        start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 5
+        while not socket_path.exists() and time.monotonic() < deadline:
+            if process.poll() is not None:
+                stderr = process.stderr.read() if process.stderr else ""
+                pytest.fail("C3 fixture exited before binding: " + stderr)
+            time.sleep(0.02)
+        assert socket_path.exists()
+        subprocess.run(["sudo", "-n", "chown", f"993:{os.getgid()}",
+                        str(socket_path)], check=True)
+
+        policy = {
+            "workspace": workspace,
+            "authority": {"evidence_public_key": _public(Ed25519PrivateKey.generate())},
+            "c3": {"public_key": public, "socket": str(socket_path),
+                   "service_uid": 993},
+        }
+        monkeypatch.setattr(p, "ROOT", repo)
+        monkeypatch.setattr(driver, "load", lambda: (policy, "e" * 64))
+        monkeypatch.setattr(driver, "require_complete_qli_policy", lambda _value: None)
+        responses = []
+        real_exchange = driver._socket_exchange
+        def exchange(exchange_root, exchange_path, request, *, expected_uid=None):
+            response = real_exchange(exchange_root, exchange_path, request,
+                                     expected_uid=expected_uid)
+            responses.append((request["action"], response["body"]))
+            return response
+        monkeypatch.setattr(driver, "_socket_exchange", exchange)
+
+        first = driver.bootstrap_fresh(repo)
+        second = driver.bootstrap_fresh(repo)
+
+        assert first["status"] == "P4_TRUST_BOOTSTRAPPED"
+        assert second["status"] == "P4_TRUST_BOOTSTRAP_REUSED"
+        assert first["p3_evidence"] == "initialized"
+        assert second["p3_evidence"] == "reused"
+        assert second["p4"]["checkpoint_digest"] == first["p4"]["checkpoint_digest"]
+        assert "bind-fresh-anchor --json" in first["next_operation"]
+
+        from dev_storage_trust_anchor import _socket_exchange
+        client = Client(public, lambda request: _socket_exchange(
+            client_root, socket_path, request, expected_uid=993))
+        view = client.request(workspace, "read")
+        assert view["pending"] is None
+        assert view["current"]["sequence"] == 1
+        assert view["current"]["transition"] == "bootstrap"
+        assert view["current"]["workspace"] == workspace
+        assert [action for action, _ in responses] == [
+            "read", "read", "prepare", "commit", "read", "read"
+        ]
+        assert all(body["status"] == "ok" for _, body in responses)
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=3)
+        subprocess.run(["sudo", "-n", "rm", "-rf", "--", str(integration_root)], check=True)
 
 
 def test_fresh_anchor_policy_binding_changes_only_actual_checkpoint(monkeypatch):
