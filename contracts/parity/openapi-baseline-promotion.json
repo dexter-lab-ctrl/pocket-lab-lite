@@ -1,5 +1,6 @@
 {
   "approved_change_classes": [
+    "promote the already-implemented qualification-only machine release preparation endpoint with its bounded synthetic-machine authority contract and explicit 403 failure boundary; Owner and production authority remain unavailable",
     "add governed multi-role fleet contracts for exact compute/storage role sets, role-change generations, device capability projection, and backend-owned convergence while keeping the protected Server Host non-joinable",
     "bind fleet role changes and agent restart authorization to the server-owned policy/OPA decision path, exact device target, authorization version, policy revision, and sanitized audit evidence",
     "add qualification-only target-device binding across synthetic principals, challenges, sessions, and audit events so a qualification session cannot authorize another device",
@@ -19,7 +20,7 @@
   "baseline": "contracts/parity/openapi-baseline.json",
   "contract": "contracts/generated/lite-openapi.json",
   "previous_sha256": "836ffc0f09712aede0ff821c8f18e47c6da3a03acd3e1bf2f2d05061045266e2",
-  "promoted_sha256": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
+  "promoted_sha256": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
   "sanitized": true,
   "schema_version": "1.0.0",
   "security_review": {
@@ -28,7 +29,7 @@
     "runtime_routes_removed": false,
     "write_operations_added": true
   },
-  "source_revision": "feat/trusted-lifecycle-t3-t5@1c9ee06818fb396e56ccd86ecfd99bab85c32a4d",
+  "source_revision": "feat/dev-storage-p5-automated-maintenance@e37f79f052156ab859f9d5be31e0846f0749ccd8",
   "status": "promoted",
-  "validation_status": "dev-pc-focused-and-full-gates-passed; oasdiff-found-no-unapproved-breaking-changes; exact-candidate-isolated-trusted-lifecycle-execution-and-verification-validated; physical-android-system-ui-and-system-only-performance-qualified-against-exact-candidate; installed-phone-backend-remains-main-and-does-not-expose-trusted-lifecycle; canonical-docs-and-final-local-repository-gates-passed; exact-head-ci-45993578648-retained-prior-renderer-sensitive-broad-matrix-residual; exact-head-ci-45997861790-all-required-jobs-passed; live-production-transfer-pending-reviewed-release"
+  "validation_status": "existing-qualification-machine-preparation-route-promoted-after-generated-contract-parity-review; bounded-local-openapi-fence-passed; source-owned-docs-and-parity-checks-passed; Owner and production authority remain unavailable; live-production-transfer-pending-reviewed-release"
 }
