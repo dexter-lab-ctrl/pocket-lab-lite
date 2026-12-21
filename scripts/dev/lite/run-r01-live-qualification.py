@@ -48,6 +48,12 @@ LIMIT = 64 * 1024
 LEGACY_STAGES = ("github", "pypi", "anchor")
 RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 EXTERNAL_TRUST_OBSERVATION_VERSION = "pocketlab-lite.qli-external-trust-observation/v1"
+FRESH_ANCHOR_ENTRYPOINT = Path(
+    "/opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_host_enrollment.py"
+)
+FIXED_ENROLLMENT_ENTRYPOINT = Path(
+    "/opt/pocketlab-qualification/bootstrap/qli-enroll"
+)
 EXTERNAL_TRUST_OBSERVATION_KEYS = {
     "schema_version", "status", "anchor", "credentials", "mutations",
     "qualification_complete", "transition_owner", "terminal_credential_owner",
@@ -710,6 +716,189 @@ def _runtime_manifest(state_value):
     return manifest
 
 
+def _repository_p3_evidence(root: Path) -> tuple[str, dict]:
+    """Initialize or verify the one supported repository-local P3 domain."""
+    from dev_storage_authority import initialize_repository_evidence, workspace_identity
+    from dev_storage_fs import identity
+    from dev_storage_receipts import DOMAIN, open_store, lock as receipt_lock, record
+
+    domain = root / DOMAIN
+    if domain.is_symlink():
+        raise Blocked("QLI_P3_EVIDENCE_CUSTODY_INVALID")
+    initialized = False
+    if not domain.exists():
+        initialize_repository_evidence(root, intent="initialize:repository-p3-evidence")
+        initialized = True
+    try:
+        with open_store(root) as store:
+            with receipt_lock(store.domain):
+                store.stable()
+                marker = record(store.domain, "repository.json")
+                expected = {
+                    "schema_version": "pocketlab-lite.dev-storage-domain/v1",
+                    "repository": "dexter-lab-ctrl/pocket-lab-lite",
+                    "workspace": workspace_identity(root, store.root),
+                    "domain": p.digest(identity(store.domain)),
+                }
+                if marker != expected:
+                    raise Blocked("QLI_P3_EVIDENCE_INVALID")
+                return "initialized" if initialized else "reused", marker
+    except p.PolicyError as exc:
+        raise Blocked(str(exc)) from exc
+
+
+def bootstrap_fresh(root=ROOT):
+    """Bridge the supported local P3/P4 bootstrap into the enrolled C3 policy.
+
+    This is an explicit setup operation.  Ordinary ``setup`` remains
+    discovery-only, and this operation never creates a QL-I scope checkpoint,
+    candidate record, producer observation or qualification run.
+    """
+    policy, policy_digest = load()
+    require_complete_qli_policy(policy)
+    p3_status, _ = _repository_p3_evidence(root)
+    from dev_storage_summary_authority import trust_qualifier
+
+    public_key = policy["authority"]["evidence_public_key"]
+    key_id = hashlib.sha256(bytes.fromhex(public_key)).hexdigest()
+    intent = "trust-qualifier:" + key_id
+    c3 = policy["c3"]
+    client = Client(
+        c3["public_key"],
+        lambda request: _socket_exchange(
+            root, Path(c3["socket"]), request, expected_uid=int(c3["service_uid"])),
+    )
+    from dev_storage_receipts import open_store, lock as receipt_lock
+    try:
+        with open_store(root) as store:
+            with receipt_lock(store.domain):
+                result = trust_qualifier(root, store, public_key, intent, client=client,
+                                         workspace=policy["workspace"])
+    except p.PolicyError as exc:
+        raise Blocked(str(exc)) from exc
+    status = "P4_TRUST_BOOTSTRAP_REUSED" if result.get("replayed") else "P4_TRUST_BOOTSTRAPPED"
+    return {
+        "status": status,
+        "p3_evidence": p3_status,
+        "p4": result,
+        "qli_policy_digest": policy_digest,
+        "next_operation": (
+            "sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C "
+            "PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 "
+            f"/usr/bin/python3 -B {FRESH_ANCHOR_ENTRYPOINT} "
+            "bind-fresh-anchor --json"
+        ),
+        "execution_authorization": False,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+
+
+def _fixed_protected_result(*arguments, enrollment=False):
+    """Invoke fixed protected entrypoints and retain only sanitized outcomes."""
+    safe_environment = {
+        "PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+        "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if enrollment:
+        command = ["sudo", "-n", "/bin/sh", "-c",
+                   f"umask 077; exec {FIXED_ENROLLMENT_ENTRYPOINT}"]
+    else:
+        if tuple(arguments) != ("bind-fresh-anchor", "--json"):
+            raise Blocked("QLI_FIXED_PROTECTED_ARGUMENTS_INVALID")
+        command_text = (
+            "umask 077; exec /usr/bin/env -i "
+            "PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 "
+            f"PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B {FRESH_ANCHOR_ENTRYPOINT} "
+            "bind-fresh-anchor --json"
+        )
+        command = ["sudo", "-n", "/bin/sh", "-c", command_text]
+    try:
+        completed = subprocess.run(
+            command, check=False, timeout=180, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, env=safe_environment,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Blocked("QLI_FIXED_PROTECTED_ENTRYPOINT_UNAVAILABLE") from exc
+    if enrollment:
+        output = completed.stdout.upper()
+        reason_codes = sorted(set(re.findall(r"\b(?:QTC|QLI)_[A-Z0-9_]+\b", output)))
+        if completed.returncode == 0 and "ENROLLED" in output:
+            status = "ENROLLED"
+        elif "QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED" in reason_codes:
+            status = "ENROLLMENT_RECONCILIATION_REQUIRED"
+        else:
+            status = "ENROLLMENT_BLOCKED"
+        return completed.returncode, {"status": status, "reason_codes": reason_codes}
+    try:
+        value = json.loads(completed.stdout)
+    except (TypeError, ValueError) as exc:
+        raise Blocked("QLI_FIXED_PROTECTED_RESPONSE_INVALID") from exc
+    if not isinstance(value, dict):
+        raise Blocked("QLI_FIXED_PROTECTED_RESPONSE_INVALID")
+    return completed.returncode, value
+
+
+def establish_fresh(root=ROOT):
+    """Establish fresh P3/P4/QL-I state through the fixed lifecycle seams.
+
+    The enrollment wrapper remains the sole protected enrollment entrypoint.
+    A fresh empty C3 domain is expected to return the explicit bootstrap
+    disposition; any other failure is not auto-repaired.  The final binding
+    command is fixed and root-owned, and this function never starts a QL-I run.
+    """
+    enrollment_rc, enrollment = _fixed_protected_result(enrollment=True)
+    reason_codes = set(enrollment.get("reason_codes") or [])
+    if enrollment_rc != 0 and "QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED" not in reason_codes:
+        raise Blocked(next(iter(sorted(reason_codes)), "QLI_FRESH_ENROLLMENT_FAILED"))
+    if enrollment_rc == 0 and enrollment.get("status") not in {"ENROLLED", "INFRASTRUCTURE_READY"}:
+        raise Blocked("QLI_FRESH_ENROLLMENT_DISPOSITION_INVALID")
+
+    bootstrap = bootstrap_fresh(root)
+    if bootstrap.get("status") not in {"P4_TRUST_BOOTSTRAPPED", "P4_TRUST_BOOTSTRAP_REUSED"}:
+        raise Blocked("QLI_FRESH_P4_BOOTSTRAP_FAILED")
+    binding_rc, binding = _fixed_protected_result("bind-fresh-anchor", "--json")
+    if binding_rc != 0 or binding.get("status") not in {"FRESH_ANCHOR_BOUND", "FRESH_ANCHOR_REUSED"}:
+        raise Blocked(next(iter(sorted(set(binding.get("reason_codes") or []))),
+                      "QLI_FRESH_ANCHOR_BINDING_FAILED"))
+    return {
+        "status": "FRESH_ESTABLISHMENT_COMPLETE",
+        "enrollment": {"exit_code": enrollment_rc, "status": enrollment.get("status"),
+                        "reason_codes": sorted(reason_codes)},
+        "bootstrap": bootstrap,
+        "binding": binding,
+        "execution_authorization": False,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+
+
+def fresh_qualify(root=ROOT):
+    """Establish fresh trusted state, then run the existing guarded QL-I pipeline."""
+    establishment = establish_fresh(root)
+    try:
+        qualification = orchestrate(root)
+    except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError,
+            subprocess.SubprocessError) as exc:
+        return {
+            "status": "blocked", "reason_code": code(exc),
+            "establishment": establishment, "execution_authorization": False,
+            "production_access": False, "qualification_execution": "not_started",
+            "sanitized": True,
+        }
+    return {
+        "status": "FRESH_QUALIFICATION_COMPLETE" if qualification.get("status") == "complete"
+                  else qualification.get("status", "blocked"),
+        "establishment": establishment, "qualification": qualification,
+        "execution_authorization": qualification.get("execution_authorization", False),
+        "production_access": False,
+        "qualification_execution": qualification.get("qualification_execution", "not_started"),
+        "sanitized": True,
+    }
+
+
 def _case(policy, digest, run_id, case, state_dir, evidence_binding):
     from qualification_producer_review import review, reviewer_observation, write_review
     # Reuse the policy owner that reads the exact committed catalog/tool blobs
@@ -1286,7 +1475,8 @@ def render(report, command):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("qualify", "resume", "status", "setup"))
+    parser.add_argument("command", choices=("qualify", "resume", "status", "setup",
+                                             "bootstrap", "establish", "fresh-qualify"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--stage", choices=tuple(QL_V_STAGES))
     parser.add_argument("--install-os-prerequisites", action="store_true")
@@ -1302,6 +1492,56 @@ def main(argv=None):
         else:
             render(report, args.command)
         return 2
+    if args.command == "bootstrap":
+        if args.stage is not None or args.install_os_prerequisites:
+            report = with_guidance({
+                "status": "blocked", "reason_codes": ["QLI_BOOTSTRAP_ARGUMENTS_INVALID"],
+                "execution_authorization": False, "production_access": False,
+                "qualification_execution": "not_started", "sanitized": True,
+            })
+            if args.json:
+                print(p.canonical(report).decode())
+            else:
+                render(report, args.command)
+            return 2
+        try:
+            report = bootstrap(ROOT)
+        except (Blocked, OSError, ValueError, TypeError, KeyError, p.PolicyError) as exc:
+            report = with_guidance({
+                "status": "blocked", "reason_codes": [code(exc)],
+                "execution_authorization": False, "production_access": False,
+                "qualification_execution": "not_started", "sanitized": True,
+            })
+        if args.json:
+            print(p.canonical(report).decode())
+        else:
+            render(report, args.command)
+        return 0 if report.get("status") in {"P4_TRUST_BOOTSTRAPPED", "P4_TRUST_BOOTSTRAP_REUSED"} else 2
+    if args.command in {"establish", "fresh-qualify"}:
+        if args.stage is not None or args.install_os_prerequisites:
+            report = with_guidance({
+                "status": "blocked", "reason_codes": ["QLI_FRESH_ARGUMENTS_INVALID"],
+                "execution_authorization": False, "production_access": False,
+                "qualification_execution": "not_started", "sanitized": True,
+            })
+        else:
+            try:
+                report = (establish(ROOT) if args.command == "establish"
+                          else fresh_qualify(ROOT))
+            except (Blocked, RunStateError, OSError, ValueError, TypeError, KeyError,
+                    subprocess.SubprocessError, KeyboardInterrupt) as exc:
+                report = with_guidance({
+                    "status": "blocked", "reason_codes": [code(exc)],
+                    "execution_authorization": False, "production_access": False,
+                    "qualification_execution": "not_started", "sanitized": True,
+                })
+        if args.json:
+            print(p.canonical(report).decode())
+        else:
+            render(report, args.command)
+        return 0 if report.get("status") in {
+            "FRESH_ESTABLISHMENT_COMPLETE", "FRESH_QUALIFICATION_COMPLETE", "complete",
+        } else 2
     if args.command == "setup":
         if args.stage is not None:
             report = {"status": "blocked", "reason_code": "QLI_STAGE_SELECTION_REQUIRES_QUALIFY_OR_RESUME",

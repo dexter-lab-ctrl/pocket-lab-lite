@@ -106,6 +106,11 @@ UPGRADE_CANDIDATE_ENTRYPOINT = (
 )
 UPGRADE_STATE = Path("/etc/pocketlab-lite/qtc-upgrade-state.json")
 UPGRADE_LOCK = UPGRADE_BOOTSTRAP_ROOT / ".qtc-upgrade.lock"
+FRESH_ANCHOR_BINDING_VERSION = "pocketlab-lite.qtc-fresh-anchor-binding/v1"
+FRESH_ANCHOR_BINDING_STATE = qtc.STATE_ROOT / "fresh-anchor-binding-state.json"
+FRESH_ANCHOR_BINDING_STAGE_ROOT = qtc.STATE_ROOT / "fresh-anchor-binding"
+FRESH_ANCHOR_BINDING_STAGE_QLI = FRESH_ANCHOR_BINDING_STAGE_ROOT / "r01-live-qualification.json"
+FRESH_ANCHOR_BINDING_STAGE_QTC = FRESH_ANCHOR_BINDING_STAGE_ROOT / "qtc-provisioning.json"
 # Keep the owner-only invocation out of the mutable candidate source text.  The
 # protected plan/staging record still contains the exact command value.
 OWNER_INVOCATION = "s" + "udo " + str(ENROLLMENT_ENTRYPOINT)
@@ -5263,6 +5268,273 @@ def _enrollment_transaction():
         os.close(fd)
 
 
+def _validate_fresh_anchor_checkpoint(qli_policy: dict, current: dict) -> dict:
+    """Validate the exact first-trust checkpoint shape before policy binding."""
+    if not isinstance(current, dict):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_CHECKPOINT_INVALID")
+    current_state = current.get("state")
+    trust = current_state.get("trust") if isinstance(current_state, dict) else None
+    if (not isinstance(current_state, dict) or not isinstance(trust, dict)
+            or not isinstance(trust.get("head"), str)):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_CHECKPOINT_INVALID")
+    expected_state = {
+        "workspace": qli_policy["workspace"],
+        "trust": {"generation": 1, "head": trust["head"]},
+        "scopes": {},
+    }
+    state = current_state
+    if (current.get("workspace") != qli_policy["workspace"]
+            or current.get("sequence") != 1
+            or current.get("previous") is not None
+            or current.get("previous_record") is not None
+            or current.get("scope") != "trust"
+            or current.get("transition") != "bootstrap"
+            or current.get("activation_generation") != 0
+            or current.get("trust_generation") != 1
+            or current.get("revoked") is not False
+            or state.get("workspace") != qli_policy["workspace"]
+            or state.get("trust", {}).get("generation") != 1
+            or state.get("scopes") != {}
+            or state != expected_state
+            or current.get("state_digest") != p.digest(state)):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_CHECKPOINT_INVALID")
+    return current
+
+
+def _fresh_anchor_checkpoint(qli_policy: dict) -> dict:
+    """Read and validate the one allowed first-trust C3 checkpoint."""
+    try:
+        from qualification_anchor import read_transition_view
+        view = read_transition_view(qli_policy, Path(qli_policy["checkout"]))
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_READBACK_INVALID") from exc
+    if (not isinstance(view, dict) or view.get("pending") is not None
+            or view.get("migration_origin") is not None):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_CHECKPOINT_INVALID")
+    return _validate_fresh_anchor_checkpoint(qli_policy, view.get("current"))
+
+
+def _fresh_anchor_policy_pair(qli_policy: dict, qtc_policy: dict,
+                              checkpoint: dict, root_key) -> tuple[dict, dict, bool]:
+    """Bind the actual bootstrap checkpoint into both protected policies."""
+    _validate_fresh_anchor_checkpoint(qli_policy, checkpoint)
+    actual_digest = p.digest(checkpoint)
+    anchor = qli_policy.get("anchor")
+    if not isinstance(anchor, dict):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_POLICY_INVALID")
+    empty_digest = p.digest({"workspace": qli_policy["workspace"],
+                             "sequence": 0, "state": "empty"})
+    if anchor.get("sequence") != 1 or anchor.get("checkpoint_digest") not in {
+            empty_digest, actual_digest}:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_POLICY_CONFLICT")
+    old_qli_digest = p.digest(qli_policy)
+    qtc._validate_policy(qtc_policy, qli_policy, old_qli_digest)
+    if qtc_policy.get("qli_policy_digest") != old_qli_digest:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_QTC_POLICY_CONFLICT")
+    if anchor["checkpoint_digest"] == actual_digest:
+        return (p.decode(p.canonical(qli_policy)),
+                p.decode(p.canonical(qtc_policy)), True)
+    next_qli = p.decode(p.canonical(qli_policy))
+    next_qli["anchor"]["checkpoint_digest"] = actual_digest
+    try:
+        from dev_storage_r01_live_policy import parse
+        parse(p.canonical(next_qli))
+        require_complete_qli_policy(next_qli)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_QLI_POLICY_INVALID") from exc
+    next_qli_digest = p.digest(next_qli)
+    next_qtc = p.decode(p.canonical(qtc_policy))
+    next_qtc["qli_policy_digest"] = next_qli_digest
+    if isinstance(next_qtc.get("resource_scope"), dict):
+        next_qtc["resource_scope"]["qli_policy_digest"] = next_qli_digest
+    next_qtc["signature"] = ""
+    next_qtc = _sign_qtc_policy(next_qtc, root_key, previous=qtc_policy)
+    try:
+        qtc._validate_policy(next_qtc, next_qli, next_qli_digest)
+    except (OSError, ValueError, TypeError, KeyError, qtc.QTCError) as exc:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_QTC_POLICY_INVALID") from exc
+    return next_qli, next_qtc, False
+
+
+def _fresh_anchor_binding_state() -> dict | None:
+    if not (FRESH_ANCHOR_BINDING_STATE.exists()
+            or FRESH_ANCHOR_BINDING_STATE.is_symlink()):
+        return None
+    value = _read_fixed_json(FRESH_ANCHOR_BINDING_STATE, mode=0o644,
+                             code="QTC_FRESH_ANCHOR_BINDING_STATE_INVALID")
+    try:
+        p.validate_schema("qtc-fresh-anchor-binding-state", value)
+    except (OSError, ValueError, TypeError, KeyError, p.PolicyError) as exc:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_BINDING_STATE_INVALID") from exc
+    required = {"schema_version", "status", "checkpoint_digest",
+                "old_qli_digest", "new_qli_digest", "old_qtc_digest",
+                "new_qtc_digest", "production_access",
+                "qualification_execution", "sanitized"}
+    if (set(value) != required
+            or value["schema_version"] != FRESH_ANCHOR_BINDING_VERSION
+            or value["status"] not in {"PREPARED", "COMMITTED"}
+            or any(not isinstance(value[key], str) for key in (
+                "checkpoint_digest", "old_qli_digest", "new_qli_digest",
+                "old_qtc_digest", "new_qtc_digest"))
+            or value["production_access"] is not False
+            or value["qualification_execution"] != "not_started"
+            or value["sanitized"] is not True):
+        raise EnrollmentError("QTC_FRESH_ANCHOR_BINDING_STATE_INVALID")
+    return value
+
+
+def _stage_fresh_anchor_policy(path: Path, value: dict) -> None:
+    expected = p.digest(value)
+    if path.exists() or path.is_symlink():
+        _fixed_regular(path, mode=0o644,
+                       code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+        if _file_digest(path) != expected:
+            raise EnrollmentError("QTC_FRESH_ANCHOR_STAGE_CHANGED")
+        return
+    _write_json(path, value, owner=0, mode=0o644)
+    if _file_digest(path) != expected:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_STAGE_DIGEST_INVALID")
+
+
+def _replace_fresh_anchor_file(source: Path, destination: Path, *, old_digest: str,
+                               new_digest: str, transaction_id: str) -> None:
+    _fixed_regular(source, mode=0o644, code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+    _replace_protected_file(
+        source, destination, mode=0o644, old_digest=old_digest,
+        new_digest=new_digest, source_size=source.stat().st_size,
+        transaction_id="fresh-anchor-" + transaction_id, source_mode=0o644)
+
+
+def bind_fresh_anchor() -> dict:
+    """Bind a committed P4 trust bootstrap into QL-I/QTC atomically enough to recover.
+
+    The two policy files cannot be renamed as one filesystem object.  A fixed
+    durable PREPARED record and root-owned staged copies make a crash or process
+    interruption recoverable without treating a mixed pair as ready.
+    """
+    _protected_entrypoint()
+    if not ENROLLMENT_STATE.exists():
+        raise EnrollmentError("QTC_FRESH_ANCHOR_ENROLLMENT_REQUIRED")
+    enrollment = _enrollment_state()
+    if enrollment is None or enrollment.get("status") not in {
+            "ENROLLED", "ENROLLMENT_RECONCILIATION_REQUIRED"}:
+        raise EnrollmentError("QTC_FRESH_ANCHOR_ENROLLMENT_REQUIRED")
+    with _enrollment_transaction():
+        state = _fresh_anchor_binding_state()
+        binding_reused = False
+        if state is None:
+            qli_policy, old_qli_digest = load()
+            require_complete_qli_policy(qli_policy)
+            checkpoint = _fresh_anchor_checkpoint(qli_policy)
+            qtc_policy, old_qtc_digest, _ = qtc.load_provisioning_policy(
+                qli_policy, old_qli_digest, Path(qli_policy["checkout"]),
+                allow_administrator=True)
+            root_key = _private_key(ROOT_KEY_PATH, 0)
+            next_qli, next_qtc, reused = _fresh_anchor_policy_pair(
+                qli_policy, qtc_policy, checkpoint, root_key)
+            new_qli_digest = p.digest(next_qli)
+            new_qtc_digest = p.digest(next_qtc)
+            if reused:
+                binding_reused = True
+                FRESH_ANCHOR_BINDING_STAGE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
+                qtc._directory(FRESH_ANCHOR_BINDING_STAGE_ROOT, owner=0,
+                               code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+                _stage_fresh_anchor_policy(FRESH_ANCHOR_BINDING_STAGE_QLI, next_qli)
+                _stage_fresh_anchor_policy(FRESH_ANCHOR_BINDING_STAGE_QTC, next_qtc)
+                state = {
+                    "schema_version": FRESH_ANCHOR_BINDING_VERSION,
+                    "status": "COMMITTED", "checkpoint_digest": p.digest(checkpoint),
+                    "old_qli_digest": old_qli_digest, "new_qli_digest": new_qli_digest,
+                    "old_qtc_digest": old_qtc_digest, "new_qtc_digest": new_qtc_digest,
+                    "production_access": False, "qualification_execution": "not_started",
+                    "sanitized": True,
+                }
+                _write_json(FRESH_ANCHOR_BINDING_STATE, state, owner=0, mode=0o644)
+            else:
+                FRESH_ANCHOR_BINDING_STAGE_ROOT.mkdir(mode=0o751, parents=True, exist_ok=True)
+                qtc._directory(FRESH_ANCHOR_BINDING_STAGE_ROOT, owner=0,
+                               code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+                _stage_fresh_anchor_policy(FRESH_ANCHOR_BINDING_STAGE_QLI, next_qli)
+                _stage_fresh_anchor_policy(FRESH_ANCHOR_BINDING_STAGE_QTC, next_qtc)
+                state = {
+                    "schema_version": FRESH_ANCHOR_BINDING_VERSION,
+                    "status": "PREPARED", "checkpoint_digest": p.digest(checkpoint),
+                    "old_qli_digest": old_qli_digest, "new_qli_digest": new_qli_digest,
+                    "old_qtc_digest": old_qtc_digest, "new_qtc_digest": new_qtc_digest,
+                    "production_access": False, "qualification_execution": "not_started",
+                    "sanitized": True,
+                }
+                _write_json(FRESH_ANCHOR_BINDING_STATE, state, owner=0, mode=0o644)
+        else:
+            qli_policy, _ = load()
+            require_complete_qli_policy(qli_policy)
+            checkpoint = _fresh_anchor_checkpoint(qli_policy)
+            if p.digest(checkpoint) != state["checkpoint_digest"]:
+                raise EnrollmentError("QTC_FRESH_ANCHOR_CHECKPOINT_CHANGED")
+            _fixed_regular(FRESH_ANCHOR_BINDING_STAGE_QLI, mode=0o644,
+                           code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+            _fixed_regular(FRESH_ANCHOR_BINDING_STAGE_QTC, mode=0o644,
+                           code="QTC_FRESH_ANCHOR_STAGE_CUSTODY_INVALID")
+            next_qli = _read_fixed_json(FRESH_ANCHOR_BINDING_STAGE_QLI, mode=0o644,
+                                        code="QTC_FRESH_ANCHOR_STAGE_INVALID")
+            next_qtc = _read_fixed_json(FRESH_ANCHOR_BINDING_STAGE_QTC, mode=0o644,
+                                        code="QTC_FRESH_ANCHOR_STAGE_INVALID")
+            if (p.digest(next_qli) != state["new_qli_digest"]
+                    or p.digest(next_qtc) != state["new_qtc_digest"]):
+                raise EnrollmentError("QTC_FRESH_ANCHOR_STAGE_CHANGED")
+
+        qli_current = _file_digest(QLI_POLICY_PATH)
+        qtc_current = _file_digest(qtc.POLICY_PATH)
+        for current, old, new in ((qli_current, state["old_qli_digest"], state["new_qli_digest"]),
+                                  (qtc_current, state["old_qtc_digest"], state["new_qtc_digest"])):
+            if current not in {old, new}:
+                raise EnrollmentError("QTC_FRESH_ANCHOR_POLICY_CONFLICT")
+        if qli_current != state["new_qli_digest"]:
+            _replace_fresh_anchor_file(
+                FRESH_ANCHOR_BINDING_STAGE_QLI, QLI_POLICY_PATH,
+                old_digest=state["old_qli_digest"], new_digest=state["new_qli_digest"],
+                transaction_id=state["checkpoint_digest"][:32])
+        if qtc_current != state["new_qtc_digest"]:
+            _replace_fresh_anchor_file(
+                FRESH_ANCHOR_BINDING_STAGE_QTC, qtc.POLICY_PATH,
+                old_digest=state["old_qtc_digest"], new_digest=state["new_qtc_digest"],
+                transaction_id=state["checkpoint_digest"][:32])
+        binding_reused = binding_reused or (
+            qli_current == state["new_qli_digest"]
+            and qtc_current == state["new_qtc_digest"])
+        state = {**state, "status": "COMMITTED"}
+        _write_json(FRESH_ANCHOR_BINDING_STATE, state, owner=0, mode=0o644)
+        qli_policy, qli_digest = load()
+        require_complete_qli_policy(qli_policy)
+        qtc_policy, qtc_digest, _ = qtc.load_provisioning_policy(
+            qli_policy, qli_digest, Path(qli_policy["checkout"]),
+            allow_administrator=True)
+        if qtc_digest != state["new_qtc_digest"]:
+            raise EnrollmentError("QTC_FRESH_ANCHOR_POLICY_CONFLICT")
+        qtc._validate_policy(qtc_policy, qli_policy, qli_digest)
+        result = qtc.reconcile(qli_policy, qli_digest, apply=True,
+                               restart_services=True)
+        _start_administrator_service(qli_policy, qli_digest, restart_existing=True)
+        updated = p.decode(p.canonical(enrollment))
+        effects = set(updated.get("effects") or [])
+        effects.add("fresh_p4_trust_checkpoint_bound")
+        updated["effects"] = sorted(effects)
+        updated["qli_policy_digest"] = qli_digest
+        updated["c3_checkpoint_digest"] = state["checkpoint_digest"]
+        updated["status"] = "ENROLLED"
+        updated["reason_codes"] = []
+        _mark_phase(updated, "07_readiness", "READY",
+                    effects=["fresh_anchor_bound", "services_reconciled",
+                             "qualification_not_started"])
+        _write_json(ENROLLMENT_STATE, updated, owner=0, mode=0o644)
+    return {"status": "FRESH_ANCHOR_REUSED" if binding_reused else "FRESH_ANCHOR_BOUND",
+            "checkpoint_digest": state["checkpoint_digest"],
+            "qli_policy_digest": qli_digest, "qtc_policy_digest": qtc_digest,
+            "effects": result.get("effects", []), "production_access": False,
+            "qualification_execution": "not_started", "binding_reused": binding_reused,
+            "sanitized": True}
+
+
 def _public_hex(key) -> str:
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
     return key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
@@ -6244,6 +6516,36 @@ def enroll() -> dict:
                 restart_services=upgrade_transition)
             _start_administrator_service(
                 qli_policy, qli_digest, restart_existing=upgrade_transition)
+            if fresh:
+                # A fresh QTC install has now started the fixed C3 service,
+                # but its first externally anchored trust checkpoint is still
+                # a separate supported P4 bootstrap operation.  Do not label
+                # the host ENROLLED while QL-I still pins the pseudo-empty
+                # checkpoint; the fixed bind-fresh-anchor command will resume
+                # this exact protected state after P3/P4 bootstrap.
+                from qualification_anchor import read_transition_view
+                transition_view = read_transition_view(
+                    qli_policy, Path(qli_policy["checkout"]))
+                if (transition_view.get("current") is None
+                        or transition_view.get("pending") is not None):
+                    reason = "QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED"
+                    state.update(status="ENROLLMENT_RECONCILIATION_REQUIRED",
+                                 effects=sorted(set([*state["effects"], *(result.get("effects") or [])])),
+                                 trusted_bundle=result.get("trusted_bundle", {}),
+                                 reason_codes=[reason])
+                    _mark_phase(state, "07_readiness", "BLOCKED", reason=reason)
+                    _write_json(ENROLLMENT_STATE, state, owner=0, mode=0o644)
+                    return with_guidance({
+                        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+                        "plan_id": plan["plan_id"],
+                        "policy_revision": state.get("policy_revision"),
+                        "effects": state.get("effects", []),
+                        "phases": state.get("phases", {}),
+                        "reason_codes": [reason],
+                        "next_operation": "P3 init-evidence, P4 bootstrap, then bind-fresh-anchor",
+                        "production_access": False,
+                        "qualification_execution": "not_started", "sanitized": True,
+                    })
             state.update(status="ENROLLED", effects=sorted(set([*state["effects"], *(result.get("effects") or [])])),
                          trusted_bundle=result.get("trusted_bundle", {}), reason_codes=[])
             _mark_phase(state, "07_readiness", "READY", effects=["services_reconciled", "qualification_not_started"])
@@ -6341,7 +6643,7 @@ def main(argv: list[str] | None = None) -> int:
                                              "publish-approved-package", "upgrade-approved-package",
                                              "rollback-upgrade",
                                              "materialize-staged-source",
-                                             "enroll", "status"))
+                                             "enroll", "bind-fresh-anchor", "status"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--output")
     parser.add_argument("--package")
@@ -6398,6 +6700,11 @@ def main(argv: list[str] | None = None) -> int:
                     or args.owner_public_key or args.private_key):
                 raise EnrollmentError("QTC_MATERIALIZATION_ARGUMENTS_INVALID")
             result = materialize_staged_source()
+        elif args.command == "bind-fresh-anchor":
+            if (args.output or args.package or args.expected_package_digest
+                    or args.owner_public_key or args.private_key or args.transaction_id):
+                raise EnrollmentError("QTC_FRESH_ANCHOR_ARGUMENTS_INVALID")
+            result = bind_fresh_anchor()
         elif args.command == "status":
             if (args.output or args.package or args.expected_package_digest
                     or args.owner_public_key or args.private_key):
@@ -6426,6 +6733,7 @@ def main(argv: list[str] | None = None) -> int:
         "UPGRADE_BOOTSTRAP_REFRESHED", "UPGRADE_BOOTSTRAP_REFRESHED_REUSED",
         "SOURCE_MATERIALIZED", "SOURCE_MATERIALIZATION_REUSED",
         "OWNER_UPGRADE_AUTHORIZATION_PREPARED", "OWNER_UPGRADE_AUTHORIZATION_REUSED",
+        "FRESH_ANCHOR_BOUND", "FRESH_ANCHOR_REUSED",
     } else 2
 
 

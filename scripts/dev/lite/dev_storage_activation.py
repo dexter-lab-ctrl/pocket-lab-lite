@@ -46,13 +46,40 @@ def _hex(value, size):
     return bytes.fromhex(value)
 
 
-def _initial_trust(store, root):
+def _trust_workspace(store, root, *, workspace=None):
+    """Resolve the explicitly recorded P4 workspace without guessing one.
+
+    Fresh installation keeps the P3 evidence domain in the repository, while
+    the enrolled C3 service may be bound to a protected qualification
+    workspace.  Once the trust record exists, that root-owned record is the
+    only acceptable source for the external workspace.  Before it exists, the
+    historical repository-local default is retained for compatibility.
+    """
+    if workspace is not None:
+        if (not isinstance(workspace, str)
+                or not re.fullmatch(r"[a-f0-9]{64}", workspace)):
+            raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
+        return workspace
     if not exists(store.domain, TRUST):
-        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+        return workspace_identity(root, store.root)
     body = store.unseal(record(store.domain, TRUST))
     if (set(body) != {"schema_version", "workspace", "key", "key_id"}
             or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
-            or body["workspace"] != workspace_identity(root, store.root)
+            or not isinstance(body["workspace"], str)
+            or not re.fullmatch(r"[a-f0-9]{64}", body["workspace"])
+            or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
+    return body["workspace"]
+
+
+def _initial_trust(store, root, *, workspace=None):
+    if not exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+    body = store.unseal(record(store.domain, TRUST))
+    target_workspace = _trust_workspace(store, root, workspace=workspace)
+    if (set(body) != {"schema_version", "workspace", "key", "key_id"}
+            or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
+            or body["workspace"] != target_workspace
             or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
         raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
     return body
@@ -71,8 +98,8 @@ def _verify_signature(key, signature, body, *, failure="P4_QUALIFICATION_SIGNATU
         raise p.PolicyError(failure) from exc
 
 
-def _trust_history(store, root):
-    initial = _initial_trust(store, root)
+def _trust_history(store, root, *, workspace=None):
+    initial = _initial_trust(store, root, workspace=workspace)
     if not exists(store.domain, TRUST_EVENTS):
         return initial, []
     events = []
@@ -107,8 +134,8 @@ def _trust_history(store, root):
     return initial, events
 
 
-def _trust(store, root, at=None):
-    initial, events = _trust_history(store, root)
+def _trust(store, root, at=None, *, workspace=None):
+    initial, events = _trust_history(store, root, workspace=workspace)
     for event in events:
         body = event["body"]
         if at is not None and p.instant(body["at"]) > p.instant(at):
@@ -208,21 +235,56 @@ def trust_status(store, root):
             "anchor_checkpoint": p.digest(checkpoint), "execution_authorization": False}
 
 
-def provision_trust(store, root, public_key, intent, *, at=None):
+def provision_trust(store, root, public_key, intent, *, at=None, client=None, workspace=None):
     store.require_clear()
     raw = _hex(public_key, 64)
     key_id = hashlib.sha256(raw).hexdigest()
     if intent != "trust-qualifier:" + key_id:
         raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
-    if exists(store.domain, TRUST):
-        raise p.PolicyError("P4_QUALIFICATION_TRUST_ALREADY_RECORDED")
+    target_workspace = (workspace if workspace is not None
+                        else workspace_identity(root, store.root))
+    if (not isinstance(target_workspace, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", target_workspace)):
+        raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
     body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
-            "workspace": workspace_identity(root, store.root),
+            "workspace": target_workspace,
             "key": public_key, "key_id": key_id}
-    client, candidate = _prepare_anchor(store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc())
+    client = client or anchor.client_for(root)
+    if exists(store.domain, TRUST):
+        # Exact replay is safe only when both the local trust record and the
+        # externally anchored first checkpoint are present and identical.
+        # A record without its committed checkpoint remains uncertain.
+        existing = _initial_trust(store, root, workspace=target_workspace)
+        if existing != body:
+            raise p.PolicyError("P4_QUALIFICATION_TRUST_CHANGED")
+        state = _anchor_state(store, root, workspace=target_workspace)
+        view = client.request(state["workspace"], "read")
+        current, pending = view["current"], view["pending"]
+        expected_state = {"workspace": state["workspace"],
+                          "trust": {"generation": 1, "head": p.digest(body)},
+                          "scopes": {}}
+        if (pending is not None or current is None
+                or current.get("sequence") != 1
+                or current.get("previous") is not None
+                or current.get("previous_record") is not None
+                or current.get("scope") != "trust"
+                or current.get("transition") != "bootstrap"
+                or current.get("activation_generation") != 0
+                or current.get("trust_generation") != 1
+                or current.get("revoked") is not False
+                or current.get("state") != expected_state
+                or current.get("state_digest") != p.digest(expected_state)
+                or state != expected_state):
+            raise p.PolicyError("P4_QUALIFICATION_TRUST_RECONCILIATION_REQUIRED")
+        return {"key_id": key_id, "checkpoint_digest": p.digest(current),
+                "execution_authorization": False, "replayed": True}
+    client, candidate = _prepare_anchor(
+        store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc(),
+        client=client, workspace=target_workspace)
     atomic_record(store.domain, TRUST, store.seal(body))
-    _commit_anchor(store, client, _anchor_state(store, root), candidate)
-    return {"key_id": key_id, "execution_authorization": False}
+    _commit_anchor(store, client, _anchor_state(store, root, workspace=target_workspace), candidate)
+    return {"key_id": key_id, "checkpoint_digest": p.digest(candidate),
+            "execution_authorization": False, "replayed": False}
 
 
 SUMMARY_CLASS = "deterministic-completion-summary"
@@ -415,12 +477,12 @@ def _anchor_scope(producer, artifact_class, capability):
     return ":".join((producer, artifact_class, capability or "legacy", CLASS_PROFILES[artifact_class]))
 
 
-def _anchor_state(store, root):
+def _anchor_state(store, root, *, workspace=None):
     store.stable()
-    workspace = workspace_identity(root, store.root)
+    workspace = _trust_workspace(store, root, workspace=workspace)
     trust = None
     if exists(store.domain, TRUST):
-        initial, rotations = _trust_history(store, root)
+        initial, rotations = _trust_history(store, root, workspace=workspace)
         trust = {"generation": len(rotations) + 1,
                  "head": p.digest(rotations[-1]) if rotations else p.digest(initial)}
     elif exists(store.domain, TRUST_EVENTS):
@@ -444,9 +506,10 @@ def _anchor_state(store, root):
     return {"workspace": workspace, "trust": trust, "scopes": scopes}
 
 
-def _prepare_anchor(store, root, scope, head, previous, transition, at):
-    state = _anchor_state(store, root)
-    client = anchor.client_for(root)
+def _prepare_anchor(store, root, scope, head, previous, transition, at, *, client=None,
+                    workspace=None):
+    state = _anchor_state(store, root, workspace=workspace)
+    client = client or anchor.client_for(root)
     next_state = {**state, "scopes": dict(state["scopes"])}
     if scope == "trust":
         old = state["trust"]

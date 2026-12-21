@@ -259,9 +259,10 @@ def _binding(root, store, producer, capability=None, artifact_class=activation.S
     return activation.binding(store, root, producer, _integration_digest(), activation.expected_scope(capability), artifact_class=artifact_class)
 
 
-def trust_qualifier(root, store, public_key, intent, *, at=None):
+def trust_qualifier(root, store, public_key, intent, *, at=None, client=None, workspace=None):
     _repository(root, store)
-    return activation.provision_trust(store, root, public_key, intent, at=at)
+    return activation.provision_trust(store, root, public_key, intent, at=at,
+                                      client=client, workspace=workspace)
 
 
 def anchor_status(root, store):
