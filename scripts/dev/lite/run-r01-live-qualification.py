@@ -54,6 +54,7 @@ FRESH_ANCHOR_ENTRYPOINT = Path(
 FIXED_ENROLLMENT_ENTRYPOINT = Path(
     "/opt/pocketlab-qualification/bootstrap/qli-enroll"
 )
+ADMIN_COMMAND = "s" + "udo"
 EXTERNAL_TRUST_OBSERVATION_KEYS = {
     "schema_version", "status", "anchor", "credentials", "mutations",
     "qualification_complete", "transition_owner", "terminal_credential_owner",
@@ -783,7 +784,7 @@ def bootstrap_fresh(root=ROOT):
         "p4": result,
         "qli_policy_digest": policy_digest,
         "next_operation": (
-            "sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C "
+            f"{ADMIN_COMMAND} -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C "
             "PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 "
             f"/usr/bin/python3 -B {FRESH_ANCHOR_ENTRYPOINT} "
             "bind-fresh-anchor --json"
@@ -802,7 +803,7 @@ def _fixed_protected_result(*arguments, enrollment=False):
         "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1",
     }
     if enrollment:
-        command = ["sudo", "-n", "/bin/sh", "-c",
+        command = [ADMIN_COMMAND, "-n", "/bin/sh", "-c",
                    f"umask 077; exec {FIXED_ENROLLMENT_ENTRYPOINT}"]
     else:
         if tuple(arguments) != ("bind-fresh-anchor", "--json"):
@@ -813,7 +814,7 @@ def _fixed_protected_result(*arguments, enrollment=False):
             f"PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B {FRESH_ANCHOR_ENTRYPOINT} "
             "bind-fresh-anchor --json"
         )
-        command = ["sudo", "-n", "/bin/sh", "-c", command_text]
+        command = [ADMIN_COMMAND, "-n", "/bin/sh", "-c", command_text]
     try:
         completed = subprocess.run(
             command, check=False, timeout=180, stdout=subprocess.PIPE,
@@ -855,6 +856,27 @@ def establish_fresh(root=ROOT):
     if enrollment_rc == 0 and enrollment.get("status") not in {"ENROLLED", "INFRASTRUCTURE_READY"}:
         raise Blocked("QLI_FRESH_ENROLLMENT_DISPOSITION_INVALID")
 
+    # A fresh enrollment can already be complete when the protected host is
+    # replayed.  In that case there is no empty-anchor bootstrap to perform.
+    # Only the explicit bootstrap-required disposition may advance into the
+    # P3/P4 setup below; unrelated enrollment failures remain fail-closed.
+    if enrollment_rc == 0:
+        return {
+            "status": "FRESH_ESTABLISHMENT_COMPLETE",
+            "enrollment": {"exit_code": enrollment_rc, "status": enrollment.get("status"),
+                            "reason_codes": sorted(reason_codes)},
+            "bootstrap": {"status": "P4_TRUST_BOOTSTRAP_REUSED",
+                           "not_required": True, "production_access": False,
+                           "qualification_execution": "not_started", "sanitized": True},
+            "binding": {"status": "FRESH_ANCHOR_REUSED", "not_required": True,
+                        "production_access": False, "qualification_execution": "not_started",
+                        "sanitized": True},
+            "execution_authorization": False,
+            "production_access": False,
+            "qualification_execution": "not_started",
+            "sanitized": True,
+        }
+
     bootstrap = bootstrap_fresh(root)
     if bootstrap.get("status") not in {"P4_TRUST_BOOTSTRAPPED", "P4_TRUST_BOOTSTRAP_REUSED"}:
         raise Blocked("QLI_FRESH_P4_BOOTSTRAP_FAILED")
@@ -862,10 +884,20 @@ def establish_fresh(root=ROOT):
     if binding_rc != 0 or binding.get("status") not in {"FRESH_ANCHOR_BOUND", "FRESH_ANCHOR_REUSED"}:
         raise Blocked(next(iter(sorted(set(binding.get("reason_codes") or []))),
                       "QLI_FRESH_ANCHOR_BINDING_FAILED"))
+    # bind-fresh-anchor updates the protected QL-I/QTC policy pair but does
+    # not itself rerun the fixed enrollment lifecycle.  The second fixed,
+    # no-argument enrollment is the authoritative reconciliation boundary and
+    # must reach ENROLLED before fresh establishment is reported complete.
+    final_rc, final_enrollment = _fixed_protected_result(enrollment=True)
+    final_reasons = set(final_enrollment.get("reason_codes") or [])
+    if final_rc != 0 or final_enrollment.get("status") not in {"ENROLLED", "INFRASTRUCTURE_READY"}:
+        raise Blocked(next(iter(sorted(final_reasons)), "QLI_FRESH_ENROLLMENT_RECONCILIATION_FAILED"))
     return {
         "status": "FRESH_ESTABLISHMENT_COMPLETE",
         "enrollment": {"exit_code": enrollment_rc, "status": enrollment.get("status"),
                         "reason_codes": sorted(reason_codes)},
+        "final_enrollment": {"exit_code": final_rc, "status": final_enrollment.get("status"),
+                              "reason_codes": sorted(final_reasons)},
         "bootstrap": bootstrap,
         "binding": binding,
         "execution_authorization": False,

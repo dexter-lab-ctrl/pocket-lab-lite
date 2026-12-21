@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""Fixed-purpose Owner authorization for the P5 development qualification.
+
+This module is deliberately narrower than the QTC software-installation
+approval.  It binds one short-lived, exact qualification run to the already
+enrolled source, policies, trusted bundle, delegated candidate record and
+run-bound containment observation.  It does not create trust, change policy,
+or grant production access.
+"""
+from __future__ import annotations
+
+import base64
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import fcntl
+import os
+from pathlib import Path
+import re
+import stat
+import tempfile
+from typing import Any
+
+import dev_storage_policy as p
+from dev_storage_r01_live_policy import load as load_qli, require_complete_qli_policy
+import qualification_trust_capsule as qtc
+
+
+ROOT = Path(__file__).resolve().parents[3]
+VERSION = "pocketlab-lite.p5-qualification-authorization/v1"
+PREPARATION_VERSION = "pocketlab-lite.p5-qualification-preparation/v1"
+SCOPE = "p5-development-storage-framework"
+OWNER_KEY_ID = "qtc-enrollment-owner-v1"
+OWNER_PUBLIC_KEY_PATH = Path("/etc/pocketlab-lite/qtc-owner-approval.pub")
+MAX_LIFETIME_SECONDS = 2 * 60 * 60
+RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+
+# These are the only qualification lanes the source-owned runner may execute.
+# The lane files are repository-owned and are not caller-selected paths.
+P5_LANES = (
+    "policy",
+    "admission",
+    "orchestration",
+    "scheduler",
+    "accounting",
+    "sqlite",
+)
+P5_LANE_FILES = {
+    "policy": ("tests/dev/test_dev_storage_p5_policy.py",),
+    "admission": ("tests/dev/test_dev_storage_p5_admission.py",),
+    "orchestration": ("tests/dev/test_dev_storage_p5_orchestration.py",),
+    "scheduler": ("tests/dev/test_dev_storage_p5_scheduler.py",),
+    "accounting": ("tests/dev/test_dev_storage_p5_accounting.py",),
+    "sqlite": ("tests/dev/test_dev_storage_p5_sqlite.py",),
+}
+
+
+class P5AuthorizationError(ValueError):
+    """Sanitized failure from the fixed qualification authorization seam."""
+
+
+def _utc(value: datetime | None = None) -> str:
+    return (value or datetime.now(timezone.utc)).isoformat().replace("+00:00", "Z")
+
+
+def _instant(value: object) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise P5AuthorizationError("P5_AUTHORIZATION_TIMESTAMP_INVALID") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise P5AuthorizationError("P5_AUTHORIZATION_TIMESTAMP_INVALID")
+    return parsed.astimezone(timezone.utc)
+
+
+def _hex(value: object, length: int) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{%d}" % length, value) is not None
+
+
+def _paths(qli_policy: dict) -> dict[str, Path]:
+    evidence = Path(qli_policy.get("evidence_root", ""))
+    if (not evidence.is_absolute() or evidence.is_symlink() or not evidence.is_dir()
+            or evidence.is_relative_to(Path("/mnt"))
+            or evidence.is_relative_to(Path("/data"))):
+        raise P5AuthorizationError("P5_EVIDENCE_ROOT_INVALID")
+    root = evidence / "p5-qualification"
+    runs = root / "runs"
+    return {"root": root, "preparation": root / "preparation.json",
+            "authorization": root / "authorization.json", "runs": runs}
+
+
+def _private_directory(path: Path, *, owner: int) -> None:
+    if path.is_symlink() or not path.is_dir():
+        raise P5AuthorizationError("P5_AUTHORIZATION_DIRECTORY_INVALID")
+    info = path.lstat()
+    if (info.st_uid != owner or not stat.S_ISDIR(info.st_mode)
+            or info.st_nlink < 2 or stat.S_IMODE(info.st_mode) & 0o077):
+        raise P5AuthorizationError("P5_AUTHORIZATION_DIRECTORY_CUSTODY_INVALID")
+
+
+def ensure_paths(qli_policy: dict) -> dict[str, Path]:
+    paths = _paths(qli_policy)
+    executor_uid = qli_policy["executor_uid"]
+    evidence = Path(qli_policy["evidence_root"])
+    evidence_info = evidence.lstat()
+    if (evidence_info.st_uid != executor_uid or stat.S_IMODE(evidence_info.st_mode) & 0o077):
+        raise P5AuthorizationError("P5_EVIDENCE_ROOT_CUSTODY_INVALID")
+    if paths["root"].exists() or paths["root"].is_symlink():
+        _private_directory(paths["root"], owner=executor_uid)
+    else:
+        if os.geteuid() != executor_uid:
+            raise P5AuthorizationError("P5_AUTHORIZATION_DIRECTORY_REQUIRED")
+        paths["root"].mkdir(mode=0o700)
+    if paths["runs"].exists() or paths["runs"].is_symlink():
+        _private_directory(paths["runs"], owner=executor_uid)
+    else:
+        if os.geteuid() != executor_uid:
+            raise P5AuthorizationError("P5_AUTHORIZATION_DIRECTORY_REQUIRED")
+        paths["runs"].mkdir(mode=0o700)
+    return paths
+
+
+def _read_json(path: Path, *, code: str) -> dict:
+    if path.is_symlink() or not path.is_file():
+        raise P5AuthorizationError(code)
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) & 0o022 or info.st_size > 512 * 1024):
+        raise P5AuthorizationError(code)
+    try:
+        value = p.decode(path.read_bytes())
+    except (OSError, ValueError, TypeError) as exc:
+        raise P5AuthorizationError(code) from exc
+    if not isinstance(value, dict):
+        raise P5AuthorizationError(code)
+    return value
+
+
+def _atomic_json(path: Path, value: dict, *, mode: int) -> None:
+    parent = path.parent
+    _private_directory(parent, owner=parent.stat().st_uid)
+    if path.is_symlink():
+        raise P5AuthorizationError("P5_AUTHORIZATION_DESTINATION_INVALID")
+    descriptor, temporary = tempfile.mkstemp(prefix=".p5-", dir=str(parent))
+    temporary_path = Path(temporary)
+    try:
+        os.fchmod(descriptor, mode)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(p.canonical(value) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_path, path)
+        directory_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except BaseException:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        temporary_path.unlink(missing_ok=True)
+        raise
+
+
+@contextmanager
+def _authorization_lock(root: Path):
+    descriptor = os.open(root / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        os.close(descriptor)
+        raise P5AuthorizationError("P5_AUTHORIZATION_ALREADY_RUNNING") from exc
+    try:
+        yield
+    finally:
+        fcntl.flock(descriptor, fcntl.LOCK_UN)
+        os.close(descriptor)
+
+
+def _context(root: Path) -> dict[str, Any]:
+    root = Path(root).expanduser().resolve(strict=True)
+    qli_policy, qli_digest = load_qli()
+    require_complete_qli_policy(qli_policy)
+    qtc_policy, qtc_digest, checked = qtc.load_provisioning_policy(
+        qli_policy, qli_digest, root)
+    bundle = qtc.verify_trusted_bundle(qtc_policy, checked)
+    source = qtc.source_identity(root, allow_non_owner=True)
+    if (source["repository"] not in {qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}
+            or source["branch"] != qtc.BRANCH or source["dirty"] is not False
+            or source["commit"] != qli_policy["source_head"]
+            or source["tree"] != qli_policy["source_tree"]):
+        raise P5AuthorizationError("P5_SOURCE_BINDING_INVALID")
+    if (bundle["source_identity"]["commit"] != source["commit"]
+            or bundle["source_identity"]["tree"] != source["tree"]):
+        raise P5AuthorizationError("P5_BUNDLE_SOURCE_BINDING_INVALID")
+    return {"root": root, "qli_policy": qli_policy, "qli_digest": qli_digest,
+            "qtc_policy": qtc_policy, "qtc_digest": qtc_digest,
+            "checked": checked, "bundle": bundle, "source": source,
+            "paths": ensure_paths(qli_policy)}
+
+
+def _base_binding(context: dict[str, Any], run_id: str, candidate_digest: str,
+                  containment_digest: str, *, expires_at: str) -> dict:
+    if not RUN_ID_RE.fullmatch(run_id):
+        raise P5AuthorizationError("P5_RUN_ID_INVALID")
+    if not _hex(candidate_digest, 64) or not _hex(containment_digest, 64):
+        raise P5AuthorizationError("P5_PREPARATION_BINDING_INVALID")
+    qli = context["qli_policy"]
+    qtc_policy = context["qtc_policy"]
+    return {
+        "authorization_id": run_id,
+        "run_id": run_id,
+        "scope": SCOPE,
+        "repository": context["source"]["repository"],
+        "branch": context["source"]["branch"],
+        "source_commit": context["source"]["commit"],
+        "source_tree": context["source"]["tree"],
+        "workspace": qli["workspace"],
+        "qli_policy_digest": context["qli_digest"],
+        "qtc_policy_digest": context["qtc_digest"],
+        "trusted_bundle_digest": context["bundle"]["approval_digest"],
+        "candidate_eligibility_digest": candidate_digest,
+        "containment_observation_digest": containment_digest,
+        "policy_revision": qtc_policy["policy_revision"],
+        "authority_epoch": qtc_policy["authority_epoch"],
+        "delegation_revision": qtc_policy["delegation_revision"],
+        "anchor_sequence": qli["anchor"]["sequence"],
+        "anchor_checkpoint_digest": qli["anchor"]["checkpoint_digest"],
+        "lanes": list(P5_LANES),
+        "prepared_at": _utc(),
+        "expires_at": expires_at,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+
+
+def _validate_base(value: dict, context: dict[str, Any], *, candidate_digest: str,
+                   containment_digest: str, preparation: dict | None = None) -> None:
+    if (value.get("scope") != SCOPE or value.get("repository") != context["source"]["repository"]
+            or value.get("branch") != context["source"]["branch"]
+            or value.get("source_commit") != context["source"]["commit"]
+            or value.get("source_tree") != context["source"]["tree"]
+            or value.get("workspace") != context["qli_policy"]["workspace"]
+            or value.get("qli_policy_digest") != context["qli_digest"]
+            or value.get("qtc_policy_digest") != context["qtc_digest"]
+            or value.get("trusted_bundle_digest") != context["bundle"]["approval_digest"]
+            or value.get("candidate_eligibility_digest") != candidate_digest
+            or value.get("containment_observation_digest") != containment_digest
+            or value.get("policy_revision") != context["qtc_policy"]["policy_revision"]
+            or value.get("authority_epoch") != context["qtc_policy"]["authority_epoch"]
+            or value.get("delegation_revision") != context["qtc_policy"]["delegation_revision"]
+            or value.get("anchor_sequence") != context["qli_policy"]["anchor"]["sequence"]
+            or value.get("anchor_checkpoint_digest") != context["qli_policy"]["anchor"]["checkpoint_digest"]
+            or value.get("lanes") != list(P5_LANES)
+            or value.get("production_access") is not False
+            or value.get("qualification_execution") != "not_started"
+            or value.get("sanitized") is not True):
+        raise P5AuthorizationError("P5_AUTHORIZATION_BINDING_INVALID")
+    if preparation is not None and value.get("preparation_digest") != p.digest(preparation):
+        raise P5AuthorizationError("P5_PREPARATION_DIGEST_INVALID")
+    try:
+        prepared = _instant(value["prepared_at"])
+        expires = _instant(value["expires_at"])
+    except KeyError as exc:
+        raise P5AuthorizationError("P5_AUTHORIZATION_TIMESTAMP_INVALID") from exc
+    if expires <= prepared or expires - prepared > timedelta(seconds=MAX_LIFETIME_SECONDS + 5):
+        raise P5AuthorizationError("P5_AUTHORIZATION_LIFETIME_INVALID")
+
+
+def _preparation_digest(value: dict) -> str:
+    """Digest the unsigned preparation body without a self-referential field."""
+    return p.digest({key: item for key, item in value.items()
+                     if key != "preparation_digest"})
+
+
+def _validate_schema(name: str, value: dict, code: str) -> None:
+    try:
+        p.validate_schema(name, value)
+    except p.PolicyError as exc:
+        raise P5AuthorizationError(code) from exc
+
+
+def prepare(root: Path, run_id: str, candidate: dict, containment: dict) -> dict:
+    """Write one fixed pending qualification binding; never grants execution."""
+    context = _context(root)
+    candidate_digest = candidate.get("eligibility_digest") if isinstance(candidate, dict) else None
+    containment_digest = containment.get("observation_digest") if isinstance(containment, dict) else None
+    if (candidate.get("status") != "ELIGIBLE" or not isinstance(candidate_digest, str)
+            or containment.get("status") != "FRESH_AND_RUN_BOUND"
+            or not isinstance(containment_digest, str)):
+        raise P5AuthorizationError("P5_QUALIFICATION_PREREQUISITES_REQUIRED")
+    paths = context["paths"]
+    expires = _utc(datetime.now(timezone.utc) + timedelta(seconds=MAX_LIFETIME_SECONDS))
+    unsigned = _base_binding(context, run_id, candidate_digest, containment_digest,
+                             expires_at=expires)
+    unsigned["schema_version"] = PREPARATION_VERSION
+    unsigned["preparation_digest"] = _preparation_digest(unsigned)
+    _validate_base(unsigned, context, candidate_digest=candidate_digest,
+                   containment_digest=containment_digest)
+    _validate_schema("p5-qualification-preparation", unsigned,
+                     "P5_PREPARATION_SCHEMA_INVALID")
+    with _authorization_lock(paths["root"]):
+        if paths["preparation"].exists() or paths["authorization"].exists():
+            existing = (_read_json(paths["preparation"], code="P5_PREPARATION_INVALID")
+                        if paths["preparation"].exists() else None)
+            if existing != unsigned:
+                raise P5AuthorizationError("P5_PREPARATION_CONFLICT")
+            if paths["authorization"].exists():
+                verified = verify(root, expected_run_id=run_id)
+                return {"status": "P5_QUALIFICATION_PREPARED_REUSED", **verified["summary"]}
+            return {"status": "P5_QUALIFICATION_PREPARED_REUSED", **_summary(unsigned)}
+        _atomic_json(paths["preparation"], unsigned, mode=0o600)
+        return {"status": "P5_QUALIFICATION_PREPARED", **_summary(unsigned)}
+
+
+def _summary(value: dict) -> dict:
+    return {"run_id": value["run_id"], "scope": value["scope"],
+            "source_commit": value["source_commit"], "source_tree": value["source_tree"],
+            "qli_policy_digest": value["qli_policy_digest"],
+            "qtc_policy_digest": value["qtc_policy_digest"],
+            "trusted_bundle_digest": value["trusted_bundle_digest"],
+            "candidate_eligibility_digest": value["candidate_eligibility_digest"],
+            "containment_observation_digest": value["containment_observation_digest"],
+            "expires_at": value["expires_at"], "production_access": False,
+            "qualification_execution": "not_started", "sanitized": True}
+
+
+def _owner_pin() -> str:
+    try:
+        info = OWNER_PUBLIC_KEY_PATH.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != 0
+                or stat.S_IMODE(info.st_mode) & 0o022):
+            raise OSError
+        public = OWNER_PUBLIC_KEY_PATH.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError) as exc:
+        raise P5AuthorizationError("P5_OWNER_KEY_PIN_INVALID") from exc
+    if not _hex(public, 64):
+        raise P5AuthorizationError("P5_OWNER_KEY_PIN_INVALID")
+    return public
+
+
+def authorize(root: Path, owner_public_key: Path, private_key: Path) -> dict:
+    """Sign the fixed pending binding with the existing Owner key."""
+    context = _context(root)
+    paths = context["paths"]
+    with _authorization_lock(paths["root"]):
+        preparation = _read_json(paths["preparation"], code="P5_PREPARATION_REQUIRED")
+        if preparation.get("schema_version") != PREPARATION_VERSION:
+            raise P5AuthorizationError("P5_PREPARATION_INVALID")
+        _validate_base(preparation, context,
+                       candidate_digest=preparation.get("candidate_eligibility_digest", ""),
+                       containment_digest=preparation.get("containment_observation_digest", ""))
+        if _instant(preparation["expires_at"]) <= datetime.now(timezone.utc):
+            raise P5AuthorizationError("P5_AUTHORIZATION_EXPIRED")
+        candidate = qtc.authorize_candidate(
+            context["root"], context["qli_policy"], context["qli_digest"],
+            context["qtc_policy"], context["checked"], context["bundle"], candidate_claims=None)
+        if (candidate.get("status") != "ELIGIBLE"
+                or candidate.get("eligibility_digest") != preparation["candidate_eligibility_digest"]):
+            raise P5AuthorizationError("P5_CANDIDATE_BINDING_CHANGED")
+        containment = qtc.verify_containment(
+            context["qtc_policy"], context["checked"], context["qli_digest"],
+            preparation["run_id"], require_local_identity=False)
+        if containment["observation_digest"] != preparation["containment_observation_digest"]:
+            raise P5AuthorizationError("P5_CONTAINMENT_BINDING_CHANGED")
+        if paths["authorization"].exists():
+            verified = verify(root, expected_run_id=preparation["run_id"])
+            return {"status": "P5_QUALIFICATION_AUTHORIZATION_REUSED", **verified["summary"]}
+        try:
+            from qualification_host_enrollment import _read_owner_signing_key
+            key, public = _read_owner_signing_key(owner_public_key, private_key, owner=os.geteuid())
+        except Exception as exc:
+            if isinstance(exc, P5AuthorizationError):
+                raise
+            raise P5AuthorizationError("P5_OWNER_SIGNING_KEY_INVALID") from exc
+        if public != _owner_pin():
+            raise P5AuthorizationError("P5_OWNER_KEY_CONTINUITY_INVALID")
+        body = {key: value for key, value in preparation.items() if key != "schema_version"}
+        body["schema_version"] = VERSION
+        body["status"] = "OWNER_APPROVED"
+        body["approved_at"] = _utc()
+        body["owner_key_id"] = OWNER_KEY_ID
+        body["owner_public_key"] = public
+        body["signature"] = ""
+        body["signature"] = base64.urlsafe_b64encode(
+            key.sign(p.canonical(qtc._signed_body(body)))).decode("ascii").rstrip("=")
+        _validate_schema("p5-qualification-authorization", body,
+                         "P5_AUTHORIZATION_SCHEMA_INVALID")
+        _atomic_json(paths["authorization"], body, mode=0o644)
+        return {"status": "P5_QUALIFICATION_AUTHORIZATION_PREPARED", **_summary(body),
+                "authorization_digest": p.digest(body), "approved_at": body["approved_at"]}
+
+
+def verify(root: Path, *, expected_run_id: str | None = None) -> dict:
+    """Verify the signed authorization and current exact protected bindings."""
+    context = _context(root)
+    paths = context["paths"]
+    value = _read_json(paths["authorization"], code="P5_AUTHORIZATION_REQUIRED")
+    preparation = _read_json(paths["preparation"], code="P5_PREPARATION_REQUIRED")
+    if value.get("schema_version") != VERSION or value.get("status") != "OWNER_APPROVED":
+        raise P5AuthorizationError("P5_AUTHORIZATION_INVALID")
+    if expected_run_id is not None and value.get("run_id") != expected_run_id:
+        raise P5AuthorizationError("P5_AUTHORIZATION_RUN_MISMATCH")
+    if not RUN_ID_RE.fullmatch(str(value.get("run_id", ""))):
+        raise P5AuthorizationError("P5_RUN_ID_INVALID")
+    _validate_base(value, context,
+                   candidate_digest=value.get("candidate_eligibility_digest", ""),
+                   containment_digest=value.get("containment_observation_digest", ""))
+    if (preparation.get("schema_version") != PREPARATION_VERSION
+            or value.get("preparation_digest") != _preparation_digest(preparation)):
+        raise P5AuthorizationError("P5_PREPARATION_DIGEST_INVALID")
+    _validate_schema("p5-qualification-preparation", preparation,
+                     "P5_PREPARATION_SCHEMA_INVALID")
+    _validate_schema("p5-qualification-authorization", value,
+                     "P5_AUTHORIZATION_SCHEMA_INVALID")
+    if value.get("owner_key_id") != OWNER_KEY_ID or value.get("owner_public_key") != _owner_pin():
+        raise P5AuthorizationError("P5_OWNER_KEY_CONTINUITY_INVALID")
+    if _instant(value.get("expires_at")) <= datetime.now(timezone.utc):
+        raise P5AuthorizationError("P5_AUTHORIZATION_EXPIRED")
+    try:
+        qtc._verify_signature(value, value["owner_public_key"],
+                              code="P5_AUTHORIZATION_SIGNATURE_INVALID")
+    except qtc.QTCError as exc:
+        raise P5AuthorizationError(str(exc)) from exc
+    candidate = qtc.authorize_candidate(
+        context["root"], context["qli_policy"], context["qli_digest"],
+        context["qtc_policy"], context["checked"], context["bundle"], candidate_claims=None)
+    if (candidate.get("status") != "ELIGIBLE"
+            or candidate.get("eligibility_digest") != value["candidate_eligibility_digest"]):
+        raise P5AuthorizationError("P5_CANDIDATE_BINDING_CHANGED")
+    try:
+        containment = qtc.verify_containment(
+            context["qtc_policy"], context["checked"], context["qli_digest"],
+            value["run_id"], require_local_identity=False)
+    except qtc.QTCError as exc:
+        raise P5AuthorizationError(str(exc)) from exc
+    if containment["observation_digest"] != value["containment_observation_digest"]:
+        raise P5AuthorizationError("P5_CONTAINMENT_BINDING_CHANGED")
+    return {"authorization": value, "context": context,
+            "summary": {**_summary(value), "authorization_digest": p.digest(value),
+                        "status": "OWNER_AUTHORIZATION_VERIFIED"}}
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("authorize", "verify"))
+    parser.add_argument("--owner-public-key")
+    parser.add_argument("--private-key")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "authorize":
+            if not args.owner_public_key or not args.private_key:
+                raise P5AuthorizationError("P5_OWNER_SIGNING_ARGUMENTS_REQUIRED")
+            result = authorize(ROOT, Path(args.owner_public_key), Path(args.private_key))
+        else:
+            if args.owner_public_key or args.private_key:
+                raise P5AuthorizationError("P5_AUTHORIZATION_ARGUMENTS_INVALID")
+            result = verify(ROOT)["summary"]
+    except (P5AuthorizationError, qtc.QTCError, OSError, ValueError, TypeError, KeyError) as exc:
+        result = {"status": "P5_AUTHORIZATION_BLOCKED", "reason_codes": [str(exc)],
+                  "production_access": False, "qualification_execution": "not_started",
+                  "sanitized": True}
+    if args.json:
+        print(p.canonical(result).decode())
+    else:
+        print(result.get("status", "P5_AUTHORIZATION_BLOCKED"))
+    return 0 if result.get("status") in {
+        "P5_QUALIFICATION_AUTHORIZATION_PREPARED",
+        "P5_QUALIFICATION_AUTHORIZATION_REUSED",
+        "OWNER_AUTHORIZATION_VERIFIED",
+    } else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -43,6 +43,7 @@ LAUNCHER_SOCKET_PATH = Path("/run/pocketlab-qualification/containment-launcher.s
 ALLOWED_SCRIPTS = {
     "dev_storage_qualification_preflight.py",
     "dev_storage_case_runner.py",
+    "dev_storage_p5_qualification_runner.py",
 }
 ALLOWED_MODULES = {"pip", "venv"}
 

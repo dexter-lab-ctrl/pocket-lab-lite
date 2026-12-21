@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 bounded qualification preparation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "preparation_digest", "authorization_id", "run_id",
+    "scope", "repository", "branch", "source_commit", "source_tree",
+    "workspace", "qli_policy_digest", "qtc_policy_digest",
+    "trusted_bundle_digest", "candidate_eligibility_digest",
+    "containment_observation_digest", "policy_revision", "authority_epoch",
+    "delegation_revision", "anchor_sequence", "anchor_checkpoint_digest",
+    "lanes", "prepared_at", "expires_at", "production_access",
+    "qualification_execution", "sanitized"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p5-qualification-preparation/v1"},
+    "preparation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "authorization_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "scope": {"const": "p5-development-storage-framework"},
+    "repository": {"enum": [
+      "dexter-lab-ctrl/pocket-lab-lite",
+      "https://github.com/dexter-lab-ctrl/pocket-lab-lite"
+    ]},
+    "branch": {"const": "feat/dev-storage-p5-automated-maintenance"},
+    "source_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qli_policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qtc_policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "trusted_bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidate_eligibility_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "containment_observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "policy_revision": {"type": "string", "pattern": "^[A-Za-z0-9_.:@/-]{1,200}$"},
+    "authority_epoch": {"type": "string", "pattern": "^[A-Za-z0-9_.:@/-]{1,200}$"},
+    "delegation_revision": {"type": "string", "pattern": "^[A-Za-z0-9_.:@/-]{1,200}$"},
+    "anchor_sequence": {"type": "integer", "minimum": 1},
+    "anchor_checkpoint_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "lanes": {"const": ["policy", "admission", "orchestration", "scheduler", "accounting", "sqlite"]},
+    "prepared_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}

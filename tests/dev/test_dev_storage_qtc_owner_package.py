@@ -1868,8 +1868,9 @@ def test_owner_procedure_dispatches_fresh_stage_zero_lifecycle():
 
     assert "fresh Dev/Test enrollment" in procedure
     assert "initialize:repository-p3-evidence" in procedure
-    assert "task lite:dev:qualification:fresh-establish" in procedure
-    assert "task lite:dev:qualification:fresh-qualify" in procedure
+    assert "task lite:dev:qualification:p5:fresh-prepare" in procedure
+    assert "qualification_p5_authorization.py" in procedure
+    assert "task lite:dev:qualification:p5:qualify" in procedure
     assert "authorize-review" in procedure
     assert 'sudo test -f "$OWNER_PRIVATE_KEY"' in procedure
     assert 'sudo test -f "$OWNER_PUBLIC_KEY"' in procedure

@@ -241,10 +241,46 @@ tasks:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py establish {{.CLI_ARGS}}'
 
   lite:dev:qualification:fresh-qualify:
-    desc: Establish fresh QTC/QL-I state, then run the guarded source-owned qualification pipeline
+    desc: Legacy QL-I infrastructure-only bridge; use the fixed P5 preparation and qualification tasks for execution
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py fresh-qualify {{.CLI_ARGS}}'
+
+  lite:dev:qualification:p5:prepare:
+    desc: Establish delegated candidate eligibility and run-bound containment for one P5 approval
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py prepare --json'
+
+  lite:dev:qualification:p5:fresh-prepare:
+    desc: Establish fresh P3/P4/QL-I state, then prepare one bounded P5 approval
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py fresh-prepare --json'
+
+  lite:dev:qualification:p5:authorize:
+    desc: Sign the fixed pending P5 run with the existing Owner key through protected source custody
+    silent: true
+    cmds:
+      - 'sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B /opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_p5_authorization.py authorize --owner-public-key "{{.OWNER_PUBLIC_KEY}}" --private-key "{{.OWNER_PRIVATE_KEY}}" --json'
+
+  lite:dev:qualification:p5:qualify:
+    desc: Execute the exact Owner-authorized P5 lanes through the pinned containment launcher
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py qualify --json'
+
+  lite:dev:qualification:p5:resume:
+    desc: Resume only the exact authorized P5 run and preserve completed lane receipts
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py resume --json'
+
+  lite:dev:qualification:p5:status:
+    desc: Read-only exact P5 authorization, lane and qualification status
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py status --json'
 
   lite:dev:qualification:setup:os:
     desc: One-time bounded noninteractive nftables prerequisite installation before Owner setup

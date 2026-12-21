@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 bounded qualification run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "status", "run_id", "authorization_digest",
+    "source_commit", "source_tree", "workspace", "qli_policy_digest",
+    "qtc_policy_digest", "trusted_bundle_digest", "candidate_eligibility_digest",
+    "containment_observation_digest", "lanes", "created_at", "updated_at",
+    "production_access", "qualification_execution", "sanitized"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p5-qualification-run/v1"},
+    "status": {"enum": ["PREPARED", "RUNNING", "FAILED", "COMPLETED"]},
+    "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "authorization_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "source_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qli_policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qtc_policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "trusted_bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidate_eligibility_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "containment_observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "lanes": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "attempts", "receipt", "reason_code"],
+        "properties": {
+          "name": {"enum": ["policy", "admission", "orchestration", "scheduler", "accounting", "sqlite"]},
+          "status": {"enum": ["PENDING", "RUNNING", "PASSED", "FAILED"]},
+          "attempts": {"type": "integer", "minimum": 0},
+          "receipt": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+          "reason_code": {"type": ["string", "null"], "pattern": "^[A-Z0-9_:-]{1,180}$"}
+        }
+      }
+    },
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "completed_at": {"type": "string", "format": "date-time"},
+    "production_access": {"const": false},
+    "qualification_execution": {"enum": ["not_started", "running", "not_completed", "completed"]},
+    "sanitized": {"const": true}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "PREPARED"}}},
+     "then": {"properties": {"qualification_execution": {"const": "not_started"}}}},
+    {"if": {"properties": {"status": {"const": "RUNNING"}}},
+     "then": {"properties": {"qualification_execution": {"const": "running"}}}},
+    {"if": {"properties": {"status": {"const": "FAILED"}}},
+     "then": {"properties": {"qualification_execution": {"const": "not_completed"}}}},
+    {"if": {"properties": {"status": {"const": "COMPLETED"}}},
+     "then": {
+       "required": ["completed_at"],
+       "properties": {"qualification_execution": {"const": "completed"}}
+     }}
+  ]
+}

@@ -1240,29 +1240,72 @@ printf 'INITIAL_ENROLL_EXIT=%s\n' "$rc"
 ~~~
 
 The initial enrollment may return the explicit
-QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED disposition. Preserve that result, then
-run the source-owned P3/P4 establishment bridge:
+QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED disposition. Preserve that result. The
+single source-owned P5 preparation command below composes the supported
+P3/P4 establishment bridge, including `init-evidence` with intent
+`initialize:repository-p3-evidence`, the enrolled C3 socket trust protocol,
+the fixed `bind-fresh-anchor` operation and the guarded enrollment path.
+
+## Bounded P5 qualification preparation and execution
+
+After protected publication and source materialization, the fixed P5
+preparation command composes the already established P3/P4/QL-I state with
+delegated candidate eligibility and one fresh run-bound containment record.
+It does not execute a lane or grant execution authority:
 
 ~~~bash
-task lite:dev:qualification:fresh-establish
+task lite:dev:qualification:p5:fresh-prepare
 ~~~
 
-It reuses init-evidence with intent
-initialize:repository-p3-evidence, the enrolled C3 socket trust protocol, the
-fixed bind-fresh-anchor operation and the guarded enrollment path. It must
-return FRESH_ESTABLISHMENT_COMPLETE with production_access false and
-qualification_execution not_started.
+Expected status is `P5_QUALIFICATION_PREPARED` with
+`production_access: false` and `qualification_execution: not_started`.
+The command is safe to repeat only for the exact pending preparation; an
+occupied or conflicting preparation is a stop-and-preserve condition.
 
-Only after separate explicit qualification authorization and successful
-candidate, reviewer, first-checkpoint and containment gates may the Owner run:
+The human Owner then approves only that fixed run. Keep the private key in the
+existing human-controlled administrative workspace and run the fixed
+protected-source helper; the mutable developer checkout is not executed with
+root privileges:
 
 ~~~bash
-task lite:dev:qualification:fresh-qualify
+set -euo pipefail
+P5_SOURCE=/opt/pocketlab-qualification/bootstrap/source
+OWNER_WORKSPACE=/root/pocketlab-lite-owner-approval-{plan_id[:16]}
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -B \
+  "$P5_SOURCE/scripts/dev/lite/qualification_p5_authorization.py" authorize \
+  --owner-public-key "$OWNER_WORKSPACE/qtc-owner-approval.pub" \
+  --private-key "$OWNER_WORKSPACE/qtc-owner-approval.key" --json
 ~~~
 
-This remains fail-closed and uses the existing guarded QL-I pipeline; it does
-not manufacture candidate eligibility, reviewer evidence, a C3 checkpoint,
-run-bound containment or qualification authorization.
+Accept only `P5_QUALIFICATION_AUTHORIZATION_PREPARED` or exact
+`P5_QUALIFICATION_AUTHORIZATION_REUSED`. The signed result must bind the
+prepared run, current source/tree, QL-I/QTC policy digests, trusted bundle,
+delegated candidate, containment observation and fixed six-lane scope.
+This is human-Owner-directed, agent-executed authorization under the
+trusted-host model, not independent personal human signature execution.
+
+After the valid authorization result, the source-owned coordinator executes
+the six fixed P5 Development Storage Framework lanes through the pinned
+containment launcher and records durable per-lane receipts:
+
+~~~bash
+task lite:dev:qualification:p5:qualify
+~~~
+
+Expected status is `P5_QUALIFICATION_COMPLETED`; a failed lane is recorded and
+must be resumed with `task lite:dev:qualification:p5:resume`, which reuses
+passed receipts and retries only failed or pending lanes. It never changes the
+Owner authorization, source, policy, candidate, containment or production
+boundary. Read-only status is available with
+`task lite:dev:qualification:p5:status`.
+
+The P5 runner does not manufacture candidate eligibility, reviewer evidence,
+a C3 checkpoint or containment. It stops on changed source/bundle, expired or
+invalid approval, conflicting durable state, failed custody, missing
+checkpoint, invalid service response or containment drift. Preserve all
+receipts and sanitized output on a stop.
 
 ## Stop conditions and assurance boundary
 
@@ -1454,6 +1497,43 @@ Do not run `rollback-upgrade` after enrollment reconciliation has started; use
 the supported reconciliation path. Before materialization or enrollment, an
 administrator may use the fixed transaction id with `rollback-upgrade` only
 when the upgrade state explicitly permits the preserved-version rollback.
+
+## Bounded P5 qualification after upgrade convergence
+
+After the replacement is enrolled and protected status is `ENROLLED`,
+qualification remains a separate authorization boundary. Run the fixed
+preparation command as the executor; it reuses the current enrolled source,
+policies and trusted bundle, obtains delegated candidate eligibility and
+creates one fresh run-bound containment observation:
+
+~~~bash
+task lite:dev:qualification:p5:prepare
+~~~
+
+Expected status is `P5_QUALIFICATION_PREPARED` with
+`production_access: false` and `qualification_execution: not_started`.
+Then have the human Owner approve that exact pending run using the protected
+source helper, never mutable developer Python as root:
+
+~~~bash
+set -euo pipefail
+P5_SOURCE=/opt/pocketlab-qualification/bootstrap/source
+OWNER_WORKSPACE=/root/pocketlab-lite-owner-approval-{str(plan.get('plan_id') or '')[:16]}
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -B \
+  "$P5_SOURCE/scripts/dev/lite/qualification_p5_authorization.py" authorize \
+  --owner-public-key "$OWNER_WORKSPACE/qtc-owner-approval.pub" \
+  --private-key "$OWNER_WORKSPACE/qtc-owner-approval.key" --json
+~~~
+
+Accept only `P5_QUALIFICATION_AUTHORIZATION_PREPARED` or exact
+`P5_QUALIFICATION_AUTHORIZATION_REUSED`. After that exact authorization,
+execute `task lite:dev:qualification:p5:qualify`. A failed lane is preserved
+as a receipt and may be resumed only with
+`task lite:dev:qualification:p5:resume`; passed lanes are reused. The fixed
+runner never changes the enrolled source, trust policy, C3 checkpoint,
+candidate record or production boundary.
 """
 
 

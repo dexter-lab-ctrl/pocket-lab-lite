@@ -355,6 +355,8 @@ def test_fresh_establishment_driver_composes_fixed_enrollment_bootstrap_and_bind
     def fixed(*arguments, enrollment=False):
         calls.append((arguments, enrollment))
         if enrollment:
+            if len([item for item in calls if item[1]]) > 1:
+                return 0, {"status": "ENROLLED", "reason_codes": []}
             return 2, {"status": "ENROLLMENT_RECONCILIATION_REQUIRED",
                         "reason_codes": ["QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED"]}
         return 0, {"status": "FRESH_ANCHOR_BOUND", "reason_codes": []}
@@ -368,8 +370,33 @@ def test_fresh_establishment_driver_composes_fixed_enrollment_bootstrap_and_bind
     report = driver.establish_fresh(tmp_path)
 
     assert report["status"] == "FRESH_ESTABLISHMENT_COMPLETE"
-    assert calls == [((), True), (("bind-fresh-anchor", "--json"), False)]
+    assert calls == [((), True), (("bind-fresh-anchor", "--json"), False), ((), True)]
+    assert report["final_enrollment"]["status"] == "ENROLLED"
     assert report["qualification_execution"] == "not_started"
+
+
+def test_fresh_establishment_requires_final_enrollment_reconciliation(monkeypatch, tmp_path):
+    calls = []
+
+    def fixed(*arguments, enrollment=False):
+        calls.append((arguments, enrollment))
+        if enrollment and len([item for item in calls if item[1]]) == 1:
+            return 2, {"status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+                       "reason_codes": ["QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED"]}
+        if enrollment:
+            return 2, {"status": "ENROLLMENT_BLOCKED",
+                       "reason_codes": ["QTC_CHECKPOINT_UNAVAILABLE"]}
+        return 0, {"status": "FRESH_ANCHOR_BOUND", "reason_codes": []}
+
+    monkeypatch.setattr(driver, "_fixed_protected_result", fixed)
+    monkeypatch.setattr(driver, "bootstrap_fresh", lambda _root: {
+        "status": "P4_TRUST_BOOTSTRAPPED", "production_access": False,
+        "qualification_execution": "not_started", "sanitized": True,
+    })
+
+    with pytest.raises(driver.Blocked, match="QTC_CHECKPOINT_UNAVAILABLE"):
+        driver.establish_fresh(tmp_path)
+    assert calls == [((), True), (("bind-fresh-anchor", "--json"), False), ((), True)]
 
 
 def test_fresh_establishment_driver_rejects_unrelated_enrollment_failure(monkeypatch, tmp_path):

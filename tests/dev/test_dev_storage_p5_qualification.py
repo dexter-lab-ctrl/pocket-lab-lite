@@ -1,0 +1,217 @@
+"""Bounded source contracts for the autonomous P5 qualification seam."""
+from datetime import datetime, timedelta, timezone
+import importlib.util
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+LITE = ROOT / "scripts/dev/lite"
+sys.path.insert(0, str(LITE))
+
+import dev_storage_policy as p
+import dev_storage_p5_qualification_runner as lane_runner
+import qualification_p5_authorization as auth
+
+_spec = importlib.util.spec_from_file_location(
+    "p5_qualification_runner", LITE / "run-p5-qualification.py")
+runner = importlib.util.module_from_spec(_spec)
+assert _spec.loader is not None
+_spec.loader.exec_module(runner)
+
+
+def _context(tmp_path):
+    source = {
+        "repository": "https://github.com/dexter-lab-ctrl/pocket-lab-lite",
+        "branch": "feat/dev-storage-p5-automated-maintenance",
+        "commit": "a" * 40,
+        "tree": "b" * 40,
+        "dirty": False,
+    }
+    qli = {
+        "workspace": "c" * 64,
+        "source_head": source["commit"],
+        "source_tree": source["tree"],
+        "executor_uid": 1000,
+        "evidence_root": str(tmp_path / "evidence"),
+        "anchor": {"sequence": 1, "checkpoint_digest": "d" * 64},
+    }
+    qtc_policy = {
+        "policy_revision": "p5-policy-v1",
+        "authority_epoch": "p5-authority-v1",
+        "delegation_revision": "p5-delegation-v1",
+    }
+    return {"root": tmp_path, "source": source, "qli_policy": qli,
+            "qli_digest": "e" * 64, "qtc_policy": qtc_policy,
+            "qtc_digest": "f" * 64, "bundle": {"approval_digest": "1" * 64}}
+
+
+def test_p5_authorization_binds_fixed_scope_and_all_lanes(tmp_path):
+    context = _context(tmp_path)
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    value = auth._base_binding(context, "2" * 32, "3" * 64, "4" * 64,
+                               expires_at=expires)
+    assert value["scope"] == "p5-development-storage-framework"
+    assert value["lanes"] == list(auth.P5_LANES)
+    assert value["production_access"] is False
+    assert value["qualification_execution"] == "not_started"
+    auth._validate_base(value, context, candidate_digest="3" * 64,
+                        containment_digest="4" * 64)
+
+
+def test_p5_authorization_rejects_changed_source_or_lane(tmp_path):
+    context = _context(tmp_path)
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    value = auth._base_binding(context, "2" * 32, "3" * 64, "4" * 64,
+                               expires_at=expires)
+    changed = {**value, "source_tree": "9" * 40}
+    with pytest.raises(auth.P5AuthorizationError, match="P5_AUTHORIZATION_BINDING_INVALID"):
+        auth._validate_base(changed, context, candidate_digest="3" * 64,
+                            containment_digest="4" * 64)
+    changed = {**value, "lanes": ["policy"]}
+    with pytest.raises(auth.P5AuthorizationError, match="P5_AUTHORIZATION_BINDING_INVALID"):
+        auth._validate_base(changed, context, candidate_digest="3" * 64,
+                            containment_digest="4" * 64)
+
+
+def test_lane_runner_rejects_arbitrary_command_shape():
+    assert lane_runner.main(["--lane", "arbitrary-shell-command"]) == 2
+    assert lane_runner.main(["--lane"]) == 2
+
+
+def test_lane_runner_executes_fixed_test_file_and_records_receipt(tmp_path, monkeypatch):
+    evidence = tmp_path / "evidence"
+    run_root = evidence / "p5-qualification" / "runs" / ("5" * 32)
+    run_root.mkdir(mode=0o700, parents=True)
+    test_file = tmp_path / "test_fixed.py"
+    test_file.write_text("def test_fixed_p5_lane():\n    assert True\n", encoding="utf-8")
+    policy = {
+        "source_head": "a" * 40, "source_tree": "b" * 40,
+        "evidence_root": str(evidence), "executor_uid": 1000,
+    }
+    monkeypatch.setattr(lane_runner, "load_qli", lambda: (policy, "c" * 64))
+    monkeypatch.setattr(lane_runner, "require_complete_qli_policy", lambda _value: None)
+    monkeypatch.setattr(lane_runner, "ROOT", tmp_path)
+    monkeypatch.setattr(lane_runner.p5, "P5_LANE_FILES", {"policy": ("test_fixed.py",)})
+    monkeypatch.setenv("POCKETLAB_QLI_RUN_ID", "5" * 32)
+    result = lane_runner.run_lane("policy")
+    assert result == 0
+    receipts = list(run_root.glob("policy.*.receipt.json"))
+    assert len(receipts) == 1
+    value = p.load_json(receipts[0])
+    assert value["status"] == "PASSED"
+    assert value["production_access"] is False
+    assert value["qualification_execution"] == "completed"
+
+
+def test_runner_state_preserves_authorization_and_lane_order(tmp_path):
+    context = _context(tmp_path)
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    auth_value = auth._base_binding(context, "6" * 32, "7" * 64, "8" * 64,
+                                    expires_at=expires)
+    auth_value["schema_version"] = auth.VERSION
+    auth_value["status"] = "OWNER_APPROVED"
+    auth_value["owner_key_id"] = auth.OWNER_KEY_ID
+    auth_value["owner_public_key"] = "9" * 64
+    auth_value["approved_at"] = expires
+    auth_value["signature"] = "s" * 86
+    state = runner._new_state(auth_value, context)
+    assert [row["name"] for row in state["lanes"]] == list(auth.P5_LANES)
+    assert state["qualification_execution"] == "not_started"
+    runner._validate_state(state, auth_value, context)
+    result = runner._result({**state, "status": "COMPLETED", "qualification_execution": "completed"}, reused=False)
+    assert result["status"] == "P5_QUALIFICATION_COMPLETED"
+    assert result["execution_authorization"] is True
+
+
+def test_runner_composes_all_lanes_and_exact_replay(tmp_path, monkeypatch):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    auth_value = auth._base_binding(context, "a" * 32, "b" * 64, "c" * 64,
+                                    expires_at=expires)
+    auth_value.update(schema_version=auth.VERSION, status="OWNER_APPROVED",
+                      owner_key_id=auth.OWNER_KEY_ID, owner_public_key="d" * 64,
+                      approved_at=expires, preparation_digest="e" * 64, signature="s" * 86)
+    verified = {"authorization": auth_value,
+                "context": {**context, "paths": paths}}
+    monkeypatch.setattr(runner.authorization, "verify", lambda _root: verified)
+
+    def invoke(fake_context, run_id, lane):
+        receipt = {
+            "schema_version": "pocketlab-lite.p5-qualification-lane-receipt/v1",
+            "lane": lane, "run_id": run_id,
+            "source_commit": fake_context["source"]["commit"],
+            "source_tree": fake_context["source"]["tree"],
+            "policy_digest": fake_context["qli_digest"], "status": "PASSED",
+        }
+        path = fake_context["paths"]["runs"] / run_id / f"{lane}.1.receipt.json"
+        path.write_bytes(p.canonical(receipt))
+        return {"status": "completed"}
+
+    monkeypatch.setattr(runner, "_invoke_lane", invoke)
+    first = runner._execute(tmp_path, resume=False)
+    assert first["status"] == "P5_QUALIFICATION_COMPLETED"
+    assert [row["name"] for row in first["lanes"]] == list(auth.P5_LANES)
+    second = runner._execute(tmp_path, resume=False)
+    assert second["status"] == "P5_QUALIFICATION_COMPLETED_REUSED"
+
+
+def test_runner_resume_reuses_completed_lane_after_failure(tmp_path, monkeypatch):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    auth_value = auth._base_binding(context, "f" * 32, "1" * 64, "2" * 64,
+                                    expires_at=expires)
+    auth_value.update(schema_version=auth.VERSION, status="OWNER_APPROVED",
+                      owner_key_id=auth.OWNER_KEY_ID, owner_public_key="3" * 64,
+                      approved_at=expires, preparation_digest="4" * 64, signature="s" * 86)
+    verified = {"authorization": auth_value, "context": {**context, "paths": paths}}
+    monkeypatch.setattr(runner.authorization, "verify", lambda _root: verified)
+    attempts = []
+    fail_once = {"admission"}
+
+    def invoke(fake_context, run_id, lane):
+        attempts.append(lane)
+        if lane in fail_once:
+            fail_once.remove(lane)
+            raise runner.P5QualificationError("P5_LANE_EXECUTION_BLOCKED")
+        receipt = {
+            "schema_version": "pocketlab-lite.p5-qualification-lane-receipt/v1",
+            "lane": lane, "run_id": run_id,
+            "source_commit": fake_context["source"]["commit"],
+            "source_tree": fake_context["source"]["tree"],
+            "policy_digest": fake_context["qli_digest"], "status": "PASSED",
+        }
+        index = len(list((fake_context["paths"]["runs"] / run_id).glob(lane + ".*.receipt.json"))) + 1
+        (fake_context["paths"]["runs"] / run_id / f"{lane}.{index}.receipt.json").write_bytes(
+            p.canonical(receipt))
+        return {"status": "completed"}
+
+    monkeypatch.setattr(runner, "_invoke_lane", invoke)
+    with pytest.raises(runner.P5QualificationError, match="P5_LANE_EXECUTION_BLOCKED"):
+        runner._execute(tmp_path, resume=False)
+    result = runner._execute(tmp_path, resume=True)
+    assert result["status"] == "P5_QUALIFICATION_COMPLETED"
+    assert attempts.count("policy") == 1
+    assert attempts.count("admission") == 2
+
+
+def test_task_and_launcher_wiring_is_fixed():
+    taskfile = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
+    assert "lite:dev:qualification:p5:prepare" in taskfile
+    assert "run-p5-qualification.py qualify" in taskfile
+    assert "qualification_p5_authorization.py authorize" in taskfile
+    launcher = (LITE / "qualification_containment_launcher.py").read_text(encoding="utf-8")
+    assert "dev_storage_p5_qualification_runner.py" in launcher
+    import qualification_trust_capsule as qtc
+    assert "scripts/dev/lite/qualification_p5_authorization.py" in qtc.REQUIRED_BUNDLE_FILES
+    assert "scripts/dev/lite/dev_storage_p5_qualification_runner.py" in qtc.REQUIRED_BUNDLE_FILES
+    assert "contracts/dev-storage/p5-qualification-run.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+    assert "contracts/dev-storage/p5-qualification-preparation.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+    assert "contracts/dev-storage/p5-qualification-authorization.schema.json" in qtc.REQUIRED_BUNDLE_FILES
