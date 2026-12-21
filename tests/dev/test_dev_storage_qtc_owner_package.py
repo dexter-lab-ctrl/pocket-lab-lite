@@ -1860,6 +1860,31 @@ def test_review_package_contains_exact_bundle_and_digest_bound_owner_template(
             shutil.rmtree(package)
 
 
+def test_owner_procedure_dispatches_fresh_stage_zero_lifecycle():
+    plan = _fake_plan()
+    plan["scope"]["purpose"] = "qtc-stage-zero-enrollment"
+
+    procedure = enrollment._owner_procedure(plan, "/tmp/fresh-owner-review-package")
+
+    assert "fresh Dev/Test enrollment" in procedure
+    assert "initialize:repository-p3-evidence" in procedure
+    assert "task lite:dev:qualification:fresh-establish" in procedure
+    assert "task lite:dev:qualification:fresh-qualify" in procedure
+    assert "authorize-review" in procedure
+    assert "authorize-upgrade" not in procedure
+    assert "upgrade-approved-package" not in procedure
+    assert "publisher-upgrade" not in procedure
+
+
+def test_owner_procedure_retains_upgrade_lifecycle_for_occupied_host_plans():
+    procedure = enrollment._owner_procedure(_fake_plan(), "/tmp/occupied-owner-review-package")
+
+    assert "trusted software upgrade" in procedure
+    assert "authorize-upgrade" in procedure
+    assert "upgrade-approved-package" in procedure
+    assert "publisher-upgrade" in procedure
+
+
 def test_fixed_owner_helper_signs_template_and_rejects_changed_template(
     monkeypatch, tmp_path
 ):

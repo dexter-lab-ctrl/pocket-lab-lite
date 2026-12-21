@@ -996,7 +996,292 @@ def _legacy_owner_procedure(plan: dict, package_name: str) -> str:
     # Kept as a private compatibility alias for callers from older local tooling.
     return _owner_procedure(plan, package_name)
 
-def _owner_procedure(plan: dict, package_name: str) -> str:
+def _fresh_owner_procedure(plan: dict, package_name: str) -> str:
+    """Render the fixed first-enrollment procedure for a Stage-Zero package."""
+    package_path = shlex.quote(str(Path(package_name).resolve()))
+    plan_id = str(plan.get("plan_id") or "")
+    source = plan.get("source_identity") or {}
+    bundle = plan.get("bundle") or {}
+    materialization = bundle.get("source_materialization") or {}
+    owner_workspace = "/root/pocketlab-lite-owner-approval-" + plan_id[:16]
+    return f"""# Pocket Lab Lite Owner authorization — fresh Dev/Test enrollment
+
+PREPARED FOR HUMAN OWNER REVIEW — NOT AN AUTHORIZATION TO EXECUTE.
+
+This package establishes a fresh Stage-Zero Dev/Test trust domain. It is not
+an upgrade of an existing protected installation. It does not authorize
+production access, storage mutation authority, historical trust, candidate
+eligibility or qualification execution.
+
+## Immutable identities
+
+- Review package: {package_path}
+- Package identity: read digests.json and compare it with the separate review record.
+- Plan identity: {plan_id}
+- Source: commit {source.get("commit")}, tree {source.get("tree")}, branch {source.get("branch")}.
+- Repository: {source.get("repository")}.
+- Source-materialization digest: {materialization.get("sha256")}.
+- Fixed publisher: /opt/pocketlab-qualification/bootstrap/publisher/source/scripts/dev/lite/qualification_host_enrollment.py
+- Fixed publisher input: /opt/pocketlab-qualification/bootstrap/publisher-input
+- Fixed enrollment entrypoint: /opt/pocketlab-qualification/bootstrap/qli-enroll
+- Fresh-anchor state: /var/lib/pocketlab-qualification/fresh-anchor-binding-state.json
+
+The supported order is exact Owner review, root-controlled publisher custody,
+protected publication, source materialization, the expected fresh-anchor
+bootstrap disposition, supported P3 evidence initialization, P4 trust
+bootstrap, fixed fresh-anchor binding, protected enrollment/readback, and
+then the existing guarded P5 pipeline after separate qualification
+authorization. P3/P4 establishment creates local evidence and first-trust
+custody only; it does not grant storage mutation authority, historical trust,
+candidate eligibility or qualification execution.
+
+## Fresh-target precondition
+
+Run this only against a fresh protected target. Do not reset or delete an
+enrolled host. Every marker below must be absent; an existing marker is a
+stop-and-preserve condition.
+
+~~~bash
+set -euo pipefail
+sudo -v
+for path in \
+  /etc/pocketlab-lite/qtc-enrollment-plan.json \
+  /etc/pocketlab-lite/qtc-owner-approval.pub \
+  /etc/pocketlab-lite/qtc-provisioning.json \
+  /etc/pocketlab-lite/r01-live-qualification.json \
+  /etc/pocketlab-lite/enrollment-state.json \
+  /etc/pocketlab-lite/qtc-publication-state.json \
+  /var/lib/pocketlab-qualification/fresh-anchor-binding-state.json \
+  /opt/pocketlab-qualification/bootstrap/staging-manifest.json \
+  /opt/pocketlab-qualification/bootstrap/source-materialization/reviewed-source.bundle
+do
+  if sudo test -e "$path" || sudo test -L "$path"; then
+    printf 'STOP=FRESH_TARGET_OCCUPIED path=%s\n' "$path"
+    exit 1
+  fi
+done
+~~~
+
+## Root-controlled reviewed package and publisher
+
+Keep the Owner private key in a human-controlled administrative workspace,
+never in the ordinary developer workspace, package, repository, logs, reports
+or chat. A same-UID mode-0700 directory is not exclusive from another
+process running as that UID. Preserve the original developer-owned package.
+
+The following uses fixed destinations and rejects an unknown replacement:
+
+~~~bash
+set -euo pipefail
+PACKAGE_DIR={package_path}
+OWNER_WORKSPACE={owner_workspace}
+OWNER_PACKAGE="$OWNER_WORKSPACE/owner-review-package"
+OWNER_PRIVATE_KEY="$OWNER_WORKSPACE/qtc-owner-approval.key"
+OWNER_PUBLIC_KEY="$OWNER_WORKSPACE/qtc-owner-approval.pub"
+AUTHORIZED_MANIFEST="$OWNER_WORKSPACE/authorized-staging-manifest.json"
+PUBLISHER_INPUT=/opt/pocketlab-qualification/bootstrap/publisher-input
+PUBLISHER_ROOT=/opt/pocketlab-qualification/bootstrap/publisher
+PUBLISHER_SOURCE=/opt/pocketlab-qualification/bootstrap/publisher/source
+PUBLISHER_TRANSACTIONS="$PUBLISHER_ROOT/transactions"
+PUBLISHER_ENTRYPOINT="$PUBLISHER_SOURCE/scripts/dev/lite/qualification_host_enrollment.py"
+ENROLLMENT_ENTRYPOINT=/opt/pocketlab-qualification/bootstrap/qli-enroll
+
+test -d "$PACKAGE_DIR"
+test "$(stat -c '%u:%a:%F' "$PACKAGE_DIR")" = "$(id -u):700:directory"
+test ! -e "$OWNER_PACKAGE"
+sudo install -d -o 0 -g 0 -m 0700 "$OWNER_WORKSPACE"
+sudo cp -a -- "$PACKAGE_DIR" "$OWNER_PACKAGE"
+sudo chown -R 0:0 "$OWNER_PACKAGE"
+if sudo find -P "$OWNER_PACKAGE" -xdev -type l -print -quit | grep -q .; then
+  printf 'STOP=PACKAGE_SYMLINK_FOUND\n'
+  exit 1
+fi
+if sudo find -P "$OWNER_PACKAGE" -xdev -type f ! -user root -print -quit | grep -q .; then
+  printf 'STOP=PACKAGE_CUSTODY_INVALID\n'
+  exit 1
+fi
+if sudo find -P "$OWNER_PACKAGE" -xdev -type f ! -links 1 -print -quit | grep -q .; then
+  printf 'STOP=PACKAGE_LINK_INVALID\n'
+  exit 1
+fi
+sudo stat -c '%a %u:%g %F %n' "$OWNER_PACKAGE" "$OWNER_PACKAGE/digests.json"
+
+test ! -e "$PUBLISHER_SOURCE"
+sudo install -d -o 0 -g 0 -m 0700 "$(dirname "$PUBLISHER_SOURCE")"
+sudo install -d -o 0 -g 0 -m 0700 "$PUBLISHER_SOURCE"
+sudo cp -a -- "$OWNER_PACKAGE/bundle/." "$PUBLISHER_SOURCE"
+sudo chown -R 0:0 "$PUBLISHER_SOURCE"
+sudo find -P "$PUBLISHER_SOURCE" -xdev -type d -exec chmod 0700 {{}} +
+sudo find -P "$PUBLISHER_SOURCE" -xdev -type f -exec chmod 0600 {{}} +
+
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -I -S - "$OWNER_PACKAGE/bundle-manifest.json" "$PUBLISHER_SOURCE" <<'PY'
+import hashlib
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+root = Path(sys.argv[2])
+expected = manifest.get("file_digests")
+if not isinstance(expected, dict):
+    raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL missing file digests")
+observed = {{}}
+for current, directories, files in os.walk(root, topdown=True, followlinks=False):
+    current_path = Path(current)
+    for name in directories + files:
+        path = current_path / name
+        info = path.lstat()
+        if path.is_symlink() or stat.S_ISLNK(info.st_mode):
+            raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL link detected")
+        if stat.S_ISDIR(info.st_mode):
+            if info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700:
+                raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL directory custody")
+        elif stat.S_ISREG(info.st_mode):
+            if info.st_uid != 0 or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+                raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL file custody")
+            observed[path.relative_to(root).as_posix()] = hashlib.sha256(
+                path.read_bytes()).hexdigest()
+        else:
+            raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL unexpected type")
+if observed != expected:
+    raise SystemExit("PUBLISHER_BOOTSTRAP=FAIL membership or digest mismatch")
+print("PUBLISHER_BOOTSTRAP=PASS")
+print(f"PUBLISHER_FILES={{len(observed)}}")
+PY
+~~~
+
+The supported authorize-review helper performs the complete package
+membership, byte, dependency, native-prerequisite, plan and template checks.
+Do not execute a mutable developer-checkout helper as root. If any custody,
+identity or binding check fails, stop and preserve the artifacts.
+
+## Exact Owner approval
+
+Use an existing Owner-controlled raw Ed25519 key in OWNER_WORKSPACE, or
+establish it through the approved human administrative process. Never print,
+export or transmit the private key. The fixed helper verifies key
+correspondence and signs only the exact package:
+
+~~~bash
+set -euo pipefail
+test -f "$OWNER_PRIVATE_KEY"
+test -f "$OWNER_PUBLIC_KEY"
+PACKAGE_ID=$(/usr/bin/python3 -I -S - "$OWNER_PACKAGE/digests.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+print(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["package_identity"])
+PY
+)
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -B "$PUBLISHER_ENTRYPOINT" authorize-review \
+  --package "$OWNER_PACKAGE" \
+  --expected-package-digest "$PACKAGE_ID" \
+  --owner-public-key "$OWNER_PUBLIC_KEY" \
+  --private-key "$OWNER_PRIVATE_KEY" \
+  --output "$AUTHORIZED_MANIFEST" --json
+~~~
+
+Expected status is OWNER_APPROVAL_PREPARED, with protected_staging
+NOT_PERFORMED, enrollment NOT_EXECUTED, production_access false and
+qualification_execution not_started. This is human-Owner-directed,
+agent-executed authorization under the trusted-host model, not independent
+personal human signature execution.
+
+Copy only the exact signed manifest, public key and verified package into the
+fixed publisher input. Reject existing unknown input:
+
+~~~bash
+set -euo pipefail
+test ! -e "$PUBLISHER_INPUT/owner-review-package"
+test ! -e "$PUBLISHER_INPUT/authorized-staging-manifest.json"
+test ! -e "$PUBLISHER_INPUT/owner-approval.pub"
+if sudo test -e "$PUBLISHER_TRANSACTIONS" || sudo test -L "$PUBLISHER_TRANSACTIONS"; then
+  printf 'STOP=PUBLISHER_TRANSACTION_CUSTODY_CONFLICT\n'
+  exit 1
+fi
+sudo install -d -o 0 -g 0 -m 0700 "$PUBLISHER_INPUT"
+sudo install -d -o 0 -g 0 -m 0700 "$PUBLISHER_ROOT"
+sudo install -d -o 0 -g 0 -m 0700 "$PUBLISHER_TRANSACTIONS"
+sudo cp -a -- "$OWNER_PACKAGE" "$PUBLISHER_INPUT/owner-review-package"
+sudo cp -- "$AUTHORIZED_MANIFEST" "$PUBLISHER_INPUT/authorized-staging-manifest.json"
+sudo cp -- "$OWNER_PUBLIC_KEY" "$PUBLISHER_INPUT/owner-approval.pub"
+sudo chown -R 0:0 "$PUBLISHER_INPUT"
+sudo chmod 0700 "$PUBLISHER_INPUT" "$PUBLISHER_INPUT/owner-review-package"
+sudo chmod 0600 "$PUBLISHER_INPUT/authorized-staging-manifest.json" \
+  "$PUBLISHER_INPUT/owner-approval.pub"
+~~~
+
+## Protected establishment and guarded qualification
+
+Run the fixed publisher operations in order:
+
+~~~bash
+set -euo pipefail
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -B "$PUBLISHER_ENTRYPOINT" \
+  publish-approved-package --expected-package-digest "$PACKAGE_ID" --json
+sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 -B "$PUBLISHER_ENTRYPOINT" \
+  materialize-staged-source --json
+set +e
+sudo -n "$ENROLLMENT_ENTRYPOINT"
+rc=$?
+set -e
+printf 'INITIAL_ENROLL_EXIT=%s\n' "$rc"
+~~~
+
+The initial enrollment may return the explicit
+QTC_FRESH_ANCHOR_BOOTSTRAP_REQUIRED disposition. Preserve that result, then
+run the source-owned P3/P4 establishment bridge:
+
+~~~bash
+task lite:dev:qualification:fresh-establish
+~~~
+
+It reuses init-evidence with intent
+initialize:repository-p3-evidence, the enrolled C3 socket trust protocol, the
+fixed bind-fresh-anchor operation and the guarded enrollment path. It must
+return FRESH_ESTABLISHMENT_COMPLETE with production_access false and
+qualification_execution not_started.
+
+Only after separate explicit qualification authorization and successful
+candidate, reviewer, first-checkpoint and containment gates may the Owner run:
+
+~~~bash
+task lite:dev:qualification:fresh-qualify
+~~~
+
+This remains fail-closed and uses the existing guarded QL-I pipeline; it does
+not manufacture candidate eligibility, reviewer evidence, a C3 checkpoint,
+run-bound containment or qualification authorization.
+
+## Stop conditions and assurance boundary
+
+Stop and preserve all artifacts on any occupied marker, custody or link
+conflict, package or signature mismatch, invalid Owner key, unexpected
+transaction, missing reviewed source file, invalid C3 workspace/checkpoint,
+production_access true, qualification_execution other than not_started before
+qualification authorization, or nonzero command other than the documented
+fresh-anchor-bootstrap disposition. Never delete unknown protected state,
+manually edit signed JSON, create ledger rows, reset a checkpoint, rotate keys,
+run production operations or access the Server Phone.
+
+The trusted-host Single-Owner Dev/Test model does not provide
+independent-host assurance or resistance to a root-capable administrator.
+Preserve the package, signed manifest, publisher history, P3 receipts, P4
+transition and all sanitized outputs as evidence.
+"""
+
+
+def _upgrade_owner_procedure(plan: dict, package_name: str) -> str:
     """Render the short human boundary for an occupied-host upgrade."""
     package_path = shlex.quote(str(Path(package_name).resolve()))
     return f"""# Pocket Lab Lite Owner authorization — trusted software upgrade
@@ -1169,6 +1454,14 @@ the supported reconciliation path. Before materialization or enrollment, an
 administrator may use the fixed transaction id with `rollback-upgrade` only
 when the upgrade state explicitly permits the preserved-version rollback.
 """
+
+
+def _owner_procedure(plan: dict, package_name: str) -> str:
+    """Render the procedure matching the package's actual lifecycle intent."""
+    purpose = (plan.get("scope") or {}).get("purpose")
+    if purpose == "qtc-stage-zero-enrollment":
+        return _fresh_owner_procedure(plan, package_name)
+    return _upgrade_owner_procedure(plan, package_name)
 
 
 def prepare_review_package(root: Path, destination: Path) -> dict:
