@@ -1088,7 +1088,7 @@ ENROLLMENT_ENTRYPOINT=/opt/pocketlab-qualification/bootstrap/qli-enroll
 
 test -d "$PACKAGE_DIR"
 test "$(stat -c '%u:%a:%F' "$PACKAGE_DIR")" = "$(id -u):700:directory"
-test ! -e "$OWNER_PACKAGE"
+sudo test ! -e "$OWNER_PACKAGE"
 sudo install -d -o 0 -g 0 -m 0700 "$OWNER_WORKSPACE"
 sudo cp -a -- "$PACKAGE_DIR" "$OWNER_PACKAGE"
 sudo chown -R 0:0 "$OWNER_PACKAGE"
@@ -1106,7 +1106,7 @@ if sudo find -P "$OWNER_PACKAGE" -xdev -type f ! -links 1 -print -quit | grep -q
 fi
 sudo stat -c '%a %u:%g %F %n' "$OWNER_PACKAGE" "$OWNER_PACKAGE/digests.json"
 
-test ! -e "$PUBLISHER_SOURCE"
+sudo test ! -e "$PUBLISHER_SOURCE"
 sudo install -d -o 0 -g 0 -m 0700 "$(dirname "$PUBLISHER_SOURCE")"
 sudo install -d -o 0 -g 0 -m 0700 "$PUBLISHER_SOURCE"
 sudo cp -a -- "$OWNER_PACKAGE/bundle/." "$PUBLISHER_SOURCE"
@@ -1168,9 +1168,10 @@ correspondence and signs only the exact package:
 
 ~~~bash
 set -euo pipefail
-test -f "$OWNER_PRIVATE_KEY"
-test -f "$OWNER_PUBLIC_KEY"
-PACKAGE_ID=$(/usr/bin/python3 -I -S - "$OWNER_PACKAGE/digests.json" <<'PY'
+sudo test -f "$OWNER_PRIVATE_KEY"
+sudo test -f "$OWNER_PUBLIC_KEY"
+PACKAGE_ID=$(sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C \
+  /usr/bin/python3 -I -S - "$OWNER_PACKAGE/digests.json" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -1198,9 +1199,9 @@ fixed publisher input. Reject existing unknown input:
 
 ~~~bash
 set -euo pipefail
-test ! -e "$PUBLISHER_INPUT/owner-review-package"
-test ! -e "$PUBLISHER_INPUT/authorized-staging-manifest.json"
-test ! -e "$PUBLISHER_INPUT/owner-approval.pub"
+sudo test ! -e "$PUBLISHER_INPUT/owner-review-package"
+sudo test ! -e "$PUBLISHER_INPUT/authorized-staging-manifest.json"
+sudo test ! -e "$PUBLISHER_INPUT/owner-approval.pub"
 if sudo test -e "$PUBLISHER_TRANSACTIONS" || sudo test -L "$PUBLISHER_TRANSACTIONS"; then
   printf 'STOP=PUBLISHER_TRANSACTION_CUSTODY_CONFLICT\n'
   exit 1

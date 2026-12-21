@@ -1871,6 +1871,10 @@ def test_owner_procedure_dispatches_fresh_stage_zero_lifecycle():
     assert "task lite:dev:qualification:fresh-establish" in procedure
     assert "task lite:dev:qualification:fresh-qualify" in procedure
     assert "authorize-review" in procedure
+    assert 'sudo test -f "$OWNER_PRIVATE_KEY"' in procedure
+    assert 'sudo test -f "$OWNER_PUBLIC_KEY"' in procedure
+    assert 'sudo env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C' in procedure
+    assert '"$OWNER_PACKAGE/digests.json"' in procedure
     assert "authorize-upgrade" not in procedure
     assert "upgrade-approved-package" not in procedure
     assert "publisher-upgrade" not in procedure
