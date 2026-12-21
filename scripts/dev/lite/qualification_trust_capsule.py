@@ -1496,8 +1496,13 @@ def _independent_service_protocol_observation(policy: dict, checked: dict) -> di
         "runtime_observer": policy["authority"]["runtime_observer_public_key"],
         "c3": policy["c3"]["public_key"],
         "credential_custodian": policy["credentials"]["reviewer_public_key"],
-        "delegated_authority": policy["delegated_authority"]["public_key"],
-        "administrator": policy["administrator"]["public_key"],
+        # The first four pins are QL-I bindings.  Delegated authority and
+        # administrator are QTC bindings returned by the validated policy
+        # readback in ``checked``.  Passing the QL-I policy here previously
+        # raised KeyError for a complete enrollment rather than performing
+        # the intended signed protocol observation.
+        "delegated_authority": checked["services"]["delegated_authority"]["public_key"],
+        "administrator": checked["services"]["administrator"]["public_key"],
     }
     observed_pins = {name: checked["services"][name]["public_key"]
                      for name in expected_pins}

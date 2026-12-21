@@ -78,6 +78,65 @@ def test_readiness_requires_protocol_readback_and_accepts_socket_activation(tmp_
         shutil.rmtree(root)
 
 
+def test_default_protocol_observer_separates_qli_and_qtc_service_pins(
+    monkeypatch, tmp_path
+):
+    """Exercise the default observer with real fixture Unix sockets.
+
+    QL-I supplies the signer, runtime, C3 and credential pins.  The validated
+    QTC readback supplies delegated-authority and administrator pins.  The
+    observer must traverse that complete boundary without treating a missing
+    QL-I-only key as a protocol failure.
+    """
+    sockets, services, launcher, root = _socket_set(tmp_path)
+    try:
+        policy = {
+            "checkout": str(tmp_path),
+            "authority": {
+                "evidence_public_key": "a" * 64,
+                "runtime_observer_public_key": "a" * 64,
+            },
+            "c3": {"public_key": "a" * 64},
+            "credentials": {"reviewer_public_key": "a" * 64},
+        }
+        checked = {"services": services, "administrator": {"uid": os.geteuid()}}
+
+        import qualification_anchor as anchor
+        import qualification_credentials as credentials
+        import qualification_independent_authority as authority
+
+        monkeypatch.setattr(authority, "discover", lambda *_args: {"status": "READY"})
+        monkeypatch.setattr(credentials, "discover", lambda *_args: {"status": "READY"})
+        monkeypatch.setattr(anchor, "discover", lambda *_args: {"status": "READY"})
+        monkeypatch.setattr(
+            anchor, "read_transition_view",
+            lambda *_args: {"status": "READY", "current": {"checkpoint": "fixture"},
+                            "pending": None},
+        )
+
+        def runner(command, **_kwargs):
+            if command[-1] == qtc.AUXILIARY_UNITS[0]:
+                return SimpleNamespace(returncode=1, stdout="inactive\n")
+            if command[-1] == qtc.AUXILIARY_UNITS[1]:
+                return SimpleNamespace(returncode=0, stdout="active\n")
+            return SimpleNamespace(returncode=0, stdout="active\n")
+
+        original = qtc.CONTAINMENT_LAUNCHER_SOCKET
+        qtc.CONTAINMENT_LAUNCHER_SOCKET = launcher
+        try:
+            result = qtc._service_readiness(
+                policy, checked, runner=runner, protocol_policy=policy)
+        finally:
+            qtc.CONTAINMENT_LAUNCHER_SOCKET = original
+        assert result["status"] == "READY"
+        assert result["protocol"]["status"] == "READY"
+        assert result["protocol"]["transition"]["checkpoint_status"] == "COMMITTED"
+    finally:
+        for stream in sockets:
+            stream.close()
+        shutil.rmtree(root)
+
+
 def test_readiness_rejects_manager_only_or_unproved_protocol_state(tmp_path):
     sockets, services, launcher, root = _socket_set(tmp_path)
     try:

@@ -823,6 +823,395 @@ def test_reason_code_only_operational_state_is_not_retryable():
     assert enrollment._reconciliation_recovery_mode(state) is None
 
 
+def test_source_contract_checkpoint_requires_complete_current_lineage():
+    transaction_id = "a" * 64
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE],
+        "resumable": False,
+        "transaction_id": transaction_id,
+        "replacement": {"package_identity": "b" * 64, "plan_id": "c" * 64},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": "d" * 64,
+            "failed_package_identity": "e" * 64,
+            "failed_plan_id": "f" * 64,
+            "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+            "prior_recovery_transaction_id": "1" * 64,
+            "prior_recovery_digest": "2" * 64,
+        },
+    }
+
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+    assert enrollment._reconciliation_recovery_mode(state) is None
+
+    with_operational_failure = dict(state)
+    with_operational_failure["operational_failure"] = {
+        "code": "P4_ANCHOR_UNAVAILABLE", "phase": "07_readiness", "attempt": 1,
+    }
+    assert enrollment._recovery_checkpoint_kind(with_operational_failure) is None
+
+    missing_effect = dict(state)
+    missing_effect["effects"] = list(state["effects"][:-1])
+    assert enrollment._recovery_checkpoint_kind(missing_effect) is None
+
+    repaired_service = dict(state)
+    repaired_service["reason_codes"] = ["QTC_SERVICE_NOT_ACTIVE:fixed-unit"]
+    repaired_service["operational_failure"] = {
+        "code": "QTC_SERVICE_NOT_ACTIVE:fixed-unit",
+        "phase": "07_readiness", "attempt": 1,
+    }
+    source_recovery = dict(state["recovery"])
+    source_recovery["mode"] = enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+    source_recovery["failed_reason_codes"] = [enrollment.SOURCE_CONTRACT_FAILURE_CODE]
+    repaired_service["recovery"] = source_recovery
+    assert enrollment._operational_retry_state_is_bound(repaired_service)
+    assert enrollment._reconciliation_recovery_mode(repaired_service) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+    reason_only = dict(state)
+    reason_only.pop("recovery")
+    assert enrollment._recovery_checkpoint_kind(reason_only) is None
+
+
+def test_source_contract_recovery_binding_rechecks_current_effective_state(
+    monkeypatch, tmp_path
+):
+    """Bind the actual failed-state shape before allowing a new package."""
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    enrollment.UPGRADE_TRANSACTION_ROOT.mkdir(mode=0o700, parents=True)
+    failed_transaction_id = "a" * 64
+    prior_transaction_id = "d" * 64
+    failed_plan = _fake_plan()
+    failed_package = "b" * 64
+    workspace = "f" * 64
+    owner_public_key = "1" * 64
+    old_recovery = {
+        "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+        "failed_transaction_id": prior_transaction_id,
+        "failed_package_identity": "e" * 64,
+        "failed_plan_id": "2" * 64,
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "effective_c3_ledger_workspace": workspace,
+        "prior_recovery_transaction_id": "3" * 64,
+        "prior_recovery_digest": "4" * 64,
+    }
+    (enrollment.UPGRADE_TRANSACTION_ROOT / prior_transaction_id).mkdir(mode=0o700)
+    current_previous = enrollment.UPGRADE_TRANSACTION_ROOT / failed_transaction_id / "previous"
+    current_previous.mkdir(mode=0o700, parents=True)
+    enrollment._write_json(
+        current_previous / "recovery-checkpoint.json", old_recovery,
+        owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+
+    staged = enrollment.PROTECTED_STAGED_SOURCE
+    staged.mkdir(mode=0o700, parents=True)
+    current_plan_digest = enrollment._plan_digest(failed_plan)
+    failed = {
+        "package_identity": failed_package,
+        "plan_id": failed_plan["plan_id"],
+        "plan_digest": current_plan_digest,
+        "bundle_digest": p.digest(failed_plan["bundle"]),
+        "source_bundle_digest": failed_plan["bundle"]["source_materialization"]["sha256"],
+        "source_commit": failed_plan["source_identity"]["commit"],
+        "source_tree": failed_plan["source_identity"]["tree"],
+    }
+    publication = {
+        "transaction_id": failed_transaction_id,
+        "package_identity": failed_package,
+        "plan_id": failed_plan["plan_id"],
+    }
+    phases = {
+        name: {"status": status}
+        for name, status in (
+            ("01_trust", "REUSED"), ("02_qli_policy", "REUSED"),
+            ("03_containment", "REUSED"), ("04_identities", "REUSED"),
+            ("05_custody", "REUSED"), ("06_delegation", "CREATED"),
+            ("07_readiness", "BLOCKED"),
+        )
+    }
+    phases["07_readiness"]["reason_codes"] = [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE]
+    enrollment_state = {
+        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "plan_id": failed_plan["plan_id"],
+        "upgrade_transaction_id": failed_transaction_id,
+        "reason_codes": [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE],
+        "phases": phases,
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    qli_policy = {
+        "source_head": failed["source_commit"],
+        "source_tree": failed["source_tree"],
+        "workspace": workspace,
+        "c3": {"workspace": workspace},
+        "anchor": {"workspace": workspace},
+        "authority_epoch": "epoch",
+        "delegation_revision": "delegation",
+    }
+    details = {
+        "publication": publication,
+        "plan": failed_plan,
+        "manifest": {},
+        "public_key": owner_public_key,
+        "enrollment": enrollment_state,
+        "qli_policy": qli_policy,
+        "qli_digest": "5" * 64,
+        "qtc_policy": {"policy_revision": "qtc"},
+    }
+    previous = {
+        **failed,
+        "enrollment_plan_id": failed_plan["plan_id"],
+        "enrollment_status": enrollment_state["status"],
+        "owner_public_key": owner_public_key,
+    }
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE],
+        "resumable": False,
+        "transaction_id": failed_transaction_id,
+        "previous": {},
+        "replacement": failed,
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "preserved_paths": [],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "recovery": old_recovery,
+    }
+    qtc_policy_path = qtc.POLICY_PATH
+    qtc_policy_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    enrollment._write_json(qtc_policy_path, details["qtc_policy"], owner=os.getuid(), mode=0o644)
+    monkeypatch.setattr(enrollment, "_historical_installation_binding",
+                        lambda: (previous, details))
+    monkeypatch.setattr(enrollment, "_read_c3_ledger_workspace",
+                        lambda _policy: workspace)
+    monkeypatch.setattr(
+        qtc, "source_identity",
+        lambda *_args, **_kwargs: {
+            "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+            "commit": failed["source_commit"], "tree": failed["source_tree"],
+            "dirty": False,
+        })
+    monkeypatch.setattr(enrollment, "_verify_protected_git_source", lambda *a, **k: None)
+
+    replacement_plan = _fake_plan()
+    replacement_source = dict(replacement_plan["source_identity"])
+    replacement_source.update(commit="c" * 40, tree="d" * 40)
+    replacement_plan["source_identity"] = replacement_source
+    replacement_plan["bundle"]["source_identity"] = replacement_source
+    replacement_plan["plan_id"] = enrollment._plan_identity(replacement_plan)
+
+    _previous, bound = enrollment._source_contract_recovery_binding(
+        replacement_plan, "9" * 64, state)
+    recovery = bound["recovery"]
+    assert recovery["mode"] == enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+    assert recovery["failed_transaction_id"] == failed_transaction_id
+    assert recovery["failed_package_identity"] == failed_package
+    assert recovery["prior_recovery_transaction_id"] == prior_transaction_id
+    assert recovery["effective_c3_ledger_workspace"] == workspace
+    assert recovery["observed_failure"]["cause"]
+
+    invalid = dict(state)
+    invalid["effects"] = state["effects"][:-1]
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_RECOVERY_CHECKPOINT_INVALID"):
+        enrollment._source_contract_recovery_binding(
+            replacement_plan, "9" * 64, invalid)
+
+
+def test_source_contract_recovery_exact_retry_reuses_authorization_and_effects(
+        monkeypatch, tmp_path
+):
+    """Exercise source-contract recovery and exact retry through real entrypoints."""
+    result, _package, _authorized, public_path, old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(enrollment, "_protected_plan",
+                        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+
+    failed_transaction_id = "a" * 64
+    prior_transaction_id = "d" * 64
+    workspace = "f" * 64
+    old_recovery = {
+        "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+        "failed_transaction_id": prior_transaction_id,
+        "failed_package_identity": "e" * 64,
+        "failed_plan_id": "2" * 64,
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "effective_c3_ledger_workspace": workspace,
+        "prior_recovery_transaction_id": "3" * 64,
+        "prior_recovery_digest": "4" * 64,
+    }
+    (enrollment.UPGRADE_TRANSACTION_ROOT / prior_transaction_id).mkdir(
+        mode=0o700, parents=True)
+    current_previous = (enrollment.UPGRADE_TRANSACTION_ROOT /
+                        failed_transaction_id / "previous")
+    current_previous.mkdir(mode=0o700, parents=True)
+    enrollment._write_json(
+        current_previous / "recovery-checkpoint.json", old_recovery,
+        owner=enrollment.PUBLISHER_OWNER, mode=0o600)
+
+    failed = enrollment._upgrade_replacement_binding(
+        old_plan, result["package_identity"], enrollment._upgrade_contract())
+    publication = p.decode(enrollment.PUBLICATION_STATE.read_bytes())
+    publication.update(transaction_id=failed_transaction_id,
+                       package_identity=result["package_identity"],
+                       plan_id=old_plan["plan_id"])
+    phases = {
+        name: {"status": status, "effects": [], "reason_codes": []}
+        for name, status in (
+            ("01_trust", "REUSED"), ("02_qli_policy", "REUSED"),
+            ("03_containment", "REUSED"), ("04_identities", "REUSED"),
+            ("05_custody", "REUSED"), ("06_delegation", "CREATED"),
+            ("07_readiness", "BLOCKED"),
+        )
+    }
+    phases["07_readiness"]["reason_codes"] = [
+        enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE]
+    enrollment_record = {
+        "status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "plan_id": old_plan["plan_id"],
+        "upgrade_transaction_id": failed_transaction_id,
+        "reason_codes": [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE],
+        "phases": phases, "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    qli_policy = {
+        "source_head": old_plan["source_identity"]["commit"],
+        "source_tree": old_plan["source_identity"]["tree"],
+        "workspace": workspace,
+        "c3": {"workspace": workspace},
+        "anchor": {"workspace": workspace},
+        "authority_epoch": "epoch", "delegation_revision": "delegation",
+    }
+    qtc_policy = {"policy_revision": "qtc-fixture"}
+    enrollment._write_json(qtc.POLICY_PATH, qtc_policy,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o644)
+    old_manifest = p.decode(enrollment.PROTECTED_STAGING_MANIFEST.read_bytes())
+    owner_public_key = public_path.read_text(encoding="ascii").strip()
+    previous = {
+        **failed,
+        "publication_transaction_id": failed_transaction_id,
+        "publication_manifest_digest": p.digest(old_manifest),
+        "enrollment_plan_id": old_plan["plan_id"],
+        "enrollment_status": enrollment_record["status"],
+        "qli_policy_digest": "5" * 64,
+        "qli_policy_revision": "qli-fixture",
+        "authority_epoch": "epoch", "delegation_revision": "delegation",
+        "qtc_policy_revision": "qtc-fixture",
+        "qtc_authority_epoch": "epoch", "qtc_delegation_revision": "delegation",
+        "owner_key_id": enrollment.OWNER_APPROVAL_KEY_ID,
+        "owner_public_key": owner_public_key,
+    }
+    details = {
+        "publication": publication, "plan": old_plan,
+        "manifest": old_manifest, "public_key": owner_public_key,
+        "enrollment": enrollment_record, "qli_policy": qli_policy,
+        "qli_digest": "5" * 64, "qtc_policy": qtc_policy,
+    }
+    state = {
+        "schema_version": enrollment.UPGRADE_STATE_VERSION,
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "transaction_id": failed_transaction_id,
+        "previous": {}, "replacement": failed,
+        "preserved_paths": [],
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "reason_codes": [enrollment.LEGACY_SOURCE_CONTRACT_FAILURE_CODE],
+        "production_access": False, "qualification_execution": "not_started",
+        "sanitized": True, "resumable": False, "recovery": old_recovery,
+    }
+    enrollment._write_json(enrollment.ENROLLMENT_STATE, enrollment_record,
+                           owner=enrollment.PUBLISHER_OWNER, mode=0o644)
+    monkeypatch.setattr(enrollment, "_enrollment_state",
+                        lambda: enrollment_record)
+    enrollment._upgrade_state_write(state)
+    enrollment.PROTECTED_STAGED_SOURCE.mkdir(mode=0o700, parents=True)
+    (enrollment.PROTECTED_STAGED_SOURCE / ".git").mkdir(mode=0o700)
+    monkeypatch.setattr(enrollment, "_historical_installation_binding",
+                        lambda: (previous, details))
+    monkeypatch.setattr(enrollment, "_read_c3_ledger_workspace",
+                        lambda _policy: workspace)
+    monkeypatch.setattr(
+        qtc, "source_identity",
+        lambda *_args, **_kwargs: {
+            "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+            "commit": old_plan["source_identity"]["commit"],
+            "tree": old_plan["source_identity"]["tree"], "dirty": False,
+        })
+    monkeypatch.setattr(enrollment, "_verify_protected_git_source",
+                        lambda *args, **kwargs: None)
+
+    authorized = enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path, tmp_path / "owner.key")
+    assert authorized["status"] == "OWNER_UPGRADE_AUTHORIZATION_PREPARED"
+    assert authorized["recovery_transaction_id"] == failed_transaction_id
+    published = enrollment.upgrade_approved_package(upgrade_result["package_identity"])
+    assert published["status"] == "UPGRADE_PUBLICATION_PUBLISHED"
+
+    def materialize_fixture(_bundle, destination, plan, *, owner):
+        destination.mkdir(mode=0o700, parents=True)
+        (destination / ".git").mkdir(mode=0o700)
+        return {"status": "SOURCE_MATERIALIZATION_PUBLISHED",
+                "source": plan["source_identity"], "owner": owner}
+
+    monkeypatch.setattr(enrollment, "_materialize_git_bundle", materialize_fixture)
+    monkeypatch.setattr(enrollment, "_ensure_upgrade_enrollment_entrypoint",
+                        lambda *args, **kwargs: None)
+    materialized = enrollment.materialize_staged_source()
+    assert materialized["status"] == "SOURCE_MATERIALIZATION_PUBLISHED"
+    state = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    state["effects"] = sorted(set(state["effects"] + [
+        "enrollment_reconciliation_started"]))
+    enrollment._upgrade_state_write(state)
+    failed_retry = enrollment._record_upgrade_failure(
+        p.decode(enrollment.UPGRADE_STATE.read_bytes()),
+        "P4_ANCHOR_UNAVAILABLE", phase="07_readiness")
+    assert enrollment._reconciliation_recovery_mode(failed_retry) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+    reused_authorization = enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path,
+        tmp_path / "not-read-on-exact-retry.key")
+    assert reused_authorization["status"] == "OWNER_UPGRADE_AUTHORIZATION_REUSED"
+    reused_publication = enrollment.upgrade_approved_package(
+        upgrade_result["package_identity"])
+    assert reused_publication["status"] == "UPGRADE_PUBLICATION_REUSED"
+    monkeypatch.setattr(
+        qtc, "source_identity",
+        lambda *_args, **_kwargs: {
+            "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+            "commit": upgrade_plan["source_identity"]["commit"],
+            "tree": upgrade_plan["source_identity"]["tree"], "dirty": False,
+        })
+    reused_materialization = enrollment.materialize_staged_source()
+    assert reused_materialization["status"] == "SOURCE_MATERIALIZATION_REUSED"
+    final_state = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    assert final_state["recovery"]["mode"] == \
+        enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+    assert final_state["operational_failure"]["code"] == "P4_ANCHOR_UNAVAILABLE"
+
+
 def test_protected_staging_admits_only_bound_operational_retry_state():
     plan = {"plan_id": "c" * 64}
     state = {
@@ -1233,6 +1622,10 @@ def test_historical_service_start_contract_accepts_preserved_package_contract():
     recovery["required_bindings"] = [
         item for item in recovery["required_bindings"]
         if item not in {"operational_failure", "attempt_history"}
+    ]
+    recovery["trigger_reason_codes"] = [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED",
     ]
     preserved["recovery"] = recovery
 

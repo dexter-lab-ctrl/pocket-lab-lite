@@ -83,6 +83,9 @@ UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE = "forward-recovery-after-reconciliation-
 UPGRADE_RECOVERY_ADMIN_READ_MODE = "forward-recovery-after-administrative-readback-failure"
 UPGRADE_RECOVERY_SERVICE_START_MODE = "forward-recovery-after-service-start-failure"
 UPGRADE_RECOVERY_OPERATIONAL_MODE = "forward-recovery-after-operational-reconciliation"
+UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE = "forward-recovery-after-source-contract-failure"
+LEGACY_SOURCE_CONTRACT_FAILURE_CODE = "'delegated_authority'"
+SOURCE_CONTRACT_FAILURE_CODE = "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID"
 UPGRADE_BOOTSTRAP_ROOT = PROTECTED_BOOTSTRAP_ROOT / "publisher-upgrade"
 UPGRADE_INPUT_ROOT = UPGRADE_BOOTSTRAP_ROOT / "input"
 UPGRADE_INPUT_PACKAGE = UPGRADE_INPUT_ROOT / "owner-review-package"
@@ -663,7 +666,7 @@ def _upgrade_contract() -> dict:
             "trigger_status": "RECONCILIATION_REQUIRED",
             "trigger_reason_codes": [
                 "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
-                "QTC_SERVICE_START_FAILED",
+                "QTC_SERVICE_START_FAILED", SOURCE_CONTRACT_FAILURE_CODE,
             ],
             "supported_modes": [
                 {
@@ -690,6 +693,11 @@ def _upgrade_contract() -> dict:
                         "QTC_SERVICE_PROTOCOL_READBACK_UNPROVED",
                     ],
                     "lineage": "preserved-service-start-recovery-after-mutable-operational-failure",
+                },
+                {
+                    "mode": UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+                    "trigger_reason_codes": [SOURCE_CONTRACT_FAILURE_CODE],
+                    "lineage": "published-and-materialized-recovery-after-validated-protocol-contract-failure",
                 },
             ],
             "required_bindings": [
@@ -1026,8 +1034,11 @@ workspace continuity anchor. A later fixed-unit or readiness failure may be
 recorded as mutable operational metadata only when that service-start lineage,
 the effective package and preserved ledgers still match; it never replaces the
 immutable recovery record and does not authorize an unknown retry. Other
-failure codes, packages or states are rejected; an old signed approval is never
-overwritten or reused.
+failure codes, packages or states are rejected; the observed legacy
+`'delegated_authority'` protocol-contract failure has its own one-time binding
+that requires the current published/materialized transaction, completed
+enrollment phases, current QL-I/QTC policies, preserved recovery checkpoint and
+C3 workspace continuity. An old signed approval is never overwritten or reused.
 
 The trusted-host model remains single-owner Dev/Test. It does not provide
 strong independent-host assurance or protect against a malicious administrator.
@@ -1356,6 +1367,8 @@ def _historical_operational_upgrade_contract() -> dict:
     ]
     historical_modes = []
     for item in recovery["supported_modes"]:
+        if item["mode"] == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
+            continue
         if item["mode"] != UPGRADE_RECOVERY_OPERATIONAL_MODE:
             historical_modes.append(item)
             continue
@@ -1782,6 +1795,9 @@ def authorize_upgrade(expected_package_digest: str, owner_public_key: Path,
         }:
             previous, _details = _service_start_recovery_binding(
                 package_values["plan"], expected_package_digest, upgrade_state)
+        elif checkpoint_kind == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
+            previous, _details = _source_contract_recovery_binding(
+                package_values["plan"], expected_package_digest, upgrade_state)
         elif (isinstance(upgrade_state.get("recovery"), dict)
               and upgrade_state["recovery"].get("mode")
               == UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE):
@@ -1951,6 +1967,9 @@ def _read_upgrade_inputs(expected_package_digest: str) -> tuple[dict, dict, dict
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
         }:
             previous, details = _service_start_recovery_binding(
+                plan, expected_package_digest, upgrade_state)
+        elif checkpoint_kind == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
+            previous, details = _source_contract_recovery_binding(
                 plan, expected_package_digest, upgrade_state)
         elif (isinstance(upgrade_state.get("recovery"), dict)
               and upgrade_state["recovery"].get("mode")
@@ -2583,6 +2602,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
                 UPGRADE_RECOVERY_ADMIN_READ_MODE,
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
         }
                 or bootstrap_state["replacement_package_identity"] != current_input_identity
                 or current_upgrade.get("replacement", {}).get("package_identity")
@@ -2608,6 +2628,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             UPGRADE_RECOVERY_ADMIN_READ_MODE,
             UPGRADE_RECOVERY_SERVICE_START_MODE,
             UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
     }:
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_REQUIRED")
     if not {"replacement_publication_verified", "replacement_source_materialized",
@@ -2979,6 +3000,7 @@ def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
             or recovery.get("mode") not in {
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
             }
             or not isinstance(recovery.get("failed_transaction_id"), str)
             or not __import__("re").fullmatch(
@@ -2991,8 +3013,12 @@ def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
                 r"[a-f0-9]{64}", recovery["failed_plan_id"])
             or not isinstance(recovery.get("failed_reason_codes"), list)
             or len(recovery["failed_reason_codes"]) != 1
-            or not _is_repairable_operational_failure(
-                recovery["failed_reason_codes"][0])):
+            or (recovery.get("mode") == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+                and recovery["failed_reason_codes"]
+                != [SOURCE_CONTRACT_FAILURE_CODE])
+            or (recovery.get("mode") != UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+                and not _is_repairable_operational_failure(
+                    recovery["failed_reason_codes"][0]))):
         return False
     replacement = upgrade_state.get("replacement")
     if (not isinstance(replacement, dict)
@@ -3027,6 +3053,70 @@ def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
                     recovery.get("failed_transaction_id"), recovery.get("failed_plan_id")
             }):
                 return False
+    return True
+
+
+def _source_contract_retry_state_is_bound(upgrade_state: dict | None) -> bool:
+    """Recognize only the observed, lineage-bound protocol contract failure.
+
+    The failed enrollment stored the Python ``KeyError`` text produced by the
+    old protocol observer.  That text is not an authorization by itself.  It
+    is admitted as a recovery checkpoint only with the complete replacement,
+    publication/materialization effects, preserved prior recovery object and
+    development-only boundary that were present on the affected host.
+    """
+    if (not isinstance(upgrade_state, dict)
+            or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("reason_codes")
+            != [LEGACY_SOURCE_CONTRACT_FAILURE_CODE]
+            or upgrade_state.get("resumable") is not False
+            or upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"
+            or "operational_failure" in upgrade_state):
+        return False
+    transaction_id = upgrade_state.get("transaction_id")
+    replacement = upgrade_state.get("replacement")
+    if (not isinstance(transaction_id, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", transaction_id)
+            or not isinstance(replacement, dict)
+            or not isinstance(replacement.get("package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["package_identity"])
+            or not isinstance(replacement.get("plan_id"), str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", replacement["plan_id"])):
+        return False
+    required_effects = {
+        "failed_upgrade_preserved", "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    if not required_effects.issubset(set(upgrade_state.get("effects") or [])):
+        return False
+    recovery = upgrade_state.get("recovery")
+    if (not isinstance(recovery, dict)
+            or recovery.get("mode") != UPGRADE_RECOVERY_OPERATIONAL_MODE
+            or recovery.get("failed_transaction_id") == transaction_id
+            or not isinstance(recovery.get("failed_transaction_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_transaction_id"])
+            or not isinstance(recovery.get("failed_package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_package_identity"])
+            or not isinstance(recovery.get("failed_plan_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["failed_plan_id"])
+            or not isinstance(recovery.get("failed_reason_codes"), list)
+            or len(recovery["failed_reason_codes"]) != 1
+            or not _is_repairable_operational_failure(
+                recovery["failed_reason_codes"][0])
+            or not isinstance(recovery.get("prior_recovery_transaction_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["prior_recovery_transaction_id"])
+            or not isinstance(recovery.get("prior_recovery_digest"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", recovery["prior_recovery_digest"])):
+        return False
     return True
 
 
@@ -3068,11 +3158,15 @@ def _upgrade_state_read() -> dict | None:
                     UPGRADE_RECOVERY_ADMIN_READ_MODE,
                     UPGRADE_RECOVERY_SERVICE_START_MODE,
                     UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                    UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
                 }
                 or not isinstance(recovery.get("failed_transaction_id"), str)
                 or not __import__("re").fullmatch(r"[a-f0-9]{64}", recovery["failed_transaction_id"])
                 or not isinstance(recovery.get("failed_reason_codes"), list)
-                or (recovery.get("mode") != UPGRADE_RECOVERY_OPERATIONAL_MODE
+                or (recovery.get("mode") not in {
+                        UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                        UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+                    }
                     and recovery.get("failed_reason_codes") != (
                         ["QTC_POLICY_SIGNATURE_INVALID"]
                         if recovery.get("mode") == UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE
@@ -3084,7 +3178,10 @@ def _upgrade_state_read() -> dict | None:
                     and (not isinstance(recovery.get("failed_reason_codes"), list)
                          or len(recovery["failed_reason_codes"]) != 1
                          or not _is_repairable_operational_failure(
-                             recovery["failed_reason_codes"][0])))):
+                             recovery["failed_reason_codes"][0])))
+                or (recovery.get("mode") == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+                    and recovery.get("failed_reason_codes")
+                    != [SOURCE_CONTRACT_FAILURE_CODE])):
             raise EnrollmentError("QTC_UPGRADE_RECOVERY_BINDING_INVALID")
     if "operational_failure" in value:
         failure = value["operational_failure"]
@@ -3126,11 +3223,14 @@ def _recovery_checkpoint_kind(upgrade_state: dict | None) -> str | None:
             and isinstance(recovery, dict)
             and recovery.get("mode") == UPGRADE_RECOVERY_ADMIN_READ_MODE):
         return UPGRADE_RECOVERY_SERVICE_START_MODE
+    if _source_contract_retry_state_is_bound(upgrade_state):
+        return UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
     if (_operational_retry_state_is_bound(upgrade_state)
             and isinstance(recovery, dict)
             and recovery.get("mode") in {
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
             }):
         return UPGRADE_RECOVERY_OPERATIONAL_MODE
     return None
@@ -3145,6 +3245,11 @@ def _reconciliation_recovery_mode(upgrade_state: dict | None) -> str | None:
     if not isinstance(recovery, dict):
         return None
     mode = recovery.get("mode")
+    if mode == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
+        if _recovery_checkpoint_kind(upgrade_state) == mode:
+            return mode
+        return (UPGRADE_RECOVERY_OPERATIONAL_MODE
+                if _operational_retry_state_is_bound(upgrade_state) else None)
     if mode == UPGRADE_RECOVERY_OPERATIONAL_MODE:
         return mode if _operational_retry_state_is_bound(upgrade_state) else None
     return mode if _recovery_checkpoint_kind(upgrade_state) == mode else None
@@ -3609,6 +3714,172 @@ def _administrative_readback_recovery_binding(
         "observed_failure": observed_failure,
         "prior_recovery_transaction_id": prior_transaction_id,
         "prior_recovery_digest": p.digest(old_recovery),
+    }
+    details["recovery"] = recovery
+    return previous, details
+
+
+def _source_contract_recovery_binding(
+        plan: dict, package_identity: str, upgrade_state: dict) -> tuple[dict, dict]:
+    """Bind a replacement to the observed complete-policy readback defect.
+
+    This is a one-checkpoint migration for the enrollment that failed after
+    the package was already published and materialized.  The old recovery
+    object, current publication, current policies, completed phases and C3
+    workspace are all re-read before a new package can be authorized.  The
+    legacy ``KeyError`` text is accepted only as this fully bound checkpoint;
+    it is never a general retry reason.
+    """
+    if _recovery_checkpoint_kind(upgrade_state) != UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_CHECKPOINT_INVALID")
+    failed = upgrade_state.get("replacement")
+    old_recovery = upgrade_state.get("recovery")
+    failed_transaction_id = upgrade_state.get("transaction_id")
+    if (not isinstance(failed, dict) or not isinstance(old_recovery, dict)
+            or old_recovery.get("mode") != UPGRADE_RECOVERY_OPERATIONAL_MODE
+            or not isinstance(failed_transaction_id, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", failed_transaction_id)
+            or not isinstance(package_identity, str)
+            or package_identity == failed.get("package_identity")
+            or plan.get("plan_id") == failed.get("plan_id")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_REPLACEMENT_INVALID")
+    if (upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_BOUNDARY_INVALID")
+    required_effects = {
+        "failed_upgrade_preserved", "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    if not required_effects.issubset(set(upgrade_state.get("effects") or [])):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTS_INVALID")
+
+    previous_transaction = UPGRADE_TRANSACTION_ROOT / old_recovery.get(
+        "failed_transaction_id", "")
+    if (old_recovery.get("failed_transaction_id") == failed_transaction_id
+            or not isinstance(old_recovery.get("failed_transaction_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", old_recovery["failed_transaction_id"])
+            or previous_transaction.is_symlink()
+            or not previous_transaction.is_dir()):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_LINEAGE_INVALID")
+    current_transaction = UPGRADE_TRANSACTION_ROOT / failed_transaction_id
+    previous_root = current_transaction / "previous"
+    if (current_transaction.is_symlink() or not current_transaction.is_dir()
+            or previous_root.is_symlink() or not previous_root.is_dir()):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_HISTORY_INVALID")
+    preserved_recovery = _read_fixed_json(
+        previous_root / "recovery-checkpoint.json", mode=0o600,
+        code="QTC_UPGRADE_RECOVERY_HISTORY_INVALID")
+    if preserved_recovery != old_recovery:
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_HISTORY_INVALID")
+
+    previous, details = _historical_installation_binding()
+    publication = details["publication"]
+    current_plan = details["plan"]
+    enrollment = details.get("enrollment")
+    qli_policy = details.get("qli_policy")
+    qli_digest = details.get("qli_digest")
+    qtc_policy = details.get("qtc_policy")
+    binding_fields = (
+        "package_identity", "plan_id", "plan_digest", "bundle_digest",
+        "source_bundle_digest", "source_commit", "source_tree",
+    )
+    if any(previous.get(key) != failed.get(key) for key in binding_fields):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTIVE_BINDING_INVALID")
+    if (publication.get("transaction_id") != failed_transaction_id
+            or publication.get("package_identity") != failed.get("package_identity")
+            or publication.get("plan_id") != failed.get("plan_id")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTIVE_BINDING_INVALID")
+    if (not isinstance(enrollment, dict)
+            or enrollment.get("status") != "ENROLLMENT_RECONCILIATION_REQUIRED"
+            or enrollment.get("plan_id") != failed.get("plan_id")
+            or enrollment.get("upgrade_transaction_id") != failed_transaction_id
+            or enrollment.get("reason_codes")
+            != [LEGACY_SOURCE_CONTRACT_FAILURE_CODE]
+            or enrollment.get("production_access") is not False
+            or enrollment.get("qualification_execution") != "not_started"):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_ENROLLMENT_INVALID")
+    phases = enrollment.get("phases")
+    if not isinstance(phases, dict):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_PHASE_INVALID")
+    for phase in ("01_trust", "02_qli_policy", "03_containment",
+                  "04_identities", "05_custody", "06_delegation"):
+        value = phases.get(phase)
+        if (not isinstance(value, dict)
+                or value.get("status") not in {"CREATED", "REUSED", "TRANSITIONED"}):
+            raise EnrollmentError("QTC_UPGRADE_RECOVERY_PHASE_INVALID")
+    readiness = phases.get("07_readiness")
+    if (not isinstance(readiness, dict)
+            or readiness.get("status") != "BLOCKED"
+            or readiness.get("reason_codes")
+            != [LEGACY_SOURCE_CONTRACT_FAILURE_CODE]):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_PHASE_INVALID")
+    if (not isinstance(qli_policy, dict) or not isinstance(qli_digest, str)
+            or not isinstance(qtc_policy, dict)
+            or qli_policy.get("source_head") != failed.get("source_commit")
+            or qli_policy.get("source_tree") != failed.get("source_tree")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_POLICY_BINDING_INVALID")
+    ledger_workspace = _read_c3_ledger_workspace(qli_policy)
+    if (qli_policy.get("workspace") != ledger_workspace
+            or qli_policy.get("c3", {}).get("workspace") != qli_policy.get("workspace")
+            or qli_policy.get("anchor", {}).get("workspace") != qli_policy.get("workspace")
+            or old_recovery.get("effective_c3_ledger_workspace") != ledger_workspace):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_WORKSPACE_CHECKPOINT_INVALID")
+    if (not PROTECTED_STAGED_SOURCE.is_dir()
+            or PROTECTED_STAGED_SOURCE.is_symlink()):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_SOURCE_REQUIRED")
+    observed_source = qtc.source_identity(PROTECTED_STAGED_SOURCE, allow_non_owner=True)
+    expected_source = current_plan["source_identity"]
+    if {key: observed_source.get(key) for key in
+            ("repository", "branch", "commit", "tree", "dirty")} != {
+                key: expected_source.get(key) for key in
+                ("repository", "branch", "commit", "tree", "dirty")}:
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_SOURCE_BINDING_INVALID")
+    _verify_protected_git_source(current_plan, root=PROTECTED_STAGED_SOURCE,
+                                 owner=PUBLISHER_OWNER)
+
+    phase_digest = p.digest(phases)
+    observed_failure = {
+        "code": SOURCE_CONTRACT_FAILURE_CODE,
+        "legacy_reason_code": LEGACY_SOURCE_CONTRACT_FAILURE_CODE,
+        "phase": "07_readiness",
+        "transaction_id": failed_transaction_id,
+        "plan_id": failed.get("plan_id"),
+        "enrollment_plan_id": enrollment.get("plan_id"),
+        "policy_workspace": qli_policy["workspace"],
+        "c3_ledger_workspace": ledger_workspace,
+        "cause": "protocol observer used QL-I policy for QTC-only service pins",
+    }
+    recovery = {
+        "mode": UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+        "failed_transaction_id": failed_transaction_id,
+        "failed_package_identity": failed["package_identity"],
+        "failed_plan_id": failed["plan_id"],
+        "failed_plan_digest": failed["plan_digest"],
+        "failed_bundle_digest": failed["bundle_digest"],
+        "failed_source_bundle_digest": failed["source_bundle_digest"],
+        "failed_source_commit": failed["source_commit"],
+        "failed_source_tree": failed["source_tree"],
+        "failed_reason_codes": [SOURCE_CONTRACT_FAILURE_CODE],
+        "lineage_reason_codes": list(old_recovery.get("failed_reason_codes") or []),
+        "completed_effects": sorted(upgrade_state.get("effects") or []),
+        "preserved_paths": sorted(upgrade_state.get("preserved_paths") or []),
+        "effective_publication_transaction_id": publication["transaction_id"],
+        "effective_qli_policy_digest": qli_digest,
+        "effective_qtc_policy_digest": _file_digest(qtc.POLICY_PATH),
+        "enrollment_status": enrollment["status"],
+        "effective_source_commit": current_plan["source_identity"]["commit"],
+        "effective_source_tree": current_plan["source_identity"]["tree"],
+        "authority_epoch": qli_policy.get("authority_epoch"),
+        "delegation_revision": qli_policy.get("delegation_revision"),
+        "enrollment_phase_digest": phase_digest,
+        "observed_failure": observed_failure,
+        "effective_c3_ledger_workspace": ledger_workspace,
+        "prior_recovery_transaction_id": old_recovery["failed_transaction_id"],
+        "prior_recovery_digest": p.digest(old_recovery),
+        "attempt_history": list(old_recovery.get("attempt_history") or [])
+        + [observed_failure],
     }
     details["recovery"] = recovery
     return previous, details
@@ -4272,10 +4543,25 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
                     and _is_repairable_operational_failure(
                         _latest_operational_failure(existing_upgrade))
                 )
+                chained_source_contract_recovery = (
+                    same_failed_checkpoint
+                    and existing_upgrade.get("reason_codes")
+                    == [LEGACY_SOURCE_CONTRACT_FAILURE_CODE]
+                    and isinstance(existing_recovery, dict)
+                    and existing_recovery.get("mode")
+                    == UPGRADE_RECOVERY_OPERATIONAL_MODE
+                    and recovery.get("mode")
+                    == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+                    and recovery.get("prior_recovery_transaction_id")
+                    == existing_recovery.get("failed_transaction_id")
+                    and recovery.get("prior_recovery_digest")
+                    == p.digest(existing_recovery)
+                )
                 if (not same_failed_checkpoint
                         or (isinstance(existing_recovery, dict)
                             and not (chained_admin_recovery or chained_service_recovery
-                                     or chained_operational_recovery))):
+                                     or chained_operational_recovery
+                                     or chained_source_contract_recovery))):
                     raise EnrollmentError("QTC_UPGRADE_RECOVERY_CHECKPOINT_CONFLICT")
                 recovery_creates_new_transaction = True
         elif recovery is not None:
@@ -4782,6 +5068,7 @@ def _materialize_upgrade_staged_source(plan: dict) -> dict:
                 UPGRADE_RECOVERY_ADMIN_READ_MODE,
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
             }):
         raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
     _require_publication_ready(plan)
@@ -5153,6 +5440,7 @@ def _upgrade_checkout(plan: dict, source: dict, old_qli: dict,
                 or recovery.get("mode") not in {
                     UPGRADE_RECOVERY_SERVICE_START_MODE,
                     UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                    UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
                 }):
             raise EnrollmentError("QTC_UPGRADE_WORKSPACE_BINDING_INVALID")
     expected_old = {

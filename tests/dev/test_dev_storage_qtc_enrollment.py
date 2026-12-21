@@ -162,6 +162,7 @@ def test_contracts_and_task_wiring_include_stage_zero():
 
 def test_trusted_upgrade_contract_is_fixed_and_explicit():
     source = _source("qualification_host_enrollment.py")
+    contract = enrollment._upgrade_contract()
     assert '"authorize-upgrade"' in source
     assert '"upgrade-approved-package"' in source
     assert '"rollback-upgrade"' in source
@@ -175,6 +176,12 @@ def test_trusted_upgrade_contract_is_fixed_and_explicit():
     assert "QTC_UPGRADE_RECONCILIATION_REQUIRED" in source
     assert "QTC_ACTIVE_TRANSACTION" in source
     assert "arbitrary command or destination" in source
+    assert contract["recovery"]["trigger_reason_codes"] == [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED", "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
+    ]
+    assert any(item["mode"] == enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+               for item in contract["recovery"]["supported_modes"])
     assert "production_access\": False" in source
     assert 'qualification_execution": "not_started"' in source
     assert "contracts/dev-storage/qtc-upgrade-contract.schema.json" in qtc.REQUIRED_BUNDLE_FILES
@@ -192,7 +199,7 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     assert "supported_modes" in contract["properties"]["recovery"]["required"]
     assert contract["properties"]["recovery"]["properties"]["trigger_reason_codes"]["const"] == [
         "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
-        "QTC_SERVICE_START_FAILED",
+        "QTC_SERVICE_START_FAILED", "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
     ]
     assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
     assert contract["properties"]["bootstrap_refresh"]["properties"]["candidate_entrypoint"]["const"].endswith(
