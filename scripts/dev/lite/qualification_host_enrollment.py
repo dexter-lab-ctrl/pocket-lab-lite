@@ -438,7 +438,8 @@ def _git_bundle(root: Path, output: Path, *, allow_non_owner: bool = False) -> d
         subprocess.run([*git, "-C", str(root), "bundle", "create", str(output), "HEAD"],
                        check=True, timeout=180, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, env=_git_environment())
-        subprocess.run(["git", "bundle", "verify", str(output)], check=True, timeout=60,
+        subprocess.run([*git, "-C", str(root), "bundle", "verify", str(output)],
+                       check=True, timeout=60,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env=_git_environment())
         heads = subprocess.run(["git", "bundle", "list-heads", str(output)], check=True,
