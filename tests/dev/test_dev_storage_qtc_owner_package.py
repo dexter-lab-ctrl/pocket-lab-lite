@@ -1362,6 +1362,28 @@ def test_current_operational_contract_declares_anchor_retry_and_preserves_histor
         historical, allow_historical=True)
 
 
+def test_pre_source_contract_accepts_preserved_protected_input_package():
+    current = enrollment._upgrade_contract()
+    preserved = dict(current)
+    recovery = dict(current["recovery"])
+    recovery["trigger_reason_codes"] = [
+        "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
+        "QTC_SERVICE_START_FAILED",
+    ]
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] != enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
+    ]
+    preserved["recovery"] = recovery
+
+    assert preserved != current
+    assert not enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=False)
+    assert enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=True)
+    assert enrollment._historical_pre_source_contract_upgrade_contract() == preserved
+
+
 def test_upgrade_failure_record_preserves_recovery_lineage(monkeypatch, tmp_path):
     _configure_publication_fixture(monkeypatch, tmp_path)
     state = {
