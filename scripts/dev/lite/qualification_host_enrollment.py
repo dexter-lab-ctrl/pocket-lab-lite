@@ -957,11 +957,13 @@ def _review_destination(root: Path, destination: Path) -> Path:
     return destination
 
 
-def _check_ancestor_custody(path: Path, owner: int) -> None:
+def _check_ancestor_custody(path: Path, owner: int,
+                            *, additional_owners: tuple[int, ...] = ()) -> None:
     """Reject writable or linked ancestors around review/key/output files."""
     candidate = path.expanduser()
     if not candidate.is_absolute():
         raise EnrollmentError("QTC_CUSTODY_PATH_INVALID")
+    allowed_owners = {owner, 0, *additional_owners}
     current = candidate if candidate.is_dir() else candidate.parent
     while True:
         try:
@@ -971,7 +973,7 @@ def _check_ancestor_custody(path: Path, owner: int) -> None:
         mode = stat.S_IMODE(info.st_mode)
         sticky = bool(info.st_mode & stat.S_ISVTX)
         if (current.is_symlink() or not stat.S_ISDIR(info.st_mode)
-                or info.st_uid not in {owner, 0}
+                or info.st_uid not in allowed_owners
                 or mode & 0o022 and not sticky):
             raise EnrollmentError("QTC_CUSTODY_ANCESTOR_INVALID")
         if current == current.parent:
@@ -1038,13 +1040,14 @@ def _review_package_expected_files() -> set[str]:
 
 
 def _review_package_snapshot(package: Path, *, require_digest: bool = False,
-                             owner: int | None = None) -> dict[str, _VerifiedFile]:
+                             owner: int | None = None,
+                             ancestor_owners: tuple[int, ...] = ()) -> dict[str, _VerifiedFile]:
     """Read one custody-checked package snapshot for identity and signing."""
     package = package.expanduser()
     if (not package.is_absolute() or package.is_symlink() or not package.is_dir()):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_INVALID")
     owner = os.geteuid() if owner is None else owner
-    _check_ancestor_custody(package, owner)
+    _check_ancestor_custody(package, owner, additional_owners=ancestor_owners)
     root_info = package.lstat()
     if (root_info.st_uid != owner or root_info.st_nlink < 2
             or stat.S_IMODE(root_info.st_mode) & 0o022):
@@ -1084,9 +1087,10 @@ def _package_identity_from_snapshot(snapshot: dict[str, _VerifiedFile]) -> str:
                      "files": sorted(files, key=lambda item: item["path"])})
 
 
-def _review_package_identity(package: Path) -> str:
+def _review_package_identity(package: Path, *, ancestor_owners: tuple[int, ...] = ()) -> str:
     """Hash one complete custody-checked package snapshot."""
-    return _package_identity_from_snapshot(_review_package_snapshot(package))
+    return _package_identity_from_snapshot(
+        _review_package_snapshot(package, ancestor_owners=ancestor_owners))
 
 
 def _legacy_owner_procedure(plan: dict, package_name: str) -> str:
@@ -1762,7 +1766,11 @@ def prepare_review_package(root: Path, destination: Path,
                  _owner_procedure(plan, str(target)).encode("utf-8"))
     artifact_paths = list(REVIEW_ARTIFACTS)
     artifact_digests = {relative: _file_digest(target / relative) for relative in artifact_paths}
-    package_identity = _review_package_identity(target)
+    package_ancestor_owners = ()
+    if existing_host_upgrade:
+        package_ancestor_owners = (plan["first_enrollment"]["executor_uid"],)
+    package_identity = _review_package_identity(
+        target, ancestor_owners=package_ancestor_owners)
     artifact_digests.update({
         "package_identity": package_identity,
         "plan_digest": _plan_digest(plan),
