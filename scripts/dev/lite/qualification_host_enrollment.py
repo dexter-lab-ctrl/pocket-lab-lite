@@ -1033,15 +1033,19 @@ def _read_verified_file(path: Path, *, owner: int, private: bool = False,
         os.close(fd)
 
 
-def _review_package_expected_files() -> set[str]:
+def _review_package_expected_files(bundle_files: set[str] | None = None) -> set[str]:
     expected = set(REVIEW_ARTIFACTS) | {"digests.json", SOURCE_MATERIALIZATION_RELATIVE}
-    expected.update("bundle/" + relative for relative in qtc.REQUIRED_BUNDLE_FILES)
+    expected.update("bundle/" + relative for relative in
+                    (qtc.REQUIRED_BUNDLE_FILES if bundle_files is None
+                     else sorted(bundle_files)))
     return expected
 
 
 def _review_package_snapshot(package: Path, *, require_digest: bool = False,
                              owner: int | None = None,
-                             ancestor_owners: tuple[int, ...] = ()) -> dict[str, _VerifiedFile]:
+                             ancestor_owners: tuple[int, ...] = (),
+                             bundle_files: set[str] | None = None
+                             ) -> dict[str, _VerifiedFile]:
     """Read one custody-checked package snapshot for identity and signing."""
     package = package.expanduser()
     if (not package.is_absolute() or package.is_symlink() or not package.is_dir()):
@@ -1052,7 +1056,7 @@ def _review_package_snapshot(package: Path, *, require_digest: bool = False,
     if (root_info.st_uid != owner or root_info.st_nlink < 2
             or stat.S_IMODE(root_info.st_mode) & 0o022):
         raise EnrollmentError("QTC_REVIEW_PACKAGE_METADATA_INVALID")
-    expected = _review_package_expected_files()
+    expected = _review_package_expected_files(bundle_files)
     if not require_digest:
         expected.discard("digests.json")
     snapshot: dict[str, _VerifiedFile] = {}
@@ -1077,6 +1081,45 @@ def _review_package_snapshot(package: Path, *, require_digest: bool = False,
     if set(snapshot) != expected:
         raise EnrollmentError("QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID")
     return snapshot
+
+
+def _upgrade_bootstrap_input_snapshot() -> dict[str, _VerifiedFile]:
+    """Read the fixed predecessor package, including one historical bundle shape.
+
+    A stable installed predecessor may have been approved before the current
+    source added reviewed publisher files.  Its own bundle manifest is the
+    only compatibility source for that older membership; the normal pending
+    replacement package path continues to require the current bundle closure.
+    """
+    try:
+        return _review_package_snapshot(
+            UPGRADE_INPUT_PACKAGE, require_digest=True, owner=PUBLISHER_OWNER)
+    except EnrollmentError as exc:
+        if str(exc) != "QTC_REVIEW_PACKAGE_MEMBERSHIP_INVALID":
+            raise
+    manifest_path = UPGRADE_INPUT_PACKAGE / "bundle-manifest.json"
+    observed = _read_verified_file(
+        manifest_path, owner=PUBLISHER_OWNER, private=True,
+        code="QTC_UPGRADE_BOOTSTRAP_HISTORICAL_MANIFEST_INVALID")
+    try:
+        manifest = p.decode(observed.data or b"")
+    except (TypeError, ValueError) as exc:
+        raise EnrollmentError(
+            "QTC_UPGRADE_BOOTSTRAP_HISTORICAL_MANIFEST_INVALID") from exc
+    bundle_files = manifest.get("file_digests") if isinstance(manifest, dict) else None
+    if not isinstance(bundle_files, dict) or not bundle_files:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORICAL_MANIFEST_INVALID")
+    for relative, value in bundle_files.items():
+        parts = Path(relative).parts if isinstance(relative, str) else ()
+        if (not isinstance(relative, str) or not relative or "\\" in relative
+                or Path(relative).is_absolute() or any(
+                    part in {"", ".", ".."} for part in parts)
+                or not isinstance(value, str)
+                or not __import__("re").fullmatch(r"[a-f0-9]{64}", value)):
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORICAL_MANIFEST_INVALID")
+    return _review_package_snapshot(
+        UPGRADE_INPUT_PACKAGE, require_digest=True, owner=PUBLISHER_OWNER,
+        bundle_files=set(bundle_files))
 
 
 def _package_identity_from_snapshot(snapshot: dict[str, _VerifiedFile]) -> str:
@@ -3047,10 +3090,12 @@ def _upgrade_bootstrap_state_read() -> dict | None:
     return value
 
 
-def _publisher_source_digest(source_root: Path) -> str:
+def _publisher_source_digest(source_root: Path,
+                             required_files: set[str] | None = None) -> str:
     _fixed_directory(source_root, code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
     values = {}
-    for relative in qtc.REQUIRED_BUNDLE_FILES:
+    for relative in (qtc.REQUIRED_BUNDLE_FILES if required_files is None
+                     else sorted(required_files)):
         path = source_root / relative
         _fixed_regular(path, mode=0o600,
                        code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
@@ -3128,7 +3173,9 @@ def _stable_upgrade_bootstrap_base(current_package_identity: str,
             or p.digest(current_plan["bundle"]) != previous.get("bundle_digest")):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_STABLE_BINDING_INVALID")
     _verify_publisher_source(current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
-    if _publisher_source_digest(UPGRADE_PUBLISHER_SOURCE_ROOT) != \
+    if _publisher_source_digest(
+            UPGRADE_PUBLISHER_SOURCE_ROOT,
+            required_files=set(current_plan["bundle"]["file_digests"])) != \
             p.digest(current_plan["bundle"]["file_digests"]):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_STABLE_PUBLISHER_INVALID")
     if _file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(OWNER_APPROVAL_PUBLIC_KEY_PATH):
@@ -3172,8 +3219,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     if bootstrap_state is not None:
         if bootstrap_state["status"] == "REFRESHING":
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_RECONCILIATION_REQUIRED")
-        snapshot = _review_package_snapshot(
-            UPGRADE_INPUT_PACKAGE, require_digest=True, owner=PUBLISHER_OWNER)
+        snapshot = _upgrade_bootstrap_input_snapshot()
         current_input_identity = _package_identity_from_snapshot(snapshot)
         if current_input_identity == expected_package_digest:
             if bootstrap_state["replacement_package_identity"] != expected_package_digest:
@@ -3194,8 +3240,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             transition_mode = "existing-host-upgrade"
             bootstrap_rollover = True
 
-    current_snapshot = _review_package_snapshot(
-        UPGRADE_INPUT_PACKAGE, require_digest=True, owner=PUBLISHER_OWNER)
+    current_snapshot = _upgrade_bootstrap_input_snapshot()
     current_package_identity = _package_identity_from_snapshot(current_snapshot)
     if stable_base is None:
         current_upgrade = _upgrade_state_read()
@@ -3228,7 +3273,10 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             _verify_publisher_source(
                 current_values["plan"], source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
             if (bootstrap_state is not None
-                    and _publisher_source_digest(UPGRADE_PUBLISHER_SOURCE_ROOT)
+                    and _publisher_source_digest(
+                        UPGRADE_PUBLISHER_SOURCE_ROOT,
+                        required_files=set(current_values["plan"]["bundle"][
+                            "file_digests"]))
                     != bootstrap_state["replacement_publisher_source_digest"]):
                 raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
             if (bootstrap_state is not None
@@ -3253,7 +3301,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             if base_plan.get("plan_id") != current_values["plan"].get("plan_id"):
                 raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
             previous_source_digest = _publisher_source_digest(
-                UPGRADE_PUBLISHER_SOURCE_ROOT)
+                UPGRADE_PUBLISHER_SOURCE_ROOT,
+                required_files=set(current_values["plan"]["bundle"]["file_digests"]))
             bootstrap_rollover = bootstrap_state is not None
         else:
             current_package_identity = stable_base["package_identity"]
@@ -3264,7 +3313,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         base_package_identity = stable_base["package_identity"]
         base_plan = stable_base["plan"]
         previous_source_digest = _publisher_source_digest(
-            UPGRADE_PUBLISHER_SOURCE_ROOT)
+            UPGRADE_PUBLISHER_SOURCE_ROOT,
+            required_files=set(base_plan["bundle"]["file_digests"]))
 
     if not qtc._hex(base_transaction_id, 64) or not qtc._hex(base_package_identity, 64):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
