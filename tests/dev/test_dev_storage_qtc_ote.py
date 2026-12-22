@@ -393,3 +393,6 @@ def test_administrator_service_can_reconcile_only_the_fixed_containment_cgroup()
     unit = (ROOT / "services/systemd/pocketlab-qualification-admin.service").read_text(encoding="utf-8")
     assert "ProtectControlGroups=yes" in unit
     assert "/sys/fs/cgroup/pocketlab-qualification" in unit
+    assert "RestrictNamespaces=net" in unit
+    assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK" in unit
+    assert "CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETUID CAP_SETGID CAP_NET_ADMIN CAP_SYS_ADMIN" in unit
