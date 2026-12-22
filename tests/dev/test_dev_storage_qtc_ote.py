@@ -387,3 +387,9 @@ def test_required_bundle_includes_artifact_observation_contract_and_service_unit
     assert "services/systemd/pocketlab-qualification-producer-reviewer.service" in manifest["required_files"]
     assert "services/systemd/pocketlab-qualification-containment-launcher.service" in manifest["required_files"]
     assert "services/systemd/pocketlab-qualification-containment-launcher.socket" in manifest["required_files"]
+
+
+def test_administrator_service_can_reconcile_only_the_fixed_containment_cgroup():
+    unit = (ROOT / "services/systemd/pocketlab-qualification-admin.service").read_text(encoding="utf-8")
+    assert "ProtectControlGroups=yes" in unit
+    assert "/sys/fs/cgroup/pocketlab-qualification" in unit

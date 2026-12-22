@@ -27,7 +27,7 @@ MemoryDenyWriteExecute=yes
 RestrictNamespaces=yes
 RestrictAddressFamilies=AF_UNIX
 CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETUID CAP_SETGID
-ReadWritePaths=/opt/pocketlab-qualification /etc/pocketlab-lite /etc/systemd/system /etc/passwd /etc/group /etc/shadow /etc/gshadow /var/lib/pocketlab-qualification /run/pocketlab-qualification
+ReadWritePaths=/opt/pocketlab-qualification /etc/pocketlab-lite /etc/systemd/system /etc/passwd /etc/group /etc/shadow /etc/gshadow /var/lib/pocketlab-qualification /run/pocketlab-qualification /sys/fs/cgroup/pocketlab-qualification
 MemoryMax=256M
 TasksMax=64
 
