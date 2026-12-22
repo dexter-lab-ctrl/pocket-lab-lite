@@ -738,13 +738,60 @@ def test_service_start_recovery_binds_workspace_continuity_and_prior_lineage(
     assert recovery["prior_recovery_transaction_id"] == prior_transaction_id
     assert recovery["prior_recovery_digest"] == p.digest(old_recovery)
 
-    details["qli_policy"]["workspace"] = "q" * 64
-    details["qli_policy"]["c3"]["workspace"] = "q" * 64
-    details["qli_policy"]["anchor"]["workspace"] = "q" * 64
+    normal_previous = dict(current_previous)
+    normal_previous["plan_id"] = failed_transaction_id
+    normal_details = dict(details)
+    normal_details["publication"] = dict(publication)
+    normal_details["publication"]["plan_id"] = failed_transaction_id
+    normal_details["enrollment"] = dict(enrollment_state)
+    normal_details["enrollment"]["plan_id"] = failed_transaction_id
+    normal_details["enrollment"]["reason_codes"] = ["P4_ANCHOR_UNAVAILABLE"]
+    normal_details["enrollment"]["phases"] = {
+        "07_readiness": {"status": "BLOCKED",
+                         "reason_codes": ["P4_ANCHOR_UNAVAILABLE"]}
+    }
+    monkeypatch.setattr(enrollment, "_historical_installation_binding",
+                        lambda: (normal_previous, normal_details))
+    normal_replacement = dict(failed_replacement)
+    normal_replacement["plan_id"] = failed_transaction_id
+    normal_state = enrollment._upgrade_state_new(
+        failed_transaction_id, normal_previous, normal_replacement)
+    normal_state.update(
+        status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
+        reason_codes=["P4_ANCHOR_UNAVAILABLE"],
+        effects=["historical_installation_preserved",
+                 "replacement_publication_verified", "replacement_source_materialized",
+                 "enrollment_reconciliation_started"],
+    )
+    normal_state = enrollment._record_upgrade_failure(
+        normal_state, "P4_ANCHOR_UNAVAILABLE", phase="07_readiness")
+    (enrollment.UPGRADE_TRANSACTION_ROOT / failed_transaction_id).mkdir(
+        mode=0o700, parents=True, exist_ok=True)
+    normal_plan = dict(upgrade_plan)
+    normal_plan["plan_id"] = "c" * 64
+    normal_plan["scope"] = dict(upgrade_plan["scope"])
+    normal_plan["scope"]["interrupted_upgrade"] = {
+        "failed_transaction_id": failed_transaction_id,
+        "failed_package_identity": normal_replacement["package_identity"],
+        "failed_plan_id": normal_replacement["plan_id"],
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(normal_state),
+    }
+    _previous, normal_bound = enrollment._service_start_recovery_binding(
+        normal_plan, "d" * 64, normal_state)
+    assert normal_bound["recovery"]["mode"] == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+    assert normal_bound["recovery"]["prior_recovery_transaction_id"] == \
+        failed_transaction_id
+
+    normal_details["qli_policy"]["workspace"] = "q" * 64
+    normal_details["qli_policy"]["c3"]["workspace"] = "q" * 64
+    normal_details["qli_policy"]["anchor"]["workspace"] = "q" * 64
     with pytest.raises(enrollment.EnrollmentError,
                        match="QTC_UPGRADE_RECOVERY_WORKSPACE_CHECKPOINT_INVALID"):
         enrollment._service_start_recovery_binding(
-            upgrade_plan, upgrade_result["package_identity"], state)
+            normal_plan, "d" * 64, normal_state)
 
 
 def test_mutable_service_failure_keeps_recovery_lineage_and_selects_operational_recovery():

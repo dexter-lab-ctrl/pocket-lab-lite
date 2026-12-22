@@ -4779,7 +4779,8 @@ def _service_start_recovery_binding(
         "policy_workspace": qli_policy["workspace"],
         "c3_ledger_workspace": ledger_workspace,
         "cause": (old_recovery.get("observed_failure", {}).get("cause")
-                  if isinstance(old_recovery.get("observed_failure"), dict)
+                  if (isinstance(old_recovery, dict)
+                      and isinstance(old_recovery.get("observed_failure"), dict))
                   else ("normal-existing-host-upgrade-operational-failure"
                         if old_recovery is None else None)),
     }
