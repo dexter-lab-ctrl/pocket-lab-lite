@@ -27,7 +27,12 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictNamespaces=yes
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
-CapabilityBoundingSet=
+# nftables exposes the fixed namespace readback through NETLINK_NETFILTER.
+# Keep the observer non-root and grant only the capability required for that
+# read-only, source-fixed query; CAP_SYS_ADMIN and all other capabilities stay
+# absent.
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
 ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification
 MemoryMax=256M
 TasksMax=32

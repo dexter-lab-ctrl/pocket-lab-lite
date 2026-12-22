@@ -107,6 +107,13 @@ def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
         ROOT / "services/systemd/pocketlab-qualification-containment-observer.service"
     ).read_text(encoding="utf-8")
     assert "namespace_path=None" in observer
+    observer_service = (
+        ROOT / "services/systemd/pocketlab-qualification-containment-observer.service"
+    ).read_text(encoding="utf-8")
+    assert "CapabilityBoundingSet=CAP_NET_ADMIN" in observer_service
+    assert "AmbientCapabilities=CAP_NET_ADMIN" in observer_service
+    assert "CapabilityBoundingSet=CAP_SYS_ADMIN" not in observer_service
+    assert "AmbientCapabilities=CAP_SYS_ADMIN" not in observer_service
     launcher_service = (ROOT / "services/systemd/pocketlab-qualification-containment-launcher.service").read_text(
         encoding="utf-8"
     )
