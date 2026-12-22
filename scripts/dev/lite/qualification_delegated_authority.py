@@ -102,10 +102,13 @@ def _record(policy: dict, qli_policy: dict, qli_digest: str, checked: dict,
         "tree": qli_policy["source_tree"],
         "dirty": False,
     }
-    if (not isinstance(source, dict) or set(source) != {"repository", "branch", "commit", "tree", "dirty"}
-            or source != actual or source["repository"] not in {
+    if (not isinstance(source, dict)
+            or set(source) != {"repository", "branch", "commit", "tree", "dirty"}
+            or source["repository"] not in {
                 qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}
             or source["branch"] != qtc.BRANCH or source["dirty"] is not False
+            or source["commit"] != actual["commit"]
+            or source["tree"] != actual["tree"]
             or not qtc._hex(source["commit"], 40) or not qtc._hex(source["tree"], 40)):
         raise qtc.QTCError("QTC_DELEGATED_SOURCE_BINDING_INVALID")
     artifacts = request["artifact_digests"]

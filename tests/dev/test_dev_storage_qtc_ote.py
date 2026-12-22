@@ -273,6 +273,14 @@ def test_delegated_authority_socket_uses_executor_group_acl_and_peer_uid():
     assert "SO_PEERCRED" in source
 
 
+def test_delegated_authority_accepts_canonical_https_repository_identity():
+    source = _source("qualification_delegated_authority.py")
+    assert '"https://github.com/" + qtc.REPOSITORY' in source
+    assert 'source["commit"] != actual["commit"]' in source
+    assert 'source["tree"] != actual["tree"]' in source
+    assert "source != actual" not in source
+
+
 def test_service_unit_transition_migrates_valid_legacy_v1_record(monkeypatch, tmp_path):
     transition = tmp_path / "service-unit-transition.json"
     legacy_summary = {"replaced": [{"unit": "legacy.service"}], "created": []}
