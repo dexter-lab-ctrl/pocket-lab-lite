@@ -55,8 +55,8 @@ def observe_once() -> dict:
     if namespace_path != enforcement.NAMESPACE_PATH:
         raise qtc.QTCError("QTC_CONTAINMENT_NAMESPACE_PATH_CHANGED")
     namespace_path_identity = enforcement.namespace_identity(namespace_path)
-    launcher = Path(containment["launcher"])
-    launcher_digest = qtc._file_digest(launcher)
+    launcher_path = Path(containment["launcher"])
+    launcher_digest = qtc._file_digest(launcher_path)
     if launcher_digest != containment["launcher_sha256"]:
         raise qtc.QTCError("QTC_CONTAINMENT_LAUNCHER_CHANGED")
     namespace = qtc._namespace_identity()

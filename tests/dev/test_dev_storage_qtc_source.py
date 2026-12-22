@@ -149,6 +149,14 @@ def test_containment_readback_binds_fixed_namespace_and_effective_rules():
     assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK" in unit
 
 
+def test_containment_observer_keeps_launcher_module_callable():
+    observer = _source("qualification_containment_observer.py")
+    assert "import qualification_containment_launcher as launcher" in observer
+    assert 'launcher_path = Path(containment["launcher"])' in observer
+    assert "launcher.request_behavioral_probe(" in observer
+    assert 'launcher = Path(containment["launcher"])' not in observer
+
+
 def test_reviewer_attestation_is_required_before_evidence_signing():
     source = _source("qualification_independent_authority.py")
     assert "verify_reviewer_attestation" in source
