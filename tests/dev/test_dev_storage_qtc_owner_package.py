@@ -1736,6 +1736,92 @@ def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
     assert not enrollment.UPGRADE_PENDING_PACKAGE.exists()
 
 
+def test_unactivated_bootstrap_replacement_binds_exact_failed_checkpoint(
+        monkeypatch, tmp_path
+):
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    owner_key = enrollment.OWNER_APPROVAL_PUBLIC_KEY_PATH
+    owner_key.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    owner_key.write_text("a" * 64, encoding="ascii")
+    owner_key.chmod(0o600)
+    enrollment.UPGRADE_INPUT_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shutil.copyfile(owner_key, enrollment.UPGRADE_INPUT_PUBLIC_KEY)
+    os.chmod(enrollment.UPGRADE_INPUT_PUBLIC_KEY, 0o600)
+
+    previous = {
+        "package_identity": "1" * 64,
+        "plan_id": "2" * 64,
+        "plan_digest": "3" * 64,
+        "bundle_digest": "4" * 64,
+        "source_bundle_digest": "5" * 64,
+        "source_commit": "6" * 40,
+        "source_tree": "7" * 40,
+        "publication_transaction_id": "8" * 64,
+    }
+    current_plan = _fake_plan()
+    current_plan["scope"] = dict(current_plan["scope"])
+    current_plan["scope"]["purpose"] = enrollment.EXISTING_HOST_UPGRADE_PURPOSE
+    current_plan["scope"]["existing_installation"] = previous
+    current_plan["plan_id"] = enrollment._plan_identity(current_plan)
+
+    failed_transaction_id = "f" * 64
+    failed_package_identity = "e" * 64
+    failed = {
+        "package_identity": failed_package_identity,
+        "plan_id": failed_transaction_id,
+        "plan_digest": "9" * 64,
+        "bundle_digest": "a" * 64,
+        "source_bundle_digest": "b" * 64,
+        "source_commit": "c" * 40,
+        "source_tree": "d" * 40,
+    }
+    state = enrollment._upgrade_state_new(
+        failed_transaction_id, previous, failed)
+    state.update(
+        status="RECONCILIATION_REQUIRED", phase="RECONCILIATION_REQUIRED",
+        effects=["historical_installation_preserved",
+                 "replacement_publication_verified",
+                 "replacement_source_materialized",
+                 "enrollment_reconciliation_started"],
+        production_access=False, qualification_execution="not_started",
+    )
+    state = enrollment._record_upgrade_failure(
+        state, "P4_ANCHOR_UNAVAILABLE", phase="07_readiness")
+    interrupted_upgrade = {
+        "failed_transaction_id": failed_transaction_id,
+        "failed_package_identity": failed_package_identity,
+        "failed_plan_id": failed_transaction_id,
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(state),
+    }
+    current_plan["scope"]["interrupted_upgrade"] = interrupted_upgrade
+
+    monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: state)
+    monkeypatch.setattr(
+        enrollment, "_load_review_package", lambda *_args, **_kwargs: {
+            "plan": current_plan,
+        })
+    monkeypatch.setattr(enrollment, "_verify_publisher_source", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        enrollment, "_publisher_source_digest", lambda *args, **kwargs: "b" * 64)
+    bootstrap_state = {
+        "status": "REFRESHED",
+        "failed_transaction_id": failed_transaction_id,
+        "base_transaction_id": failed_transaction_id,
+        "replacement_package_identity": "1" * 64,
+        "replacement_publisher_source_digest": "b" * 64,
+    }
+
+    bound = enrollment._unactivated_upgrade_bootstrap_base(
+        "1" * 64, {}, bootstrap_state)
+
+    assert bound["transaction_id"] == failed_transaction_id
+    assert bound["package_identity"] == "1" * 64
+    assert bound["previous"] == previous
+    assert bound["interrupted_upgrade"] == interrupted_upgrade
+
+
 def test_historical_service_start_contract_accepts_preserved_package_contract():
     current = enrollment._upgrade_contract()
     preserved = dict(current)

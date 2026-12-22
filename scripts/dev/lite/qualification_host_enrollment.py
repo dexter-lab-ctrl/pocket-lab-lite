@@ -3206,6 +3206,89 @@ def _stable_upgrade_bootstrap_base(current_package_identity: str,
     }
 
 
+def _unactivated_upgrade_bootstrap_base(
+        current_package_identity: str,
+        current_snapshot: dict[str, _VerifiedFile],
+        bootstrap_state: dict) -> dict | None:
+    """Bind a previously refreshed but unsigned package for safe replacement.
+
+    A bootstrap refresh may complete before Owner authorization.  If a source
+    correction is then required, the protected installation still points at
+    the failed transaction while the fixed input path points at that unsigned
+    bootstrap package.  Permit one more fixed-path rollover only when that
+    package and the protected failed state are exactly the same checkpoint.
+    """
+    if (bootstrap_state.get("status") != "REFRESHED"
+            or bootstrap_state.get("replacement_package_identity")
+            != current_package_identity):
+        return None
+    if UPGRADE_INPUT_MANIFEST.exists() or UPGRADE_INPUT_MANIFEST.is_symlink():
+        return None
+    current_upgrade = _upgrade_state_read()
+    if (not isinstance(current_upgrade, dict)
+            or current_upgrade.get("status") != "RECONCILIATION_REQUIRED"):
+        return None
+    transaction_id = current_upgrade.get("transaction_id")
+    if (transaction_id != bootstrap_state.get("failed_transaction_id")
+            or transaction_id != bootstrap_state.get("base_transaction_id")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    if _recovery_checkpoint_kind(current_upgrade) not in {
+            UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+            UPGRADE_RECOVERY_ADMIN_READ_MODE,
+            UPGRADE_RECOVERY_SERVICE_START_MODE,
+            UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+    }:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    replacement = current_upgrade.get("replacement")
+    previous = current_upgrade.get("previous")
+    if (not isinstance(replacement, dict)
+            or not isinstance(previous, dict)
+            or replacement.get("package_identity") == current_package_identity):
+        return None
+    if not {"replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started"}.issubset(
+                set(current_upgrade.get("effects") or [])):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+
+    current_values = _load_review_package(
+        UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
+        allow_historical_upgrade_contract=True)
+    current_plan = current_values["plan"]
+    _require_upgrade_plan_target(current_plan, previous)
+    interrupted_upgrade = (current_plan.get("scope") or {}).get(
+        "interrupted_upgrade")
+    expected_interrupted_upgrade = {
+        "failed_transaction_id": transaction_id,
+        "failed_package_identity": replacement.get("package_identity"),
+        "failed_plan_id": replacement.get("plan_id"),
+        "failed_reason_codes": list(current_upgrade.get("reason_codes") or []),
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(current_upgrade),
+    }
+    if interrupted_upgrade != expected_interrupted_upgrade:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    _verify_publisher_source(
+        current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+    if (_publisher_source_digest(
+            UPGRADE_PUBLISHER_SOURCE_ROOT,
+            required_files=set(current_plan["bundle"]["file_digests"]))
+            != bootstrap_state["replacement_publisher_source_digest"]):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
+    _fixed_regular(UPGRADE_INPUT_PUBLIC_KEY, mode=0o600,
+                   code="QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_INVALID")
+    if _file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(
+            OWNER_APPROVAL_PUBLIC_KEY_PATH):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_CONFLICT")
+    return {
+        "transaction_id": transaction_id,
+        "package_identity": current_package_identity,
+        "plan": current_plan,
+        "previous": previous,
+        "interrupted_upgrade": interrupted_upgrade,
+    }
+
+
 def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     """Refresh fixed upgrade custody while preserving the failed publisher."""
     candidate_context = _require_upgrade_bootstrap_context()
@@ -3223,6 +3306,7 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     bootstrap_rollover = False
     transition_mode = "recovery"
     stable_base = None
+    preactivation_base = None
     base_transaction_id = None
     base_package_identity = None
     base_plan = None
@@ -3251,10 +3335,15 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
                     "bootstrap_state": str(UPGRADE_BOOTSTRAP_STATE),
                     "production_access": False, "qualification_execution": "not_started",
                     "sanitized": True}
-        stable_base = _stable_upgrade_bootstrap_base(
-            current_input_identity, snapshot)
+        preactivation_base = _unactivated_upgrade_bootstrap_base(
+            current_input_identity, snapshot, bootstrap_state)
+        stable_base = (preactivation_base if preactivation_base is not None
+                       else _stable_upgrade_bootstrap_base(
+                           current_input_identity, snapshot))
         if stable_base is not None:
-            transition_mode = "existing-host-upgrade"
+            transition_mode = (bootstrap_state.get("transition_mode", "recovery")
+                               if preactivation_base is not None
+                               else "existing-host-upgrade")
             bootstrap_rollover = True
 
     current_snapshot = _upgrade_bootstrap_input_snapshot()
@@ -3325,7 +3414,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             current_package_identity = stable_base["package_identity"]
 
     if stable_base is not None:
-        transition_mode = "existing-host-upgrade"
+        if preactivation_base is None:
+            transition_mode = "existing-host-upgrade"
         base_transaction_id = stable_base["transaction_id"]
         base_package_identity = stable_base["package_identity"]
         base_plan = stable_base["plan"]
@@ -3346,8 +3436,12 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     if (replacement_plan.get("plan_id") == base_plan.get("plan_id")
             or pending_values["upgrade_contract"] != _upgrade_contract()):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_REPLACEMENT_INVALID")
-    if transition_mode == "existing-host-upgrade":
+    if transition_mode == "existing-host-upgrade" or preactivation_base is not None:
         _require_upgrade_plan_target(replacement_plan, stable_base["previous"])
+    if (preactivation_base is not None
+            and replacement_plan.get("scope", {}).get("interrupted_upgrade")
+            != preactivation_base["interrupted_upgrade"]):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     _fixed_regular(OWNER_APPROVAL_PUBLIC_KEY_PATH, mode=0o644,
                    code="QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_INVALID")
     owner_public_key = OWNER_APPROVAL_PUBLIC_KEY_PATH.read_bytes()
@@ -3368,29 +3462,59 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         if pending_children != {"owner-review-package"}:
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PENDING_CONFLICT")
 
-    if UPGRADE_HISTORY_ROOT.exists():
+    archive_root = None
+    if preactivation_base is not None:
+        if not UPGRADE_HISTORY_ROOT.exists():
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
         _fixed_directory(UPGRADE_HISTORY_ROOT)
+        history = UPGRADE_HISTORY_ROOT / base_transaction_id
+        if not history.exists() or history.is_symlink():
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
+        _fixed_directory(history)
+        revisions = history / "bootstrap-revisions"
+        if revisions.exists() or revisions.is_symlink():
+            _fixed_directory(revisions)
+        else:
+            revisions.mkdir(mode=0o700)
+            _fixed_directory(revisions)
+        archive_root = revisions / base_package_identity
+        if archive_root.exists() or archive_root.is_symlink():
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+        archive_root.mkdir(mode=0o700)
+        _fixed_directory(archive_root)
+        archived_bootstrap_state = archive_root / "previous-bootstrap-state.json"
+        _copy_preserved_file(
+            UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
+            expected_digest=bootstrap_state_digest)
+    elif UPGRADE_HISTORY_ROOT.exists():
+        _fixed_directory(UPGRADE_HISTORY_ROOT)
+        history = UPGRADE_HISTORY_ROOT / base_transaction_id
+        if history.exists() or history.is_symlink():
+            _fixed_directory(history)
+            history_children = {path.name for path in history.iterdir()}
+            archived_bootstrap_state = history / "previous-bootstrap-state.json"
+            if (not bootstrap_rollover
+                    or history_children != {"previous-bootstrap-state.json"}
+                    or not archived_bootstrap_state.is_file()
+                    or archived_bootstrap_state.is_symlink()
+                    or _file_digest(archived_bootstrap_state) != bootstrap_state_digest):
+                raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+            _fixed_regular(archived_bootstrap_state, mode=0o600,
+                           code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+        else:
+            history.mkdir(mode=0o700)
+            _fixed_directory(history)
+            archived_bootstrap_state = None
     else:
         UPGRADE_HISTORY_ROOT.mkdir(mode=0o700)
         _fixed_directory(UPGRADE_HISTORY_ROOT)
-    history = UPGRADE_HISTORY_ROOT / base_transaction_id
-    if history.exists() or history.is_symlink():
-        _fixed_directory(history)
-        history_children = {path.name for path in history.iterdir()}
-        archived_bootstrap_state = history / "previous-bootstrap-state.json"
-        if (not bootstrap_rollover
-                or history_children != {"previous-bootstrap-state.json"}
-                or not archived_bootstrap_state.is_file()
-                or archived_bootstrap_state.is_symlink()
-                or _file_digest(archived_bootstrap_state) != bootstrap_state_digest):
-            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
-        _fixed_regular(archived_bootstrap_state, mode=0o600,
-                       code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
-    else:
+        history = UPGRADE_HISTORY_ROOT / base_transaction_id
         history.mkdir(mode=0o700)
         _fixed_directory(history)
         archived_bootstrap_state = None
-    if bootstrap_rollover:
+    if archive_root is None:
+        archive_root = history
+    if bootstrap_rollover and preactivation_base is None:
         archived_bootstrap_state = history / "previous-bootstrap-state.json"
         if not archived_bootstrap_state.exists():
             _copy_preserved_file(
@@ -3433,10 +3557,10 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             _write_json_exclusive(UPGRADE_BOOTSTRAP_STATE, refresh_state,
                                   owner=PUBLISHER_OWNER, mode=0o600)
         moves = (
-            (UPGRADE_INPUT_PACKAGE, history / "owner-review-package"),
-            (UPGRADE_INPUT_MANIFEST, history / "authorized-upgrade-manifest.json"),
-            (UPGRADE_INPUT_PUBLIC_KEY, history / "owner-approval.pub"),
-            (UPGRADE_PUBLISHER_SOURCE_ROOT, history / "publisher-source"),
+            (UPGRADE_INPUT_PACKAGE, archive_root / "owner-review-package"),
+            (UPGRADE_INPUT_MANIFEST, archive_root / "authorized-upgrade-manifest.json"),
+            (UPGRADE_INPUT_PUBLIC_KEY, archive_root / "owner-approval.pub"),
+            (UPGRADE_PUBLISHER_SOURCE_ROOT, archive_root / "publisher-source"),
             (UPGRADE_PENDING_PACKAGE, UPGRADE_INPUT_PACKAGE),
         )
         for source, destination in moves:
