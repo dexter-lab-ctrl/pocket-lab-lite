@@ -3369,7 +3369,19 @@ def _unactivated_upgrade_bootstrap_base(
             "failed_state_digest": p.digest(current_upgrade),
         }
         if interrupted_upgrade != expected_interrupted_upgrade:
-            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+            legacy_checkpoint = (
+                _unit_transition_retry_state_is_bound(current_upgrade)
+                and interrupted_upgrade is None
+                and current_package_identity == replacement.get("package_identity")
+                and current_plan.get("plan_id") == transaction_id
+                and _plan_digest(current_plan) == replacement.get("plan_digest")
+                and p.digest(current_plan["bundle"]) == replacement.get("bundle_digest")
+                and current_plan.get("scope", {}).get("purpose")
+                == EXISTING_HOST_UPGRADE_PURPOSE
+            )
+            if not legacy_checkpoint:
+                raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+            interrupted_upgrade = expected_interrupted_upgrade
     _verify_publisher_source(
         current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
     if (_publisher_source_digest(
