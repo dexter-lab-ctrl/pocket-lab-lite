@@ -2619,6 +2619,16 @@ def _start_services(policy: dict, checked: dict, protocol_policy: dict,
     service_names = [name for name in SERVICE_NAMES
                      if name not in {"administrator", "containment_observer"}]
     try:
+        # A restart cannot safely follow a live-endpoint probe.  systemd may
+        # stop the old process without unlinking its fixed socket, and the new
+        # process must fail closed on that leftover inode.  Stop the approved
+        # restart set first, then let the custody-checked reconciler classify
+        # and remove only endpoints that are now provably stale.
+        if restart_existing:
+            for unit in allowed:
+                subprocess.run(["systemctl", "stop", unit], check=True, timeout=20,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
         endpoint_states = {
             name: _prepare_service_endpoint_for_start(name, checked)
             for name in service_names

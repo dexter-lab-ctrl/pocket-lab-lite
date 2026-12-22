@@ -173,8 +173,10 @@ def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch
         qtc, "_service_readiness",
         lambda *_args, **_kwargs: {"status": "READY"},
     )
-    monkeypatch.setattr(qtc, "_prepare_service_endpoint_for_start",
-                        lambda *_args, **_kwargs: "absent")
+    monkeypatch.setattr(
+        qtc, "_prepare_service_endpoint_for_start",
+        lambda *args, **_kwargs: commands.append(("prepare", args[0])) or "absent",
+    )
     effects = qtc._start_services(
         {"allowed_actions": ["enable_approved_services"]},
         {"administrator": {"uid": os.geteuid()}},
@@ -184,6 +186,21 @@ def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch
 
     restart_commands = [command for command in commands
                         if len(command) >= 2 and command[:2] == ["systemctl", "restart"]]
+    stop_commands = [command for command in commands
+                     if isinstance(command, list) and len(command) >= 2
+                     and command[:2] == ["systemctl", "stop"]]
+    prepare_positions = [index for index, command in enumerate(commands)
+                         if isinstance(command, tuple) and command[0] == "prepare"]
+    stop_positions = [index for index, command in enumerate(commands)
+                      if isinstance(command, list) and len(command) >= 2
+                      and command[:2] == ["systemctl", "stop"]]
+    restart_positions = [index for index, command in enumerate(commands)
+                         if isinstance(command, list) and len(command) >= 2
+                         and command[:2] == ["systemctl", "restart"]]
+    assert stop_commands
+    assert prepare_positions
+    assert restart_positions
+    assert max(stop_positions) < min(prepare_positions) < min(restart_positions)
     assert restart_commands
     assert all(command[1] != "start" for command in commands)
     assert "approved_services_restarted" in effects
