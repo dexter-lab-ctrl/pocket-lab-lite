@@ -20,6 +20,7 @@ import argparse
 import ast
 import base64
 from datetime import datetime, timedelta, timezone
+import grp
 import hashlib
 import ipaddress
 import json
@@ -1174,7 +1175,10 @@ def request_artifact_observation(qli_policy: dict, qli_digest: str,
         "schema_version": "pocketlab-lite.qtc-artifact-observation-request/v1",
         "operation": "observe-artifacts",
         "request_id": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
-        "policy_digest": p.digest(policy),
+        # The producer reviewer is a QL-I service.  Its service entrypoint
+        # is deliberately initialized from the signed QL-I policy, while the
+        # caller still uses the QTC policy for artifact and bundle binding.
+        "policy_digest": qli_digest,
         "repository": REPOSITORY,
         "branch": BRANCH,
         "source_commit": source["commit"],
@@ -2110,15 +2114,17 @@ def _atomic_write(path: Path, value: dict, *, owner: int, mode: int = 0o600) -> 
 
 
 def _reconcile_service_endpoint_parent(parent: Path, service_uid: int,
-                                       executor_gid: int) -> bool:
-    """Give only the configured executor group traversal to one service dir."""
+                                       executor_gid: int,
+                                       endpoint_gid: int | None = None) -> bool:
+    """Give only the fixed peer group traversal to one service directory."""
+    target_gid = executor_gid if endpoint_gid is None else int(endpoint_gid)
     info = _directory(parent, owner=service_uid,
                       code="QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
-    if info.st_gid not in {0, int(service_uid), executor_gid}:
+    if info.st_gid not in {0, int(service_uid), executor_gid, target_gid}:
         _fail("QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
-    if info.st_gid == executor_gid and stat.S_IMODE(info.st_mode) == 0o750:
+    if info.st_gid == target_gid and stat.S_IMODE(info.st_mode) == 0o750:
         return False
-    os.chown(parent, int(service_uid), executor_gid)
+    os.chown(parent, int(service_uid), target_gid)
     os.chmod(parent, 0o750)
     return True
 
@@ -2147,21 +2153,29 @@ def _ensure_directories(policy: dict, checked: dict) -> list[str]:
         parent = Path(service["socket"]).parent
         # The fixed administrator endpoint lives directly below RUN_ROOT,
         # whose root-owned 0755 custody is intentional.  Every other service
-        # endpoint must be traversable by the configured executor so its
-        # operation-specific signed protocol requests can reach the service.
-        # Keep the service as directory owner and grant only executor-group
-        # traversal.  Root remains the only caller admitted to the C3
+        # endpoint must be traversable by its fixed protocol peer so the
+        # operation-specific signed request can reach the service.  Most
+        # endpoints use executor-group traversal; the producer reviewer is
+        # reached by the delegated authority and therefore uses that fixed
+        # service group.  Root remains the only caller admitted to the C3
         # administrative read branch; this changes filesystem reachability,
         # not the SO_PEERCRED authorization contract.
+        endpoint_gid = executor_gid
+        if name == "producer_reviewer":
+            try:
+                endpoint_gid = grp.getgrnam(
+                    SERVICE_ACCOUNTS["delegated_authority"]).gr_gid
+            except KeyError:
+                _fail("QTC_PRODUCER_REVIEWER_DELEGATED_GROUP_INVALID")
         if parent == checked["paths"]["run_root"]:
             continue
         if parent.exists() or parent.is_symlink():
             if _reconcile_service_endpoint_parent(parent, int(service["uid"]),
-                                                  executor_gid):
-                changed.append(name + "_socket_parent_executor_access")
+                                                  executor_gid, endpoint_gid):
+                changed.append(name + "_socket_parent_peer_access")
         else:
             parent.mkdir(mode=0o750, parents=True)
-            os.chown(parent, int(service["uid"]), executor_gid)
+            os.chown(parent, int(service["uid"]), endpoint_gid)
             changed.append(name + "_socket_parent")
     containment_parent = checked["paths"]["containment_record"].parent
     if containment_parent.exists() or containment_parent.is_symlink():

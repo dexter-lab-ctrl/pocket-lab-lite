@@ -85,6 +85,13 @@ def test_delegated_authority_is_purpose_limited_and_replayed_durably():
     assert "shell=True" not in source
 
 
+def test_delegated_authority_uses_signed_policy_source_binding_without_checkout_access():
+    source = _source("qualification_delegated_authority.py")
+    assert '"commit": qli_policy["source_head"]' in source
+    assert '"tree": qli_policy["source_tree"]' in source
+    assert 'qtc.source_identity(Path(qli_policy["checkout"]), allow_non_owner=True)' not in source
+
+
 def test_enrollment_status_and_guidance_are_truthful(monkeypatch, tmp_path):
     monkeypatch.setattr(enrollment, "ENROLLMENT_STATE", tmp_path / "enrollment-state.json")
     value = enrollment.status()

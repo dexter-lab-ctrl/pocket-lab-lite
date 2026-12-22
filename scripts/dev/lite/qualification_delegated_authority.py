@@ -90,7 +90,17 @@ def _record(policy: dict, qli_policy: dict, qli_digest: str, checked: dict,
             or request["trusted_bundle_digest"] != bundle["approval_digest"]):
         raise qtc.QTCError("QTC_DELEGATED_REQUEST_SCOPE_INVALID")
     source = request["candidate_source"]
-    actual = qtc.source_identity(Path(qli_policy["checkout"]), allow_non_owner=True)
+    # The delegated service is intentionally not granted traversal of the
+    # executor-owned checkout.  The signed QTC policy is its authoritative
+    # source binding; the executor-side caller has already performed the
+    # clean-worktree identity check before delegation.
+    actual = {
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "commit": qli_policy["source_head"],
+        "tree": qli_policy["source_tree"],
+        "dirty": False,
+    }
     if (not isinstance(source, dict) or set(source) != {"repository", "branch", "commit", "tree", "dirty"}
             or source != actual or source["repository"] not in {
                 qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}

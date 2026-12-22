@@ -226,6 +226,23 @@ def test_service_endpoint_parents_are_reconciled_for_executor_group(monkeypatch,
     assert os.stat(endpoint_parent).st_mode & 0o777 == 0o750
 
 
+def test_producer_endpoint_parent_can_use_delegated_peer_group(monkeypatch, tmp_path):
+    actual_uid = os.geteuid()
+    executor_gid = os.getegid()
+    delegated_gid = executor_gid + 1
+    endpoint_parent = tmp_path / "producer-reviewer"
+    endpoint_parent.mkdir(mode=0o750)
+    monkeypatch.setattr(qtc.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(qtc, "_directory",
+                        lambda _path, **_kwargs: SimpleNamespace(
+                            st_gid=executor_gid, st_mode=0o40750))
+    assert qtc._reconcile_service_endpoint_parent(
+        endpoint_parent, actual_uid, executor_gid, delegated_gid) is True
+    info = endpoint_parent.stat()
+    assert info.st_gid == delegated_gid
+    assert os.stat(endpoint_parent).st_mode & 0o777 == 0o750
+
+
 def test_fixed_socket_cleanup_removes_only_provably_stale_endpoint(monkeypatch, tmp_path):
     run_root = tmp_path / "run"
     endpoint_parent = run_root / "c3"

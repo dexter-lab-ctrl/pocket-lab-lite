@@ -217,6 +217,16 @@ def test_artifact_digests_require_independent_reviewer_observation():
     assert "observer_key_id" in qtc
 
 
+def test_artifact_observation_uses_qli_policy_digest_for_reviewer_admission():
+    source = _source("qualification_trust_capsule.py")
+    assert '"policy_digest": qli_digest' in source
+
+
+def test_producer_reviewer_artifact_observation_has_freshness_time_support():
+    source = _source("qualification_producer_review.py")
+    assert "from datetime import datetime, timedelta, timezone" in source
+
+
 def test_artifact_manifest_contract_is_fixed_to_reviewer_state():
     schema = json.loads(
         (ROOT / "contracts/dev-storage/qtc-artifact-observation.schema.json").read_text()
