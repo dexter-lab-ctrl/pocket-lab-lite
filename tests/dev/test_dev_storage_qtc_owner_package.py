@@ -823,6 +823,66 @@ def test_reason_code_only_operational_state_is_not_retryable():
     assert enrollment._reconciliation_recovery_mode(state) is None
 
 
+def test_normal_existing_host_operational_failure_supports_exact_retry(
+        monkeypatch, tmp_path
+):
+    """A normal upgrade may resume after a bound phase-07 service repair."""
+    result, _package, _authorized, public_path, _old_plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    enrollment.publish_approved_package(result["package_identity"])
+    monkeypatch.setattr(
+        enrollment, "_protected_plan",
+        lambda: p.decode(enrollment.PROTECTED_PLAN.read_bytes()))
+    monkeypatch.setattr(enrollment, "_require_upgrade_publisher_context", lambda: None)
+    upgrade_result, _upgrade_package, upgrade_plan = _prepare_upgrade_package(
+        monkeypatch, tmp_path)
+    enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path, tmp_path / "owner.key")
+    enrollment.upgrade_approved_package(upgrade_result["package_identity"])
+
+    def materialize_fixture(_bundle, destination, plan, *, owner):
+        destination.mkdir(mode=0o700, parents=True)
+        (destination / ".git").mkdir(mode=0o700)
+        return {"status": "SOURCE_MATERIALIZATION_PUBLISHED",
+                "source": plan["source_identity"], "owner": owner}
+
+    monkeypatch.setattr(enrollment, "_materialize_git_bundle", materialize_fixture)
+    monkeypatch.setattr(enrollment, "_ensure_upgrade_enrollment_entrypoint",
+                        lambda *args, **kwargs: None)
+    enrollment.materialize_staged_source()
+    state = p.decode(enrollment.UPGRADE_STATE.read_bytes())
+    state["effects"] = sorted(set(state["effects"] + [
+        "enrollment_reconciliation_started"]))
+    enrollment._upgrade_state_write(state)
+    failed = enrollment._record_upgrade_failure(
+        state, "P4_ANCHOR_UNAVAILABLE", phase="07_readiness")
+
+    assert "recovery" not in failed
+    assert enrollment._normal_operational_retry_state_is_bound(failed)
+    assert enrollment._recovery_checkpoint_kind(failed) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+    assert enrollment._reconciliation_recovery_mode(failed) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+    reused_authorization = enrollment.authorize_upgrade(
+        upgrade_result["package_identity"], public_path,
+        tmp_path / "not-read-on-exact-retry.key")
+    assert reused_authorization["status"] == "OWNER_UPGRADE_AUTHORIZATION_REUSED"
+    assert enrollment.upgrade_approved_package(
+        upgrade_result["package_identity"])["status"] == "UPGRADE_PUBLICATION_REUSED"
+    monkeypatch.setattr(
+        qtc, "source_identity",
+        lambda *_args, **_kwargs: {
+            "repository": qtc.REPOSITORY, "branch": qtc.BRANCH,
+            "commit": upgrade_plan["source_identity"]["commit"],
+            "tree": upgrade_plan["source_identity"]["tree"], "dirty": False,
+        })
+    monkeypatch.setattr(enrollment, "_verify_protected_git_source",
+                        lambda *args, **kwargs: None)
+    assert enrollment.materialize_staged_source()["status"] == \
+        "SOURCE_MATERIALIZATION_REUSED"
+
+
 def test_source_contract_checkpoint_requires_complete_current_lineage():
     transaction_id = "a" * 64
     state = {
@@ -1930,6 +1990,63 @@ def test_existing_host_upgrade_plan_binds_completed_predecessor_and_executor(
     assert plan["scope"]["previous_source_identity"] == current_plan["source_identity"]
     assert plan["first_enrollment"]["executor_uid"] == 1000
     assert calls["executor_uid"] == 1000
+    assert plan["plan_id"] == enrollment._plan_identity(plan)
+
+
+def test_existing_host_upgrade_plan_binds_normal_failed_transaction(
+        monkeypatch, tmp_path
+):
+    current_plan = _fake_plan()
+    current_plan["first_enrollment"] = {"executor_uid": 1000}
+    current_plan["plan_id"] = enrollment._plan_identity(current_plan)
+    previous = {
+        "package_identity": "1" * 64,
+        "plan_id": current_plan["plan_id"],
+        "plan_digest": enrollment._plan_digest(current_plan),
+        "bundle_digest": p.digest(current_plan["bundle"]),
+        "source_bundle_digest": current_plan["bundle"]["source_materialization"]["sha256"],
+        "source_commit": current_plan["source_identity"]["commit"],
+        "source_tree": current_plan["source_identity"]["tree"],
+        "publication_transaction_id": "2" * 64,
+    }
+    replacement = enrollment._upgrade_replacement_binding(
+        current_plan, previous["package_identity"], enrollment._upgrade_contract())
+    failure = {"code": "P4_ANCHOR_UNAVAILABLE", "phase": "07_readiness",
+               "attempt": 1, "recorded_at": "fixture", "resumable": True}
+    state = {
+        "schema_version": enrollment.UPGRADE_STATE_VERSION,
+        "status": "RECONCILIATION_REQUIRED", "phase": "RECONCILIATION_REQUIRED",
+        "transaction_id": current_plan["plan_id"], "previous": previous,
+        "replacement": replacement, "preserved_paths": [],
+        "effects": ["historical_installation_preserved",
+                     "replacement_publication_verified",
+                     "replacement_source_materialized",
+                     "enrollment_reconciliation_started"],
+        "reason_codes": [failure["code"]], "operational_failure": failure,
+        "attempt_history": [failure], "resumable": True,
+        "production_access": False, "qualification_execution": "not_started",
+        "sanitized": True,
+    }
+    monkeypatch.setattr(
+        enrollment, "_historical_installation_binding",
+        lambda: (previous, {"plan": current_plan}),
+    )
+    monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: state)
+    replacement_plan = _fake_plan()
+    replacement_plan["first_enrollment"] = {"executor_uid": 1000}
+    monkeypatch.setattr(enrollment, "_plan_body", lambda _root, **_kwargs: replacement_plan)
+    (tmp_path / "repo").mkdir()
+    plan = enrollment._upgrade_plan_body(tmp_path / "repo")
+
+    assert plan["scope"]["purpose"] == enrollment.EXISTING_HOST_UPGRADE_PURPOSE
+    assert plan["scope"]["interrupted_upgrade"] == {
+        "failed_transaction_id": state["transaction_id"],
+        "failed_package_identity": replacement["package_identity"],
+        "failed_plan_id": replacement["plan_id"],
+        "failed_reason_codes": ["P4_ANCHOR_UNAVAILABLE"],
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(state),
+    }
     assert plan["plan_id"] == enrollment._plan_identity(plan)
 
 

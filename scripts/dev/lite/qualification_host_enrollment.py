@@ -603,13 +603,28 @@ def _upgrade_plan_body(root: Path, *, source_materialization_output: Path | None
     if not isinstance(current_plan, dict):
         raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PLAN_INVALID")
     current_state = _upgrade_state_read()
+    interrupted_upgrade = None
     if (isinstance(current_state, dict)
             and current_state.get("status") in {
                 "PREPARED", "HISTORICAL_PRESERVED", "PUBLISHED",
                 "SOURCE_MATERIALIZED", "ENROLLMENT_RECONCILIATION",
-                "RECONCILIATION_REQUIRED", "ROLLING_BACK",
+                "ROLLING_BACK",
             }):
         raise EnrollmentError("QTC_UPGRADE_ACTIVE_TRANSACTION")
+    if (isinstance(current_state, dict)
+            and current_state.get("status") == "RECONCILIATION_REQUIRED"):
+        if not _normal_operational_retry_state_is_bound(current_state):
+            raise EnrollmentError("QTC_UPGRADE_ACTIVE_TRANSACTION")
+        replacement = current_state["replacement"]
+        failure = current_state["operational_failure"]
+        interrupted_upgrade = {
+            "failed_transaction_id": current_state["transaction_id"],
+            "failed_package_identity": replacement["package_identity"],
+            "failed_plan_id": replacement["plan_id"],
+            "failed_reason_codes": [failure["code"]],
+            "failed_phase": failure["phase"],
+            "failed_state_digest": p.digest(current_state),
+        }
     first = current_plan.get("first_enrollment")
     if (not isinstance(first, dict)
             or not isinstance(first.get("executor_uid"), int)
@@ -638,6 +653,8 @@ def _upgrade_plan_body(root: Path, *, source_materialization_output: Path | None
         "previous_plan_id": current_plan.get("plan_id"),
         "previous_source_identity": current_plan.get("source_identity"),
     })
+    if interrupted_upgrade is not None:
+        scope["interrupted_upgrade"] = interrupted_upgrade
     plan["scope"] = scope
     plan["required_operations"] = [
         "verify the exact protected publication, enrollment and policy predecessor binding",
@@ -3647,15 +3664,81 @@ def _latest_operational_failure(upgrade_state: dict) -> str | None:
     return _operational_failure_code(upgrade_state)
 
 
+def _normal_operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
+    """Recognize a normal upgrade paused only by a bounded phase-07 failure.
+
+    A normal existing-host upgrade is signed before enrollment runs, so its
+    immutable authorization has no recovery object.  The mutable upgrade
+    state may still become retryable after a repairable operational failure,
+    but only after the complete publication/materialization effects,
+    transaction binding and failure record are present.  This is deliberately
+    narrower than accepting a reason code or ``resumable`` flag alone.
+    """
+    if (not isinstance(upgrade_state, dict)
+            or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"
+            or upgrade_state.get("resumable") is not True
+            or "recovery" in upgrade_state
+            or "operational_failure" not in upgrade_state):
+        return False
+    reasons = upgrade_state.get("reason_codes")
+    failure = upgrade_state.get("operational_failure")
+    replacement = upgrade_state.get("replacement")
+    previous = upgrade_state.get("previous")
+    transaction_id = upgrade_state.get("transaction_id")
+    if (not isinstance(reasons, list) or len(reasons) != 1
+            or not _is_repairable_operational_failure(reasons[0])
+            or not isinstance(failure, dict)
+            or failure.get("code") != reasons[0]
+            or failure.get("phase") != "07_readiness"
+            or not isinstance(failure.get("attempt"), int)
+            or failure["attempt"] < 1
+            or not isinstance(upgrade_state.get("attempt_history"), list)
+            or not upgrade_state["attempt_history"]
+            or upgrade_state["attempt_history"][-1] != failure
+            or not isinstance(transaction_id, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", transaction_id)
+            or not isinstance(replacement, dict)
+            or replacement.get("plan_id") != transaction_id
+            or not isinstance(replacement.get("package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["package_identity"])
+            or not isinstance(replacement.get("plan_id"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["plan_id"])):
+        return False
+    required_previous = {
+        "package_identity", "plan_id", "plan_digest", "bundle_digest",
+        "source_bundle_digest", "source_commit", "source_tree",
+        "publication_transaction_id",
+    }
+    if (not isinstance(previous, dict)
+            or not required_previous.issubset(previous)
+            or not all(isinstance(previous[key], str) and previous[key]
+                       for key in required_previous)):
+        return False
+    required_effects = {
+        "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    return required_effects.issubset(set(upgrade_state.get("effects") or []))
+
+
 def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
     """Require durable lineage/effect predicates before an operational retry.
 
     The reason code is only the latest observation.  Retry admission also
     requires the preserved replacement, completed publication/materialization
-    effects and the development-only execution boundary.  This accepts the
-    legacy checkpoint written before ``operational_failure`` was added while
-    still rejecting a hand-built reason-code-only state.
+    effects and the development-only execution boundary.  A normal upgrade
+    without a recovery object is admitted only through the stricter
+    ``_normal_operational_retry_state_is_bound`` predicate below; recovery
+    transactions continue through the historical recovery-object checks.
     """
+    if _normal_operational_retry_state_is_bound(upgrade_state):
+        return True
     if (not isinstance(upgrade_state, dict)
             or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
             or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
@@ -3704,7 +3787,7 @@ def _operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
                 r"[a-f0-9]{64}", replacement["plan_id"])):
         return False
     required_effects = {
-        "failed_upgrade_preserved", "historical_installation_preserved",
+        "historical_installation_preserved",
         "replacement_publication_verified", "replacement_source_materialized",
         "enrollment_reconciliation_started",
     }
@@ -3894,6 +3977,8 @@ def _recovery_checkpoint_kind(upgrade_state: dict | None) -> str | None:
             and isinstance(recovery, dict)
             and recovery.get("mode") == UPGRADE_RECOVERY_ADMIN_READ_MODE):
         return UPGRADE_RECOVERY_SERVICE_START_MODE
+    if _normal_operational_retry_state_is_bound(upgrade_state):
+        return UPGRADE_RECOVERY_OPERATIONAL_MODE
     if _source_contract_retry_state_is_bound(upgrade_state):
         return UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
     if (_operational_retry_state_is_bound(upgrade_state)
@@ -3914,7 +3999,9 @@ def _reconciliation_recovery_mode(upgrade_state: dict | None) -> str | None:
         return None
     recovery = upgrade_state.get("recovery")
     if not isinstance(recovery, dict):
-        return None
+        return (UPGRADE_RECOVERY_OPERATIONAL_MODE
+                if _normal_operational_retry_state_is_bound(upgrade_state)
+                else None)
     mode = recovery.get("mode")
     if mode == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
         if _recovery_checkpoint_kind(upgrade_state) == mode:
@@ -4586,6 +4673,8 @@ def _service_start_recovery_binding(
             and len(old_recovery["failed_reason_codes"]) == 1
             and _is_repairable_operational_failure(
                 old_recovery["failed_reason_codes"][0]))
+        if old_recovery is None and _normal_operational_retry_state_is_bound(upgrade_state):
+            old_mode_valid = True
     else:
         old_mode_valid = (
             isinstance(old_recovery, dict)
@@ -4603,17 +4692,36 @@ def _service_start_recovery_binding(
             or upgrade_state.get("qualification_execution") != "not_started"):
         raise EnrollmentError("QTC_UPGRADE_RECOVERY_BOUNDARY_INVALID")
     required_effects = {
-        "failed_upgrade_preserved", "historical_installation_preserved",
+        "historical_installation_preserved",
         "replacement_publication_verified", "replacement_source_materialized",
         "enrollment_reconciliation_started",
     }
+    if old_recovery is not None:
+        required_effects.add("failed_upgrade_preserved")
     if not required_effects.issubset(set(upgrade_state.get("effects") or [])):
         raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTS_INVALID")
-    prior_transaction_id = old_recovery.get("failed_transaction_id")
+    if old_recovery is None:
+        interrupted_upgrade = (plan.get("scope") or {}).get("interrupted_upgrade")
+        expected_interrupted_upgrade = {
+            "failed_transaction_id": failed_transaction_id,
+            "failed_package_identity": failed["package_identity"],
+            "failed_plan_id": failed["plan_id"],
+            "failed_reason_codes": [current_failure],
+            "failed_phase": "07_readiness",
+            "failed_state_digest": p.digest(upgrade_state),
+        }
+        if interrupted_upgrade != expected_interrupted_upgrade:
+            raise EnrollmentError("QTC_UPGRADE_RECOVERY_CHECKPOINT_INVALID")
+        prior_transaction_id = failed_transaction_id
+        prior_recovery_digest = p.digest(upgrade_state)
+    else:
+        prior_transaction_id = old_recovery.get("failed_transaction_id")
+        prior_recovery_digest = p.digest(old_recovery)
     prior_transaction = UPGRADE_TRANSACTION_ROOT / str(prior_transaction_id)
     if (not isinstance(prior_transaction_id, str)
             or not __import__("re").fullmatch(r"[a-f0-9]{64}", prior_transaction_id)
-            or prior_transaction_id == failed_transaction_id
+            or (old_recovery is not None
+                and prior_transaction_id == failed_transaction_id)
             or prior_transaction.is_symlink() or not prior_transaction.is_dir()):
         raise EnrollmentError("QTC_UPGRADE_RECOVERY_LINEAGE_INVALID")
 
@@ -4672,7 +4780,8 @@ def _service_start_recovery_binding(
         "c3_ledger_workspace": ledger_workspace,
         "cause": (old_recovery.get("observed_failure", {}).get("cause")
                   if isinstance(old_recovery.get("observed_failure"), dict)
-                  else None),
+                  else ("normal-existing-host-upgrade-operational-failure"
+                        if old_recovery is None else None)),
     }
     recovery = {
         "mode": (UPGRADE_RECOVERY_OPERATIONAL_MODE
@@ -4686,7 +4795,8 @@ def _service_start_recovery_binding(
         "failed_source_commit": failed["source_commit"],
         "failed_source_tree": failed["source_tree"],
         "failed_reason_codes": [current_failure],
-        "lineage_reason_codes": list(old_recovery.get("failed_reason_codes") or []),
+        "lineage_reason_codes": (list(old_recovery.get("failed_reason_codes") or [])
+                                  if old_recovery is not None else []),
         "completed_effects": sorted(upgrade_state.get("effects") or []),
         "preserved_paths": sorted(upgrade_state.get("preserved_paths") or []),
         "effective_publication_transaction_id": publication["transaction_id"],
@@ -4701,7 +4811,7 @@ def _service_start_recovery_binding(
         "observed_failure": observed_failure,
         "effective_c3_ledger_workspace": ledger_workspace,
         "prior_recovery_transaction_id": prior_transaction_id,
-        "prior_recovery_digest": p.digest(old_recovery),
+        "prior_recovery_digest": prior_recovery_digest,
         "operational_failure": observed_failure,
         "attempt_history": list(upgrade_state.get("attempt_history") or [])
         + [observed_failure],
@@ -4719,11 +4829,15 @@ def _historical_upgrade_binding_for_retry(plan: dict, package_identity: str,
     retry must therefore bind to the durable historical copies, never infer
     the previous version from that mixed live view.
     """
+    recovery_retry = (
+        upgrade_state.get("status") == "RECONCILIATION_REQUIRED"
+        and (isinstance(upgrade_state.get("recovery"), dict)
+             or _normal_operational_retry_state_is_bound(upgrade_state))
+    )
     if (upgrade_state.get("status") not in {
             "HISTORICAL_PRESERVED", "PUBLISHED", "SOURCE_MATERIALIZED",
             "ENROLLMENT_RECONCILIATION", "COMPLETED"}
-            and not (upgrade_state.get("status") == "RECONCILIATION_REQUIRED"
-                     and isinstance(upgrade_state.get("recovery"), dict))
+            and not recovery_retry
             or upgrade_state.get("replacement", {}).get("package_identity") != package_identity
             or upgrade_state.get("replacement", {}).get("plan_id") != plan.get("plan_id")):
         raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
@@ -5256,6 +5370,16 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
                     raise EnrollmentError("QTC_UPGRADE_RECONCILIATION_REQUIRED")
                 if existing_upgrade["status"] in {"PUBLISHED", "SOURCE_MATERIALIZED",
                                                    "ENROLLMENT_RECONCILIATION", "COMPLETED"}:
+                    return {"status": "UPGRADE_PUBLICATION_REUSED",
+                            "transaction_id": transaction_id,
+                            "package_identity": expected_package_digest,
+                            "upgrade_state": str(UPGRADE_STATE),
+                            "publication_state": str(PUBLICATION_STATE),
+                            "production_access": False,
+                            "qualification_execution": "not_started", "sanitized": True}
+                if (existing_upgrade["status"] == "RECONCILIATION_REQUIRED"
+                        and _normal_operational_retry_state_is_bound(existing_upgrade)
+                        and (_publication_state_read() or {}).get("status") == "PUBLISHED"):
                     return {"status": "UPGRADE_PUBLICATION_REUSED",
                             "transaction_id": transaction_id,
                             "package_identity": expected_package_digest,
