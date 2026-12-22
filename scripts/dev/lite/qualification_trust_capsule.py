@@ -2449,7 +2449,22 @@ def _record_unit_transition(value: dict) -> None:
         if existing.get("schema_version") != "pocketlab-lite.qtc-service-unit-transition/v1":
             _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
         history = existing.get("history")
-        if not isinstance(history, list):
+        if history is None:
+            # The first v1 writer stored one valid transition summary without
+            # the later bounded-history field.  Accept that exact legacy shape
+            # and migrate it through the same atomic write used for current
+            # records; never hand-edit or silently bless an incomplete record.
+            legacy_summary = existing.get("summary")
+            if (existing.get("status") != "PUBLISHED"
+                    or not isinstance(existing.get("target_bundle"), str)
+                    or not isinstance(legacy_summary, dict)
+                    or existing.get("production_access") is not False
+                    or existing.get("qualification_execution") != "not_started"
+                    or existing.get("sanitized") is not True):
+                _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
+            history = [legacy_summary]
+        if (not isinstance(history, list)
+                or any(not isinstance(item, dict) for item in history)):
             _fail("QTC_SERVICE_UNIT_TRANSITION_INVALID")
         value = dict(value)
         value["history"] = [*history[-15:], value.get("summary", {})]

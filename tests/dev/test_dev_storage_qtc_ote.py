@@ -12,6 +12,8 @@ from pathlib import Path
 import json
 import sys
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 LITE = ROOT / "scripts/dev/lite"
@@ -20,6 +22,7 @@ sys.path.insert(0, str(LITE))
 import qualification_host_enrollment as enrollment
 import qualification_containment_enforcement as containment
 import dev_storage_r01_live_policy as live_policy
+import qualification_trust_capsule as qtc
 
 
 def _source(name: str) -> str:
@@ -268,6 +271,50 @@ def test_delegated_authority_socket_uses_executor_group_acl_and_peer_uid():
     assert "SupplementaryGroups=dj" in unit
     assert "CapabilityBoundingSet=" in unit
     assert "SO_PEERCRED" in source
+
+
+def test_service_unit_transition_migrates_valid_legacy_v1_record(monkeypatch, tmp_path):
+    transition = tmp_path / "service-unit-transition.json"
+    legacy_summary = {"replaced": [{"unit": "legacy.service"}], "created": []}
+    transition.write_bytes(json.dumps({
+        "schema_version": "pocketlab-lite.qtc-service-unit-transition/v1",
+        "status": "PUBLISHED",
+        "target_bundle": "qtc-legacy",
+        "summary": legacy_summary,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }, separators=(",", ":")).encode())
+    monkeypatch.setattr(qtc, "SERVICE_UNIT_TRANSITION_STATE", transition)
+
+    qtc._record_unit_transition({
+        "schema_version": "pocketlab-lite.qtc-service-unit-transition/v1",
+        "status": "PUBLISHED",
+        "target_bundle": "qtc-current",
+        "summary": {"replaced": [], "created": ["current.service"]},
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    })
+
+    migrated = json.loads(transition.read_text())
+    assert migrated["history"] == [legacy_summary, {"replaced": [], "created": ["current.service"]}]
+
+
+def test_service_unit_transition_rejects_incomplete_legacy_record(monkeypatch, tmp_path):
+    transition = tmp_path / "service-unit-transition.json"
+    transition.write_text(json.dumps({
+        "schema_version": "pocketlab-lite.qtc-service-unit-transition/v1",
+        "status": "PUBLISHED",
+        "target_bundle": "qtc-legacy",
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "sanitized": True,
+    }))
+    monkeypatch.setattr(qtc, "SERVICE_UNIT_TRANSITION_STATE", transition)
+
+    with pytest.raises(qtc.QTCError, match="QTC_SERVICE_UNIT_TRANSITION_INVALID"):
+        qtc._record_unit_transition({"summary": {}})
 
 
 def test_all_python_service_units_disable_bytecode_and_user_imports():
