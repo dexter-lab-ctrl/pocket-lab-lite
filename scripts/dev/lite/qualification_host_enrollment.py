@@ -3575,6 +3575,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
                 _copy_preserved_file(
                     UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
                     expected_digest=bootstrap_state_digest)
+            else:
+                archived_bootstrap_state = archive_root / "previous-bootstrap-state.json"
         else:
             archive_root.mkdir(mode=0o700)
             _fixed_directory(archive_root)
