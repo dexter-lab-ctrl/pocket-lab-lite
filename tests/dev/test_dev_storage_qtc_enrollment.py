@@ -2,8 +2,13 @@
 from __future__ import annotations
 
 import ast
+import os
 from pathlib import Path
+import socket
+import struct
 import sys
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -123,6 +128,68 @@ def test_administrator_restart_stops_before_endpoint_reconciliation(monkeypatch)
     assert commands[0] == ["systemctl", "stop", enrollment.qtc.SERVICE_UNITS["administrator"]]
     assert commands[1] == "prepare"
     assert commands[2] == ["systemctl", "start", enrollment.qtc.SERVICE_UNITS["administrator"]]
+
+
+def test_admin_socket_framing_reads_complete_headers():
+    source = _source("qualification_trust_capsule.py")
+
+    assert "def _recv_exact(stream: socket.socket, size: int)" in source
+    assert "header = _recv_exact(stream, 4)" in source
+    assert "header = _recv_exact(connection, 4)" in source
+    assert "header = stream.recv(4)" not in source
+    assert "header = connection.recv(4)" not in source
+
+    class FragmentedStream:
+        def __init__(self, chunks):
+            self.chunks = iter(chunks)
+
+        def recv(self, _size):
+            return next(self.chunks, b"")
+
+    assert qtc._recv_exact(
+        FragmentedStream([b"\x00", b"\x00\x00", b"\x08"]), 4,
+    ) == b"\x00\x00\x00\x08"
+    assert qtc._recv_exact(FragmentedStream([b"\x00", b""]), 4) is None
+
+
+def test_admin_socket_exchange_accepts_fragmented_response_header(tmp_path):
+    socket_path = tmp_path / "admin.sock"
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    listener.bind(str(socket_path))
+    os.chmod(socket_path, 0o660)
+    listener.listen(1)
+    response = {"status": "RECONCILED", "sanitized": True}
+    errors = []
+
+    def serve_once():
+        try:
+            connection, _ = listener.accept()
+            with connection:
+                header = connection.recv(4)
+                size = struct.unpack("!I", header)[0]
+                remaining = size
+                while remaining:
+                    remaining -= len(connection.recv(remaining))
+                raw = qtc.p.canonical(response)
+                wire = struct.pack("!I", len(raw)) + raw
+                for byte in wire[:4]:
+                    connection.send(bytes((byte,)))
+                    time.sleep(0.01)
+                connection.sendall(wire[4:])
+        except BaseException as exc:  # pragma: no cover - surfaced below
+            errors.append(exc)
+        finally:
+            listener.close()
+
+    thread = threading.Thread(target=serve_once)
+    thread.start()
+    result = qtc._socket_exchange(
+        socket_path, {"operation": "reconcile"}, expected_uid=os.getuid(),
+    )
+    thread.join(timeout=2)
+
+    assert not errors
+    assert result == response
 
 
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(

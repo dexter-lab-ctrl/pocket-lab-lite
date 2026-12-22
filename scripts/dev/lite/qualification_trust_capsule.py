@@ -2661,6 +2661,17 @@ def reconcile(qli_policy: dict, qli_digest: str, *, apply: bool = False,
             "execution_authorization": False, "production_access": False, "sanitized": True}
 
 
+def _recv_exact(stream: socket.socket, size: int) -> bytes | None:
+    """Read one complete frame header from a stream socket."""
+    data = bytearray()
+    while len(data) < size:
+        chunk = stream.recv(size - len(data))
+        if not chunk:
+            return None
+        data.extend(chunk)
+    return bytes(data)
+
+
 def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
     if not path.is_absolute() or path.is_symlink() or len(os.fsencode(path)) >= 104:
         _fail("QTC_ADMIN_ENDPOINT_INVALID")
@@ -2682,8 +2693,8 @@ def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
             if len(raw) > MAX_MESSAGE:
                 _fail("QTC_ADMIN_MESSAGE_LIMIT")
             stream.sendall(struct.pack("!I", len(raw)) + raw)
-            header = stream.recv(4)
-            if len(header) != 4:
+            header = _recv_exact(stream, 4)
+            if header is None:
                 _fail("QTC_ADMIN_RESPONSE_INVALID")
             size = struct.unpack("!I", header)[0]
             if not 0 < size <= MAX_MESSAGE:
@@ -2838,8 +2849,8 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                     _, uid, _ = struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
                     if uid != int(qli_policy["executor_uid"]):
                         continue
-                    header = connection.recv(4)
-                    if len(header) != 4:
+                    header = _recv_exact(connection, 4)
+                    if header is None:
                         continue
                     size = struct.unpack("!I", header)[0]
                     if not 0 < size <= MAX_MESSAGE:
