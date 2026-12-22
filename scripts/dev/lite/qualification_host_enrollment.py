@@ -3259,31 +3259,55 @@ def _unactivated_upgrade_bootstrap_base(
     if UPGRADE_INPUT_MANIFEST.exists() or UPGRADE_INPUT_MANIFEST.is_symlink():
         return None
     current_upgrade = _upgrade_state_read()
-    if (not isinstance(current_upgrade, dict)
-            or current_upgrade.get("status") != "RECONCILIATION_REQUIRED"):
+    if not isinstance(current_upgrade, dict):
         return None
     transaction_id = current_upgrade.get("transaction_id")
     if (transaction_id != bootstrap_state.get("failed_transaction_id")
             or transaction_id != bootstrap_state.get("base_transaction_id")):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
-    if _recovery_checkpoint_kind(current_upgrade) not in {
-            UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
-            UPGRADE_RECOVERY_ADMIN_READ_MODE,
-            UPGRADE_RECOVERY_SERVICE_START_MODE,
-            UPGRADE_RECOVERY_OPERATIONAL_MODE,
-            UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
-    }:
-        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     replacement = current_upgrade.get("replacement")
     previous = current_upgrade.get("previous")
-    if (not isinstance(replacement, dict)
-            or not isinstance(previous, dict)
-            or replacement.get("package_identity") == current_package_identity):
+    if not isinstance(replacement, dict) or not isinstance(previous, dict):
         return None
-    if not {"replacement_publication_verified", "replacement_source_materialized",
-            "enrollment_reconciliation_started"}.issubset(
-                set(current_upgrade.get("effects") or [])):
-        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+
+    current_status = current_upgrade.get("status")
+    if current_status == "RECONCILIATION_REQUIRED":
+        if _recovery_checkpoint_kind(current_upgrade) not in {
+                UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+                UPGRADE_RECOVERY_ADMIN_READ_MODE,
+                UPGRADE_RECOVERY_SERVICE_START_MODE,
+                UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+        }:
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+        if replacement.get("package_identity") == current_package_identity:
+            return None
+        if not {"replacement_publication_verified", "replacement_source_materialized",
+                "enrollment_reconciliation_started"}.issubset(
+                    set(current_upgrade.get("effects") or [])):
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    elif current_status == "COMPLETED":
+        # A previous unsigned bootstrap may be refreshed again before it is
+        # authorized.  Bind that rollover to the still-effective publication;
+        # never treat the unactivated package as installed software.
+        publication = _publication_state_read()
+        effective_previous, _details = _historical_installation_binding()
+        if (not isinstance(publication, dict)
+                or publication.get("status") != "PUBLISHED"
+                or publication.get("transaction_id") != transaction_id
+                or publication.get("package_identity")
+                != effective_previous.get("package_identity")
+                or bootstrap_state.get("previous_package_identity")
+                != effective_previous.get("package_identity")
+                or replacement.get("package_identity")
+                != effective_previous.get("package_identity")
+                or not {"replacement_publication_verified",
+                        "replacement_source_materialized",
+                        "trusted_software_upgrade_completed"}.issubset(
+                    set(current_upgrade.get("effects") or []))):
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    else:
+        return None
 
     current_values = _load_review_package(
         UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
@@ -3291,18 +3315,20 @@ def _unactivated_upgrade_bootstrap_base(
     current_plan = current_values["plan"]
     effective_previous, _details = _historical_installation_binding()
     _require_upgrade_plan_target(current_plan, effective_previous)
-    interrupted_upgrade = (current_plan.get("scope") or {}).get(
-        "interrupted_upgrade")
-    expected_interrupted_upgrade = {
-        "failed_transaction_id": transaction_id,
-        "failed_package_identity": replacement.get("package_identity"),
-        "failed_plan_id": replacement.get("plan_id"),
-        "failed_reason_codes": list(current_upgrade.get("reason_codes") or []),
-        "failed_phase": "07_readiness",
-        "failed_state_digest": p.digest(current_upgrade),
-    }
-    if interrupted_upgrade != expected_interrupted_upgrade:
-        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    interrupted_upgrade = None
+    if current_status == "RECONCILIATION_REQUIRED":
+        interrupted_upgrade = (current_plan.get("scope") or {}).get(
+            "interrupted_upgrade")
+        expected_interrupted_upgrade = {
+            "failed_transaction_id": transaction_id,
+            "failed_package_identity": replacement.get("package_identity"),
+            "failed_plan_id": replacement.get("plan_id"),
+            "failed_reason_codes": list(current_upgrade.get("reason_codes") or []),
+            "failed_phase": "07_readiness",
+            "failed_state_digest": p.digest(current_upgrade),
+        }
+        if interrupted_upgrade != expected_interrupted_upgrade:
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     _verify_publisher_source(
         current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
     if (_publisher_source_digest(
