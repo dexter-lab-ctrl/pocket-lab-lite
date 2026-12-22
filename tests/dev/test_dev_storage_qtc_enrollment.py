@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -89,6 +90,39 @@ def test_enrollment_status_and_guidance_are_truthful(monkeypatch, tmp_path):
     assert guidance["sanitized"] is True
     assert guidance["authorization_required"] is True
     assert all("private" not in str(action).lower() for action in guidance["next_actions"])
+
+
+def test_administrator_restart_stops_before_endpoint_reconciliation(monkeypatch):
+    commands = []
+
+    monkeypatch.setattr(
+        enrollment.qtc,
+        "load_provisioning_policy",
+        lambda *_args, **_kwargs: ({}, "d" * 64, {"administrator": {"uid": 0}}),
+    )
+    monkeypatch.setattr(
+        enrollment.qtc,
+        "_prepare_service_endpoint_for_start",
+        lambda *_args, **_kwargs: commands.append("prepare") or "stale_removed",
+    )
+    monkeypatch.setattr(
+        enrollment.qtc,
+        "_wait_for_service_readiness",
+        lambda *_args, **_kwargs: {"status": "READY"},
+    )
+
+    def runner(command, **_kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=0, stdout="")
+
+    monkeypatch.setattr(enrollment.subprocess, "run", runner)
+    enrollment._start_administrator_service(
+        {"checkout": str(ROOT)}, "d" * 64, restart_existing=True,
+    )
+
+    assert commands[0] == ["systemctl", "stop", enrollment.qtc.SERVICE_UNITS["administrator"]]
+    assert commands[1] == "prepare"
+    assert commands[2] == ["systemctl", "start", enrollment.qtc.SERVICE_UNITS["administrator"]]
 
 
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(

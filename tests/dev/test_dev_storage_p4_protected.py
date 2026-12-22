@@ -174,6 +174,7 @@ def test_real_provider_rejects_bind_alias_coordinates(tmp_path, monkeypatch):
 def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch):
     import hashlib
     import dev_storage_cache_generation as generation
+    import dev_storage_reservation as reservation
     monkeypatch.setattr(p, "ROOT", tmp_path)
     monkeypatch.setattr(generation, "reject_tracked", lambda path: None)
     # Reservation identity is a real producer boundary; give this disposable
@@ -185,6 +186,33 @@ def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch)
     monkeypatch.setattr(payload, "reject_tracked", lambda path: None)
     monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
     monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
+    # This test exercises the managed-cache lifecycle.  Keep its disposable
+    # fixture independent of the host's /tmp mount topology; physical WSL
+    # mapping is covered by the dedicated P3 capacity tests.
+    monkeypatch.setattr(
+        reservation.capacity,
+        "_physical_mapping",
+        lambda _path, **_kwargs: ("wsl", None, "PocketLab-Test"),
+    )
+    monkeypatch.setattr(
+        reservation.capacity,
+        "observe_windows_physical",
+        lambda _path=None, **kwargs: {
+            "measurement_status": "current",
+            "confidence": "verified",
+            "observed_at": kwargs["at"],
+            "free_bytes": 1 << 50,
+        },
+    )
+    monkeypatch.setattr(
+        reservation.capacity,
+        "observation",
+        lambda _fd, _at, _producer: {
+            "free_bytes": 1 << 40,
+            "inode_total": 10_000_000,
+            "inode_free": 9_000_000,
+        },
+    )
     monkeypatch.setattr(generation.tools, "load_meta", lambda: {"tools": [
         {"id": "fixture", "version": "1", "install": {"method": "github-release", "asset_regex": {"amd64": "asset"}, "tag": "v1"}}]})
     data = b"isolated synthetic cache"

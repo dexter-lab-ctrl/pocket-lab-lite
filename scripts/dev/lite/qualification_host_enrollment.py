@@ -7216,8 +7216,19 @@ def _start_administrator_service(qli_policy: dict | None = None,
         policy, _, checked = qtc.load_provisioning_policy(
             qli_policy, qli_digest, Path(qli_policy["checkout"]),
             allow_administrator=True)
+        if restart_existing:
+            # Stop before inspecting the fixed endpoint.  A live administrator
+            # socket can otherwise survive a systemd restart long enough for
+            # the replacement process to observe QTC_ADMIN_ENDPOINT_EXISTS.
+            # systemd waits for the old process to exit; the custody-checked
+            # helper below then removes only the resulting provably stale
+            # socket before starting the approved service again.
+            subprocess.run(["systemctl", "stop", qtc.SERVICE_UNITS["administrator"]],
+                           check=True, timeout=20, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL,
+                           env={"PATH": "/usr/bin:/bin", "SYSTEMD_COLORS": "0"})
         qtc._prepare_service_endpoint_for_start("administrator", checked)
-        subprocess.run(["systemctl", "restart" if restart_existing else "start",
+        subprocess.run(["systemctl", "start",
                         qtc.SERVICE_UNITS["administrator"]],
                        check=True, timeout=20, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL,
