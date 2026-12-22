@@ -870,6 +870,47 @@ def test_reason_code_only_operational_state_is_not_retryable():
     assert enrollment._reconciliation_recovery_mode(state) is None
 
 
+def test_legacy_unit_transition_checkpoint_is_bound_to_exact_effects(monkeypatch):
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": [enrollment.UNIT_TRANSITION_FAILURE_CODE],
+        "resumable": False,
+        "transaction_id": "a" * 64,
+        "previous": {
+            "package_identity": "b" * 64,
+            "plan_id": "c" * 64,
+            "plan_digest": "d" * 64,
+            "bundle_digest": "e" * 64,
+            "source_bundle_digest": "f" * 64,
+            "source_commit": "1" * 40,
+            "source_tree": "2" * 40,
+            "publication_transaction_id": "3" * 64,
+        },
+        "replacement": {"package_identity": "4" * 64, "plan_id": "a" * 64},
+        "effects": [
+            "historical_installation_preserved",
+            "replacement_publication_verified",
+            "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    monkeypatch.setattr(enrollment, "_legacy_service_unit_transition_is_bound",
+                        lambda: True)
+
+    assert enrollment._unit_transition_retry_state_is_bound(state)
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_UNIT_TRANSITION_MODE
+    assert enrollment._reconciliation_recovery_mode(state) == \
+        enrollment.UPGRADE_RECOVERY_UNIT_TRANSITION_MODE
+
+    missing_effect = dict(state)
+    missing_effect["effects"] = list(state["effects"][:-1])
+    assert not enrollment._unit_transition_retry_state_is_bound(missing_effect)
+
+
 def test_normal_existing_host_operational_failure_supports_exact_retry(
         monkeypatch, tmp_path
 ):
