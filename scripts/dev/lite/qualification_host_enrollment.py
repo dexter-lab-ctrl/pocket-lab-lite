@@ -3159,6 +3159,40 @@ def _remove_verified_bootstrap_candidate(plan: dict, state: dict) -> None:
     _fsync_directory(UPGRADE_PUBLISHER_ROOT)
 
 
+def _validate_reusable_bootstrap_archive(
+        archive_root: Path, *, package_identity: str, plan: dict,
+        publisher_source_digest: str, owner_public_key: bytes) -> None:
+    """Prove that an existing history revision preserves the active bootstrap."""
+    _fixed_directory(archive_root,
+                     code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    archived_package = archive_root / "owner-review-package"
+    archived_source = archive_root / "publisher-source"
+    archived_public_key = archive_root / "owner-approval.pub"
+    snapshot = _review_package_snapshot(
+        archived_package, require_digest=True, owner=PUBLISHER_OWNER)
+    if _package_identity_from_snapshot(snapshot) != package_identity:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    archived_values = _load_review_package(
+        archived_package, snapshot=snapshot,
+        allow_historical_upgrade_contract=True)
+    archived_plan = archived_values.get("plan")
+    if (not isinstance(archived_plan, dict)
+            or _plan_digest(archived_plan) != _plan_digest(plan)):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    expected_files = set(plan.get("bundle", {}).get("file_digests") or {})
+    try:
+        _verify_publisher_source(plan, source_root=archived_source)
+    except EnrollmentError as exc:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT") from exc
+    if (_publisher_source_digest(archived_source, required_files=expected_files)
+            != publisher_source_digest):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    _fixed_regular(archived_public_key, mode=0o600,
+                   code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    if archived_public_key.read_bytes() != owner_public_key:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+
+
 def _stable_upgrade_bootstrap_base(current_package_identity: str,
                                    current_snapshot: dict[str, _VerifiedFile]) -> dict | None:
     """Return the current installed package when a new upgrade may start.
@@ -3312,6 +3346,8 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     base_package_identity = None
     base_plan = None
     previous_source_digest = None
+    archive_reused = False
+    replay_root = None
     if bootstrap_state is None:
         initial_upgrade_state = _upgrade_state_read()
         if (not isinstance(initial_upgrade_state, dict)
@@ -3480,13 +3516,28 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             _fixed_directory(revisions)
         archive_root = revisions / base_package_identity
         if archive_root.exists() or archive_root.is_symlink():
-            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
-        archive_root.mkdir(mode=0o700)
-        _fixed_directory(archive_root)
-        archived_bootstrap_state = archive_root / "previous-bootstrap-state.json"
-        _copy_preserved_file(
-            UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
-            expected_digest=bootstrap_state_digest)
+            _validate_reusable_bootstrap_archive(
+                archive_root, package_identity=base_package_identity,
+                plan=base_plan, publisher_source_digest=previous_source_digest,
+                owner_public_key=owner_public_key)
+            archive_reused = True
+            replay_root = revisions / (
+                base_package_identity + "-replay-" + bootstrap_state_digest)
+            if replay_root.exists() or replay_root.is_symlink():
+                raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+            replay_root.mkdir(mode=0o700)
+            _fixed_directory(replay_root)
+            archived_bootstrap_state = replay_root / "previous-bootstrap-state.json"
+            _copy_preserved_file(
+                UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
+                expected_digest=bootstrap_state_digest)
+        else:
+            archive_root.mkdir(mode=0o700)
+            _fixed_directory(archive_root)
+            archived_bootstrap_state = archive_root / "previous-bootstrap-state.json"
+            _copy_preserved_file(
+                UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
+                expected_digest=bootstrap_state_digest)
     elif UPGRADE_HISTORY_ROOT.exists():
         _fixed_directory(UPGRADE_HISTORY_ROOT)
         history = UPGRADE_HISTORY_ROOT / base_transaction_id
@@ -3557,13 +3608,23 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         else:
             _write_json_exclusive(UPGRADE_BOOTSTRAP_STATE, refresh_state,
                                   owner=PUBLISHER_OWNER, mode=0o600)
-        moves = (
-            (UPGRADE_INPUT_PACKAGE, archive_root / "owner-review-package"),
-            (UPGRADE_INPUT_MANIFEST, archive_root / "authorized-upgrade-manifest.json"),
-            (UPGRADE_INPUT_PUBLIC_KEY, archive_root / "owner-approval.pub"),
-            (UPGRADE_PUBLISHER_SOURCE_ROOT, archive_root / "publisher-source"),
-            (UPGRADE_PENDING_PACKAGE, UPGRADE_INPUT_PACKAGE),
-        )
+        if archive_reused:
+            moves = (
+                (UPGRADE_INPUT_PACKAGE, replay_root / "active-owner-review-package"),
+                (UPGRADE_INPUT_MANIFEST,
+                 replay_root / "active-authorized-upgrade-manifest.json"),
+                (UPGRADE_INPUT_PUBLIC_KEY, replay_root / "active-owner-approval.pub"),
+                (UPGRADE_PUBLISHER_SOURCE_ROOT, replay_root / "active-publisher-source"),
+                (UPGRADE_PENDING_PACKAGE, UPGRADE_INPUT_PACKAGE),
+            )
+        else:
+            moves = (
+                (UPGRADE_INPUT_PACKAGE, archive_root / "owner-review-package"),
+                (UPGRADE_INPUT_MANIFEST, archive_root / "authorized-upgrade-manifest.json"),
+                (UPGRADE_INPUT_PUBLIC_KEY, archive_root / "owner-approval.pub"),
+                (UPGRADE_PUBLISHER_SOURCE_ROOT, archive_root / "publisher-source"),
+                (UPGRADE_PENDING_PACKAGE, UPGRADE_INPUT_PACKAGE),
+            )
         for source, destination in moves:
             if not source.exists() and not source.is_symlink():
                 if source == UPGRADE_INPUT_MANIFEST:

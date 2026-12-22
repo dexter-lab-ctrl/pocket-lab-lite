@@ -1736,6 +1736,38 @@ def test_bootstrap_refresh_rolls_over_later_admin_readback_checkpoint(
     assert not enrollment.UPGRADE_PENDING_PACKAGE.exists()
 
 
+def test_reusable_bootstrap_archive_requires_exact_active_revision(
+        monkeypatch, tmp_path
+):
+    result, package, _authorized, public_path, plan = \
+        _signed_publication_fixture(monkeypatch, tmp_path)
+    archive = tmp_path / "bootstrap-revision"
+    archive.mkdir(mode=0o700)
+    archived_package = archive / "owner-review-package"
+    archived_source = archive / "publisher-source"
+    shutil.copytree(package, archived_package)
+    shutil.copytree(package / "bundle", archived_source)
+    shutil.copyfile(public_path, archive / "owner-approval.pub")
+    for root, directories, files in os.walk(archive):
+        os.chmod(root, 0o700)
+        for name in files:
+            os.chmod(Path(root) / name, 0o600)
+
+    source_digest = enrollment._publisher_source_digest(archived_source)
+    enrollment._validate_reusable_bootstrap_archive(
+        archive, package_identity=result["package_identity"], plan=plan,
+        publisher_source_digest=source_digest,
+        owner_public_key=public_path.read_bytes())
+
+    (archived_source / "scripts/fixed.py").write_text("tampered\n", encoding="utf-8")
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT"):
+        enrollment._validate_reusable_bootstrap_archive(
+            archive, package_identity=result["package_identity"], plan=plan,
+            publisher_source_digest=source_digest,
+            owner_public_key=public_path.read_bytes())
+
+
 def test_unactivated_bootstrap_replacement_binds_exact_failed_checkpoint(
         monkeypatch, tmp_path
 ):
