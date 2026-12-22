@@ -255,6 +255,21 @@ def test_service_socket_keeps_peer_uid_boundary_for_reviewer_operation():
     assert "RestrictAddressFamilies=AF_UNIX" in unit
 
 
+def test_delegated_authority_socket_uses_executor_group_acl_and_peer_uid():
+    source = _source("qualification_delegated_authority.py")
+    unit = (ROOT / "services/systemd/pocketlab-qualification-delegated-authority.service").read_text(
+        encoding="utf-8"
+    )
+    assert "import pwd" in source
+    assert "def _executor_gid(executor_uid: int) -> int:" in source
+    assert "os.chown(path, service[\"uid\"], executor_gid)" in source
+    assert "uid != int(live_qli_policy[\"executor_uid\"]):" in source
+    assert "QTC_DELEGATED_EXECUTOR_BINDING_CHANGED" in source
+    assert "SupplementaryGroups=dj" in unit
+    assert "CapabilityBoundingSet=" in unit
+    assert "SO_PEERCRED" in source
+
+
 def test_all_python_service_units_disable_bytecode_and_user_imports():
     for path in sorted((ROOT / "services/systemd").glob("*.service")):
         text = path.read_text(encoding="utf-8")

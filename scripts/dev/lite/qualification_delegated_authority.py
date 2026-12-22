@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import os
+import pwd
 import socket
 import sqlite3
 import stat
@@ -169,6 +170,16 @@ def initialize_ledger_as_administrator(path: Path, service_uid: int) -> Path:
     return path
 
 
+def _executor_gid(executor_uid: int) -> int:
+    try:
+        account = pwd.getpwuid(int(executor_uid))
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise qtc.QTCError("QTC_EXECUTOR_IDENTITY_INVALID") from exc
+    if account.pw_uid != int(executor_uid) or account.pw_gid <= 0:
+        raise qtc.QTCError("QTC_EXECUTOR_IDENTITY_INVALID")
+    return int(account.pw_gid)
+
+
 def serve() -> None:
     qli_policy, qli_digest = load()
     require_complete_qli_policy(qli_policy)
@@ -186,6 +197,7 @@ def serve() -> None:
     qtc._directory(path.parent, owner=service["uid"], code="QTC_DELEGATED_ENDPOINT_CUSTODY_INVALID")
     if path.exists() or path.is_symlink():
         raise qtc.QTCError("QTC_DELEGATED_ENDPOINT_EXISTS")
+    executor_gid = _executor_gid(qli_policy["executor_uid"])
     ledger_path = checked["paths"]["delegated_state"] / "requests.sqlite3"
     qtc._directory(ledger_path.parent, owner=service["uid"], code="QTC_DELEGATED_STATE_CUSTODY_INVALID")
     with sqlite3.connect(ledger_path) as ledger:
@@ -196,6 +208,11 @@ def serve() -> None:
         ledger.commit()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(path))
+        # The fixed executor must be able to reach this endpoint.  The unit
+        # grants this service only the executor's primary group so it can set
+        # this narrow socket ACL; SO_PEERCRED below remains the authoritative
+        # request-admission check and rejects every other UID.
+        os.chown(path, service["uid"], executor_gid)
         os.chmod(path, 0o660)
         listener.listen(4)
         while True:
@@ -214,6 +231,8 @@ def serve() -> None:
                     require_complete_qli_policy(live_qli_policy)
                     if uid != int(live_qli_policy["executor_uid"]):
                         continue
+                    if _executor_gid(live_qli_policy["executor_uid"]) != executor_gid:
+                        raise qtc.QTCError("QTC_DELEGATED_EXECUTOR_BINDING_CHANGED")
                     live_policy, live_policy_digest, live_checked = qtc.load_provisioning_policy(
                         live_qli_policy, live_qli_digest,
                         Path(live_qli_policy["checkout"]))
