@@ -911,6 +911,52 @@ def test_legacy_unit_transition_checkpoint_is_bound_to_exact_effects(monkeypatch
     assert not enrollment._unit_transition_retry_state_is_bound(missing_effect)
 
 
+def test_bootstrap_accepts_active_replacement_after_legacy_predecessor(
+        monkeypatch, tmp_path
+):
+    """A refreshed package may have become the active failed replacement."""
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    predecessor_transaction = "b" * 64
+    current_transaction = "a" * 64
+    current_package = "4" * 64
+    previous_package = "c" * 64
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": [enrollment.UNIT_TRANSITION_FAILURE_CODE],
+        "resumable": False,
+        "transaction_id": current_transaction,
+        "previous": {
+            "package_identity": previous_package,
+            "publication_transaction_id": predecessor_transaction,
+        },
+        "replacement": {"package_identity": current_package},
+        "effects": [
+            "historical_installation_preserved",
+            "replacement_publication_verified",
+            "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    bootstrap_state = {
+        "status": "REFRESHED",
+        "failed_transaction_id": predecessor_transaction,
+        "base_transaction_id": predecessor_transaction,
+        "previous_package_identity": previous_package,
+        "replacement_package_identity": current_package,
+    }
+    monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: state)
+    monkeypatch.setattr(
+        enrollment, "_recovery_checkpoint_kind",
+        lambda _state: enrollment.UPGRADE_RECOVERY_UNIT_TRANSITION_MODE,
+    )
+
+    assert enrollment._unactivated_upgrade_bootstrap_base(
+        current_package, {}, bootstrap_state) is None
+
+
 def test_normal_existing_host_operational_failure_supports_exact_retry(
         monkeypatch, tmp_path
 ):

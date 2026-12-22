@@ -3302,12 +3302,32 @@ def _unactivated_upgrade_bootstrap_base(
     if not isinstance(current_upgrade, dict):
         return None
     transaction_id = current_upgrade.get("transaction_id")
-    if (transaction_id != bootstrap_state.get("failed_transaction_id")
-            or transaction_id != bootstrap_state.get("base_transaction_id")):
-        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     replacement = current_upgrade.get("replacement")
     previous = current_upgrade.get("previous")
     if not isinstance(replacement, dict) or not isinstance(previous, dict):
+        return None
+    if (transaction_id != bootstrap_state.get("failed_transaction_id")
+            or transaction_id != bootstrap_state.get("base_transaction_id")):
+        active_replacement_bootstrap = (
+            current_upgrade.get("status") == "RECONCILIATION_REQUIRED"
+            and current_package_identity
+            == bootstrap_state.get("replacement_package_identity")
+            == replacement.get("package_identity")
+            and bootstrap_state.get("failed_transaction_id")
+            == bootstrap_state.get("base_transaction_id")
+            and previous.get("publication_transaction_id")
+            == bootstrap_state.get("base_transaction_id")
+            and previous.get("package_identity")
+            == bootstrap_state.get("previous_package_identity")
+            and {"replacement_publication_verified",
+                 "replacement_source_materialized",
+                 "enrollment_reconciliation_started"}.issubset(
+                     set(current_upgrade.get("effects") or []))
+            and _recovery_checkpoint_kind(current_upgrade)
+            == UPGRADE_RECOVERY_UNIT_TRANSITION_MODE
+        )
+        if not active_replacement_bootstrap:
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
         return None
 
     current_status = current_upgrade.get("status")
