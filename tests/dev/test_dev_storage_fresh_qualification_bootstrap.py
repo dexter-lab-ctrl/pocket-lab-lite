@@ -362,6 +362,7 @@ def test_fresh_establishment_task_keeps_fixed_enrollment_entrypoint_no_argument(
         "pocketlab-lite.qtc-fresh-anchor-binding/v1")
     import qualification_trust_capsule as qtc
     assert "contracts/dev-storage/qtc-fresh-anchor-binding-state.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+    assert "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json" in qtc.REQUIRED_BUNDLE_FILES
 
 
 def test_fresh_establishment_driver_composes_fixed_enrollment_bootstrap_and_binding(monkeypatch, tmp_path):

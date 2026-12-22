@@ -114,6 +114,11 @@ REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/dev_storage_case_resources.py",
     "scripts/dev/lite/dev_storage_r01_live_scope.py",
     "scripts/dev/lite/dev_storage_r01_live_status.py",
+    # The protected C3 service validates the first P4 trust checkpoint during
+    # the source-owned fresh P3/P4 bootstrap.  Keep its schema in the reviewed
+    # bundle; otherwise the service can start successfully but reject the
+    # first legitimate bootstrap transition as an opaque request failure.
+    "contracts/dev-storage/p4-trust-anchor-checkpoint.schema.json",
     "contracts/dev-storage/qtc-candidate-eligibility.schema.json",
     "contracts/dev-storage/qtc-artifact-observation.schema.json",
     "contracts/dev-storage/qtc-containment-observation.schema.json",
