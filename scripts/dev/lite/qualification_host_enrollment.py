@@ -3255,7 +3255,8 @@ def _unactivated_upgrade_bootstrap_base(
         UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
         allow_historical_upgrade_contract=True)
     current_plan = current_values["plan"]
-    _require_upgrade_plan_target(current_plan, previous)
+    effective_previous, _details = _historical_installation_binding()
+    _require_upgrade_plan_target(current_plan, effective_previous)
     interrupted_upgrade = (current_plan.get("scope") or {}).get(
         "interrupted_upgrade")
     expected_interrupted_upgrade = {
@@ -3284,7 +3285,7 @@ def _unactivated_upgrade_bootstrap_base(
         "transaction_id": transaction_id,
         "package_identity": current_package_identity,
         "plan": current_plan,
-        "previous": previous,
+        "previous": effective_previous,
         "interrupted_upgrade": interrupted_upgrade,
     }
 

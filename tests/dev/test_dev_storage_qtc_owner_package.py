@@ -1799,6 +1799,10 @@ def test_unactivated_bootstrap_replacement_binds_exact_failed_checkpoint(
 
     monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: state)
     monkeypatch.setattr(
+        enrollment, "_historical_installation_binding",
+        lambda: (previous, {}),
+    )
+    monkeypatch.setattr(
         enrollment, "_load_review_package", lambda *_args, **_kwargs: {
             "plan": current_plan,
         })
