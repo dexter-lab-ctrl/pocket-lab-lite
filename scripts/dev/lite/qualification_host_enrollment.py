@@ -3465,7 +3465,10 @@ def _verify_publisher_source(plan: dict, *, source_root: Path | None = None) -> 
     publisher_root = source_root.parent
     _fixed_directory(publisher_root, code="QTC_PUBLISHER_ROOT_CUSTODY_INVALID")
     _fixed_directory(source_root, code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
-    expected = set(qtc.REQUIRED_BUNDLE_FILES)
+    expected_digests = plan.get("bundle", {}).get("file_digests")
+    if not isinstance(expected_digests, dict) or not expected_digests:
+        raise EnrollmentError("QTC_PUBLISHER_SOURCE_BINDING_INVALID")
+    expected = set(expected_digests)
     observed: set[str] = set()
     for current, directories, files in os.walk(source_root, topdown=True,
                                                followlinks=False):
@@ -3489,8 +3492,7 @@ def _verify_publisher_source(plan: dict, *, source_root: Path | None = None) -> 
                 raise EnrollmentError("QTC_PUBLISHER_SOURCE_TYPE_INVALID")
     if observed != expected:
         raise EnrollmentError("QTC_PUBLISHER_SOURCE_MEMBERSHIP_INVALID")
-    expected_digests = plan.get("bundle", {}).get("file_digests")
-    if not isinstance(expected_digests, dict) or set(expected_digests) != expected:
+    if set(expected_digests) != expected:
         raise EnrollmentError("QTC_PUBLISHER_SOURCE_BINDING_INVALID")
     for relative, expected_digest in expected_digests.items():
         path = source_root / relative
