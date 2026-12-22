@@ -2883,7 +2883,7 @@ def request_containment_observation(qli_policy: dict, qli_digest: str, run_id: s
 def _publish_candidate_record(qli_policy: dict, policy: dict, checked: dict,
                               record: dict) -> list[str]:
     """Atomically retain one delegated record without replacing unknown state."""
-    path = checked["candidate"]["approval_record"]
+    path = Path(checked["candidate"]["approval_record"])
     if path != CANDIDATE_RECORD_PATH or path.is_symlink():
         _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
     if path.exists():

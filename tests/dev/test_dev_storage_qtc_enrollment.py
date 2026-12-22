@@ -231,6 +231,28 @@ def test_candidate_publication_uses_bounded_extended_response_timeout(monkeypatc
     assert observed["timeout"] == qtc.ADMIN_CANDIDATE_TIMEOUT
 
 
+def test_candidate_publication_normalizes_policy_path(monkeypatch, tmp_path):
+    candidate_path = tmp_path / "qtc-candidate-eligibility.json"
+    record = {key: None for key in qtc.CANDIDATE_KEYS}
+    observed = {}
+
+    def atomic_write(path, value, *, owner, mode):
+        observed.update(path=path, value=value, owner=owner, mode=mode)
+
+    monkeypatch.setattr(qtc, "CANDIDATE_RECORD_PATH", candidate_path)
+    monkeypatch.setattr(qtc, "_atomic_write", atomic_write)
+
+    result = qtc._publish_candidate_record(
+        {}, {},
+        {"candidate": {"approval_record": str(candidate_path)},
+         "administrator": {"uid": 0}},
+        record,
+    )
+
+    assert result == ["candidate_eligibility_published"]
+    assert observed == {"path": candidate_path, "value": record, "owner": 0, "mode": 0o644}
+
+
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(
     monkeypatch, tmp_path
 ):
