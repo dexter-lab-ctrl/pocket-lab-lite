@@ -1768,6 +1768,27 @@ def test_reusable_bootstrap_archive_requires_exact_active_revision(
             owner_public_key=public_path.read_bytes())
 
 
+def test_partial_bootstrap_archive_resumes_only_exact_checkpoint(
+        monkeypatch, tmp_path
+):
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    archive = tmp_path / "bootstrap-revision"
+    archive.mkdir(mode=0o700)
+    checkpoint = archive / "previous-bootstrap-state.json"
+    checkpoint.write_bytes(b"durable bootstrap checkpoint")
+    checkpoint.chmod(0o600)
+    digest = enrollment._file_digest(checkpoint)
+
+    assert enrollment._resume_partial_bootstrap_archive(
+        archive, bootstrap_state_digest=digest)
+
+    checkpoint.write_bytes(b"changed checkpoint")
+    with pytest.raises(enrollment.EnrollmentError,
+                       match="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT"):
+        enrollment._resume_partial_bootstrap_archive(
+            archive, bootstrap_state_digest=digest)
+
+
 def test_unactivated_bootstrap_replacement_binds_exact_failed_checkpoint(
         monkeypatch, tmp_path
 ):

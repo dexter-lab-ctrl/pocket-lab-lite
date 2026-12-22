@@ -3193,6 +3193,22 @@ def _validate_reusable_bootstrap_archive(
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
 
 
+def _resume_partial_bootstrap_archive(
+        archive_root: Path, *, bootstrap_state_digest: str) -> bool:
+    """Recognize only the durable checkpoint of an interrupted archive move."""
+    _fixed_directory(archive_root,
+                     code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    if {path.name for path in archive_root.iterdir()} != {
+            "previous-bootstrap-state.json"}:
+        return False
+    partial_state = archive_root / "previous-bootstrap-state.json"
+    _fixed_regular(partial_state, mode=0o600,
+                   code="QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    if _file_digest(partial_state) != bootstrap_state_digest:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+    return True
+
+
 def _stable_upgrade_bootstrap_base(current_package_identity: str,
                                    current_snapshot: dict[str, _VerifiedFile]) -> dict | None:
     """Return the current installed package when a new upgrade may start.
@@ -3542,21 +3558,23 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             _fixed_directory(revisions)
         archive_root = revisions / base_package_identity
         if archive_root.exists() or archive_root.is_symlink():
-            _validate_reusable_bootstrap_archive(
-                archive_root, package_identity=base_package_identity,
-                plan=base_plan, publisher_source_digest=previous_source_digest,
-                owner_public_key=owner_public_key)
-            archive_reused = True
-            replay_root = revisions / (
-                base_package_identity + "-replay-" + bootstrap_state_digest)
-            if replay_root.exists() or replay_root.is_symlink():
-                raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
-            replay_root.mkdir(mode=0o700)
-            _fixed_directory(replay_root)
-            archived_bootstrap_state = replay_root / "previous-bootstrap-state.json"
-            _copy_preserved_file(
-                UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
-                expected_digest=bootstrap_state_digest)
+            if not _resume_partial_bootstrap_archive(
+                    archive_root, bootstrap_state_digest=bootstrap_state_digest):
+                _validate_reusable_bootstrap_archive(
+                    archive_root, package_identity=base_package_identity,
+                    plan=base_plan, publisher_source_digest=previous_source_digest,
+                    owner_public_key=owner_public_key)
+                archive_reused = True
+                replay_root = revisions / (
+                    base_package_identity + "-replay-" + bootstrap_state_digest)
+                if replay_root.exists() or replay_root.is_symlink():
+                    raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_CONFLICT")
+                replay_root.mkdir(mode=0o700)
+                _fixed_directory(replay_root)
+                archived_bootstrap_state = replay_root / "previous-bootstrap-state.json"
+                _copy_preserved_file(
+                    UPGRADE_BOOTSTRAP_STATE, archived_bootstrap_state, mode=0o600,
+                    expected_digest=bootstrap_state_digest)
         else:
             archive_root.mkdir(mode=0o700)
             _fixed_directory(archive_root)
