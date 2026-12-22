@@ -143,6 +143,21 @@ def test_bootstrap_driver_composes_p3_initializer_and_p4_service(monkeypatch, tm
     assert "bind-fresh-anchor --json" in first["next_operation"]
 
 
+def test_bootstrap_cli_dispatches_to_source_owned_bootstrap_fresh(monkeypatch, capsys):
+    monkeypatch.setattr(driver, "bootstrap_fresh", lambda root: {
+        "status": "P4_TRUST_BOOTSTRAPPED", "root": str(root),
+        "execution_authorization": False, "production_access": False,
+        "qualification_execution": "not_started", "sanitized": True,
+    })
+
+    assert driver.main(["bootstrap", "--json"]) == 0
+    report = __import__("json").loads(capsys.readouterr().out)
+    assert report["status"] == "P4_TRUST_BOOTSTRAPPED"
+    assert report["execution_authorization"] is False
+    assert report["production_access"] is False
+    assert report["qualification_execution"] == "not_started"
+
+
 def test_bootstrap_driver_uses_real_uid_socket_and_replays_external_checkpoint(
     monkeypatch, tmp_path
 ):

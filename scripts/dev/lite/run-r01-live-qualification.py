@@ -1537,7 +1537,7 @@ def main(argv=None):
                 render(report, args.command)
             return 2
         try:
-            report = bootstrap(ROOT)
+            report = bootstrap_fresh(ROOT)
         except (Blocked, OSError, ValueError, TypeError, KeyError, p.PolicyError) as exc:
             report = with_guidance({
                 "status": "blocked", "reason_codes": [code(exc)],

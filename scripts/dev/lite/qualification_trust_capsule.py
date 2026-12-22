@@ -2104,9 +2104,28 @@ def _atomic_write(path: Path, value: dict, *, owner: int, mode: int = 0o600) -> 
         raise
 
 
+def _reconcile_service_endpoint_parent(parent: Path, service_uid: int,
+                                       executor_gid: int) -> bool:
+    """Give only the configured executor group traversal to one service dir."""
+    info = _directory(parent, owner=service_uid,
+                      code="QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
+    if info.st_gid not in {0, int(service_uid), executor_gid}:
+        _fail("QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
+    if info.st_gid == executor_gid and stat.S_IMODE(info.st_mode) == 0o750:
+        return False
+    os.chown(parent, int(service_uid), executor_gid)
+    os.chmod(parent, 0o750)
+    return True
+
+
 def _ensure_directories(policy: dict, checked: dict) -> list[str]:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
+    try:
+        executor_uid = int(policy["executor_uid"])
+        executor_gid = pwd.getpwuid(executor_uid).pw_gid
+    except (KeyError, TypeError, ValueError, OverflowError):
+        _fail("QTC_EXECUTOR_IDENTITY_INVALID")
     changed = []
     for name in ("trusted_root", "state_root", "run_root"):
         path = checked["paths"][name]
@@ -2121,11 +2140,23 @@ def _ensure_directories(policy: dict, checked: dict) -> list[str]:
             changed.append(name)
     for name, service in checked["services"].items():
         parent = Path(service["socket"]).parent
+        # The fixed administrator endpoint lives directly below RUN_ROOT,
+        # whose root-owned 0755 custody is intentional.  Every other service
+        # endpoint must be traversable by the configured executor so its
+        # operation-specific signed protocol requests can reach the service.
+        # Keep the service as directory owner and grant only executor-group
+        # traversal.  Root remains the only caller admitted to the C3
+        # administrative read branch; this changes filesystem reachability,
+        # not the SO_PEERCRED authorization contract.
+        if parent == checked["paths"]["run_root"]:
+            continue
         if parent.exists() or parent.is_symlink():
-            _directory(parent, owner=service["uid"], code="QTC_SERVICE_ENDPOINT_CUSTODY_INVALID")
+            if _reconcile_service_endpoint_parent(parent, int(service["uid"]),
+                                                  executor_gid):
+                changed.append(name + "_socket_parent_executor_access")
         else:
             parent.mkdir(mode=0o750, parents=True)
-            os.chown(parent, service["uid"], -1)
+            os.chown(parent, int(service["uid"]), executor_gid)
             changed.append(name + "_socket_parent")
     containment_parent = checked["paths"]["containment_record"].parent
     if containment_parent.exists() or containment_parent.is_symlink():

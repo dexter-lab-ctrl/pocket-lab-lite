@@ -189,6 +189,26 @@ def test_upgrade_restarts_fixed_services_to_activate_reviewed_source(monkeypatch
     assert "approved_services_restarted" in effects
 
 
+def test_service_endpoint_parents_are_reconciled_for_executor_group(monkeypatch, tmp_path):
+    actual_uid = os.geteuid()
+    actual_gid = os.getegid()
+    run_root = tmp_path / "run"
+    run_root.mkdir(mode=0o755)
+    endpoint_parent = run_root / "c3"
+    endpoint_parent.mkdir(mode=0o750)
+    monkeypatch.setattr(qtc.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(qtc.pwd, "getpwuid",
+                        lambda _uid: SimpleNamespace(pw_gid=actual_gid))
+    monkeypatch.setattr(qtc, "_directory",
+                        lambda _path, **_kwargs: SimpleNamespace(
+                            st_gid=0, st_mode=0o40750))
+    assert qtc._reconcile_service_endpoint_parent(
+        endpoint_parent, actual_uid, actual_gid) is True
+    info = endpoint_parent.stat()
+    assert info.st_gid == actual_gid
+    assert os.stat(endpoint_parent).st_mode & 0o777 == 0o750
+
+
 def test_fixed_socket_cleanup_removes_only_provably_stale_endpoint(monkeypatch, tmp_path):
     run_root = tmp_path / "run"
     endpoint_parent = run_root / "c3"
