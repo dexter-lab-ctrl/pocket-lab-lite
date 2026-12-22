@@ -56,6 +56,11 @@ BRANCH = "feat/dev-storage-p5-automated-maintenance"
 MAX_RECORD = 512 * 1024
 MAX_MESSAGE = 96 * 1024
 SOCKET_TIMEOUT = 5
+# Candidate publication performs an independent trusted-bundle and artifact
+# observation verification on the administrator side. That bounded work can
+# legitimately exceed the short transport timeout used by ordinary requests;
+# keep the longer limit specific to this fixed operation.
+ADMIN_CANDIDATE_TIMEOUT = 30
 FRESHNESS_SKEW_SECONDS = 5
 CONTAINMENT_PROBE_ID = "qtc-containment-fixed-v1"
 SERVICE_READINESS_TIMEOUT = 30.0
@@ -2747,7 +2752,8 @@ def _recv_exact(stream: socket.socket, size: int) -> bytes | None:
     return bytes(data)
 
 
-def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
+def _socket_exchange(path: Path, request: dict, *, expected_uid: int,
+                     timeout: float | None = None) -> dict:
     if not path.is_absolute() or path.is_symlink() or len(os.fsencode(path)) >= 104:
         _fail("QTC_ADMIN_ENDPOINT_INVALID")
     try:
@@ -2759,7 +2765,7 @@ def _socket_exchange(path: Path, request: dict, *, expected_uid: int) -> dict:
                 or parent.st_uid != expected_uid or stat.S_IMODE(parent.st_mode) & 0o022):
             _fail("QTC_ADMIN_ENDPOINT_CUSTODY_INVALID")
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
-            stream.settimeout(SOCKET_TIMEOUT)
+            stream.settimeout(SOCKET_TIMEOUT if timeout is None else timeout)
             stream.connect(str(path))
             _, uid, _ = struct.unpack("3i", stream.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
             if uid != expected_uid:
@@ -2807,8 +2813,11 @@ def publish_candidate_authorization(qli_policy: dict, qli_digest: str,
         "candidate_record": record,
         "production_access": False,
     }
-    response = _socket_exchange(checked["paths"]["admin_socket"], request,
-                                expected_uid=checked["administrator"]["uid"])
+    response = _socket_exchange(
+        checked["paths"]["admin_socket"], request,
+        expected_uid=checked["administrator"]["uid"],
+        timeout=ADMIN_CANDIDATE_TIMEOUT,
+    )
     expected = {"schema_version", "status", "request_id", "policy_digest",
                 "plan_digest", "effects", "execution_authorization",
                 "production_access", "sanitized"}

@@ -199,6 +199,38 @@ def test_admin_socket_exchange_accepts_fragmented_response_header(tmp_path):
     assert result == response
 
 
+def test_candidate_publication_uses_bounded_extended_response_timeout(monkeypatch):
+    observed = {}
+
+    def exchange(path, request, *, expected_uid, timeout=None):
+        observed.update(path=path, request=request, expected_uid=expected_uid,
+                        timeout=timeout)
+        return {
+            "schema_version": qtc.RESPONSE_VERSION,
+            "status": "CANDIDATE_ELIGIBILITY_PUBLISHED",
+            "request_id": request["request_id"],
+            "policy_digest": request["policy_digest"],
+            "plan_digest": "a" * 64,
+            "effects": ["candidate_eligibility_published"],
+            "execution_authorization": False,
+            "production_access": False,
+            "sanitized": True,
+        }
+
+    monkeypatch.setattr(qtc, "_socket_exchange", exchange)
+    record = {key: None for key in qtc.CANDIDATE_KEYS}
+    result = qtc.publish_candidate_authorization(
+        {}, "b" * 64, {},
+        {"paths": {"admin_socket": Path("/run/pocketlab-qualification/admin.sock")},
+         "administrator": {"uid": 0}},
+        {}, record,
+    )
+
+    assert result["status"] == "CANDIDATE_ELIGIBILITY_PUBLISHED"
+    assert observed["request"]["operation"] == "publish-candidate-eligibility"
+    assert observed["timeout"] == qtc.ADMIN_CANDIDATE_TIMEOUT
+
+
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(
     monkeypatch, tmp_path
 ):
