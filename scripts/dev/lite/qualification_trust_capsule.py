@@ -1673,6 +1673,54 @@ def _validate_candidate_record(qli_policy: dict, policy: dict, checked: dict,
     return record
 
 
+def _validate_expired_candidate_record_for_replacement(
+        qli_policy: dict, policy: dict, checked: dict, record: dict) -> None:
+    """Validate only the immutable boundary of an expired candidate record.
+
+    Candidate eligibility is a replaceable operational record.  A policy
+    revision or trusted-bundle upgrade can leave the previous record expired
+    and bound to the prior revision, so validating that record against the new
+    policy would prevent the newly delegated record from being installed.  We
+    still require the old record to be well-shaped, expired, signed by the
+    currently pinned delegated authority, and bound to the same repository,
+    workspace, baseline, authority epoch and delegation scope.  Candidate,
+    bundle, artifact and policy-revision fields are intentionally not reused;
+    the replacement record is validated independently before this path is
+    reached.
+    """
+    if (set(record) != CANDIDATE_KEYS
+            or record["schema_version"] != "pocketlab-lite.qtc-candidate-eligibility/v1"):
+        _fail("QTC_CANDIDATE_RECORD_INVALID")
+    if (record["repository"] != REPOSITORY
+            or record["branch"] != BRANCH
+            or not _hex(record["candidate_commit"], 40)
+            or not _hex(record["candidate_tree"], 40)
+            or not _hex(record["baseline_commit"], 40)
+            or record["workspace_identity"] != qli_policy["workspace"]
+            or not isinstance(record["artifact_digests"], dict)
+            or not record["artifact_digests"]
+            or any(not isinstance(name, str) or not _hex(digest, 64)
+                   for name, digest in record["artifact_digests"].items())
+            or not _hex(record["trusted_bundle_digest"], 64)
+            or not _hex(record["artifact_manifest_digest"], 64)
+            or record["environment"] != "development-only"
+            or record["authority_epoch"] != policy["authority_epoch"]
+            or record["delegation_revision"] != policy["delegation_revision"]
+            or record["baseline_commit"] != checked["candidate"]["baseline_commit"]
+            or record["approver_key_id"] != checked["delegated_authority"]["key_id"]
+            or record["delegation_scope_digest"] != checked["delegated_authority"]["scope_digest"]
+            or record["revoked"] is not False
+            or record["production_access"] is not False
+            or record["qualification_execution"] != "not_started"):
+        _fail("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+    if _instant(record["expires_at"]) > datetime.now(timezone.utc):
+        _fail("QTC_CANDIDATE_RECORD_ACTIVE")
+    if checked["delegated_authority"]["revoked"] is not False:
+        _fail("QTC_DELEGATION_REVOKED")
+    _verify_signature(record, checked["delegated_authority"]["public_key"],
+                      code="QTC_CANDIDATE_SIGNATURE_INVALID")
+
+
 def _candidate_record(qli_policy: dict, policy: dict, checked: dict) -> dict:
     path = Path(checked["candidate"]["approval_record"])
     if not _outside(path, Path.home()):
@@ -2889,8 +2937,14 @@ def _publish_candidate_record(qli_policy: dict, policy: dict, checked: dict,
     if path.exists():
         existing = _read_record(path, owner=checked["administrator"]["uid"],
                                 code="QTC_CANDIDATE_RECORD_INVALID")
-        _validate_candidate_record(qli_policy, policy, checked, existing,
-                                   allow_expired=True)
+        try:
+            _validate_candidate_record(qli_policy, policy, checked, existing,
+                                       allow_expired=True)
+        except QTCError as exc:
+            if str(exc) != "QTC_CANDIDATE_RECORD_SCOPE_INVALID":
+                raise
+            _validate_expired_candidate_record_for_replacement(
+                qli_policy, policy, checked, existing)
         if existing == record:
             return ["candidate_eligibility_reused"]
         if _instant(existing["expires_at"]) > datetime.now(timezone.utc):

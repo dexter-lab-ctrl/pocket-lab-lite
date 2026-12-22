@@ -253,6 +253,147 @@ def test_candidate_publication_normalizes_policy_path(monkeypatch, tmp_path):
     assert observed == {"path": candidate_path, "value": record, "owner": 0, "mode": 0o644}
 
 
+def test_candidate_publication_replaces_expired_prior_policy_record(
+    monkeypatch, tmp_path
+):
+    candidate_path = tmp_path / "qtc-candidate-eligibility.json"
+    common = {
+        "schema_version": "pocketlab-lite.qtc-candidate-eligibility/v1",
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "candidate_commit": "a" * 40,
+        "candidate_tree": "b" * 40,
+        "baseline_commit": "c" * 40,
+        "workspace_identity": "workspace",
+        "artifact_digests": {"artifact": "d" * 64},
+        "trusted_bundle_digest": "e" * 64,
+        "policy_revision": "qtc-enrolled-previous",
+        "authority_epoch": "epoch",
+        "delegation_revision": "delegation",
+        "environment": "development-only",
+        "expires_at": "2000-01-01T00:00:00Z",
+        "revoked": False,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "approver_key_id": "approver",
+        "delegation_scope_digest": "f" * 64,
+        "artifact_manifest_digest": "1" * 64,
+        "signature": "signed",
+    }
+    replacement = dict(common)
+    replacement.update({
+        "candidate_commit": "2" * 40,
+        "candidate_tree": "3" * 40,
+        "trusted_bundle_digest": "4" * 64,
+        "policy_revision": "qtc-enrolled-current",
+        "artifact_digests": {"replacement": "5" * 64},
+        "artifact_manifest_digest": "6" * 64,
+    })
+    observed = {}
+
+    monkeypatch.setattr(qtc, "CANDIDATE_RECORD_PATH", candidate_path)
+    monkeypatch.setattr(qtc, "_read_record", lambda *_args, **_kwargs: common)
+    monkeypatch.setattr(qtc, "_verify_signature", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        qtc, "_atomic_write",
+        lambda path, value, *, owner, mode: observed.update(
+            path=path, value=value, owner=owner, mode=mode,
+        ),
+    )
+    candidate_path.write_text("placeholder", encoding="utf-8")
+
+    result = qtc._publish_candidate_record(
+        {"workspace": "workspace"},
+        {
+            "policy_revision": "qtc-enrolled-current",
+            "authority_epoch": "epoch",
+            "delegation_revision": "delegation",
+        },
+        {
+            "candidate": {
+                "approval_record": str(candidate_path),
+                "baseline_commit": "c" * 40,
+            },
+            "administrator": {"uid": 0},
+            "delegated_authority": {
+                "key_id": "approver",
+                "scope_digest": "f" * 64,
+                "public_key": "0" * 64,
+                "revoked": False,
+            },
+        },
+        replacement,
+    )
+
+    assert result == ["candidate_eligibility_published"]
+    assert observed == {
+        "path": candidate_path,
+        "value": replacement,
+        "owner": 0,
+        "mode": 0o644,
+    }
+
+
+def test_candidate_publication_does_not_replace_active_prior_policy_record(
+    monkeypatch, tmp_path
+):
+    candidate_path = tmp_path / "qtc-candidate-eligibility.json"
+    record = {
+        "schema_version": "pocketlab-lite.qtc-candidate-eligibility/v1",
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "candidate_commit": "a" * 40,
+        "candidate_tree": "b" * 40,
+        "baseline_commit": "c" * 40,
+        "workspace_identity": "workspace",
+        "artifact_digests": {"artifact": "d" * 64},
+        "trusted_bundle_digest": "e" * 64,
+        "policy_revision": "qtc-enrolled-previous",
+        "authority_epoch": "epoch",
+        "delegation_revision": "delegation",
+        "environment": "development-only",
+        "expires_at": "2999-01-01T00:00:00Z",
+        "revoked": False,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "approver_key_id": "approver",
+        "delegation_scope_digest": "f" * 64,
+        "artifact_manifest_digest": "1" * 64,
+        "signature": "signed",
+    }
+    monkeypatch.setattr(qtc, "CANDIDATE_RECORD_PATH", candidate_path)
+    monkeypatch.setattr(qtc, "_read_record", lambda *_args, **_kwargs: record)
+
+    def reject_current_scope(*_args, **_kwargs):
+        raise qtc.QTCError("QTC_CANDIDATE_RECORD_SCOPE_INVALID")
+
+    monkeypatch.setattr(qtc, "_validate_candidate_record", reject_current_scope)
+    monkeypatch.setattr(qtc, "_verify_signature", lambda *_args, **_kwargs: None)
+    candidate_path.write_text("placeholder", encoding="utf-8")
+
+    with pytest.raises(qtc.QTCError, match="QTC_CANDIDATE_RECORD_ACTIVE"):
+        qtc._publish_candidate_record(
+            {"workspace": "workspace"},
+            {
+                "policy_revision": "qtc-enrolled-current",
+                "authority_epoch": "epoch",
+                "delegation_revision": "delegation",
+            },
+            {
+                "candidate": {
+                    "approval_record": str(candidate_path),
+                    "baseline_commit": "c" * 40,
+                },
+                "administrator": {"uid": 0},
+                "delegated_authority": {
+                    "key_id": "approver", "scope_digest": "f" * 64,
+                    "public_key": "0" * 64, "revoked": False,
+                },
+            },
+            record,
+        )
+
+
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(
     monkeypatch, tmp_path
 ):
