@@ -1639,6 +1639,23 @@ def test_pre_sleep_contract_accepts_preserved_failed_upgrade_package():
     assert enrollment._historical_pre_sleep_operational_upgrade_contract() == preserved
 
 
+def test_upgrade_plan_digest_ignores_approval_status_transition():
+    review_plan = {
+        "plan_id": "a" * 64,
+        "schema_version": "pocketlab-lite.qtc-enrollment-plan/v1",
+        "owner_authorization": {"status": "OWNER_AUTHORIZATION_REQUIRED"},
+        "scope": {"purpose": "qtc-existing-host-upgrade"},
+    }
+    approved_plan = {
+        **review_plan,
+        "owner_authorization": {"status": "OWNER_APPROVED"},
+    }
+
+    assert enrollment._plan_digest(review_plan) == \
+        enrollment._plan_digest(approved_plan)
+    assert review_plan["plan_id"] == approved_plan["plan_id"]
+
+
 def test_pre_source_contract_accepts_preserved_protected_input_package():
     current = enrollment._upgrade_contract()
     preserved = dict(current)

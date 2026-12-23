@@ -3521,8 +3521,11 @@ def _signed_failed_upgrade_bootstrap_base(
             != replacement.get("bundle_digest")):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     effective_previous, details = _historical_installation_binding()
+    historical_plan = details.get("plan")
     if (effective_previous != current_upgrade.get("previous")
-            or details.get("plan") != current_plan):
+            or not isinstance(historical_plan, dict)
+            or historical_plan.get("plan_id") != current_plan.get("plan_id")
+            or _plan_digest(historical_plan) != _plan_digest(current_plan)):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     _require_upgrade_plan_target(current_plan, effective_previous)
     _verify_publisher_source(current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
