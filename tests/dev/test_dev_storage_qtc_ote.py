@@ -23,6 +23,7 @@ import qualification_host_enrollment as enrollment
 import qualification_containment_enforcement as containment
 import dev_storage_r01_live_policy as live_policy
 import qualification_trust_capsule as qtc
+import dev_storage_policy as policy
 
 
 def _source(name: str) -> str:
@@ -124,6 +125,60 @@ def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
     assert "ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
     assert "ListenStream=/run/pocketlab-qualification/containment-launcher.sock" in launcher_socket
     assert "SO_PEERCRED" in launcher
+
+
+def test_containment_upgrade_adds_fixed_egress_path_and_migrates_dns_output():
+    source = _source("qualification_containment_enforcement.py")
+    assert 'HOST_LINK = "pocketlab-qtc0"' in source
+    assert 'NAMESPACE_LINK = "pocketlab-qtc1"' in source
+    assert '"-d", "link", "show"' in source
+    assert 'ip_forward=1' in source
+    assert "masquerade" in source
+    assert "QTC_CONTAINMENT_NETWORK_LINK_PARTIAL" in source
+    assert "QTC_CONTAINMENT_NETWORK_LINK_PAIR_INVALID" in source
+    assert "QTC_NFTABLES_DNS_MIGRATION_FAILED" in source
+    assert "QTC_NFTABLES_DNS_OUTPUT_SCOPE_INVALID" in source
+    assert "QTC_CONTAINMENT_NETWORK_LINK_CLEANUP_FAILED" in source
+
+
+def test_containment_ruleset_requires_dns_allow_in_final_output_chain():
+    allowed_hosts = ["fixture.example"]
+    bindings = {
+        "allowed_hosts": allowed_hosts,
+        "ipv4": ["192.0.2.10"],
+        "ipv6": [],
+        "dns_servers": ["192.0.2.53"],
+    }
+    bindings["digest"] = policy.digest(bindings)
+    comments = {
+        containment.OUTPUT_CHAIN: {
+            "pocketlab-qtc-allowed-hosts:" + policy.digest(allowed_hosts),
+            "pocketlab-qtc-destination-bindings:" + policy.digest(allowed_hosts),
+        },
+        containment.DNS_CHAIN: {"pocketlab-qtc-dns-contained"},
+    }
+    value = {"nftables": [
+        {"table": {"family": "inet", "name": containment.TABLE}},
+        {"chain": {"family": "inet", "table": containment.TABLE,
+                    "name": containment.OUTPUT_CHAIN, "hook": "output", "policy": "drop"}},
+        {"chain": {"family": "inet", "table": containment.TABLE,
+                    "name": containment.DNS_CHAIN, "hook": "output", "policy": "drop"}},
+        *({"set": {"family": "inet", "table": containment.TABLE, "name": name,
+                    "elem": elements}} for name, elements in (
+            (containment.ALLOWED_SET, ["192.0.2.10"]),
+            (containment.ALLOWED_IPV4_SET, ["192.0.2.10"]),
+            (containment.ALLOWED_IPV6_SET, []),
+            (containment.DNS_SET, ["192.0.2.53"]),
+            (containment.DNS_IPV6_SET, []),
+        )),
+        *({"rule": {"family": "inet", "table": containment.TABLE,
+                     "chain": chain, "comment": comment}}
+          for chain, values in comments.items() for comment in values),
+    ]}
+    with pytest.raises(containment.EnforcementError, match="QTC_NFTABLES_DNS_OUTPUT_SCOPE_INVALID"):
+        containment._validate_ruleset(value, allowed_hosts=allowed_hosts,
+                                      expected_bindings=bindings,
+                                      require_output_dns=True)
 
 
 def test_native_binary_validation_follows_bounded_root_owned_usr_symlinks():

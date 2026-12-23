@@ -14,6 +14,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import stat
 import subprocess
@@ -24,6 +25,8 @@ import dev_storage_policy as p
 NFT = Path("/usr/sbin/nft")
 NSENTER = Path("/usr/bin/nsenter")
 IP = Path("/usr/sbin/ip")
+SLEEP = Path("/usr/bin/sleep")
+SYSCTL = Path("/usr/sbin/sysctl")
 NAMESPACE_PATH = Path("/run/netns/pocketlab-qualification")
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 CGROUP_PARENT = CGROUP_ROOT / "pocketlab-qualification"
@@ -37,10 +40,21 @@ DNS_SET = "qtc_dns_servers"
 DNS_IPV6_SET = "qtc_dns_servers_v6"
 MAX_OUTPUT = 256 * 1024
 VOLATILE_KEYS = {"counter", "handle"}
-HOST_RE = __import__("re").compile(r"^[a-z0-9.-]{1,253}$")
+HOST_RE = re.compile(r"^[a-z0-9.-]{1,253}$")
 FIXED_NATIVE_DESTINATION = ("198.51.100.1", 443)
 FIXED_NATIVE_DNS = ("192.0.2.53", 53)
 FIXED_NATIVE_PRODUCTION_ROUTE = ("203.0.113.1", 443)
+HOST_LINK = "pocketlab-qtc0"
+NAMESPACE_LINK = "pocketlab-qtc1"
+HOST_ADDRESS = "169.254.250.1"
+NAMESPACE_ADDRESS = "169.254.250.2"
+NETWORK_PREFIX = 30
+HOST_TABLE = "pocketlab_qtc_host"
+HOST_NAT_TABLE = "pocketlab_qtc_host_nat"
+HOST_FORWARD_CHAIN = "qtc_host_forward"
+HOST_POSTROUTING_CHAIN = "qtc_host_postrouting"
+HOST_ALLOWED_SET = "qtc_host_allowed_ipv4"
+HOST_DNS_SET = "qtc_host_dns_servers"
 
 
 class EnforcementError(ValueError):
@@ -234,6 +248,342 @@ def _nsenter_identity() -> None:
         _fail("QTC_NSENTER_CUSTODY_INVALID")
 
 
+def _native_binary(path: Path, code: str) -> None:
+    _root_binary(path, code)
+
+
+def _native_command(command: list[str | Path], *, namespace_path: Path | None = None,
+                    input_bytes: bytes | None = None,
+                    code: str = "QTC_NATIVE_COMMAND_FAILED") -> bytes:
+    values = [str(item) for item in command]
+    if namespace_path is not None:
+        _namespace_identity(namespace_path)
+        _nsenter_identity()
+        values = [str(NSENTER), "--net=" + str(namespace_path), "--", *values]
+    try:
+        result = subprocess.run(
+            values, input=input_bytes, check=True, timeout=20,
+            stdin=subprocess.DEVNULL if input_bytes is None else subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnforcementError(code) from exc
+    if len(result.stdout) > MAX_OUTPUT:
+        _fail("QTC_NATIVE_OUTPUT_LIMIT")
+    return result.stdout
+
+
+def _ip_json(args: list[str], *, namespace_path: Path | None = None,
+             code: str = "QTC_CONTAINMENT_NETWORK_READBACK_FAILED") -> list[dict]:
+    _native_binary(IP, "QTC_IP_UNAVAILABLE")
+    raw = _native_command([IP, "-j", *args], namespace_path=namespace_path, code=code)
+    try:
+        value = json.loads(raw)
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise EnforcementError("QTC_CONTAINMENT_NETWORK_READBACK_INVALID") from exc
+    if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+        _fail("QTC_CONTAINMENT_NETWORK_READBACK_INVALID")
+    return value
+
+
+def _ip_json_optional(args: list[str], *, namespace_path: Path | None = None) -> list[dict] | None:
+    _native_binary(IP, "QTC_IP_UNAVAILABLE")
+    values = [str(item) for item in [IP, "-j", *args]]
+    if namespace_path is not None:
+        _namespace_identity(namespace_path)
+        _nsenter_identity()
+        values = [str(NSENTER), "--net=" + str(namespace_path), "--", *values]
+    try:
+        result = subprocess.run(
+            values, check=False, timeout=20, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnforcementError("QTC_CONTAINMENT_NETWORK_READBACK_FAILED") from exc
+    if result.returncode != 0:
+        return None
+    try:
+        value = json.loads(result.stdout)
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise EnforcementError("QTC_CONTAINMENT_NETWORK_READBACK_INVALID") from exc
+    if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+        _fail("QTC_CONTAINMENT_NETWORK_READBACK_INVALID")
+    return value
+
+
+def _network_path_readback(namespace_path: Path | None = None) -> dict:
+    """Verify the fixed veth, loopback and default route in one namespace."""
+    links = _ip_json(["-d", "link", "show"], namespace_path=namespace_path)
+    names = {item.get("ifname"): item for item in links}
+    loopback = names.get("lo")
+    link = names.get(NAMESPACE_LINK)
+    if not isinstance(loopback, dict) or "UP" not in set(loopback.get("flags", [])):
+        _fail("QTC_CONTAINMENT_LOOPBACK_UNAVAILABLE")
+    if not isinstance(link, dict) or "UP" not in set(link.get("flags", [])):
+        _fail("QTC_CONTAINMENT_NETWORK_LINK_UNAVAILABLE")
+    link_info = link.get("linkinfo")
+    if not isinstance(link_info, dict) or link_info.get("info_kind") != "veth":
+        _fail("QTC_CONTAINMENT_NETWORK_LINK_INVALID")
+    addresses = _ip_json(["addr", "show", "dev", NAMESPACE_LINK], namespace_path=namespace_path)
+    addr_info = addresses[0].get("addr_info", []) if addresses else []
+    if not any(
+        isinstance(item, dict) and item.get("family") == "inet"
+        and item.get("local") == NAMESPACE_ADDRESS
+        and item.get("prefixlen") == NETWORK_PREFIX
+        for item in addr_info
+    ):
+        _fail("QTC_CONTAINMENT_NETWORK_ADDRESS_INVALID")
+    routes = _ip_json(["-4", "route", "show", "default"], namespace_path=namespace_path)
+    if len(routes) != 1 or routes[0].get("dev") != NAMESPACE_LINK \
+            or routes[0].get("gateway") != HOST_ADDRESS:
+        _fail("QTC_CONTAINMENT_NETWORK_ROUTE_INVALID")
+    return {
+        "host_link": HOST_LINK, "namespace_link": NAMESPACE_LINK,
+        "host_address": HOST_ADDRESS, "namespace_address": NAMESPACE_ADDRESS,
+        "prefix": NETWORK_PREFIX, "default_gateway": HOST_ADDRESS,
+        "digest": _digest({
+            "host_link": HOST_LINK, "namespace_link": NAMESPACE_LINK,
+            "host_address": HOST_ADDRESS, "namespace_address": NAMESPACE_ADDRESS,
+            "prefix": NETWORK_PREFIX, "default_gateway": HOST_ADDRESS,
+        }),
+    }
+
+
+def _namespace_network_link_readback() -> dict:
+    """Verify the fixed namespace name belongs to a veth peer."""
+    links = _ip_json(["-d", "link", "show", "dev", NAMESPACE_LINK],
+                     namespace_path=NAMESPACE_PATH)
+    if len(links) != 1:
+        _fail("QTC_CONTAINMENT_NETWORK_LINK_UNAVAILABLE")
+    link_info = links[0].get("linkinfo")
+    if not isinstance(link_info, dict) or link_info.get("info_kind") != "veth":
+        _fail("QTC_CONTAINMENT_NETWORK_LINK_INVALID")
+    return links[0]
+
+
+def _host_network_link_readback() -> dict:
+    """Verify that the fixed host name belongs to a veth interface."""
+    links = _ip_json(["-d", "link", "show", "dev", HOST_LINK])
+    if len(links) != 1:
+        _fail("QTC_CONTAINMENT_HOST_LINK_UNAVAILABLE")
+    link = links[0]
+    link_info = link.get("linkinfo")
+    if not isinstance(link_info, dict) or link_info.get("info_kind") != "veth":
+        _fail("QTC_CONTAINMENT_HOST_LINK_INVALID")
+    return link
+
+
+def _host_network_path_readback() -> None:
+    """Verify the fixed host side of the veth boundary."""
+    _host_network_link_readback()
+    links = _ip_json(["-d", "link", "show", "dev", HOST_LINK])
+    if "UP" not in set(links[0].get("flags", [])):
+        _fail("QTC_CONTAINMENT_HOST_LINK_UNAVAILABLE")
+    addresses = _ip_json(["addr", "show", "dev", HOST_LINK])
+    addr_info = addresses[0].get("addr_info", []) if addresses else []
+    if not any(
+        isinstance(item, dict) and item.get("family") == "inet"
+        and item.get("local") == HOST_ADDRESS
+        and item.get("prefixlen") == NETWORK_PREFIX
+        for item in addr_info
+    ):
+        _fail("QTC_CONTAINMENT_HOST_ADDRESS_INVALID")
+
+
+def _default_uplink() -> str:
+    routes = _ip_json(["-4", "route", "show", "default"])
+    devices = sorted({route.get("dev") for route in routes if isinstance(route.get("dev"), str)})
+    if len(devices) != 1 or devices[0] == HOST_LINK or devices[0] == "lo" \
+            or re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", devices[0]) is None:
+        _fail("QTC_CONTAINMENT_UPLINK_INVALID")
+    return devices[0]
+
+
+def _has_ipv4(namespace_path: Path | None, interface: str, address: str,
+              prefix: int) -> bool:
+    values = _ip_json(["addr", "show", "dev", interface], namespace_path=namespace_path)
+    info = values[0].get("addr_info", []) if values else []
+    return any(
+        isinstance(item, dict) and item.get("family") == "inet"
+        and item.get("local") == address and item.get("prefixlen") == prefix
+        for item in info
+    )
+
+
+def _host_table_text(family: str, table: str) -> str | None:
+    _native_binary(NFT, "QTC_NFTABLES_UNAVAILABLE")
+    try:
+        result = subprocess.run(
+            [str(NFT), "-a", "list", "table", family, table], check=False,
+            timeout=5, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise EnforcementError("QTC_HOST_NFTABLES_READBACK_FAILED") from exc
+    if result.returncode != 0:
+        return None
+    try:
+        return result.stdout.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise EnforcementError("QTC_HOST_NFTABLES_READBACK_INVALID") from exc
+
+
+def _ensure_host_network_rules(bindings: dict, uplink: str) -> dict:
+    """Install or verify the fixed host-side veth forwarding and NAT boundary."""
+    if bindings["ipv6"]:
+        _fail("QTC_CONTAINMENT_IPV6_NETWORK_UNSUPPORTED")
+    marker = p.digest(bindings)
+    inet = _host_table_text("inet", HOST_TABLE)
+    nat = _host_table_text("ip", HOST_NAT_TABLE)
+    if inet is not None or nat is not None:
+        if inet is None or nat is None:
+            _fail("QTC_HOST_NFTABLES_RULESET_INCOMPLETE")
+        required = (
+            f"table inet {HOST_TABLE}", f"chain {HOST_FORWARD_CHAIN}",
+            f"set {HOST_ALLOWED_SET}", f"set {HOST_DNS_SET}",
+            f'policy drop', f'pocketlab-qtc-host-approved:{marker}',
+            f'pocketlab-qtc-host-dns:{marker}',
+            f'iifname "{HOST_LINK}"',
+        )
+        if any(item not in inet for item in required):
+            _fail("QTC_HOST_NFTABLES_RULESET_CHANGED")
+        nat_required = (
+            f"table ip {HOST_NAT_TABLE}", f"chain {HOST_POSTROUTING_CHAIN}",
+            f'oifname "{uplink}"', f'ip saddr {NAMESPACE_ADDRESS}',
+            f"pocketlab-qtc-host-nat:{marker}",
+        )
+        if any(item not in nat for item in nat_required):
+            _fail("QTC_HOST_NFTABLES_RULESET_CHANGED")
+        return {"uplink": uplink, "digest": marker, "status": "ENFORCED", "created": False}
+    values = lambda items: ", ".join(items) if items else ""
+    script = f'''table inet {HOST_TABLE} {{
+  set {HOST_ALLOWED_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["ipv4"])} }} }}
+  set {HOST_DNS_SET} {{ type ipv4_addr; flags interval; elements = {{ {values(bindings["dns_servers"])} }} }}
+  chain {HOST_FORWARD_CHAIN} {{
+    type filter hook forward priority -50; policy drop;
+    ct state established,related accept comment "pocketlab-qtc-host-established"
+    iifname "{HOST_LINK}" ip daddr @{HOST_ALLOWED_SET} tcp dport 443 accept comment "pocketlab-qtc-host-approved:{marker}"
+    iifname "{HOST_LINK}" ip daddr @{HOST_DNS_SET} udp dport 53 accept comment "pocketlab-qtc-host-dns:{marker}"
+    iifname "{HOST_LINK}" ip daddr @{HOST_DNS_SET} tcp dport 53 accept comment "pocketlab-qtc-host-dns:{marker}"
+  }}
+}}
+table ip {HOST_NAT_TABLE} {{
+  chain {HOST_POSTROUTING_CHAIN} {{
+    type nat hook postrouting priority 100; policy accept;
+    oifname "{uplink}" ip saddr {NAMESPACE_ADDRESS} masquerade comment "pocketlab-qtc-host-nat:{marker}"
+  }}
+}}'''.encode("utf-8")
+    _native_command([NFT, "-f", "-"], input_bytes=script,
+                    code="QTC_HOST_NFTABLES_ESTABLISHMENT_FAILED")
+    return {"uplink": uplink, "digest": marker, "status": "ENFORCED", "created": True}
+
+
+def _ensure_network_path(bindings: dict) -> dict:
+    """Create the fixed veth/NAT path required by the approved egress probe."""
+    _native_binary(IP, "QTC_IP_UNAVAILABLE")
+    _native_binary(NSENTER, "QTC_NSENTER_UNAVAILABLE")
+    _native_binary(SLEEP, "QTC_SLEEP_UNAVAILABLE")
+    _native_binary(SYSCTL, "QTC_SYSCTL_UNAVAILABLE")
+    uplink = _default_uplink()
+    host_link = _ip_json_optional(["-d", "link", "show", "dev", HOST_LINK])
+    namespace_link = _ip_json_optional(
+        ["-d", "link", "show", "dev", NAMESPACE_LINK], namespace_path=NAMESPACE_PATH)
+    if (host_link is None) != (namespace_link is None):
+        _fail("QTC_CONTAINMENT_NETWORK_LINK_PARTIAL")
+    created_network = host_link is None
+    if created_network:
+        try:
+            keeper = subprocess.Popen(
+                [str(NSENTER), "--net=" + str(NAMESPACE_PATH), "--", str(SLEEP), "30"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise EnforcementError("QTC_CONTAINMENT_NETWORK_NAMESPACE_HELPER_FAILED") from exc
+        link_created = False
+        try:
+            _native_command([IP, "link", "add", HOST_LINK, "type", "veth",
+                             "peer", "name", NAMESPACE_LINK],
+                            code="QTC_CONTAINMENT_NETWORK_LINK_CREATE_FAILED")
+            link_created = True
+            _native_command([IP, "link", "set", NAMESPACE_LINK, "netns", str(keeper.pid)],
+                            code="QTC_CONTAINMENT_NETWORK_LINK_MOVE_FAILED")
+        except EnforcementError:
+            if link_created:
+                try:
+                    _native_command([IP, "link", "del", HOST_LINK],
+                                    code="QTC_CONTAINMENT_NETWORK_LINK_CLEANUP_FAILED")
+                except EnforcementError:
+                    pass
+            raise
+        finally:
+            try:
+                keeper.terminate()
+                keeper.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    keeper.kill()
+                    keeper.wait(timeout=5)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+    try:
+        # The fixed names are source-owned.  A pre-existing object must still
+        # be the expected veth, never an unrelated administrator interface.
+        host_link_record = _host_network_link_readback()
+        namespace_link_record = _namespace_network_link_readback()
+        if (not isinstance(host_link_record.get("ifindex"), int)
+                or not isinstance(host_link_record.get("link_index"), int)
+                or not isinstance(namespace_link_record.get("ifindex"), int)
+                or not isinstance(namespace_link_record.get("link_index"), int)
+                or host_link_record["link_index"] != namespace_link_record["ifindex"]
+                or namespace_link_record["link_index"] != host_link_record["ifindex"]):
+            _fail("QTC_CONTAINMENT_NETWORK_LINK_PAIR_INVALID")
+        if not _has_ipv4(None, HOST_LINK, HOST_ADDRESS, NETWORK_PREFIX):
+            _native_command([IP, "addr", "add", f"{HOST_ADDRESS}/{NETWORK_PREFIX}",
+                             "dev", HOST_LINK], code="QTC_CONTAINMENT_HOST_ADDRESS_FAILED")
+        _native_command([IP, "link", "set", HOST_LINK, "up"],
+                        code="QTC_CONTAINMENT_HOST_LINK_FAILED")
+        _host_network_path_readback()
+        if not _has_ipv4(NAMESPACE_PATH, NAMESPACE_LINK, NAMESPACE_ADDRESS, NETWORK_PREFIX):
+            _native_command([IP, "addr", "add", f"{NAMESPACE_ADDRESS}/{NETWORK_PREFIX}",
+                             "dev", NAMESPACE_LINK], namespace_path=NAMESPACE_PATH,
+                            code="QTC_CONTAINMENT_NAMESPACE_ADDRESS_FAILED")
+        _native_command([IP, "link", "set", "lo", "up"], namespace_path=NAMESPACE_PATH,
+                        code="QTC_CONTAINMENT_LOOPBACK_FAILED")
+        _native_command([IP, "link", "set", NAMESPACE_LINK, "up"],
+                        namespace_path=NAMESPACE_PATH,
+                        code="QTC_CONTAINMENT_NAMESPACE_LINK_FAILED")
+        routes = _ip_json(["-4", "route", "show", "default"], namespace_path=NAMESPACE_PATH)
+        if routes:
+            if len(routes) != 1 or routes[0].get("dev") != NAMESPACE_LINK \
+                    or routes[0].get("gateway") != HOST_ADDRESS:
+                _fail("QTC_CONTAINMENT_NETWORK_ROUTE_CHANGED")
+        else:
+            _native_command([IP, "route", "add", "default", "via", HOST_ADDRESS,
+                             "dev", NAMESPACE_LINK], namespace_path=NAMESPACE_PATH,
+                            code="QTC_CONTAINMENT_NETWORK_ROUTE_FAILED")
+        _native_command([SYSCTL, "-w", "net.ipv4.ip_forward=1"],
+                        code="QTC_CONTAINMENT_FORWARDING_FAILED")
+        host_rules = _ensure_host_network_rules(bindings, uplink)
+        forwarding = _native_command([SYSCTL, "-n", "net.ipv4.ip_forward"],
+                                     code="QTC_CONTAINMENT_FORWARDING_READBACK_FAILED")
+        if forwarding.strip() != b"1":
+            _fail("QTC_CONTAINMENT_FORWARDING_UNAVAILABLE")
+        network = _network_path_readback(NAMESPACE_PATH)
+        return {**network, "uplink": uplink, "host_rules": host_rules}
+    except EnforcementError:
+        if created_network:
+            try:
+                _native_command([IP, "link", "del", HOST_LINK],
+                                code="QTC_CONTAINMENT_NETWORK_LINK_CLEANUP_FAILED")
+            except EnforcementError:
+                pass
+        raise
+
+
 def _ruleset(namespace_path: Path | None = None) -> dict:
     _nft_identity()
     command = [str(NFT), "-j", "list", "table", "inet", TABLE]
@@ -362,13 +712,12 @@ def _optional_ruleset(namespace_path: Path) -> dict | None:
         raise
 
 
-def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
-             namespace_path: Path | None = None, expected_bindings: dict | None = None) -> dict:
-    """Verify one fixed, administrator-owned nftables containment shape."""
+def _validate_ruleset(value: dict, *, allowed_hosts: list[str],
+                      expected_bindings: dict | None,
+                      require_output_dns: bool) -> tuple[dict, dict | None]:
     if (not isinstance(allowed_hosts, list) or not allowed_hosts
             or any(not isinstance(host, str) for host in allowed_hosts)):
         _fail("QTC_NFTABLES_SCOPE_INVALID")
-    value = _ruleset(namespace_path)
     table, chains, sets, comments = _objects(value)
     output = chains.get(OUTPUT_CHAIN)
     dns = chains.get(DNS_CHAIN)
@@ -388,8 +737,38 @@ def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
             or destination_comment + p.digest(sorted(allowed_hosts)) not in comments.get(OUTPUT_CHAIN, set())
             or "pocketlab-qtc-dns-contained" not in comments.get(DNS_CHAIN, set())):
         _fail("QTC_NFTABLES_SCOPE_BINDING_INVALID")
+    if (require_output_dns
+            and "pocketlab-qtc-dns-contained" not in comments.get(OUTPUT_CHAIN, set())):
+        _fail("QTC_NFTABLES_DNS_OUTPUT_SCOPE_INVALID")
     bindings = _bindings_from_policy(expected_bindings) if expected_bindings is not None else None
     observed_bindings = _semantic_bindings(sets, bindings) if bindings is not None else None
+    return value, observed_bindings
+
+
+def _ensure_namespace_dns_rules(value: dict, *, allowed_hosts: list[str],
+                                expected_bindings: dict) -> None:
+    """Migrate the known pre-P5 table shape to the complete fail-closed shape."""
+    _validate_ruleset(value, allowed_hosts=allowed_hosts,
+                      expected_bindings=expected_bindings, require_output_dns=False)
+    _, _, _, comments = _objects(value)
+    if "pocketlab-qtc-dns-contained" in comments.get(OUTPUT_CHAIN, set()):
+        return
+    script = f'''add rule inet {TABLE} {OUTPUT_CHAIN} ip daddr @{DNS_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+add rule inet {TABLE} {OUTPUT_CHAIN} ip daddr @{DNS_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
+add rule inet {TABLE} {OUTPUT_CHAIN} ip6 daddr @{DNS_IPV6_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+add rule inet {TABLE} {OUTPUT_CHAIN} ip6 daddr @{DNS_IPV6_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
+'''.encode("utf-8")
+    _native_command([NFT, "-f", "-"], namespace_path=NAMESPACE_PATH,
+                    input_bytes=script, code="QTC_NFTABLES_DNS_MIGRATION_FAILED")
+
+
+def readback(*, allowed_hosts: list[str], expected_digest: str | None = None,
+             namespace_path: Path | None = None, expected_bindings: dict | None = None) -> dict:
+    """Verify one fixed, administrator-owned nftables containment shape."""
+    value = _ruleset(namespace_path)
+    _, observed_bindings = _validate_ruleset(
+        value, allowed_hosts=allowed_hosts, expected_bindings=expected_bindings,
+        require_output_dns=True)
     digest = _digest(_stable(value))
     if expected_digest is not None and digest != expected_digest:
         _fail("QTC_NFTABLES_RULESET_CHANGED")
@@ -568,7 +947,15 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
         except (OSError, subprocess.SubprocessError) as exc:
             raise EnforcementError("QTC_CONTAINMENT_NAMESPACE_ESTABLISHMENT_FAILED") from exc
     namespace = _namespace_identity(NAMESPACE_PATH)
+    existing = _optional_ruleset(NAMESPACE_PATH)
+    if existing is not None:
+        # Validate the known legacy table before changing the host network.
+        # The only supported migration is the missing final-chain DNS allow
+        # rule; unknown table drift remains fail-closed.
+        _validate_ruleset(existing, allowed_hosts=sorted(bindings["allowed_hosts"]),
+                          expected_bindings=bindings, require_output_dns=False)
     cgroup = establish_cgroup(executor_uid=executor_uid, resource_scope=resource_scope)
+    network = _ensure_network_path(bindings)
     def values(items: list[str]) -> str:
         return ", ".join(items) if items else ""
     def set_definition(name: str, address_type: str, items: list[str]) -> str:
@@ -576,18 +963,8 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
         return f"  set {name} {{ type {address_type}; flags interval;{elements} }}"
     dns_ipv4 = [item for item in bindings["dns_servers"] if ":" not in item]
     dns_ipv6 = [item for item in bindings["dns_servers"] if ":" in item]
-    existing = _optional_ruleset(NAMESPACE_PATH)
-    if existing is not None:
-        # An existing table is either the exact approved boundary or an
-        # administrator-visible drift.  Never flush an unknown table: doing so
-        # could destroy unrelated host policy during a retry.
-        observed = readback(allowed_hosts=sorted(bindings["allowed_hosts"]),
-                            namespace_path=NAMESPACE_PATH,
-                            expected_bindings=bindings)
-        return {"namespace": namespace, "cgroup": cgroup, "bindings": bindings,
-                "ruleset_digest": observed["ruleset_digest"], "status": "ENFORCED",
-                "production_access": False, "sanitized": True}
-    script = f'''table inet {TABLE} {{
+    if existing is None:
+        script = f'''table inet {TABLE} {{
 {set_definition(ALLOWED_SET, "ipv4_addr", bindings["ipv4"])}
 {set_definition(ALLOWED_IPV4_SET, "ipv4_addr", bindings["ipv4"])}
 {set_definition(ALLOWED_IPV6_SET, "ipv6_addr", bindings["ipv6"])}
@@ -599,6 +976,10 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     ct state established,related accept comment "pocketlab-qtc-established"
     ip daddr @{ALLOWED_IPV4_SET} tcp dport 443 accept comment "pocketlab-qtc-allowed-hosts:{p.digest(sorted(allowed_hosts))}"
     ip6 daddr @{ALLOWED_IPV6_SET} tcp dport 443 accept comment "pocketlab-qtc-destination-bindings:{p.digest(sorted(allowed_hosts))}"
+    ip daddr @{DNS_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip daddr @{DNS_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip6 daddr @{DNS_IPV6_SET} udp dport 53 accept comment "pocketlab-qtc-dns-contained"
+    ip6 daddr @{DNS_IPV6_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
   }}
   chain {DNS_CHAIN} {{
     type filter hook output priority -10; policy drop;
@@ -612,15 +993,18 @@ def establish(*, allowed_hosts: list[str], dns_servers: list[str], executor_uid:
     ip6 daddr @{DNS_IPV6_SET} tcp dport 53 accept comment "pocketlab-qtc-dns-contained"
   }}
 }}'''.encode("utf-8")
-    command = [str(NSENTER), "--net=" + str(NAMESPACE_PATH), "--", str(NFT), "-f", "-"]
-    try:
-        subprocess.run(command, input=script, check=True, timeout=20,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise EnforcementError("QTC_NFTABLES_ESTABLISHMENT_FAILED") from exc
+        command = [str(NSENTER), "--net=" + str(NAMESPACE_PATH), "--", str(NFT), "-f", "-"]
+        try:
+            subprocess.run(command, input=script, check=True, timeout=20,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise EnforcementError("QTC_NFTABLES_ESTABLISHMENT_FAILED") from exc
+    else:
+        _ensure_namespace_dns_rules(existing, allowed_hosts=sorted(bindings["allowed_hosts"]),
+                                    expected_bindings=bindings)
     observed = readback(allowed_hosts=sorted(allowed_hosts), namespace_path=NAMESPACE_PATH,
                         expected_bindings=bindings)
     return {"namespace": namespace, "cgroup": cgroup, "bindings": bindings,
             "ruleset_digest": observed["ruleset_digest"], "status": "ENFORCED",
-            "production_access": False, "sanitized": True}
+            "network": network, "production_access": False, "sanitized": True}
