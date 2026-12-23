@@ -133,6 +133,7 @@ def test_candidate_self_approval_is_rejected():
 def test_stale_containment_is_rejected():
     assert "QTC_CONTAINMENT_OBSERVATION_STALE" in _source("qualification_trust_capsule.py")
     assert "QTC_CONTAINMENT_BINDING_INVALID" in _source("qualification_trust_capsule.py")
+    assert "QTC_CONTAINMENT_RUN_BINDING_INVALID" in _source("qualification_trust_capsule.py")
     assert "QTC_RUN_ID_REQUIRED" in _source("qualification_egress.py")
 
 

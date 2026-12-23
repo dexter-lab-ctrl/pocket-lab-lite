@@ -404,7 +404,7 @@ def test_qtc_consumer_accepts_bound_behavior_and_rejects_incomplete_behavior(
 
 
 @pytest.mark.parametrize("change,code", [
-    ("wrong_run", "QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID"),
+    ("wrong_run", "QTC_CONTAINMENT_RUN_BINDING_INVALID"),
     ("future", "QTC_CONTAINMENT_OBSERVATION_STALE"),
     ("structural", "QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID"),
 ])
@@ -431,3 +431,40 @@ def test_qtc_consumer_rejects_wrong_run_future_and_structural_only(
         }
     with pytest.raises(qtc.QTCError, match=code):
         qtc.verify_containment(policy, checked, "2" * 64, run_id, now=now)
+
+
+def test_qtc_consumer_refreshes_observation_bound_to_another_run(monkeypatch, tmp_path):
+    policy, checked, value, run_id, now = _checked_observation(tmp_path)
+    qli_policy = {"checkout": str(tmp_path)}
+    replacement_run_id = "b" * 32
+    calls = []
+    results = iter([
+        qtc.QTCError("QTC_CONTAINMENT_RUN_BINDING_INVALID"),
+        {"status": "FRESH_AND_RUN_BOUND", "run_id": replacement_run_id},
+    ])
+
+    monkeypatch.setattr(qtc, "require_complete_qli_policy", lambda _policy: None)
+    monkeypatch.setattr(qtc.p, "digest", lambda value: "2" * 64)
+    monkeypatch.setattr(
+        qtc,
+        "load_provisioning_policy",
+        lambda *_args, **_kwargs: (policy, "2" * 64, checked),
+    )
+
+    def fake_verify(*_args, **_kwargs):
+        result = next(results)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(qtc, "verify_containment", fake_verify)
+    monkeypatch.setattr(
+        qtc,
+        "request_containment_observation",
+        lambda _policy, digest, requested_run_id: calls.append((digest, requested_run_id)),
+    )
+
+    assert qtc.require_run_containment(qli_policy, replacement_run_id) == {
+        "status": "FRESH_AND_RUN_BOUND", "run_id": replacement_run_id
+    }
+    assert calls == [("2" * 64, replacement_run_id)]

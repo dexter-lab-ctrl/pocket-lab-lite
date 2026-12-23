@@ -1883,7 +1883,6 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or set(behavioral) != CONTAINMENT_BEHAVIORAL_KEYS
             or behavioral["status"] != "observed"
             or behavioral["probe_id"] != CONTAINMENT_PROBE_ID
-            or behavioral["run_id"] != run_id
             or behavioral["qtc_policy_digest"] != value["policy_digest"]
             or behavioral["qli_policy_digest"] != qli_digest
             or behavioral["network_namespace"] != value["network_namespace"]
@@ -1898,6 +1897,8 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
                 "destination_restriction", "host_isolation", "production_isolation",
                 "resource_scope_observed"))):
         _fail("QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID")
+    if behavioral["run_id"] != run_id:
+        _fail("QTC_CONTAINMENT_RUN_BINDING_INVALID")
     dimensions = _validate_containment_dimensions(behavioral["evidence_dimensions"])
     configured = dimensions["configured_policy"]
     application = dimensions["application_behavior"]
@@ -1906,7 +1907,7 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or configured["network_namespace"] != value["network_namespace"]
             or any(application[key] is not True for key in application)):
         _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
-    if (value["run_id"] != run_id or value["policy_digest"] != p.digest(policy)
+    if (value["policy_digest"] != p.digest(policy)
             or value["qli_policy_digest"] != qli_digest
             or value["host_identity"] != _host_identity()
             or (require_local_identity and value["network_namespace"] != _namespace_identity())
@@ -1928,6 +1929,8 @@ def verify_containment(policy: dict, checked: dict, qli_digest: str, run_id: str
             or value["production_access"] is not False
             or sorted(value["allowed_hosts"]) != sorted(checked["containment"]["allowed_hosts"])):
         _fail("QTC_CONTAINMENT_BINDING_INVALID")
+    if value["run_id"] != run_id:
+        _fail("QTC_CONTAINMENT_RUN_BINDING_INVALID")
     observed_at = _instant(value["observed_at"])
     fresh_until = _instant(value["fresh_until"])
     current = now or datetime.now(timezone.utc)
@@ -2006,7 +2009,8 @@ def require_run_containment(qli_policy: dict, run_id: str, *,
                                   require_local_identity=require_local_identity)
     except QTCError as exc:
         if str(exc) not in {"QTC_CONTAINMENT_UNPROVED", "QTC_CONTAINMENT_OBSERVATION_STALE",
-                            "QTC_CONTAINMENT_BINDING_INVALID", "QTC_CONTAINMENT_SIGNATURE_INVALID"}:
+                            "QTC_CONTAINMENT_BINDING_INVALID", "QTC_CONTAINMENT_RUN_BINDING_INVALID",
+                            "QTC_CONTAINMENT_SIGNATURE_INVALID"}:
             raise
         request_containment_observation(qli_policy, qli_digest, run_id)
         return verify_containment(policy, checked, qli_digest, run_id,
