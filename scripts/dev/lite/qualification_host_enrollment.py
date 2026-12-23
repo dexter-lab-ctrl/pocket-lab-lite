@@ -5218,11 +5218,35 @@ def _checkout_conflict_effective_binding(upgrade_state: dict) -> tuple[dict, dic
         "intermediate_source_commit": qli_policy["source_head"],
         "intermediate_source_tree": qli_policy["source_tree"],
     }
+    if p.digest(qli_policy) != recovery.get("effective_qli_policy_digest"):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_QLI_POLICY_INVALID")
+    prior_root = (UPGRADE_TRANSACTION_ROOT
+                  / recovery["failed_transaction_id"] / "previous")
+    preserved_binding = _read_fixed_json(
+        prior_root / "binding.json", mode=0o600,
+        code="QTC_UPGRADE_RECOVERY_HISTORY_INVALID")
+    if preserved_binding != upgrade_state["previous"]:
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_HISTORY_INVALID")
+    preserved_qli = _read_fixed_json(
+        prior_root / "qli-policy.json", mode=0o644,
+        code="QTC_UPGRADE_RECOVERY_PREVIOUS_QLI_INVALID")
+    preserved_qtc = _read_fixed_json(
+        prior_root / "qtc-provisioning.json", mode=0o644,
+        code="QTC_UPGRADE_RECOVERY_PREVIOUS_QTC_INVALID")
+    require_complete_qli_policy(preserved_qli)
+    current_qtc = _read_fixed_json(
+        qtc.POLICY_PATH, mode=0o644,
+        code="QTC_UPGRADE_RECOVERY_QTC_POLICY_INVALID")
+    if (p.canonical(current_qtc) != p.canonical(preserved_qtc)
+            or _file_digest(qtc.POLICY_PATH)
+            != recovery.get("effective_qtc_policy_digest")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_QTC_POLICY_INVALID")
     try:
-        qtc_policy, _qtc_digest, _checked = qtc.load_provisioning_policy(
-            qli_policy, qli_digest, checkout, allow_administrator=True)
+        qtc.load_provisioning_policy(
+            preserved_qli, p.digest(preserved_qli), allow_administrator=True)
     except qtc.QTCError as exc:
         raise EnrollmentError("QTC_UPGRADE_RECOVERY_QTC_POLICY_INVALID") from exc
+    qtc_policy = current_qtc
     details = {
         "publication": publication, "plan": current_plan, "manifest": manifest,
         "public_key": public_key, "enrollment": enrollment,
