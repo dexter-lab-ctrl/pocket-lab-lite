@@ -5113,9 +5113,10 @@ def _checkout_conflict_effective_binding(upgrade_state: dict) -> tuple[dict, dic
     publication = _publication_state_read()
     if (not isinstance(publication, dict)
             or publication.get("status") != "PUBLISHED"
+            or publication.get("transaction_id") != transaction_id
             or any(publication.get(key) != failed.get(key) for key in (
-                "transaction_id", "package_identity", "plan_id", "plan_digest",
-                "bundle_digest", "source_bundle_digest"))):
+                "package_identity", "plan_id", "plan_digest", "bundle_digest",
+                "source_bundle_digest"))):
         raise EnrollmentError("QTC_UPGRADE_RECOVERY_PUBLICATION_BINDING_INVALID")
     current_plan = _protected_plan()
     if (current_plan.get("plan_id") != failed.get("plan_id")
