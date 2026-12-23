@@ -2055,6 +2055,22 @@ def _historical_pre_checkout_conflict_upgrade_contract() -> dict:
     return contract
 
 
+def _historical_pre_containment_invocation_upgrade_contract() -> dict:
+    """Return the contract issued before containment-invocation recovery existed."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["trigger_reason_codes"] = [
+        reason for reason in recovery["trigger_reason_codes"]
+        if reason != CONTAINMENT_INVOCATION_FAILURE_CODE
+    ]
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] != UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE
+    ]
+    contract["recovery"] = recovery
+    return contract
+
+
 def _legacy_upgrade_contract() -> dict:
     """Return the exact pre-admin-readback contract for preserved history."""
     contract = _historical_admin_upgrade_contract()
@@ -2072,18 +2088,45 @@ def _legacy_upgrade_contract() -> dict:
     return contract
 
 
+def _without_containment_invocation_recovery(contract: dict) -> dict:
+    """Normalize a historical contract before the bounded recovery was added."""
+    normalized = p.decode(p.canonical(contract))
+    recovery = normalized.get("recovery")
+    if not isinstance(recovery, dict):
+        return normalized
+    recovery["trigger_reason_codes"] = [
+        reason for reason in recovery.get("trigger_reason_codes", [])
+        if reason != CONTAINMENT_INVOCATION_FAILURE_CODE
+    ]
+    recovery["supported_modes"] = [
+        item for item in recovery.get("supported_modes", [])
+        if item.get("mode") != UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE
+    ]
+    normalized["recovery"] = recovery
+    return normalized
+
+
 def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bool:
     """Accept current contracts, or one exact contract from preserved history."""
-    return value == _upgrade_contract() or (
-        allow_historical and value in (
-            _historical_pre_source_contract_upgrade_contract(),
-            _historical_operational_upgrade_contract(),
-            _historical_pre_sleep_operational_upgrade_contract(),
-            _historical_service_start_upgrade_contract(),
-            _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
-            _historical_unit_transition_upgrade_contract(),
-            _historical_pre_checkout_conflict_upgrade_contract(),
-        )
+    if value == _upgrade_contract():
+        return True
+    if not allow_historical:
+        return False
+    historical = (
+        _historical_pre_source_contract_upgrade_contract(),
+        _historical_operational_upgrade_contract(),
+        _historical_pre_sleep_operational_upgrade_contract(),
+        _historical_service_start_upgrade_contract(),
+        _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
+        _historical_unit_transition_upgrade_contract(),
+        _historical_pre_checkout_conflict_upgrade_contract(),
+        _historical_pre_containment_invocation_upgrade_contract(),
+    )
+    return value in historical or (
+        isinstance(value, dict)
+        and _without_containment_invocation_recovery(value)
+        in tuple(_without_containment_invocation_recovery(item)
+                 for item in historical)
     )
 
 

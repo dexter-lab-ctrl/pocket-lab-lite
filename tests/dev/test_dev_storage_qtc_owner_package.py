@@ -2363,6 +2363,24 @@ def test_pre_checkout_conflict_contract_accepts_preserved_package_contract():
         preserved, allow_historical=True)
 
 
+def test_historical_contract_before_containment_recovery_remains_compatible():
+    current = enrollment._upgrade_contract()
+    preserved = p.decode(p.canonical(current))
+    recovery = preserved["recovery"]
+    recovery["trigger_reason_codes"].remove(
+        enrollment.CONTAINMENT_INVOCATION_FAILURE_CODE)
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] != enrollment.UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE
+    ]
+
+    assert preserved != current
+    assert not enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=False)
+    assert enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=True)
+
+
 def test_recovery_checkpoint_rejects_unpaired_mode_and_reason():
     state = {
         "status": "RECONCILIATION_REQUIRED",
