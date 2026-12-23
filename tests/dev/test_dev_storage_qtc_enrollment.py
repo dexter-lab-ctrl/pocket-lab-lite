@@ -481,7 +481,8 @@ def test_trusted_upgrade_contract_is_fixed_and_explicit():
     assert "arbitrary command or destination" in source
     assert contract["recovery"]["trigger_reason_codes"] == [
         "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
-        "QTC_SERVICE_START_FAILED", "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
+        "QTC_SERVICE_START_FAILED", "QTC_SLEEP_UNAVAILABLE",
+        "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
     ]
     assert any(item["mode"] == enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
                for item in contract["recovery"]["supported_modes"])
@@ -502,7 +503,8 @@ def test_upgrade_contract_and_state_schemas_are_sanitized():
     assert "supported_modes" in contract["properties"]["recovery"]["required"]
     assert contract["properties"]["recovery"]["properties"]["trigger_reason_codes"]["const"] == [
         "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
-        "QTC_SERVICE_START_FAILED", "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
+        "QTC_SERVICE_START_FAILED", "QTC_SLEEP_UNAVAILABLE",
+        "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
     ]
     assert contract["properties"]["bootstrap_refresh"]["properties"]["command"]["const"] == "refresh-upgrade-bootstrap"
     assert contract["properties"]["bootstrap_refresh"]["properties"]["candidate_entrypoint"]["const"].endswith(

@@ -1017,6 +1017,59 @@ def test_normal_existing_host_operational_failure_supports_exact_retry(
         "SOURCE_MATERIALIZATION_REUSED"
 
 
+def test_legacy_qtc_sleep_checkpoint_is_exactly_bound():
+    transaction_id = "a" * 64
+    replacement = {
+        "package_identity": "b" * 64,
+        "plan_id": transaction_id,
+        "plan_digest": "c" * 64,
+        "bundle_digest": "d" * 64,
+        "source_bundle_digest": "e" * 64,
+        "source_commit": "f" * 40,
+        "source_tree": "1" * 40,
+        "upgrade_contract_digest": "2" * 64,
+    }
+    previous = {
+        "package_identity": "3" * 64,
+        "plan_id": "4" * 64,
+        "plan_digest": "5" * 64,
+        "bundle_digest": "6" * 64,
+        "source_bundle_digest": "7" * 64,
+        "source_commit": "8" * 40,
+        "source_tree": "9" * 40,
+        "publication_transaction_id": "0" * 64,
+        "qli_policy_digest": "a" * 64,
+        "qtc_policy_revision": "qtc-old",
+        "owner_public_key": "p" * 64,
+    }
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        "resumable": False,
+        "transaction_id": transaction_id,
+        "previous": previous,
+        "replacement": replacement,
+        "effects": [
+            "historical_installation_preserved",
+            "replacement_publication_verified",
+            "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+
+    assert enrollment._legacy_qtc_sleep_retry_state_is_bound(state)
+    assert enrollment._normal_operational_retry_state_is_bound(state)
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+
+    changed = dict(state)
+    changed["reason_codes"] = ["QTC_UNKNOWN_FAILURE"]
+    assert not enrollment._legacy_qtc_sleep_retry_state_is_bound(changed)
+
+
 def test_source_contract_checkpoint_requires_complete_current_lineage():
     transaction_id = "a" * 64
     state = {

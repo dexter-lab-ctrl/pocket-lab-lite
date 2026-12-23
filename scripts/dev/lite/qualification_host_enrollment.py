@@ -160,6 +160,12 @@ REPAIRABLE_OPERATIONAL_FAILURE_PREFIXES = (
     # Keep this as a bounded operational observation; it does not authorize a
     # new anchor mutation or fabricate a checkpoint.
     "P4_ANCHOR_UNAVAILABLE",
+    # The first protected retry on WSL can fail before enrollment creates its
+    # mutable state record when the trusted sleep binary is a legitimate
+    # hard-linked Coreutils image.  This exact observation is admitted only
+    # with the legacy checkpoint predicate below; it is not a generic
+    # containment bypass.
+    "QTC_SLEEP_UNAVAILABLE",
     "QTC_SERVICE_NOT_ACTIVE:",
     "QTC_SERVICE_ENDPOINT_NOT_READY:",
     "QTC_SERVICE_ENDPOINT_CUSTODY_INVALID:",
@@ -617,13 +623,18 @@ def _upgrade_plan_body(root: Path, *, source_materialization_output: Path | None
             and current_state.get("status") == "RECONCILIATION_REQUIRED"):
         if _normal_operational_retry_state_is_bound(current_state):
             replacement = current_state["replacement"]
-            failure = current_state["operational_failure"]
+            failure = current_state.get("operational_failure")
+            failure_code = (failure.get("code")
+                            if isinstance(failure, dict)
+                            else current_state["reason_codes"][0])
+            failure_phase = (failure.get("phase")
+                             if isinstance(failure, dict) else "07_readiness")
             interrupted_upgrade = {
                 "failed_transaction_id": current_state["transaction_id"],
                 "failed_package_identity": replacement["package_identity"],
                 "failed_plan_id": replacement["plan_id"],
-                "failed_reason_codes": [failure["code"]],
-                "failed_phase": failure["phase"],
+                "failed_reason_codes": [failure_code],
+                "failed_phase": failure_phase,
                 "failed_state_digest": p.digest(current_state),
             }
         elif _unit_transition_retry_state_is_bound(current_state):
@@ -798,7 +809,8 @@ def _upgrade_contract() -> dict:
             "trigger_status": "RECONCILIATION_REQUIRED",
             "trigger_reason_codes": [
                 "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
-                "QTC_SERVICE_START_FAILED", SOURCE_CONTRACT_FAILURE_CODE,
+                "QTC_SERVICE_START_FAILED", "QTC_SLEEP_UNAVAILABLE",
+                SOURCE_CONTRACT_FAILURE_CODE,
             ],
             "supported_modes": [
                 {
@@ -820,6 +832,7 @@ def _upgrade_contract() -> dict:
                     "mode": UPGRADE_RECOVERY_OPERATIONAL_MODE,
                     "trigger_reason_codes": [
                         "P4_ANCHOR_UNAVAILABLE",
+                        "QTC_SLEEP_UNAVAILABLE",
                         "QTC_SERVICE_NOT_ACTIVE:<fixed-unit>",
                         "QTC_SERVICE_ENDPOINT_NOT_READY:<fixed-role>",
                         "QTC_SERVICE_PROTOCOL_READBACK_UNPROVED",
@@ -2398,8 +2411,13 @@ def authorize_upgrade(expected_package_digest: str, owner_public_key: Path,
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
         }:
-            previous, _details = _service_start_recovery_binding(
-                package_values["plan"], expected_package_digest, upgrade_state)
+            if (checkpoint_kind == UPGRADE_RECOVERY_OPERATIONAL_MODE
+                    and _legacy_qtc_sleep_retry_state_is_bound(upgrade_state)):
+                previous, _details = _qtc_sleep_recovery_binding(
+                    package_values["plan"], expected_package_digest, upgrade_state)
+            else:
+                previous, _details = _service_start_recovery_binding(
+                    package_values["plan"], expected_package_digest, upgrade_state)
         elif checkpoint_kind == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
             previous, _details = _source_contract_recovery_binding(
                 package_values["plan"], expected_package_digest, upgrade_state)
@@ -2582,8 +2600,13 @@ def _read_upgrade_inputs(expected_package_digest: str) -> tuple[dict, dict, dict
                 UPGRADE_RECOVERY_SERVICE_START_MODE,
                 UPGRADE_RECOVERY_OPERATIONAL_MODE,
         }:
-            previous, details = _service_start_recovery_binding(
-                plan, expected_package_digest, upgrade_state)
+            if (checkpoint_kind == UPGRADE_RECOVERY_OPERATIONAL_MODE
+                    and _legacy_qtc_sleep_retry_state_is_bound(upgrade_state)):
+                previous, details = _qtc_sleep_recovery_binding(
+                    plan, expected_package_digest, upgrade_state)
+            else:
+                previous, details = _service_start_recovery_binding(
+                    plan, expected_package_digest, upgrade_state)
         elif checkpoint_kind == UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE:
             previous, details = _source_contract_recovery_binding(
                 plan, expected_package_digest, upgrade_state)
@@ -3436,6 +3459,90 @@ def _unactivated_upgrade_bootstrap_base(
     }
 
 
+def _signed_failed_upgrade_bootstrap_base(
+        current_package_identity: str,
+        current_snapshot: dict[str, _VerifiedFile],
+        bootstrap_state: dict) -> dict | None:
+    """Bind a new bootstrap to a signed package that failed before enrollment.
+
+    The normal pre-activation rollover intentionally refuses an input package
+    with an existing signed manifest.  This exception is narrower: the
+    signed package is the exact published replacement recorded in the
+    ``QTC_SLEEP_UNAVAILABLE`` checkpoint, and every old artifact is archived
+    before the corrected package is installed into the fixed input path.
+    """
+    if (bootstrap_state.get("status") != "REFRESHED"
+            or bootstrap_state.get("replacement_package_identity")
+            != current_package_identity
+            or not UPGRADE_INPUT_MANIFEST.exists()
+            or UPGRADE_INPUT_MANIFEST.is_symlink()):
+        return None
+    current_upgrade = _upgrade_state_read()
+    if not _legacy_qtc_sleep_retry_state_is_bound(current_upgrade):
+        return None
+    replacement = current_upgrade["replacement"]
+    transaction_id = current_upgrade["transaction_id"]
+    if (replacement.get("package_identity") != current_package_identity
+            or bootstrap_state.get("base_transaction_id")
+            != current_upgrade.get("previous", {}).get("publication_transaction_id")
+            or bootstrap_state.get("failed_transaction_id")
+            != bootstrap_state.get("base_transaction_id")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    current_values = _load_review_package(
+        UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
+        allow_historical_upgrade_contract=True)
+    current_plan = current_values["plan"]
+    if (current_plan.get("plan_id") != transaction_id
+            or _plan_digest(current_plan) != replacement.get("plan_digest")
+            or p.digest(current_plan.get("bundle", {}))
+            != replacement.get("bundle_digest")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    effective_previous, details = _historical_installation_binding()
+    if (effective_previous != current_upgrade.get("previous")
+            or details.get("plan") != current_plan):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    _require_upgrade_plan_target(current_plan, effective_previous)
+    _verify_publisher_source(current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+    if (_publisher_source_digest(
+            UPGRADE_PUBLISHER_SOURCE_ROOT,
+            required_files=set(current_plan["bundle"]["file_digests"]))
+            != bootstrap_state.get("replacement_publisher_source_digest")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
+    _fixed_regular(UPGRADE_INPUT_PUBLIC_KEY, mode=0o600,
+                   code="QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_INVALID")
+    public_key = UPGRADE_INPUT_PUBLIC_KEY.read_text(encoding="ascii").strip()
+    if public_key != effective_previous.get("owner_public_key"):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_CONFLICT")
+    manifest = _read_fixed_json(
+        UPGRADE_INPUT_MANIFEST, mode=0o600,
+        code="QTC_UPGRADE_BOOTSTRAP_AUTHORIZATION_INVALID")
+    owner_approval = _validate_staging_manifest(
+        current_plan, manifest, public_key, allow_upgrade=True)
+    if owner_approval.get("review_package_identity") != current_package_identity:
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
+    source_materialization = current_plan["bundle"]["source_materialization"]
+    _verify_published_artifacts(
+        current_plan, manifest, public_key,
+        source_bundle_digest=source_materialization["sha256"],
+        source_bundle_size=source_materialization["size"],
+        check_expiry=False)
+    expected_interrupted_upgrade = {
+        "failed_transaction_id": transaction_id,
+        "failed_package_identity": replacement["package_identity"],
+        "failed_plan_id": replacement["plan_id"],
+        "failed_reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(current_upgrade),
+    }
+    return {
+        "transaction_id": transaction_id,
+        "package_identity": current_package_identity,
+        "plan": current_plan,
+        "previous": effective_previous,
+        "interrupted_upgrade": expected_interrupted_upgrade,
+    }
+
+
 def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
     """Refresh fixed upgrade custody while preserving the failed publisher."""
     candidate_context = _require_upgrade_bootstrap_context()
@@ -3486,6 +3593,9 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
                     "sanitized": True}
         preactivation_base = _unactivated_upgrade_bootstrap_base(
             current_input_identity, snapshot, bootstrap_state)
+        if preactivation_base is None:
+            preactivation_base = _signed_failed_upgrade_bootstrap_base(
+                current_input_identity, snapshot, bootstrap_state)
         stable_base = (preactivation_base if preactivation_base is not None
                        else _stable_upgrade_bootstrap_base(
                            current_input_identity, snapshot))
@@ -3967,6 +4077,64 @@ def _latest_operational_failure(upgrade_state: dict) -> str | None:
     return _operational_failure_code(upgrade_state)
 
 
+def _legacy_qtc_sleep_retry_state_is_bound(upgrade_state: dict | None) -> bool:
+    """Recognize the one pre-repair QTC sleep checkpoint safely.
+
+    The first corrected retry failed before the enrollment state file could be
+    created.  The upgrade writer therefore persisted only the immutable
+    replacement/effect lineage and a non-resumable operational reason.  Do
+    not generalize that shape: require the exact reason, exact effects,
+    development-only boundary and complete predecessor/replacement bindings.
+    """
+    if (not isinstance(upgrade_state, dict)
+            or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
+            or upgrade_state.get("reason_codes") != ["QTC_SLEEP_UNAVAILABLE"]
+            or upgrade_state.get("resumable") is not False
+            or "recovery" in upgrade_state
+            or "operational_failure" in upgrade_state
+            or "attempt_history" in upgrade_state
+            or upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"):
+        return False
+    transaction_id = upgrade_state.get("transaction_id")
+    replacement = upgrade_state.get("replacement")
+    previous = upgrade_state.get("previous")
+    if (not isinstance(transaction_id, str)
+            or not __import__("re").fullmatch(r"[a-f0-9]{64}", transaction_id)
+            or not isinstance(replacement, dict)
+            or replacement.get("plan_id") != transaction_id
+            or not isinstance(replacement.get("package_identity"), str)
+            or not __import__("re").fullmatch(
+                r"[a-f0-9]{64}", replacement["package_identity"])
+            or not isinstance(previous, dict)):
+        return False
+    required_replacement = {
+        "plan_digest", "bundle_digest", "source_bundle_digest",
+        "source_commit", "source_tree", "upgrade_contract_digest",
+    }
+    if (not required_replacement.issubset(replacement)
+            or not all(isinstance(replacement[key], str) and replacement[key]
+                       for key in required_replacement)):
+        return False
+    required_previous = {
+        "package_identity", "plan_id", "plan_digest", "bundle_digest",
+        "source_bundle_digest", "source_commit", "source_tree",
+        "publication_transaction_id", "qli_policy_digest",
+        "qtc_policy_revision", "owner_public_key",
+    }
+    if (not required_previous.issubset(previous)
+            or not all(isinstance(previous[key], str) and previous[key]
+                       for key in required_previous)):
+        return False
+    required_effects = {
+        "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    return required_effects.issubset(set(upgrade_state.get("effects") or []))
+
+
 def _normal_operational_retry_state_is_bound(upgrade_state: dict | None) -> bool:
     """Recognize a normal upgrade paused only by a bounded phase-07 failure.
 
@@ -3977,6 +4145,8 @@ def _normal_operational_retry_state_is_bound(upgrade_state: dict | None) -> bool
     transaction binding and failure record are present.  This is deliberately
     narrower than accepting a reason code or ``resumable`` flag alone.
     """
+    if _legacy_qtc_sleep_retry_state_is_bound(upgrade_state):
+        return True
     if (not isinstance(upgrade_state, dict)
             or upgrade_state.get("status") != "RECONCILIATION_REQUIRED"
             or upgrade_state.get("phase") != "RECONCILIATION_REQUIRED"
@@ -4495,10 +4665,13 @@ def _historical_installation_binding() -> tuple[dict, dict]:
             or publication["source_bundle_digest"] != source_materialization["sha256"]
             or publication["manifest_digest"] != p.digest(manifest)):
         raise EnrollmentError("QTC_UPGRADE_PREVIOUS_PUBLICATION_BINDING_INVALID")
+    upgrade_state = _upgrade_state_read()
+    legacy_sleep_checkpoint = _legacy_qtc_sleep_retry_state_is_bound(upgrade_state)
     enrollment = _enrollment_state()
     qli_digest = None
     qli_policy = None
     qtc_policy = None
+    historical_previous = None
     if QLI_POLICY_PATH.exists() or QLI_POLICY_PATH.is_symlink():
         qli_policy, qli_digest = load()
         require_complete_qli_policy(qli_policy)
@@ -4507,11 +4680,58 @@ def _historical_installation_binding() -> tuple[dict, dict]:
             raise EnrollmentError("QTC_UPGRADE_PREVIOUS_QLI_BINDING_INVALID")
         if qtc.POLICY_PATH.exists() or qtc.POLICY_PATH.is_symlink():
             try:
-                qtc_policy, _qtc_digest, _checked = qtc.load_provisioning_policy(
-                    qli_policy, qli_digest, allow_administrator=True)
+                if legacy_sleep_checkpoint:
+                    transaction_id = upgrade_state["transaction_id"]
+                    previous_root = UPGRADE_TRANSACTION_ROOT / transaction_id / "previous"
+                    preserved_binding = _read_fixed_json(
+                        previous_root / "binding.json", mode=0o600,
+                        code="QTC_UPGRADE_PREVIOUS_BINDING_INVALID")
+                    if preserved_binding != upgrade_state.get("previous"):
+                        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_BINDING_INVALID")
+                    preserved_qli = _read_fixed_json(
+                        previous_root / "qli-policy.json", mode=0o644,
+                        code="QTC_UPGRADE_PREVIOUS_QLI_INVALID")
+                    preserved_qli_digest = p.digest(preserved_qli)
+                    require_complete_qli_policy(preserved_qli)
+                    preserved_qtc = _read_fixed_json(
+                        previous_root / "qtc-provisioning.json", mode=0o644,
+                        code="QTC_UPGRADE_PREVIOUS_QTC_INVALID")
+                    current_qtc = _read_fixed_json(
+                        qtc.POLICY_PATH, mode=0o644,
+                        code="QTC_UPGRADE_PREVIOUS_QTC_POLICY_INVALID")
+                    if p.canonical(current_qtc) != p.canonical(preserved_qtc):
+                        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_QTC_POLICY_CHANGED")
+                    qtc.load_provisioning_policy(
+                        preserved_qli, preserved_qli_digest,
+                        allow_administrator=True)
+                    if (preserved_binding.get("qli_policy_digest")
+                            != preserved_qli_digest
+                            or preserved_binding.get("qtc_policy_revision")
+                            != preserved_qtc.get("policy_revision")
+                            or preserved_binding.get("qtc_authority_epoch")
+                            != preserved_qtc.get("authority_epoch")
+                            or preserved_binding.get("qtc_delegation_revision")
+                            != preserved_qtc.get("delegation_revision")
+                            or preserved_binding.get("owner_public_key") != public_key):
+                        raise EnrollmentError("QTC_UPGRADE_PREVIOUS_POLICY_BINDING_INVALID")
+                    preserved_enrollment_path = previous_root / "enrollment-state.json"
+                    if preserved_enrollment_path.exists():
+                        enrollment = _read_fixed_json(
+                            preserved_enrollment_path, mode=0o644,
+                            code="QTC_UPGRADE_PREVIOUS_ENROLLMENT_INVALID")
+                    else:
+                        enrollment = None
+                    qli_policy, qli_digest = preserved_qli, preserved_qli_digest
+                    qtc_policy = preserved_qtc
+                    historical_previous = dict(preserved_binding)
+                else:
+                    qtc_policy, _qtc_digest, _checked = qtc.load_provisioning_policy(
+                        qli_policy, qli_digest, allow_administrator=True)
+            except EnrollmentError:
+                raise
             except (OSError, ValueError, TypeError, KeyError, qtc.QTCError) as exc:
                 raise EnrollmentError("QTC_UPGRADE_PREVIOUS_QTC_POLICY_INVALID") from exc
-    previous = {
+    previous = historical_previous or {
         "package_identity": publication["package_identity"],
         "plan_id": plan["plan_id"],
         "plan_digest": _plan_digest(plan),
@@ -5326,6 +5546,108 @@ def _service_start_recovery_binding(
         "operational_failure": observed_failure,
         "attempt_history": list(upgrade_state.get("attempt_history") or [])
         + [observed_failure],
+    }
+    details["recovery"] = recovery
+    return previous, details
+
+
+def _qtc_sleep_recovery_binding(
+        plan: dict, package_identity: str, upgrade_state: dict) -> tuple[dict, dict]:
+    """Bind a corrected package to the pre-enrollment sleep checkpoint.
+
+    This is the narrowly observed case where the replacement publication and
+    QL-I transition completed, but the first readiness attempt failed before
+    ``enrollment-state.json`` existed.  The preserved predecessor QTC policy
+    is validated against its preserved QL-I policy; the live replacement QL-I
+    is separately required to match the failed replacement source.
+    """
+    if not _legacy_qtc_sleep_retry_state_is_bound(upgrade_state):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_CHECKPOINT_INVALID")
+    failed = upgrade_state["replacement"]
+    failed_transaction_id = upgrade_state["transaction_id"]
+    if (not isinstance(package_identity, str)
+            or package_identity == failed.get("package_identity")
+            or plan.get("plan_id") == failed.get("plan_id")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_REPLACEMENT_INVALID")
+    expected_interrupted_upgrade = {
+        "failed_transaction_id": failed_transaction_id,
+        "failed_package_identity": failed["package_identity"],
+        "failed_plan_id": failed["plan_id"],
+        "failed_reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        "failed_phase": "07_readiness",
+        "failed_state_digest": p.digest(upgrade_state),
+    }
+    if ((plan.get("scope") or {}).get("interrupted_upgrade")
+            != expected_interrupted_upgrade):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_CHECKPOINT_INVALID")
+    if (upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_BOUNDARY_INVALID")
+    required_effects = {
+        "historical_installation_preserved",
+        "replacement_publication_verified", "replacement_source_materialized",
+        "enrollment_reconciliation_started",
+    }
+    if not required_effects.issubset(set(upgrade_state.get("effects") or [])):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTS_INVALID")
+
+    previous, details = _historical_installation_binding()
+    if (previous != upgrade_state.get("previous")
+            or details["publication"].get("transaction_id") != failed_transaction_id
+            or details["publication"].get("package_identity")
+            != failed.get("package_identity")
+            or details["publication"].get("plan_id") != failed.get("plan_id")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_EFFECTIVE_BINDING_INVALID")
+    current_qli, current_qli_digest = load()
+    require_complete_qli_policy(current_qli)
+    if (current_qli.get("source_head") != failed.get("source_commit")
+            or current_qli.get("source_tree") != failed.get("source_tree")):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_QLI_BINDING_INVALID")
+    ledger_workspace = _read_c3_ledger_workspace(current_qli)
+    if (current_qli.get("workspace") != ledger_workspace
+            or current_qli.get("c3", {}).get("workspace") != ledger_workspace
+            or current_qli.get("anchor", {}).get("workspace") != ledger_workspace):
+        raise EnrollmentError("QTC_UPGRADE_RECOVERY_WORKSPACE_CHECKPOINT_INVALID")
+
+    observed_failure = {
+        "code": "QTC_SLEEP_UNAVAILABLE",
+        "phase": "07_readiness",
+        "transaction_id": failed_transaction_id,
+        "plan_id": failed.get("plan_id"),
+        "policy_workspace": current_qli["workspace"],
+        "c3_ledger_workspace": ledger_workspace,
+        "cause": "trusted WSL Coreutils sleep binary was rejected by the pre-repair hard-link custody predicate",
+    }
+    recovery = {
+        "mode": UPGRADE_RECOVERY_OPERATIONAL_MODE,
+        "failed_transaction_id": failed_transaction_id,
+        "failed_package_identity": failed["package_identity"],
+        "failed_plan_id": failed["plan_id"],
+        "failed_plan_digest": failed["plan_digest"],
+        "failed_bundle_digest": failed["bundle_digest"],
+        "failed_source_bundle_digest": failed["source_bundle_digest"],
+        "failed_source_commit": failed["source_commit"],
+        "failed_source_tree": failed["source_tree"],
+        "failed_reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        "lineage_reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        "completed_effects": sorted(upgrade_state.get("effects") or []),
+        "preserved_paths": sorted(upgrade_state.get("preserved_paths") or []),
+        "effective_publication_transaction_id": details["publication"]["transaction_id"],
+        "effective_qli_policy_digest": current_qli_digest,
+        "effective_qtc_policy_digest": _file_digest(qtc.POLICY_PATH),
+        "enrollment_status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+        "effective_source_commit": failed["source_commit"],
+        "effective_source_tree": failed["source_tree"],
+        "authority_epoch": current_qli.get("authority_epoch"),
+        "delegation_revision": current_qli.get("delegation_revision"),
+        "enrollment_phase_digest": p.digest({
+            "status": "BLOCKED", "reason_codes": ["QTC_SLEEP_UNAVAILABLE"]}),
+        "observed_failure": observed_failure,
+        "effective_c3_ledger_workspace": ledger_workspace,
+        "prior_recovery_transaction_id": failed_transaction_id,
+        "prior_recovery_digest": p.digest(upgrade_state),
+        "operational_failure": observed_failure,
+        "attempt_history": [observed_failure],
     }
     details["recovery"] = recovery
     return previous, details
