@@ -1832,7 +1832,7 @@ def _containment_record(policy: dict, checked: dict) -> dict:
                         code="QTC_CONTAINMENT_UNPROVED")
 
 
-def _validate_containment_dimensions(value: object) -> dict:
+def _validate_containment_dimensions(value: object, *, require_native_observed: bool = True) -> dict:
     if not isinstance(value, dict) or set(value) != set(CONTAINMENT_DIMENSION_KEYS):
         _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
     configured = value["configured_policy"]
@@ -1851,11 +1851,20 @@ def _validate_containment_dimensions(value: object) -> dict:
                    for key in CONTAINMENT_DIMENSION_KEYS["application_behavior"])
             or not isinstance(native, dict)
             or set(native) != CONTAINMENT_DIMENSION_KEYS["effective_native_enforcement"]
-            or native["status"] != "observed"
+            or native["status"] not in {"observed", "not_observed"}
             or not isinstance(native["reason"], str) or not native["reason"]
-            or any(native[key] is not True for key in (
+            or any(type(native[key]) is not bool for key in (
                 "destination_denial_observed", "dns_denial_observed",
-                "production_route_denial_observed"))):
+                "production_route_denial_observed"))
+            or (native["status"] == "not_observed"
+                and any(native[key] is not False for key in (
+                    "destination_denial_observed", "dns_denial_observed",
+                    "production_route_denial_observed")))
+            or (require_native_observed
+                and (native["status"] != "observed"
+                     or any(native[key] is not True for key in (
+                         "destination_denial_observed", "dns_denial_observed",
+                         "production_route_denial_observed"))))):
         _fail("QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID")
     return value
 

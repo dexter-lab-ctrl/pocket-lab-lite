@@ -87,7 +87,12 @@ def observe_once() -> dict:
     structural_digest = p.digest(readback)
     probe = launcher.request_behavioral_probe(
         qli_policy, qli_digest, qtc_policy, qtc_digest, run_id)
-    dimensions = qtc._validate_containment_dimensions(probe.get("evidence_dimensions"))
+    # The launcher can only provide the application and structural dimensions;
+    # native denial evidence is independently observed below.  Validate the
+    # provisional shape without treating the deliberately unobserved native
+    # section as final evidence.
+    dimensions = qtc._validate_containment_dimensions(
+        probe.get("evidence_dimensions"), require_native_observed=False)
     independent_native = enforcement.observe_effective_denials(
         allowed_hosts=containment["allowed_hosts"],
         expected_bindings=containment["destination_bindings"],
@@ -101,6 +106,10 @@ def observe_once() -> dict:
                      "production_route_denial_observed")))):
         raise qtc.QTCError("QTC_CONTAINMENT_NATIVE_OBSERVATION_DISAGREEMENT")
     dimensions["effective_native_enforcement"] = independent_native
+    # The signed observation is admitted only after the independent native
+    # readback has replaced the provisional section and passed the strict
+    # final validator.
+    qtc._validate_containment_dimensions(dimensions)
     probe["dns_contained"] = independent_native["dns_denial_observed"] is True
     probe["destination_restriction"] = independent_native["destination_denial_observed"] is True
     probe["production_isolation"] = independent_native["production_route_denial_observed"] is True

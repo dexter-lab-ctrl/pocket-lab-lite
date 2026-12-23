@@ -246,6 +246,44 @@ def test_failed_probe_response_is_rejected(monkeypatch, tmp_path):
     captured["thread"].join(timeout=2)
 
 
+def test_containment_dimensions_require_independent_native_readback_before_final_acceptance():
+    provisional = {
+        "configured_policy": {
+            "allowed_hosts_digest": "a" * 64,
+            "destination_bindings_digest": "b" * 64,
+            "network_namespace": {"device": 1, "inode": 2},
+            "production_access": False,
+            "egress_policy_digest": "c" * 64,
+        },
+        "application_behavior": {
+            "approved_destination_reached": True,
+            "redirect_rejected": True,
+            "unapproved_destination_rejected": True,
+            "sanitized_environment": True,
+        },
+        "effective_native_enforcement": {
+            "status": "not_observed",
+            "reason": "native readback is performed by the independent observer",
+            "destination_denial_observed": False,
+            "dns_denial_observed": False,
+            "production_route_denial_observed": False,
+        },
+    }
+    assert qtc._validate_containment_dimensions(
+        provisional, require_native_observed=False) == provisional
+    with pytest.raises(qtc.QTCError, match="QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID"):
+        qtc._validate_containment_dimensions(provisional)
+
+    provisional["effective_native_enforcement"] = {
+        "status": "observed",
+        "reason": "fixed-reserved-native-denials-observed",
+        "destination_denial_observed": True,
+        "dns_denial_observed": True,
+        "production_route_denial_observed": True,
+    }
+    assert qtc._validate_containment_dimensions(provisional) == provisional
+
+
 def _checked_observation(tmp_path: Path) -> tuple[dict, dict, dict, str, datetime]:
     now = datetime.now(timezone.utc).replace(microsecond=0)
     run_id = "e" * 32
