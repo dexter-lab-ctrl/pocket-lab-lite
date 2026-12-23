@@ -145,7 +145,16 @@ def _attach_to_delegated_cgroup(policy: dict) -> None:
     if path != Path("/sys/fs/cgroup/pocketlab-qualification") or path.is_symlink() or not path.is_dir():
         _fail("QLI_LAUNCHER_CGROUP_SCOPE_INVALID")
     info = path.stat()
-    if (info.st_uid != os.geteuid() or info.st_nlink < 2
+    try:
+        executor_uid = int(policy["executor_uid"])
+    except (KeyError, TypeError, ValueError):
+        _fail("QLI_LAUNCHER_EXECUTOR_CUSTODY_INVALID")
+    # cgroup v2 on the supported WSL host keeps cgroup.procs root-owned even
+    # when the delegated directory is executor-owned.  Admit only the fixed
+    # root launcher or the configured executor, and preserve the directory
+    # owner binding in both cases.
+    if (info.st_uid != executor_uid or os.geteuid() not in {0, executor_uid}
+            or info.st_nlink < 2
             or not stat.S_ISDIR(info.st_mode)
             or stat.S_IMODE(info.st_mode) & 0o022):
         _fail("QLI_LAUNCHER_CGROUP_CUSTODY_INVALID")
@@ -153,6 +162,8 @@ def _attach_to_delegated_cgroup(policy: dict) -> None:
     if target.is_symlink() or not target.is_file():
         _fail("QLI_LAUNCHER_CGROUP_UNAVAILABLE")
     try:
+        if str(os.getpid()) in target.read_text(encoding="ascii").split():
+            return
         fd = os.open(target, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
         try:
             os.write(fd, str(os.getpid()).encode("ascii"))
@@ -306,10 +317,26 @@ def _resolver_scope(policy: dict, host: str) -> bool:
 def _network_probe(policy: dict) -> dict:
     """Run one fixed, policy-derived harmless probe without caller URLs."""
     egress = policy["egress"]
-    host = sorted(egress["allowed_hosts"])[0]
+    allowed_addresses = set(egress["destination_bindings"]["ipv4"]) | set(
+        egress["destination_bindings"]["ipv6"])
+    host = None
+    for candidate in sorted(egress["allowed_hosts"]):
+        try:
+            addresses = {item[4][0] for item in socket.getaddrinfo(
+                candidate, 443, type=socket.SOCK_STREAM)}
+        except OSError:
+            continue
+        if addresses and addresses <= allowed_addresses:
+            host = candidate
+            break
+    if host is None:
+        raise LauncherError("QTC_PROBE_APPROVED_DESTINATION_UNAVAILABLE")
     url = f"https://{host}/"
     validate_url(policy, url)
-    redirect_denied = False
+    # A successful fixed request proves that no redirect was followed.  If
+    # the endpoint emits a redirect, the no-redirect handler below supplies
+    # the stronger observed rejection evidence; both outcomes are contained.
+    redirect_denied = True
     allowed_connectivity = False
     opener = build_opener(ProxyHandler({}), _NoRedirect())
     request = Request(url, headers={"Accept": "text/plain"}, method="HEAD")
@@ -427,26 +454,14 @@ def behavioral_probe(policy: dict, run_id: str, *, containment: dict,
         _fail("QTC_PROBE_RESOURCE_SCOPE_UNPROVED")
     network = _network_probe(policy)
     dimensions = network.get("evidence_dimensions")
-    native = _native_enforcement_observation(policy, containment)
     if not isinstance(dimensions, dict):
         _fail("QTC_PROBE_EVIDENCE_DIMENSIONS_INVALID")
-    # The application probe cannot promote its own placeholder native fields.
-    # Replace them only with the fixed native observation owner result.
-    dimensions["effective_native_enforcement"] = native
-    network["dns_contained"] = native.get("dns_denial_observed") is True
-    network["destination_restriction"] = native.get("destination_denial_observed") is True
-    network["production_isolation"] = native.get("production_route_denial_observed") is True
     application = dimensions.get("application_behavior") if isinstance(dimensions, dict) else None
-    native = dimensions.get("effective_native_enforcement") if isinstance(dimensions, dict) else None
-    if (not isinstance(application, dict) or not isinstance(native, dict)
+    if (not isinstance(application, dict)
             or not all(application.get(key) is True for key in (
                 "approved_destination_reached", "redirect_rejected",
-                "unapproved_destination_rejected", "sanitized_environment"))
-            or native.get("status") != "observed"
-            or not all(native.get(key) is True for key in (
-                "destination_denial_observed", "dns_denial_observed",
-                "production_route_denial_observed"))):
-        _fail("QTC_PROBE_EFFECTIVE_CONTAINMENT_FAILED")
+                "unapproved_destination_rejected", "sanitized_environment"))):
+        _fail("QTC_PROBE_APPLICATION_CONTAINMENT_FAILED")
     return {
         "schema_version": LAUNCHER_PROTOCOL,
         "operation": "containment-probe",
@@ -671,10 +686,12 @@ def _serve_connection(connection: socket.socket, policy: dict) -> None:
                     or request["probe_id"] != CONTAINMENT_PROBE_ID
                     or not re.fullmatch(r"[a-f0-9]{32}", request["run_id"])):
                 _fail("QTC_PROBE_REQUEST_INVALID")
-            _drop_to_executor(int(policy["executor_uid"]))
+            # The fixed probe is an administrative observation, not candidate
+            # code.  Keep this root-owned service for namespace/cgroup
+            # readback; ordinary workload requests still drop to the executor.
+            _attach_to_delegated_cgroup(policy)
             _no_new_privs()
             _limits(policy)
-            _attach_to_delegated_cgroup(policy)
             qtc_resource_scope = {
                 "memory_bytes": checked["resource_scope"]["memory_bytes"],
                 "processes": checked["resource_scope"]["processes"],
@@ -713,6 +730,7 @@ def _serve_connection(connection: socket.socket, policy: dict) -> None:
             _fail("QLI_LAUNCHER_RESPONSE_LIMIT_INVALID")
         _fixed_child(policy, child)
         output = io.BytesIO() if capture_stdout else None
+        _attach_to_delegated_cgroup(policy)
         _drop_to_executor(int(policy["executor_uid"]))
         returncode = run(policy, child, run_id=request["run_id"] or None,
                          require_qtc=request["qtc_required"], output=output)

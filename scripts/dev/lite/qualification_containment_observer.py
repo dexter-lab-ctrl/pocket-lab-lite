@@ -94,11 +94,16 @@ def observe_once() -> dict:
         expected_digest=containment["enforcement_config_sha256"],
     )
     native = dimensions["effective_native_enforcement"]
-    if (independent_native["status"] != native["status"]
-            or any(independent_native[key] != native[key] for key in (
-                "destination_denial_observed", "dns_denial_observed",
-                "production_route_denial_observed"))):
+    if (native.get("status") == "observed"
+            and (independent_native["status"] != native["status"]
+                 or any(independent_native[key] != native[key] for key in (
+                     "destination_denial_observed", "dns_denial_observed",
+                     "production_route_denial_observed")))):
         raise qtc.QTCError("QTC_CONTAINMENT_NATIVE_OBSERVATION_DISAGREEMENT")
+    dimensions["effective_native_enforcement"] = independent_native
+    probe["dns_contained"] = independent_native["dns_denial_observed"] is True
+    probe["destination_restriction"] = independent_native["destination_denial_observed"] is True
+    probe["production_isolation"] = independent_native["production_route_denial_observed"] is True
     if (probe["network_namespace"] != namespace
             or probe["cgroup_identity"] != cgroup_identity
             or probe["resource_scope_digest"] != containment["resource_scope_digest"]
