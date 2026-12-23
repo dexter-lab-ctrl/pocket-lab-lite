@@ -1656,6 +1656,20 @@ def test_upgrade_plan_digest_ignores_approval_status_transition():
     assert review_plan["plan_id"] == approved_plan["plan_id"]
 
 
+def test_private_directory_tree_keeps_nested_directory_custody(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment, "PUBLISHER_OWNER", os.getuid())
+    root = tmp_path / "source"
+    root.mkdir(mode=0o700)
+
+    leaf = enrollment._ensure_private_directory_tree(
+        root, Path("contracts/dev-storage"),
+        code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
+
+    assert leaf == root / "contracts/dev-storage"
+    assert (leaf.stat().st_mode & 0o777) == 0o700
+    assert ((root / "contracts").stat().st_mode & 0o777) == 0o700
+
+
 def test_pre_source_contract_accepts_preserved_protected_input_package():
     current = enrollment._upgrade_contract()
     preserved = dict(current)

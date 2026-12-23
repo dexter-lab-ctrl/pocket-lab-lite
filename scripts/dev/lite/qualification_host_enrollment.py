@@ -3091,6 +3091,26 @@ def _fixed_directory(path: Path, *, mode: int = 0o700,
     _check_ancestor_custody(path, PUBLISHER_OWNER)
 
 
+def _ensure_private_directory_tree(root: Path, relative: Path, *,
+                                   code: str) -> Path:
+    """Create one new private directory tree without umask-created parents."""
+    if relative.is_absolute() or any(part in {"", ".", ".."}
+                                     for part in relative.parts):
+        raise EnrollmentError(code)
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.exists() or current.is_symlink():
+            _fixed_directory(current, code=code)
+        else:
+            try:
+                current.mkdir(mode=0o700)
+            except OSError as exc:
+                raise EnrollmentError(code) from exc
+            _fixed_directory(current, code=code)
+    return current
+
+
 def _fixed_regular(path: Path, *, mode: int,
                    code: str = "QTC_PUBLISHER_CUSTODY_INVALID") -> os.stat_result:
     try:
@@ -3837,8 +3857,9 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
         for relative, digest in replacement_plan["bundle"]["file_digests"].items():
             source = UPGRADE_PENDING_PACKAGE / "bundle" / relative
             destination = staged_source / relative
-            destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            _fixed_directory(destination.parent)
+            _ensure_private_directory_tree(
+                staged_source, Path(relative).parent,
+                code="QTC_PUBLISHER_SOURCE_CUSTODY_INVALID")
             _copy_preserved_file(source, destination, mode=0o600, expected_digest=digest)
         _verify_publisher_source(replacement_plan, source_root=staged_source)
         replacement_source_digest = _publisher_source_digest(staged_source)
