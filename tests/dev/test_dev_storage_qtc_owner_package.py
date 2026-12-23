@@ -1124,6 +1124,54 @@ def test_checkout_conflict_recovery_requires_bound_checkpoint(monkeypatch, tmp_p
     assert not enrollment._checkout_conflict_state_is_bound(state)
 
 
+def test_containment_invocation_recovery_requires_exact_lineage(monkeypatch, tmp_path):
+    transaction_id = "a" * 64
+    failed_transaction_id = "b" * 64
+    prior_transaction_id = "c" * 64
+    transaction_root = tmp_path / "transactions"
+    for transaction in (transaction_id, failed_transaction_id, prior_transaction_id):
+        (transaction_root / transaction).mkdir(mode=0o700, parents=True)
+    monkeypatch.setattr(enrollment, "UPGRADE_TRANSACTION_ROOT", transaction_root)
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "transaction_id": transaction_id,
+        "reason_codes": [enrollment.LEGACY_CONTAINMENT_INVOCATION_FAILURE],
+        "resumable": False,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "replacement": {
+            "package_identity": "d" * 64,
+            "plan_id": transaction_id,
+            "source_commit": "e" * 40,
+            "source_tree": "f" * 40,
+        },
+        "previous": {"package_identity": "1" * 64},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_CHECKOUT_CONFLICT_MODE,
+            "failed_transaction_id": failed_transaction_id,
+            "prior_recovery_transaction_id": prior_transaction_id,
+        },
+    }
+
+    assert enrollment._containment_invocation_retry_state_is_bound(state)
+    assert enrollment._recovery_checkpoint_kind(state) == \
+        enrollment.UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE
+
+    state["reason_codes"] = ["unknown-failure"]
+    assert not enrollment._containment_invocation_retry_state_is_bound(state)
+
+    state["reason_codes"] = [enrollment.CONTAINMENT_INVOCATION_FAILURE_CODE]
+    assert enrollment._containment_invocation_retry_state_is_bound(state)
+    (transaction_root / prior_transaction_id).rmdir()
+    assert not enrollment._containment_invocation_retry_state_is_bound(state)
+
+
 def test_legacy_qtc_sleep_checkpoint_is_exactly_bound():
     transaction_id = "a" * 64
     replacement = {

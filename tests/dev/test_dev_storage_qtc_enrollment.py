@@ -483,6 +483,7 @@ def test_trusted_upgrade_contract_is_fixed_and_explicit():
         "QTC_POLICY_SIGNATURE_INVALID", "P4_ANCHOR_UNAVAILABLE",
         "QTC_SERVICE_START_FAILED", "QTC_SLEEP_UNAVAILABLE",
         "QTC_SERVICE_PROTOCOL_POLICY_BINDING_INVALID",
+        "QTC_CONTAINMENT_SUBPROCESS_INVOCATION_INVALID",
     ]
     assert any(item["mode"] == enrollment.UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE
                for item in contract["recovery"]["supported_modes"])
