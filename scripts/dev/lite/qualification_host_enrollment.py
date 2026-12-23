@@ -3754,9 +3754,13 @@ def refresh_upgrade_bootstrap(expected_package_digest: str) -> dict:
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
         _fixed_directory(UPGRADE_HISTORY_ROOT)
         history = UPGRADE_HISTORY_ROOT / base_transaction_id
-        if not history.exists() or history.is_symlink():
+        if history.is_symlink():
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_HISTORY_INVALID")
-        _fixed_directory(history)
+        if history.exists():
+            _fixed_directory(history)
+        else:
+            history.mkdir(mode=0o700)
+            _fixed_directory(history)
         revisions = history / "bootstrap-revisions"
         if revisions.exists() or revisions.is_symlink():
             _fixed_directory(revisions)
