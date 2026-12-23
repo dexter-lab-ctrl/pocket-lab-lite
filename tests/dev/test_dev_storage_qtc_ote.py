@@ -183,6 +183,7 @@ def test_containment_ruleset_requires_dns_allow_in_final_output_chain():
 
 def test_native_binary_validation_follows_bounded_root_owned_usr_symlinks():
     containment._root_binary(containment.IP, "QTC_IP_UNAVAILABLE")
+    containment._root_binary(containment.SLEEP, "QTC_SLEEP_UNAVAILABLE")
     source = _source("qualification_containment_enforcement.py")
     assert "os.readlink(current)" in source
     assert "current.is_relative_to(Path(\"/usr\"))" in source

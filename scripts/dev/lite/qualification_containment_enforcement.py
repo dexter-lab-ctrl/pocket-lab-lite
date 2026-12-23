@@ -88,6 +88,15 @@ def _nft_identity() -> None:
 
 
 def _root_binary(path: Path, code: str) -> None:
+    """Verify a fixed root-owned binary, following only bounded /usr links.
+
+    Some WSL images expose ``/usr/bin/sleep`` through the distro's hard-linked
+    Coreutils tree.  Link count is not a useful trust predicate for a fixed,
+    root-owned, non-writable system binary: rejecting a legitimate hard link
+    prevents the namespace keeper from starting while adding no protection
+    against a non-root writer.  Custody, ownership, link target scope and
+    writable-mode checks remain fail-closed.
+    """
     current = path
     seen: set[Path] = set()
     for _ in range(8):
@@ -105,7 +114,7 @@ def _root_binary(path: Path, code: str) -> None:
             current = (current.parent / os.readlink(current)).resolve(strict=False)
             continue
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
-                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022):
+                or info.st_nlink < 1 or stat.S_IMODE(info.st_mode) & 0o022):
             _fail(code)
         return
     _fail(code)
