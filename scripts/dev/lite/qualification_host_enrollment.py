@@ -2031,6 +2031,18 @@ def _historical_unit_transition_upgrade_contract() -> dict:
     return contract
 
 
+def _historical_pre_checkout_conflict_upgrade_contract() -> dict:
+    """Return the contract issued before checkout-conflict recovery existed."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["supported_modes"] = [
+        item for item in recovery["supported_modes"]
+        if item["mode"] != UPGRADE_RECOVERY_CHECKOUT_CONFLICT_MODE
+    ]
+    contract["recovery"] = recovery
+    return contract
+
+
 def _legacy_upgrade_contract() -> dict:
     """Return the exact pre-admin-readback contract for preserved history."""
     contract = _historical_admin_upgrade_contract()
@@ -2058,6 +2070,7 @@ def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bo
             _historical_service_start_upgrade_contract(),
             _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
             _historical_unit_transition_upgrade_contract(),
+            _historical_pre_checkout_conflict_upgrade_contract(),
         )
     )
 

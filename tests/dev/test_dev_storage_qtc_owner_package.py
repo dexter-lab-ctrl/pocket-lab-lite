@@ -2304,6 +2304,17 @@ def test_legacy_unit_transition_contract_accepts_preserved_package_contract():
         preserved, allow_historical=True)
 
 
+def test_pre_checkout_conflict_contract_accepts_preserved_package_contract():
+    current = enrollment._upgrade_contract()
+    preserved = enrollment._historical_pre_checkout_conflict_upgrade_contract()
+
+    assert preserved != current
+    assert not enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=False)
+    assert enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=True)
+
+
 def test_recovery_checkpoint_rejects_unpaired_mode_and_reason():
     state = {
         "status": "RECONCILIATION_REQUIRED",
