@@ -1090,6 +1090,40 @@ def test_upgrade_checkout_preserves_lineage_bound_intermediate_recovery_source(
     assert str(backup) in state["preserved_paths"]
 
 
+def test_checkout_conflict_recovery_requires_bound_checkpoint(monkeypatch, tmp_path):
+    transaction_id = "a" * 64
+    prior_transaction_id = "b" * 64
+    transaction_root = tmp_path / "transactions"
+    (transaction_root / transaction_id).mkdir(mode=0o700, parents=True)
+    monkeypatch.setattr(enrollment, "UPGRADE_TRANSACTION_ROOT", transaction_root)
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "phase": "RECONCILIATION_REQUIRED",
+        "transaction_id": transaction_id,
+        "reason_codes": ["QTC_UPGRADE_CHECKOUT_SOURCE_CONFLICT"],
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "replacement": {"package_identity": "c" * 64},
+        "previous": {"package_identity": "d" * 64},
+        "effects": [
+            "failed_upgrade_preserved", "historical_installation_preserved",
+            "replacement_publication_verified", "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": prior_transaction_id,
+            "effective_source_commit": "e" * 40,
+            "effective_source_tree": "f" * 40,
+        },
+    }
+
+    assert enrollment._checkout_conflict_state_is_bound(state)
+
+    state["recovery"]["effective_source_tree"] = "not-a-tree"
+    assert not enrollment._checkout_conflict_state_is_bound(state)
+
+
 def test_legacy_qtc_sleep_checkpoint_is_exactly_bound():
     transaction_id = "a" * 64
     replacement = {
