@@ -2102,6 +2102,12 @@ def _historical_pre_containment_binding_upgrade_contract() -> dict:
         item for item in recovery["supported_modes"]
         if item["mode"] != UPGRADE_RECOVERY_CONTAINMENT_BINDING_MODE
     ]
+    recovery["required_bindings"] = [
+        item for item in recovery["required_bindings"]
+        if item not in {
+            "effective_cgroup_identity", "observed_cgroup_identity", "cgroup_path",
+        }
+    ]
     contract["recovery"] = recovery
     return contract
 
