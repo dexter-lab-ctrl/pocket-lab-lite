@@ -911,6 +911,75 @@ def test_legacy_unit_transition_checkpoint_is_bound_to_exact_effects(monkeypatch
     assert not enrollment._unit_transition_retry_state_is_bound(missing_effect)
 
 
+def test_containment_binding_recovery_allows_only_bound_empty_cgroup_transition(
+        monkeypatch, tmp_path
+):
+    transactions = tmp_path / "transactions"
+    transactions.mkdir()
+    failed_transaction = "a" * 64
+    for transaction in (failed_transaction, "b" * 64, "c" * 64):
+        (transactions / transaction).mkdir()
+    monkeypatch.setattr(enrollment, "UPGRADE_TRANSACTION_ROOT", transactions)
+
+    resource_scope = {
+        "cpu_max": "90000 100000", "memory_bytes": 1024 * 1024 * 1024,
+        "processes": 128,
+    }
+    previous_qli = {
+        "source_head": "1" * 40, "source_tree": "2" * 40,
+        "cgroup_identity": "3" * 64,
+    }
+    state = {
+        "status": "SOURCE_MATERIALIZED",
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "transaction_id": "d" * 64,
+        "effects": [
+            "historical_installation_preserved",
+            "replacement_publication_verified",
+            "replacement_source_materialized",
+            "enrollment_reconciliation_started",
+        ],
+        "replacement": {
+            "source_commit": "4" * 40, "source_tree": "5" * 40,
+        },
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_CONTAINMENT_BINDING_MODE,
+            "failed_reason_codes": [enrollment.CONTAINMENT_BINDING_FAILURE_CODE],
+            "failed_transaction_id": failed_transaction,
+            "effective_qli_policy_digest": p.digest(previous_qli),
+            "effective_source_commit": previous_qli["source_head"],
+            "effective_source_tree": previous_qli["source_tree"],
+        },
+    }
+    containment = {
+        "cgroup": {
+            "path": "/sys/fs/cgroup/pocketlab-qualification",
+            "populated": False,
+            "identity": "6" * 64,
+            "resource_scope_digest": p.digest(resource_scope),
+        }
+    }
+    replacement_qli = {
+        "source_head": "4" * 40, "source_tree": "5" * 40,
+        "cgroup_parent": "/sys/fs/cgroup/pocketlab-qualification",
+        "cgroup_identity": "7" * 64,
+    }
+
+    assert enrollment._containment_binding_transition_is_bound(
+        state, replacement_qli, containment, resource_scope, previous_qli)
+
+    changed = dict(containment)
+    changed["cgroup"] = dict(containment["cgroup"], populated=True)
+    assert not enrollment._containment_binding_transition_is_bound(
+        state, replacement_qli, changed, resource_scope, previous_qli)
+
+    changed = dict(containment)
+    changed["cgroup"] = dict(containment["cgroup"], path="/tmp/not-fixed")
+    assert not enrollment._containment_binding_transition_is_bound(
+        state, replacement_qli, changed, resource_scope, previous_qli)
+
+
 def test_bootstrap_accepts_active_replacement_after_legacy_predecessor(
         monkeypatch, tmp_path
 ):
@@ -2369,9 +2438,14 @@ def test_historical_contract_before_containment_recovery_remains_compatible():
     recovery = preserved["recovery"]
     recovery["trigger_reason_codes"].remove(
         enrollment.CONTAINMENT_INVOCATION_FAILURE_CODE)
+    recovery["trigger_reason_codes"].remove(
+        enrollment.CONTAINMENT_BINDING_FAILURE_CODE)
     recovery["supported_modes"] = [
         item for item in recovery["supported_modes"]
-        if item["mode"] != enrollment.UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE
+        if item["mode"] not in {
+            enrollment.UPGRADE_RECOVERY_CONTAINMENT_INVOCATION_MODE,
+            enrollment.UPGRADE_RECOVERY_CONTAINMENT_BINDING_MODE,
+        }
     ]
 
     assert preserved != current
