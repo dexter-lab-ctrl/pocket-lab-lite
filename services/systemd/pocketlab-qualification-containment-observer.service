@@ -26,7 +26,11 @@ ProtectControlGroups=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictNamespaces=yes
-RestrictAddressFamilies=AF_UNIX AF_NETLINK
+# The observer performs fixed, non-caller-controlled IPv4 denial probes after
+# the independent nftables readback.  AF_UNIX remains the service transport and
+# AF_NETLINK remains the nftables transport; AF_INET is limited to those fixed
+# TEST-NET probes in the protected namespace.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
 # nftables exposes the fixed namespace readback through NETLINK_NETFILTER.
 # Keep the observer non-root and grant only the capability required for that
 # read-only, source-fixed query; CAP_SYS_ADMIN and all other capabilities stay

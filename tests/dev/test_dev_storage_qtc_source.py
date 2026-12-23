@@ -146,7 +146,7 @@ def test_containment_readback_binds_fixed_namespace_and_effective_rules():
     assert "namespace_path" in observer
     assert "expected_digest=containment[\"enforcement_config_sha256\"]" in observer
     assert "NetworkNamespacePath=/run/netns/pocketlab-qualification" in unit
-    assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK" in unit
+    assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET" in unit
 
 
 def test_containment_observer_keeps_launcher_module_callable():
