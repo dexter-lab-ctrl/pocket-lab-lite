@@ -1969,6 +1969,28 @@ def _historical_operational_upgrade_contract() -> dict:
     return contract
 
 
+def _historical_pre_sleep_operational_upgrade_contract() -> dict:
+    """Return the contract issued before the sleep-readiness recovery addition."""
+    contract = _upgrade_contract()
+    recovery = dict(contract["recovery"])
+    recovery["trigger_reason_codes"] = [
+        reason for reason in recovery["trigger_reason_codes"]
+        if reason != "QTC_SLEEP_UNAVAILABLE"
+    ]
+    supported_modes = []
+    for item in recovery["supported_modes"]:
+        historical_item = dict(item)
+        if item["mode"] == UPGRADE_RECOVERY_OPERATIONAL_MODE:
+            historical_item["trigger_reason_codes"] = [
+                reason for reason in item["trigger_reason_codes"]
+                if reason != "QTC_SLEEP_UNAVAILABLE"
+            ]
+        supported_modes.append(historical_item)
+    recovery["supported_modes"] = supported_modes
+    contract["recovery"] = recovery
+    return contract
+
+
 def _historical_pre_source_contract_upgrade_contract() -> dict:
     """Return the contract preserved by the source-contract predecessor."""
     contract = _upgrade_contract()
@@ -2020,6 +2042,7 @@ def _upgrade_contract_compatible(value: object, *, allow_historical: bool) -> bo
         allow_historical and value in (
             _historical_pre_source_contract_upgrade_contract(),
             _historical_operational_upgrade_contract(),
+            _historical_pre_sleep_operational_upgrade_contract(),
             _historical_service_start_upgrade_contract(),
             _historical_admin_upgrade_contract(), _legacy_upgrade_contract(),
             _historical_unit_transition_upgrade_contract(),

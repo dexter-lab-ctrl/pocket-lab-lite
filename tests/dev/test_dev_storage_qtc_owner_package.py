@@ -1609,6 +1609,36 @@ def test_current_operational_contract_declares_anchor_retry_and_preserves_histor
         historical, allow_historical=True)
 
 
+def test_pre_sleep_contract_accepts_preserved_failed_upgrade_package():
+    current = enrollment._upgrade_contract()
+    preserved = dict(current)
+    recovery = dict(current["recovery"])
+    recovery["trigger_reason_codes"] = [
+        reason for reason in recovery["trigger_reason_codes"]
+        if reason != "QTC_SLEEP_UNAVAILABLE"
+    ]
+    recovery["supported_modes"] = [
+        {
+            **item,
+            "trigger_reason_codes": [
+                reason for reason in item["trigger_reason_codes"]
+                if reason != "QTC_SLEEP_UNAVAILABLE"
+            ],
+        }
+        if item["mode"] == enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE
+        else item
+        for item in recovery["supported_modes"]
+    ]
+    preserved["recovery"] = recovery
+
+    assert preserved != current
+    assert not enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=False)
+    assert enrollment._upgrade_contract_compatible(
+        preserved, allow_historical=True)
+    assert enrollment._historical_pre_sleep_operational_upgrade_contract() == preserved
+
+
 def test_pre_source_contract_accepts_preserved_protected_input_package():
     current = enrollment._upgrade_contract()
     preserved = dict(current)
