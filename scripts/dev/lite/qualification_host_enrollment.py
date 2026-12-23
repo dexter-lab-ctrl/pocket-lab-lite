@@ -7420,6 +7420,64 @@ def _upgrade_checkout(plan: dict, source: dict, old_qli: dict,
         "branch": qtc.BRANCH,
         "commit": source["commit"], "tree": source["tree"], "dirty": False,
     }
+    # A chained, Owner-authorized recovery can leave the executor checkout at
+    # the exact source of the immediately preceding failed transaction.  That
+    # source is neither the original installed revision nor this replacement,
+    # but it is safe to preserve only when the durable recovery record binds it
+    # to a different failed transaction and its already-published source.
+    recovery = upgrade_state.get("recovery")
+    expected_recovery = None
+    if isinstance(recovery, dict):
+        failed_transaction_id = recovery.get("failed_transaction_id")
+        failed_package_identity = recovery.get("failed_package_identity")
+        failed_plan_id = recovery.get("failed_plan_id")
+        failed_source_commit = recovery.get("failed_source_commit")
+        failed_source_tree = recovery.get("failed_source_tree")
+        effective_transaction_id = recovery.get("effective_publication_transaction_id")
+        effective_source_commit = recovery.get("effective_source_commit")
+        effective_source_tree = recovery.get("effective_source_tree")
+        if (
+            recovery.get("mode") in {
+                UPGRADE_RECOVERY_POLICY_SIGNATURE_MODE,
+                UPGRADE_RECOVERY_ADMIN_READ_MODE,
+                UPGRADE_RECOVERY_SERVICE_START_MODE,
+                UPGRADE_RECOVERY_OPERATIONAL_MODE,
+                UPGRADE_RECOVERY_SOURCE_CONTRACT_MODE,
+                UPGRADE_RECOVERY_UNIT_TRANSITION_MODE,
+            }
+            and isinstance(failed_transaction_id, str)
+            and __import__("re").fullmatch(r"[a-f0-9]{64}", failed_transaction_id)
+            and failed_transaction_id != upgrade_state.get("transaction_id")
+            and effective_transaction_id == failed_transaction_id
+            and isinstance(failed_package_identity, str)
+            and __import__("re").fullmatch(r"[a-f0-9]{64}", failed_package_identity)
+            and isinstance(failed_plan_id, str)
+            and __import__("re").fullmatch(r"[a-f0-9]{64}", failed_plan_id)
+            and isinstance(failed_source_commit, str)
+            and __import__("re").fullmatch(r"[0-9a-f]{40}", failed_source_commit)
+            and isinstance(failed_source_tree, str)
+            and __import__("re").fullmatch(r"[0-9a-f]{40}", failed_source_tree)
+            and failed_source_commit == effective_source_commit
+            and failed_source_tree == effective_source_tree
+            and recovery.get("enrollment_status") == "ENROLLMENT_RECONCILIATION_REQUIRED"
+            and isinstance(recovery.get("failed_reason_codes"), list)
+            and recovery["failed_reason_codes"]
+            and all(isinstance(reason, str) and reason
+                    for reason in recovery["failed_reason_codes"])
+            and isinstance(upgrade_state.get("effects"), list)
+            and {"replacement_source_materialized",
+                 "enrollment_reconciliation_started"}.issubset(
+                     set(upgrade_state["effects"]))
+            and (UPGRADE_TRANSACTION_ROOT / failed_transaction_id).is_dir()
+            and not (UPGRADE_TRANSACTION_ROOT / failed_transaction_id).is_symlink()
+        ):
+            expected_recovery = {
+                "repository": "https://github.com/" + qtc.REPOSITORY,
+                "branch": qtc.BRANCH,
+                "commit": failed_source_commit,
+                "tree": failed_source_tree,
+                "dirty": False,
+            }
     if checkout.exists() or checkout.is_symlink():
         if checkout.is_symlink() or not checkout.is_dir():
             raise EnrollmentError("QTC_UPGRADE_CHECKOUT_CUSTODY_INVALID")
@@ -7427,7 +7485,13 @@ def _upgrade_checkout(plan: dict, source: dict, old_qli: dict,
         if {key: observed.get(key) for key in expected_new} == expected_new:
             checkout, _ = _materialize_checkout(plan, source)
             return checkout, ledger_workspace
-        if {key: observed.get(key) for key in expected_old} != expected_old:
+        if {key: observed.get(key) for key in expected_old} == expected_old:
+            preserved_identity = expected_old
+        elif (expected_recovery is not None
+              and {key: observed.get(key) for key in expected_recovery}
+              == expected_recovery):
+            preserved_identity = expected_recovery
+        else:
             raise EnrollmentError("QTC_UPGRADE_CHECKOUT_SOURCE_CONFLICT")
         info = checkout.stat()
         if info.st_uid != old_qli["executor_uid"] or stat.S_IMODE(info.st_mode) & 0o022:
@@ -7436,7 +7500,7 @@ def _upgrade_checkout(plan: dict, source: dict, old_qli: dict,
         if backup.exists() or backup.is_symlink():
             if backup.is_symlink() or not backup.is_dir():
                 raise EnrollmentError("QTC_UPGRADE_CHECKOUT_BACKUP_INVALID")
-            if qtc.source_identity(backup, allow_non_owner=True) != expected_old:
+            if qtc.source_identity(backup, allow_non_owner=True) != preserved_identity:
                 raise EnrollmentError("QTC_UPGRADE_CHECKOUT_BACKUP_INVALID")
         else:
             os.replace(checkout, backup)

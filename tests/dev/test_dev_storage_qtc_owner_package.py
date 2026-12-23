@@ -1017,6 +1017,79 @@ def test_normal_existing_host_operational_failure_supports_exact_retry(
         "SOURCE_MATERIALIZATION_REUSED"
 
 
+def test_upgrade_checkout_preserves_lineage_bound_intermediate_recovery_source(
+        monkeypatch, tmp_path
+):
+    checkout = tmp_path / "qualification-workspace"
+    checkout.mkdir(mode=0o700)
+    replacement_checkout = tmp_path / "replacement-workspace"
+    previous_tx = "a" * 64
+    current_tx = "b" * 64
+    failed_commit = "c" * 40
+    failed_tree = "d" * 40
+    new_commit = "1" * 40
+    new_tree = "2" * 40
+    identity = lambda commit, tree: {
+        "repository": "https://github.com/" + qtc.REPOSITORY,
+        "branch": qtc.BRANCH, "commit": commit, "tree": tree, "dirty": False,
+    }
+    monkeypatch.setattr(enrollment, "QUALIFICATION_CHECKOUT", checkout)
+    monkeypatch.setattr(enrollment, "UPGRADE_TRANSACTION_ROOT", tmp_path / "transactions")
+    monkeypatch.setattr(enrollment, "_read_c3_ledger_workspace",
+                        lambda _policy: "a" * 64)
+    monkeypatch.setattr(enrollment, "_upgrade_state_advance",
+                        lambda state, *_args, **_kwargs: state)
+    monkeypatch.setattr(
+        enrollment.qtc, "source_identity",
+        lambda path, **_kwargs: identity(failed_commit, failed_tree)
+        if Path(path) == checkout or Path(path).name.startswith("qualification-workspace.previous-")
+        else identity(new_commit, new_tree),
+    )
+    monkeypatch.setattr(
+        enrollment, "_materialize_checkout",
+        lambda _plan, _source: (replacement_checkout, "a" * 64),
+    )
+    state = {
+        "status": "RECONCILIATION_REQUIRED",
+        "transaction_id": current_tx,
+        "previous": {"source_commit": "e" * 40,
+                      "source_tree": "f" * 40},
+        "effects": ["replacement_source_materialized",
+                     "enrollment_reconciliation_started"],
+        "preserved_paths": [],
+        "recovery": {
+            "mode": enrollment.UPGRADE_RECOVERY_OPERATIONAL_MODE,
+            "failed_transaction_id": previous_tx,
+            "failed_package_identity": "3" * 64,
+            "failed_plan_id": "4" * 64,
+            "failed_source_commit": failed_commit,
+            "failed_source_tree": failed_tree,
+            "effective_publication_transaction_id": previous_tx,
+            "effective_source_commit": failed_commit,
+            "effective_source_tree": failed_tree,
+            "enrollment_status": "ENROLLMENT_RECONCILIATION_REQUIRED",
+            "failed_reason_codes": ["QTC_SLEEP_UNAVAILABLE"],
+        },
+    }
+    (enrollment.UPGRADE_TRANSACTION_ROOT / previous_tx).mkdir(
+        mode=0o700, parents=True,
+    )
+    old_qli = {
+        "checkout": str(checkout), "executor_uid": os.getuid(),
+        "workspace": "a" * 64,
+    }
+    result, workspace = enrollment._upgrade_checkout(
+        {"plan_id": current_tx},
+        identity(new_commit, new_tree), old_qli, state,
+    )
+
+    assert result == replacement_checkout
+    assert workspace == "a" * 64
+    backup = checkout.parent / (checkout.name + ".previous-" + current_tx[:16])
+    assert backup.is_dir()
+    assert str(backup) in state["preserved_paths"]
+
+
 def test_legacy_qtc_sleep_checkpoint_is_exactly_bound():
     transaction_id = "a" * 64
     replacement = {
