@@ -270,12 +270,18 @@ def _native_command(command: list[str | Path], *, namespace_path: Path | None = 
         _nsenter_identity()
         values = [str(NSENTER), "--net=" + str(namespace_path), "--", *values]
     try:
-        result = subprocess.run(
-            values, input=input_bytes, check=True, timeout=20,
-            stdin=subprocess.DEVNULL if input_bytes is None else subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
-        )
+        run_kwargs = {
+            "check": True,
+            "timeout": 20,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.DEVNULL,
+            "env": {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+        }
+        if input_bytes is None:
+            run_kwargs["stdin"] = subprocess.DEVNULL
+        else:
+            run_kwargs["input"] = input_bytes
+        result = subprocess.run(values, **run_kwargs)
     except (OSError, subprocess.SubprocessError) as exc:
         raise EnforcementError(code) from exc
     if len(result.stdout) > MAX_OUTPUT:

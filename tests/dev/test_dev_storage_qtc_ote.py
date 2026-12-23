@@ -11,6 +11,7 @@ import ast
 from pathlib import Path
 import json
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -187,6 +188,24 @@ def test_native_binary_validation_follows_bounded_root_owned_usr_symlinks():
     source = _source("qualification_containment_enforcement.py")
     assert "os.readlink(current)" in source
     assert "current.is_relative_to(Path(\"/usr\"))" in source
+
+
+def test_native_command_does_not_pass_input_and_stdin_together(monkeypatch):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        assert not ("input" in kwargs and "stdin" in kwargs)
+        return SimpleNamespace(stdout=b"")
+
+    monkeypatch.setattr(containment.subprocess, "run", fake_run)
+
+    containment._native_command(["/bin/true"], input_bytes=b"fixture")
+    containment._native_command(["/bin/true"])
+
+    assert "input" in calls[0][1]
+    assert "stdin" not in calls[0][1]
+    assert calls[1][1]["stdin"] is containment.subprocess.DEVNULL
 
 
 def test_namespace_parent_is_fixed_and_created_only_under_verified_runtime_root():
