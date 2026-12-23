@@ -124,6 +124,10 @@ def test_native_containment_binds_destinations_dns_and_descendant_cgroup():
     )
     assert "NetworkNamespacePath=/run/netns/pocketlab-qualification" in launcher_service
     assert "ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_containment_launcher.py serve" in launcher_service
+    assert "CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID" in launcher_service
+    assert "AmbientCapabilities=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID" in launcher_service
+    assert "CAP_NET_ADMIN" not in launcher_service
+    assert "CAP_SYS_ADMIN" not in launcher_service
     assert "ListenStream=/run/pocketlab-qualification/containment-launcher.sock" in launcher_socket
     assert "SO_PEERCRED" in launcher
 

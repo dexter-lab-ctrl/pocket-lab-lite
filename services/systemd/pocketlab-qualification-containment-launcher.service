@@ -29,7 +29,13 @@ RestrictNamespaces=yes
 NetworkNamespacePath=/run/netns/pocketlab-qualification
 BindReadOnlyPaths=/run/netns/pocketlab-qualification
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+# NoNewPrivileges does not make a capability merely present in the bounding
+# set effective.  The fixed launcher must write the one delegated
+# cgroup.procs file before dropping to the configured executor, so make only
+# the bounded cgroup-admission and UID/GID transition capabilities effective.
+# It has no network-administration or namespace-creation capability.
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
+AmbientCapabilities=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
 ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification /sys/fs/cgroup/pocketlab-qualification
 MemoryMax=768M
 TasksMax=128
