@@ -62,6 +62,11 @@ SOCKET_TIMEOUT = 5
 # legitimately exceed the short transport timeout used by ordinary requests;
 # keep the longer limit specific to this fixed operation.
 ADMIN_CANDIDATE_TIMEOUT = 30
+# Containment refresh starts a bounded oneshot observer through systemd.  Its
+# service-side start bound is 30 seconds, so the client needs a slightly larger
+# transport window to receive the already-recorded response instead of
+# misclassifying a successful refresh as unavailable.
+ADMIN_CONTAINMENT_TIMEOUT = 35
 FRESHNESS_SKEW_SECONDS = 5
 CONTAINMENT_PROBE_ID = "qtc-containment-fixed-v1"
 SERVICE_READINESS_TIMEOUT = 30.0
@@ -2915,8 +2920,10 @@ def request_reconciliation(qli_policy: dict, qli_digest: str) -> dict:
                "candidate_source": source_identity(
                    Path(qli_policy["checkout"]), allow_non_owner=True),
                "production_access": False}
-    response = _socket_exchange(checked["paths"]["admin_socket"], request,
-                                expected_uid=checked["administrator"]["uid"])
+    response = _socket_exchange(
+        checked["paths"]["admin_socket"], request,
+        expected_uid=checked["administrator"]["uid"],
+    )
     if (set(response) != {"schema_version", "status", "request_id", "policy_digest",
                           "plan_digest", "effects", "execution_authorization", "production_access", "sanitized"}
             or response["schema_version"] != RESPONSE_VERSION or response["request_id"] != request["request_id"]
@@ -2938,8 +2945,11 @@ def request_containment_observation(qli_policy: dict, qli_digest: str, run_id: s
                "run_id": run_id, "candidate_source": source_identity(
                    Path(qli_policy["checkout"]), allow_non_owner=True),
                "production_access": False}
-    response = _socket_exchange(checked["paths"]["admin_socket"], request,
-                                expected_uid=checked["administrator"]["uid"])
+    response = _socket_exchange(
+        checked["paths"]["admin_socket"], request,
+        expected_uid=checked["administrator"]["uid"],
+        timeout=ADMIN_CONTAINMENT_TIMEOUT,
+    )
     if (set(response) != {"schema_version", "status", "request_id", "policy_digest",
                           "plan_digest", "effects", "execution_authorization",
                           "production_access", "sanitized"}

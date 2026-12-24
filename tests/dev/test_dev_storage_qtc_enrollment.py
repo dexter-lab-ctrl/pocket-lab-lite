@@ -282,6 +282,51 @@ def test_candidate_publication_uses_bounded_extended_response_timeout(monkeypatc
     assert observed["timeout"] == qtc.ADMIN_CANDIDATE_TIMEOUT
 
 
+def test_containment_refresh_uses_bounded_service_start_timeout(monkeypatch, tmp_path):
+    observed = {}
+    checked = {
+        "paths": {"admin_socket": tmp_path / "admin.sock"},
+        "administrator": {"uid": 0},
+    }
+
+    def exchange(path, request, *, expected_uid, timeout=None):
+        observed.update(path=path, request=request, expected_uid=expected_uid,
+                        timeout=timeout)
+        return {
+            "schema_version": qtc.RESPONSE_VERSION,
+            "status": "CONTAINMENT_REFRESHED",
+            "request_id": request["request_id"],
+            "policy_digest": request["policy_digest"],
+            "plan_digest": "a" * 64,
+            "effects": ["containment_observation_refreshed"],
+            "execution_authorization": False,
+            "production_access": False,
+            "sanitized": True,
+        }
+
+    monkeypatch.setattr(
+        qtc,
+        "load_provisioning_policy",
+        lambda *_args, **_kwargs: ({}, "b" * 64, checked),
+    )
+    monkeypatch.setattr(qtc, "source_identity", lambda *_args, **_kwargs: {
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "commit": "c" * 40,
+        "tree": "d" * 40,
+        "dirty": False,
+    })
+    monkeypatch.setattr(qtc, "_socket_exchange", exchange)
+
+    result = qtc.request_containment_observation(
+        {"checkout": str(ROOT)}, "b" * 64, "e" * 32,
+    )
+
+    assert result["status"] == "CONTAINMENT_REFRESHED"
+    assert observed["request"]["operation"] == "refresh-containment"
+    assert observed["timeout"] == qtc.ADMIN_CONTAINMENT_TIMEOUT
+
+
 def test_candidate_publication_normalizes_policy_path(monkeypatch, tmp_path):
     candidate_path = tmp_path / "qtc-candidate-eligibility.json"
     record = {key: None for key in qtc.CANDIDATE_KEYS}
