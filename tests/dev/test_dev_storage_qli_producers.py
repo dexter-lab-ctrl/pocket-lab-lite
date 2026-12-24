@@ -58,6 +58,13 @@ def test_egress_policy_rejects_unexpected_fields():
         egress.validate_url(altered, "https://api.github.com/repos/example/example")
 
 
+def test_run_child_invokes_non_executable_reviewed_launcher_with_trusted_python():
+    source = (ROOT / "scripts/dev/lite/qualification_egress.py").read_text(encoding="utf-8")
+    assert 'interpreter, _ = qtc._trusted_interpreter()' in source
+    assert 'command = [str(interpreter), "-B", str(launcher)' in source
+    assert 'if qtc._cgroup_identity(cgroup) != egress["cgroup_identity"]' in source
+
+
 def test_producer_claims_require_exact_source_identity():
     with pytest.raises(review.ReviewError, match="QLI_PRODUCER_SOURCE_IDENTITY_INVALID"):
         review.claims({}, "a" * 32, "Q4-005", {

@@ -22,7 +22,6 @@ import time
 from urllib.parse import urlsplit
 
 import dev_storage_policy as p
-from dev_storage_case_resources import parent_binding
 from dev_storage_fs import absolute_dir, require_private
 
 
@@ -167,9 +166,9 @@ def require_effective(policy: dict, *, run_id: str | None = None) -> dict:
     cgroup = Path(policy.get("cgroup_parent", ""))
     if not cgroup.is_absolute() or not cgroup.is_dir():
         _fail("QLI_EGRESS_CGROUP_UNAVAILABLE")
-    with absolute_dir(cgroup) as fd:
-        if parent_binding(cgroup, fd) != egress["cgroup_identity"]:
-            _fail("QLI_EGRESS_CGROUP_CHANGED")
+    import qualification_trust_capsule as qtc
+    if qtc._cgroup_identity(cgroup) != egress["cgroup_identity"]:
+        _fail("QLI_EGRESS_CGROUP_CHANGED")
     return _read_attestation(policy, run_id=run_id)
 
 
@@ -270,10 +269,14 @@ def run_child(policy: dict, argv: list[str], *, cwd: Path, deadline: float,
         _fail("QLI_EGRESS_CHILD_COMMAND_INVALID")
     effective_run_id = run_id or (base_env or os.environ).get("POCKETLAB_QLI_RUN_ID")
     qtc_required = (base_env or os.environ).get("POCKETLAB_QTC_CONTAINMENT_REQUIRED") == "1"
+    # Reviewed bundle Python files are intentionally installed as 0644; the
+    # fixed system interpreter must invoke the launcher rather than relying on
+    # an executable bit that is not part of the bundle contract.
+    import qualification_trust_capsule as qtc
+    interpreter, _ = qtc._trusted_interpreter()
     qtc_observation = None
     if qtc_required:
         try:
-            import qualification_trust_capsule as qtc
             qtc_run_id = effective_run_id
             if not isinstance(qtc_run_id, str):
                 _fail("QTC_RUN_ID_REQUIRED")
@@ -292,7 +295,8 @@ def run_child(policy: dict, argv: list[str], *, cwd: Path, deadline: float,
         observation = require_effective(policy, run_id=effective_run_id)
     egress = _policy(policy)
     launcher = Path(egress["launcher"])
-    command = [str(launcher), "--policy-digest", egress["policy_digest"], "--", *argv]
+    command = [str(interpreter), "-B", str(launcher),
+               "--policy-digest", egress["policy_digest"], "--", *argv]
     stream = None
     if output is not None:
         if output.is_symlink() or not output.parent.is_dir():
