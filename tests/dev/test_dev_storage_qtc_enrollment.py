@@ -490,7 +490,48 @@ def test_candidate_publication_does_not_replace_active_prior_policy_record(
         )
 
 
-def test_expired_candidate_authority_requests_a_bounded_replacement(
+def test_candidate_publication_replaces_expired_artifact_observation_record(
+    monkeypatch, tmp_path
+):
+    candidate_path = tmp_path / "qtc-candidate-eligibility.json"
+    existing = {"signed": "old", "expires_at": "2000-01-01T00:00:00Z"}
+    replacement = {"signed": "new"}
+    observed = {}
+
+    monkeypatch.setattr(qtc, "CANDIDATE_RECORD_PATH", candidate_path)
+    monkeypatch.setattr(qtc, "_read_record", lambda *_args, **_kwargs: existing)
+
+    def invalid_artifact(*_args, **_kwargs):
+        raise qtc.QTCError("QTC_ARTIFACT_OBSERVATION_BINDING_INVALID")
+
+    monkeypatch.setattr(qtc, "_validate_candidate_record", invalid_artifact)
+    monkeypatch.setattr(qtc, "_validate_expired_candidate_record_for_replacement",
+                        lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        qtc, "_atomic_write",
+        lambda path, value, *, owner, mode: observed.update(
+            path=path, value=value, owner=owner, mode=mode,
+        ),
+    )
+    candidate_path.write_text("placeholder", encoding="utf-8")
+
+    result = qtc._publish_candidate_record(
+        {}, {},
+        {"candidate": {"approval_record": str(candidate_path)},
+         "administrator": {"uid": 0}},
+        replacement,
+    )
+
+    assert result == ["candidate_eligibility_published"]
+    assert observed == {
+        "path": candidate_path,
+        "value": replacement,
+        "owner": 0,
+        "mode": 0o644,
+    }
+
+
+def test_artifact_observation_drift_requests_bounded_replacement(
     monkeypatch, tmp_path
 ):
     source = {
@@ -515,7 +556,9 @@ def test_expired_candidate_authority_requests_a_bounded_replacement(
     monkeypatch.setattr(qtc, "source_identity", lambda *_args: source)
     monkeypatch.setattr(
         qtc, "_candidate_record",
-        lambda *_args: (_ for _ in ()).throw(qtc.QTCError("QTC_CANDIDATE_AUTHORITY_EXPIRED")),
+        lambda *_args: (_ for _ in ()).throw(
+            qtc.QTCError("QTC_ARTIFACT_OBSERVATION_BINDING_INVALID")
+        ),
     )
     monkeypatch.setattr(qtc, "_read_record", lambda *_args, **_kwargs: {"expired": True})
 

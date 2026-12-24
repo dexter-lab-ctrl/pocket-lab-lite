@@ -1753,10 +1753,12 @@ def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: d
         replaceable = {
             "QTC_CANDIDATE_NOT_ELIGIBLE", "QTC_CANDIDATE_RECORD_INVALID",
             "QTC_CANDIDATE_RECORD_SCOPE_INVALID", "QTC_CANDIDATE_AUTHORITY_EXPIRED",
+            "QTC_ARTIFACT_OBSERVATION_BINDING_INVALID",
         }
         if candidate_claims is not None and str(exc) in replaceable:
             try:
-                if str(exc) == "QTC_CANDIDATE_AUTHORITY_EXPIRED":
+                if str(exc) in {"QTC_CANDIDATE_AUTHORITY_EXPIRED",
+                                "QTC_ARTIFACT_OBSERVATION_BINDING_INVALID"}:
                     path = Path(checked["candidate"]["approval_record"])
                     expired = _read_record(
                         path, owner=checked["administrator"]["uid"],
@@ -2985,7 +2987,8 @@ def _publish_candidate_record(qli_policy: dict, policy: dict, checked: dict,
             _validate_candidate_record(qli_policy, policy, checked, existing,
                                        allow_expired=True)
         except QTCError as exc:
-            if str(exc) != "QTC_CANDIDATE_RECORD_SCOPE_INVALID":
+            if str(exc) not in {"QTC_CANDIDATE_RECORD_SCOPE_INVALID",
+                                "QTC_ARTIFACT_OBSERVATION_BINDING_INVALID"}:
                 raise
             _validate_expired_candidate_record_for_replacement(
                 qli_policy, policy, checked, existing)
