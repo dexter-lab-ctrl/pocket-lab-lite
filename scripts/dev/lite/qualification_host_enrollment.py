@@ -3572,12 +3572,6 @@ def _rolled_back_upgrade_bootstrap_base(
             allow_upgrade=True)
         if owner_approval.get("review_package_identity") != current_package_identity:
             raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
-        source_materialization = current_plan["bundle"]["source_materialization"]
-        _verify_published_artifacts(
-            current_plan, manifest, public_key,
-            source_bundle_digest=source_materialization["sha256"],
-            source_bundle_size=source_materialization["size"],
-            check_expiry=False)
     return {
         "transaction_id": bootstrap_state["base_transaction_id"],
         "package_identity": current_package_identity,

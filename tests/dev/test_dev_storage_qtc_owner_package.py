@@ -2456,8 +2456,6 @@ def test_unactivated_bootstrap_replacement_rolls_over_safe_pre_enrollment_rollba
         enrollment, "_validate_staging_manifest",
         lambda *args, **kwargs: {"review_package_identity": "9" * 64},
     )
-    monkeypatch.setattr(enrollment, "_verify_published_artifacts",
-                        lambda *args, **kwargs: None)
     bootstrap_state = {
         "status": "REFRESHED",
         "failed_transaction_id": previous["publication_transaction_id"],
