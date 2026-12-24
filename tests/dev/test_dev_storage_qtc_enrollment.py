@@ -137,6 +137,57 @@ def test_administrator_restart_stops_before_endpoint_reconciliation(monkeypatch)
     assert commands[2] == ["systemctl", "start", enrollment.qtc.SERVICE_UNITS["administrator"]]
 
 
+def test_administrator_reloads_live_policy_but_preserves_fixed_root_and_state(monkeypatch, tmp_path):
+    endpoint = tmp_path / "admin.sock"
+    state_root = tmp_path / "state"
+    initial = {
+        "paths": {"admin_socket": endpoint, "state_root": state_root},
+        "administrator": {"uid": os.geteuid(), "public_key": "a" * 64},
+    }
+    live_qli = {"executor_uid": 1000, "checkout": str(ROOT)}
+    live_checked = {
+        "paths": {"admin_socket": endpoint, "state_root": state_root},
+        "administrator": {"uid": os.geteuid(), "public_key": "a" * 64},
+    }
+    monkeypatch.setattr(enrollment.qtc, "load_qli_policy", lambda: (live_qli, "l" * 64))
+    monkeypatch.setattr(enrollment.qtc, "require_complete_qli_policy", lambda _value: None)
+    monkeypatch.setattr(
+        enrollment.qtc,
+        "load_provisioning_policy",
+        lambda *_args, **_kwargs: ({"policy_revision": "live"}, "p" * 64, live_checked),
+    )
+
+    result = enrollment.qtc._reload_admin_state(initial, endpoint)
+
+    assert result[:2] == (live_qli, "l" * 64)
+    assert result[2:4] == ({"policy_revision": "live"}, "p" * 64)
+    assert result[4] == live_checked
+
+
+def test_administrator_live_policy_root_identity_change_is_blocked(monkeypatch, tmp_path):
+    endpoint = tmp_path / "admin.sock"
+    state_root = tmp_path / "state"
+    initial = {
+        "paths": {"admin_socket": endpoint, "state_root": state_root},
+        "administrator": {"uid": os.geteuid(), "public_key": "a" * 64},
+    }
+    live_qli = {"executor_uid": 1000, "checkout": str(ROOT)}
+    live_checked = {
+        "paths": {"admin_socket": endpoint, "state_root": state_root},
+        "administrator": {"uid": os.geteuid(), "public_key": "b" * 64},
+    }
+    monkeypatch.setattr(enrollment.qtc, "load_qli_policy", lambda: (live_qli, "l" * 64))
+    monkeypatch.setattr(enrollment.qtc, "require_complete_qli_policy", lambda _value: None)
+    monkeypatch.setattr(
+        enrollment.qtc,
+        "load_provisioning_policy",
+        lambda *_args, **_kwargs: ({"policy_revision": "live"}, "p" * 64, live_checked),
+    )
+
+    with pytest.raises(enrollment.qtc.QTCError, match="QTC_ADMIN_POLICY_CHANGED"):
+        enrollment.qtc._reload_admin_state(initial, endpoint)
+
+
 def test_admin_socket_framing_reads_complete_headers():
     source = _source("qualification_trust_capsule.py")
 

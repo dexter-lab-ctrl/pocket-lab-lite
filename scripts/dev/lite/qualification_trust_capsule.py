@@ -41,6 +41,7 @@ import time
 from typing import Any
 
 import dev_storage_policy as p
+from dev_storage_r01_live_policy import load as load_qli_policy
 from dev_storage_r01_live_policy import require_complete_qli_policy
 
 
@@ -2980,6 +2981,29 @@ def _publish_candidate_record(qli_policy: dict, policy: dict, checked: dict,
     return ["candidate_eligibility_published"]
 
 
+def _reload_admin_state(initial_checked: dict, endpoint: Path) -> tuple[dict, str, dict, str, dict]:
+    """Reload current protected policy before each administrator request.
+
+    Enrollment can atomically advance the QL-I/QTC policy and approved bundle
+    while this administrator process remains alive. Admission must use the
+    current protected state, but it must never follow a changed administrator
+    identity or state/socket destination.
+    """
+    live_qli_policy, live_qli_digest = load_qli_policy()
+    require_complete_qli_policy(live_qli_policy)
+    live_policy, live_policy_digest, live_checked = load_provisioning_policy(
+        live_qli_policy, live_qli_digest, allow_administrator=True)
+    if (live_checked["paths"]["admin_socket"] != endpoint
+            or live_checked["paths"]["state_root"] != initial_checked["paths"]["state_root"]
+            or live_checked["administrator"]["uid"] != initial_checked["administrator"]["uid"]
+            or live_checked["administrator"]["public_key"]
+            != initial_checked["administrator"]["public_key"]
+            or live_checked["administrator"]["uid"] != os.geteuid()):
+        _fail("QTC_ADMIN_POLICY_CHANGED")
+    return (live_qli_policy, live_qli_digest, live_policy,
+            live_policy_digest, live_checked)
+
+
 def serve_admin(qli_policy: dict, qli_digest: str) -> None:
     """Serve only the fixed reconciliation request from the protected bundle."""
     policy, policy_digest, checked = load_provisioning_policy(
@@ -2987,6 +3011,7 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
     if os.geteuid() != checked["administrator"]["uid"]:
         _fail("QTC_ADMINISTRATOR_UID_REQUIRED")
     path = checked["paths"]["admin_socket"]
+    initial_checked = checked
     _directory(path.parent, owner=os.geteuid(), code="QTC_ADMIN_ENDPOINT_CUSTODY_INVALID")
     if path.exists() or path.is_symlink():
         _fail("QTC_ADMIN_ENDPOINT_EXISTS")
@@ -3011,6 +3036,14 @@ def serve_admin(qli_policy: dict, qli_digest: str) -> None:
                     _, uid, _ = struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
                     if uid != int(qli_policy["executor_uid"]):
                         continue
+                    (live_qli_policy, live_qli_digest, live_policy,
+                     live_policy_digest, live_checked) = _reload_admin_state(
+                        initial_checked, path)
+                    if uid != int(live_qli_policy["executor_uid"]):
+                        continue
+                    qli_policy, qli_digest = live_qli_policy, live_qli_digest
+                    policy, policy_digest, checked = (
+                        live_policy, live_policy_digest, live_checked)
                     header = _recv_exact(connection, 4)
                     if header is None:
                         continue
