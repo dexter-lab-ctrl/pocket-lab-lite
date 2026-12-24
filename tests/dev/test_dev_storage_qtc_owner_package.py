@@ -2475,6 +2475,109 @@ def test_unactivated_bootstrap_replacement_rolls_over_safe_pre_enrollment_rollba
     assert bound["interrupted_upgrade"] is None
 
 
+def test_unactivated_bootstrap_replacement_rolls_over_successor_after_safe_pre_enrollment_rollback(
+        monkeypatch, tmp_path
+):
+    """Allow a staged successor after a safe rollback, before new signing."""
+    _configure_publication_fixture(monkeypatch, tmp_path)
+    owner_key = enrollment.OWNER_APPROVAL_PUBLIC_KEY_PATH
+    owner_key.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    owner_key.write_text("a" * 64, encoding="ascii")
+    owner_key.chmod(0o600)
+    enrollment.UPGRADE_INPUT_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shutil.copyfile(owner_key, enrollment.UPGRADE_INPUT_PUBLIC_KEY)
+    os.chmod(enrollment.UPGRADE_INPUT_PUBLIC_KEY, 0o600)
+    enrollment.UPGRADE_INPUT_MANIFEST.write_text("{}", encoding="ascii")
+    os.chmod(enrollment.UPGRADE_INPUT_MANIFEST, 0o600)
+
+    previous = {
+        "package_identity": "1" * 64,
+        "plan_id": "2" * 64,
+        "plan_digest": "3" * 64,
+        "bundle_digest": "4" * 64,
+        "source_bundle_digest": "5" * 64,
+        "source_commit": "6" * 40,
+        "source_tree": "7" * 40,
+        "publication_transaction_id": "8" * 64,
+    }
+    failed_plan = _fake_plan()
+    failed_plan["scope"] = dict(failed_plan["scope"])
+    failed_plan["scope"]["purpose"] = enrollment.EXISTING_HOST_UPGRADE_PURPOSE
+    failed_plan["scope"]["existing_installation"] = previous
+    failed_plan["plan_id"] = enrollment._plan_identity(failed_plan)
+    failed_replacement = dict(previous)
+    failed_replacement.update(
+        package_identity="9" * 64,
+        plan_id=failed_plan["plan_id"],
+        plan_digest=enrollment._plan_digest(failed_plan),
+        bundle_digest=enrollment.p.digest(failed_plan["bundle"]),
+    )
+    transaction_id = "f" * 64
+    current_state = enrollment._upgrade_state_new(
+        transaction_id, previous, failed_replacement,
+    )
+    current_state.update(
+        status="ROLLED_BACK", phase="ROLLED_BACK",
+        effects=["historical_installation_preserved",
+                 "replacement_publication_verified",
+                 "replacement_source_materialized",
+                 "approved_previous_publication_restored"],
+        production_access=False, qualification_execution="not_started",
+    )
+
+    successor_plan = _fake_plan()
+    successor_plan["scope"] = dict(successor_plan["scope"])
+    successor_plan["scope"]["purpose"] = enrollment.EXISTING_HOST_UPGRADE_PURPOSE
+    successor_plan["scope"]["existing_installation"] = previous
+    successor_plan["source_identity"] = dict(successor_plan["source_identity"])
+    successor_plan["source_identity"].update(commit="c" * 40, tree="d" * 40)
+    successor_plan["plan_id"] = enrollment._plan_identity(successor_plan)
+
+    monkeypatch.setattr(enrollment, "_upgrade_state_read", lambda: current_state)
+    monkeypatch.setattr(
+        enrollment, "_publication_state_read",
+        lambda: {"status": "PUBLISHED",
+                 "transaction_id": previous["publication_transaction_id"],
+                 "package_identity": previous["package_identity"]},
+    )
+    monkeypatch.setattr(
+        enrollment, "_historical_installation_binding",
+        lambda: (previous, {}),
+    )
+    monkeypatch.setattr(
+        enrollment, "_load_review_package", lambda *_args, **_kwargs: {
+            "plan": successor_plan,
+        })
+    monkeypatch.setattr(enrollment, "_verify_publisher_source",
+                        lambda *args, **kwargs: None)
+    monkeypatch.setattr(enrollment, "_publisher_source_digest",
+                        lambda *args, **kwargs: "b" * 64)
+    monkeypatch.setattr(enrollment, "_read_fixed_json",
+                        lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        enrollment, "_validate_staging_manifest",
+        lambda *args, **kwargs: {"review_package_identity": "a" * 64},
+    )
+    bootstrap_state = {
+        "status": "REFRESHED",
+        "failed_transaction_id": previous["publication_transaction_id"],
+        "base_transaction_id": previous["publication_transaction_id"],
+        "previous_package_identity": failed_replacement["package_identity"],
+        "replacement_package_identity": "a" * 64,
+        "replacement_publisher_source_digest": "b" * 64,
+        "transition_mode": "existing-host-upgrade",
+    }
+
+    bound = enrollment._rolled_back_upgrade_bootstrap_base(
+        "a" * 64, {}, bootstrap_state, current_state,
+    )
+
+    assert bound["transaction_id"] == previous["publication_transaction_id"]
+    assert bound["package_identity"] == "a" * 64
+    assert bound["previous"] == previous
+    assert bound["interrupted_upgrade"] is None
+
+
 def test_safe_rolled_back_upgrade_replacement_requires_effective_previous_publication(
         monkeypatch
 ):

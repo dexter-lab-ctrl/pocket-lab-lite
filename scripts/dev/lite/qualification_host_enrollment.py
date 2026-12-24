@@ -3516,15 +3516,21 @@ def _rolled_back_upgrade_bootstrap_base(
             in set(current_upgrade.get("effects") or [])
             or bootstrap_state.get("failed_transaction_id")
             != bootstrap_state.get("base_transaction_id")
-            or bootstrap_state.get("replacement_package_identity")
-            != current_package_identity
             or not isinstance(current_upgrade.get("replacement"), dict)
-            or current_upgrade["replacement"].get("package_identity")
-            != current_package_identity
             or bootstrap_state.get("base_transaction_id")
             != current_upgrade.get("previous", {}).get(
                 "publication_transaction_id")):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    replacement = current_upgrade["replacement"]
+    successor_bootstrap = (
+        current_package_identity
+        == bootstrap_state.get("replacement_package_identity")
+        and bootstrap_state.get("previous_package_identity")
+        == replacement.get("package_identity")
+        and bootstrap_state.get("transition_mode") == "existing-host-upgrade"
+        and current_upgrade.get("previous", {}).get("publication_transaction_id")
+        == bootstrap_state.get("base_transaction_id")
+    )
     publication = _publication_state_read()
     previous, _details = _historical_installation_binding()
     if (not isinstance(publication, dict)
@@ -3534,18 +3540,22 @@ def _rolled_back_upgrade_bootstrap_base(
             or publication.get("package_identity")
             != previous.get("package_identity")
             or current_upgrade.get("previous") != previous
-            or bootstrap_state.get("previous_package_identity")
-            != previous.get("package_identity")):
+            or (bootstrap_state.get("previous_package_identity")
+                != previous.get("package_identity")
+                and not successor_bootstrap)):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     current_values = _load_review_package(
         UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
         allow_historical_upgrade_contract=True)
     current_plan = current_values["plan"]
-    replacement = current_upgrade["replacement"]
-    if (current_plan.get("plan_id") != replacement.get("plan_id")
-            or _plan_digest(current_plan) != replacement.get("plan_digest")
-            or p.digest(current_plan.get("bundle", {}))
-            != replacement.get("bundle_digest")):
+    direct_rollback_bootstrap = (
+        current_package_identity == replacement.get("package_identity")
+        and current_plan.get("plan_id") == replacement.get("plan_id")
+        and _plan_digest(current_plan) == replacement.get("plan_digest")
+        and p.digest(current_plan.get("bundle", {}))
+        == replacement.get("bundle_digest")
+    )
+    if not (direct_rollback_bootstrap or successor_bootstrap):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
     _require_upgrade_plan_target(current_plan, previous)
     _verify_publisher_source(current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
