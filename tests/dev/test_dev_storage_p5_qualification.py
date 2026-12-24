@@ -259,6 +259,34 @@ def test_expired_preparation_from_previous_runtime_context_is_retired(tmp_path):
     assert p.decode(retained.read_bytes()) == value
 
 
+def test_live_preparation_from_previous_runtime_context_is_superseded(tmp_path):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    value = auth._base_binding(
+        context, "9" * 32, "8" * 64, "7" * 64,
+        expires_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace(
+            "+00:00", "Z"),
+    )
+    value["source_commit"] = "6" * 40
+    value["source_tree"] = "5" * 40
+    value["workspace"] = "4" * 64
+    value["qli_policy_digest"] = "3" * 64
+    value["qtc_policy_digest"] = "2" * 64
+    value["schema_version"] = auth.PREPARATION_VERSION
+    value["trusted_bundle_digest"] = "1" * 64
+    value["preparation_digest"] = auth._preparation_digest(value)
+    paths["preparation"].write_bytes(p.canonical(value) + b"\n")
+    paths["preparation"].chmod(0o600)
+
+    assert auth.retire_expired_preparation(context, paths) is True
+    assert not paths["preparation"].exists()
+    retained = paths["runs"] / value["run_id"] / "preparation.superseded.json"
+    assert retained.is_file()
+    assert p.decode(retained.read_bytes()) == value
+
+
 def test_live_or_conflicting_preparation_is_not_rotated(tmp_path):
     context = _context(tmp_path)
     evidence = tmp_path / "evidence"

@@ -182,8 +182,12 @@ def _context(root: Path) -> dict[str, Any]:
     root = Path(root).expanduser().resolve(strict=True)
     qli_policy, qli_digest = load_qli()
     require_complete_qli_policy(qli_policy)
+    # This fixed helper is invoked through the protected root-owned entrypoint
+    # for Owner signing and verification.  Root must be able to perform the
+    # same read-only policy binding as the enrolled administrator; the policy
+    # loader still validates owner, mode, schema, signature and all bindings.
     qtc_policy, qtc_digest, checked = qtc.load_provisioning_policy(
-        qli_policy, qli_digest, root)
+        qli_policy, qli_digest, root, allow_administrator=True)
     bundle = qtc.verify_trusted_bundle(qtc_policy, checked)
     source = qtc.source_identity(root, allow_non_owner=True)
     if (source["repository"] not in {qtc.REPOSITORY, "https://github.com/" + qtc.REPOSITORY}
@@ -330,11 +334,14 @@ def _validate_expired_preparation_for_retirement(value: dict) -> None:
 
 
 def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) -> bool:
-    """Retire one expired, unsigned preparation so a fresh run can be prepared.
+    """Retire one stale, unsigned preparation so a fresh run can be prepared.
 
     The old preparation is retained byte-for-byte under its run directory.  A
-    signed authorization, an existing run directory, malformed state, or any
-    still-live preparation is a preserve-and-stop condition.
+    signed authorization, an existing run directory, malformed state, or an
+    unchanged live preparation is a preserve-and-stop condition.  A live
+    preparation whose source/policy/bundle binding no longer matches the
+    enrolled runtime is superseded by a software transition and is retained
+    separately from an expired preparation.
     """
     with _authorization_lock(paths["root"]):
         preparation_path = paths["preparation"]
@@ -346,7 +353,20 @@ def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) 
         _validate_expired_preparation_for_retirement(preparation)
         if preparation.get("preparation_digest") != _preparation_digest(preparation):
             raise P5AuthorizationError("P5_PREPARATION_DIGEST_INVALID")
-        if _instant(preparation["expires_at"]) > datetime.now(timezone.utc):
+        expired = _instant(preparation["expires_at"]) <= datetime.now(timezone.utc)
+        stale = False
+        if not expired:
+            try:
+                _validate_base(
+                    preparation, context,
+                    candidate_digest=preparation.get("candidate_eligibility_digest", ""),
+                    containment_digest=preparation.get("containment_observation_digest", ""),
+                )
+            except P5AuthorizationError as exc:
+                if str(exc) != "P5_AUTHORIZATION_BINDING_INVALID":
+                    raise
+                stale = True
+        if not expired and not stale:
             return False
         run_id = preparation.get("run_id")
         if not RUN_ID_RE.fullmatch(str(run_id)):
@@ -355,7 +375,8 @@ def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) 
         if retired.exists() or retired.is_symlink():
             raise P5AuthorizationError("P5_PREPARATION_CONFLICT")
         retired.mkdir(mode=0o700)
-        target = retired / "preparation.expired.json"
+        target = retired / (
+            "preparation.expired.json" if expired else "preparation.superseded.json")
         try:
             _private_directory(retired, owner=os.geteuid())
             os.replace(preparation_path, target)
