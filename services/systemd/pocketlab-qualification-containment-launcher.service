@@ -31,11 +31,13 @@ BindReadOnlyPaths=/run/netns/pocketlab-qualification
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 # NoNewPrivileges does not make a capability merely present in the bounding
 # set effective.  The fixed launcher must write the one delegated
-# cgroup.procs file before dropping to the configured executor, so make only
-# the bounded cgroup-admission and UID/GID transition capabilities effective.
+# cgroup.procs file before dropping to the configured executor, so retain only
+# the bounded cgroup-admission and UID/GID transition capabilities for the
+# root service.  Do not make them ambient: after the UID/GID drop the executor
+# must have no effective, permitted, inheritable or ambient capabilities.
+# The launcher performs that fail-closed check before starting the child.
 # It has no network-administration or namespace-creation capability.
 CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
-AmbientCapabilities=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
 ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification /sys/fs/cgroup/pocketlab-qualification
 MemoryMax=768M
 TasksMax=128
