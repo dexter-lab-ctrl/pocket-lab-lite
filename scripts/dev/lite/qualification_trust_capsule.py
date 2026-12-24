@@ -111,6 +111,15 @@ REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/qualification_p5_authorization.py",
     "scripts/dev/lite/run-p5-qualification.py",
     "scripts/dev/lite/dev_storage_p5_qualification_runner.py",
+    # The fixed P5 runner executes these reviewed source-owned lanes from the
+    # protected checkout.  Keep the lane files in the bundle instead of
+    # shipping a runner whose first request can only fail on missing tests.
+    "tests/dev/test_dev_storage_p5_policy.py",
+    "tests/dev/test_dev_storage_p5_admission.py",
+    "tests/dev/test_dev_storage_p5_orchestration.py",
+    "tests/dev/test_dev_storage_p5_scheduler.py",
+    "tests/dev/test_dev_storage_p5_accounting.py",
+    "tests/dev/test_dev_storage_p5_sqlite.py",
     "scripts/dev/lite/qualification_credentials.py",
     "scripts/dev/lite/qualification_anchor.py",
     "scripts/dev/lite/dev_storage_policy.py",
@@ -126,6 +135,42 @@ REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/dev_storage_case_resources.py",
     "scripts/dev/lite/dev_storage_r01_live_scope.py",
     "scripts/dev/lite/dev_storage_r01_live_status.py",
+    # P5 lanes use the existing P4/P5 maintenance graph and its fixed
+    # integration digest.  These are reviewed inputs to that graph, not a
+    # second execution or privilege mechanism.
+    "scripts/dev/lite/docs_scratch_lifecycle.py",
+    "scripts/dev/lite/dev_storage_manager.py",
+    "scripts/dev/lite/run-docs-tests.py",
+    "scripts/dev/lite/dev_storage_browser.py",
+    "scripts/dev/lite/dev_storage_producers.py",
+    "scripts/dev/lite/dev_storage_p4_qualification.py",
+    "scripts/dev/lite/dev_storage_case_runner.py",
+    "scripts/dev/lite/dev_storage_synthetic_case.py",
+    "scripts/dev/lite/dev_storage_run_quiescence.py",
+    "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+    "scripts/dev/lite/dev_storage_retained_reports.py",
+    "scripts/dev/lite/validation_evidence.py",
+    "scripts/dev/lite/qualification_controller.py",
+    "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
+    "scripts/dev/lite/dev_storage_controller_case.py",
+    "scripts/dev/lite/security_assurance_report.py",
+    "scripts/dev/lite/p4-playwright-report.ts",
+    "playwright.docs.config.ts",
+    "playwright.managed.config.ts",
+    "contracts/dev-storage/policy.json",
+    "contracts/dev-storage/producer-registry.json",
+    "contracts/dev-storage/p4-qualification-scenarios.json",
+    "contracts/dev-storage/p4-qualification-cases.json",
+    "contracts/dev-storage/p5-maintenance.json",
+    "contracts/dev-storage/facts.schema.json",
+    "contracts/dev-storage/decision.schema.json",
+    "contracts/dev-storage/p5-maintenance.schema.json",
+    "contracts/dev-storage/p5-maintenance-result.schema.json",
+    "contracts/dev-storage/p5-maintenance-state.schema.json",
+    "contracts/dev-storage/p5-maintenance-dirty.schema.json",
+    "contracts/dev-storage/p5-producer-reservation.schema.json",
+    "contracts/dev-storage/policy.schema.json",
+    "contracts/dev-storage/producer-registry.schema.json",
     # The protected C3 service validates the first P4 trust checkpoint during
     # the source-owned fresh P3/P4 bootstrap.  Keep its schema in the reviewed
     # bundle; otherwise the service can start successfully but reject the

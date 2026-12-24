@@ -562,3 +562,32 @@ def test_task_and_launcher_wiring_is_fixed():
     assert "contracts/dev-storage/p5-qualification-run.schema.json" in qtc.REQUIRED_BUNDLE_FILES
     assert "contracts/dev-storage/p5-qualification-preparation.schema.json" in qtc.REQUIRED_BUNDLE_FILES
     assert "contracts/dev-storage/p5-qualification-authorization.schema.json" in qtc.REQUIRED_BUNDLE_FILES
+
+
+def test_p5_lane_bundle_contains_reviewed_runtime_closure():
+    import qualification_trust_capsule as qtc
+
+    expected = {
+        "tests/dev/test_dev_storage_p5_policy.py",
+        "tests/dev/test_dev_storage_p5_admission.py",
+        "tests/dev/test_dev_storage_p5_orchestration.py",
+        "tests/dev/test_dev_storage_p5_scheduler.py",
+        "tests/dev/test_dev_storage_p5_accounting.py",
+        "tests/dev/test_dev_storage_p5_sqlite.py",
+        "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/dev_storage_browser.py",
+        "scripts/dev/lite/dev_storage_producers.py",
+        "scripts/dev/lite/dev_storage_retained_reports.py",
+        "scripts/dev/lite/docs_scratch_lifecycle.py",
+        "scripts/dev/lite/p4-playwright-report.ts",
+        "playwright.docs.config.ts",
+        "playwright.managed.config.ts",
+        "contracts/dev-storage/policy.json",
+        "contracts/dev-storage/producer-registry.json",
+        "contracts/dev-storage/p4-qualification-scenarios.json",
+        "contracts/dev-storage/p4-qualification-cases.json",
+        "contracts/dev-storage/p5-maintenance.json",
+        "contracts/dev-storage/facts.schema.json",
+        "contracts/dev-storage/decision.schema.json",
+    }
+    assert expected <= set(qtc.REQUIRED_BUNDLE_FILES)
