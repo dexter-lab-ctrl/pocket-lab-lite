@@ -419,6 +419,9 @@ def test_qtc_consumer_rejects_wrong_run_future_and_structural_only(
     monkeypatch.setattr(qtc, "_verify_signature", lambda *_args, **_kwargs: None)
     if change == "wrong_run":
         value["behavioral_evidence"]["run_id"] = "9" * 32
+        value["policy_digest"] = "8" * 64
+        value["behavioral_evidence"]["qtc_policy_digest"] = "8" * 64
+        value["behavioral_evidence"]["qli_policy_digest"] = "7" * 64
     elif change == "future":
         future = now + timedelta(seconds=30)
         value["observed_at"] = qtc._utc(future)
