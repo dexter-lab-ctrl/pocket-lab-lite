@@ -28,12 +28,15 @@ import qualification_trust_capsule as qtc
 ROOT = Path(__file__).resolve().parents[3]
 VERSION = "pocketlab-lite.p5-qualification-authorization/v1"
 PREPARATION_VERSION = "pocketlab-lite.p5-qualification-preparation/v1"
+AUTHORIZATION_SCHEMA = "p5-qualification-authorization"
+PREPARATION_SCHEMA = "p5-qualification-preparation"
 SCOPE = "p5-development-storage-framework"
 OWNER_KEY_ID = "qtc-enrollment-owner-v1"
 OWNER_PUBLIC_KEY_PATH = Path("/etc/pocketlab-lite/qtc-owner-approval.pub")
 MAX_LIFETIME_SECONDS = 2 * 60 * 60
 RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 UPGRADE_STATE_PATH = Path("/etc/pocketlab-lite/qtc-upgrade-state.json")
+ENROLLMENT_STATE_PATH = Path("/var/lib/pocketlab-qualification/enrollment-state.json")
 
 # These are the only qualification lanes the source-owned runner may execute.
 # The lane files are repository-owned and are not caller-selected paths.
@@ -348,6 +351,13 @@ def _upgrade_transition_matches(context: dict[str, Any]) -> bool:
                 or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022
                 or info.st_size > 512 * 1024):
             return False
+        # The protected transaction record is intentionally root-private.  The
+        # executor-side P5 preparation must not weaken that custody merely to
+        # retire a stale run.  Use the signed, root-owned enrolled policy and
+        # enrollment record as the read-only completion proof when the record
+        # is not readable in the executor context.
+        if not os.access(path, os.R_OK):
+            return _completed_enrollment_transition_matches(context)
         state = p.decode(path.read_bytes())
     except (OSError, ValueError, TypeError):
         return False
@@ -363,10 +373,61 @@ def _upgrade_transition_matches(context: dict[str, Any]) -> bool:
             and replacement.get("source_tree") == context["source"]["tree"])
 
 
+def _completed_enrollment_transition_matches(context: dict[str, Any]) -> bool:
+    """Verify completion through the executor-readable protected readback.
+
+    ``qtc-upgrade-state.json`` is deliberately root-private, while P5
+    preparation runs as the configured executor.  A successful enrollment
+    writes an executor-readable, root-owned record and a signed QTC policy.
+    Require both policy revisions to carry the same upgrade plan prefix and
+    require every enrollment phase to be complete before retiring historical
+    P5 authorization evidence.
+    """
+    path = ENROLLMENT_STATE_PATH
+    try:
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022
+                or info.st_size > 512 * 1024 or not os.access(path, os.R_OK)):
+            return False
+        state = p.decode(path.read_bytes())
+    except (OSError, ValueError, TypeError):
+        return False
+    if (not isinstance(state, dict)
+            or state.get("schema_version") != "pocketlab-lite.qtc-enrollment/v1"
+            or state.get("status") != "ENROLLED"
+            or state.get("production_access") is not False
+            or state.get("qualification_execution") != "not_started"
+            or state.get("reason_codes") != []
+            or not isinstance(state.get("plan_id"), str)
+            or not re.fullmatch(r"[a-f0-9]{64}", state["plan_id"])
+            or state.get("policy_revision")
+            != "qtc-enrolled-" + state["plan_id"][:16]):
+        return False
+    phases = state.get("phases")
+    if (not isinstance(phases, dict)
+            or set(phases) != {f"0{i}_{name}" for i, name in (
+                (1, "trust"), (2, "qli_policy"), (3, "containment"),
+                (4, "identities"), (5, "custody"), (6, "delegation"),
+                (7, "readiness"))}
+            or any(not isinstance(value, dict)
+                   or value.get("status") not in {"REUSED", "CREATED", "TRANSITIONED", "READY"}
+                   for value in phases.values())
+            or phases["07_readiness"].get("status") != "READY"):
+        return False
+    qli_revision = context["qli_policy"].get("policy_revision")
+    qtc_revision = context["qtc_policy"].get("policy_revision")
+    return (state["policy_revision"] == qtc_revision
+            and qli_revision == "qli-upgrade-" + state["plan_id"][:16]
+            and context["source"]["commit"] == context["qli_policy"].get("source_head")
+            and context["source"]["tree"] == context["qli_policy"].get("source_tree"))
+
+
 def _validate_historical_authorization(preparation: dict, authorization: dict) -> None:
     """Validate old signed P5 evidence before moving it out of active scope."""
     _validate_expired_preparation_for_retirement(preparation)
-    _validate_schema(VERSION, authorization, "P5_AUTHORIZATION_SCHEMA_INVALID")
+    _validate_schema(AUTHORIZATION_SCHEMA, authorization,
+                     "P5_AUTHORIZATION_SCHEMA_INVALID")
     if (authorization.get("status") != "OWNER_APPROVED"
             or authorization.get("run_id") != preparation.get("run_id")
             or authorization.get("authorization_id") != preparation.get("run_id")

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import importlib.util
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -73,6 +74,174 @@ def test_p5_authorization_rejects_changed_source_or_lane(tmp_path):
     with pytest.raises(auth.P5AuthorizationError, match="P5_AUTHORIZATION_BINDING_INVALID"):
         auth._validate_base(changed, context, candidate_digest="3" * 64,
                             containment_digest="4" * 64)
+
+
+def test_upgrade_transition_falls_back_to_executor_readable_completion_proof(
+    tmp_path, monkeypatch
+):
+    context = _context(tmp_path)
+    state_path = tmp_path / "qtc-upgrade-state.json"
+    state_path.write_bytes(b"{}")
+    real_lstat = Path.lstat
+
+    def fake_lstat(path):
+        if path == state_path:
+            observed = real_lstat(path)
+            return SimpleNamespace(st_mode=observed.st_mode, st_uid=0,
+                                   st_nlink=observed.st_nlink, st_size=observed.st_size)
+        return real_lstat(path)
+
+    monkeypatch.setattr(auth, "UPGRADE_STATE_PATH", state_path)
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    monkeypatch.setattr(auth.os, "access", lambda _path, _mode: False)
+    monkeypatch.setattr(
+        auth, "_completed_enrollment_transition_matches", lambda _context: True)
+    assert auth._upgrade_transition_matches(context) is True
+
+
+def test_completed_enrollment_transition_requires_matching_upgrade_policy_prefix(
+    tmp_path, monkeypatch
+):
+    context = _context(tmp_path)
+    state_path = tmp_path / "enrollment-state.json"
+    phases = {
+        f"0{i}_{name}": {"status": "REUSED"}
+        for i, name in ((1, "trust"), (2, "qli_policy"), (3, "containment"),
+                        (4, "identities"), (5, "custody"), (6, "delegation"),
+                        (7, "readiness"))
+    }
+    phases["07_readiness"] = {"status": "READY"}
+    state = {
+        "schema_version": "pocketlab-lite.qtc-enrollment/v1",
+        "status": "ENROLLED",
+        "plan_id": "1" * 64,
+        "policy_revision": "qtc-enrolled-" + "1" * 16,
+        "production_access": False,
+        "qualification_execution": "not_started",
+        "reason_codes": [],
+        "phases": phases,
+    }
+    state_path.write_bytes(p.canonical(state) + b"\n")
+    real_lstat = Path.lstat
+
+    def fake_lstat(path):
+        if path == state_path:
+            observed = real_lstat(path)
+            return SimpleNamespace(st_mode=observed.st_mode, st_uid=0,
+                                   st_nlink=observed.st_nlink, st_size=observed.st_size)
+        return real_lstat(path)
+
+    monkeypatch.setattr(auth, "ENROLLMENT_STATE_PATH", state_path)
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    monkeypatch.setattr(auth.os, "access", lambda _path, _mode: True)
+    context["qli_policy"]["policy_revision"] = "qli-upgrade-" + "1" * 16
+    context["qtc_policy"]["policy_revision"] = "qtc-enrolled-" + "1" * 16
+    assert auth._completed_enrollment_transition_matches(context) is True
+    context["qli_policy"]["policy_revision"] = "qli-enrolled-" + "1" * 16
+    assert auth._completed_enrollment_transition_matches(context) is False
+
+
+def test_historical_authorization_uses_contract_schema_names(tmp_path, monkeypatch):
+    context = _context(tmp_path)
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace(
+        "+00:00", "Z")
+    preparation = auth._base_binding(context, "2" * 32, "3" * 64, "4" * 64,
+                                     expires_at=expires)
+    preparation["schema_version"] = auth.PREPARATION_VERSION
+    preparation["authorization_id"] = preparation["run_id"]
+    preparation["preparation_digest"] = auth._preparation_digest(preparation)
+    authorization = {
+        **preparation,
+        "schema_version": auth.VERSION,
+        "status": "OWNER_APPROVED",
+        "owner_key_id": auth.OWNER_KEY_ID,
+        "owner_public_key": auth._owner_pin(),
+        "approved_at": preparation["prepared_at"],
+        "signature": "s" * 86,
+    }
+    seen = []
+    monkeypatch.setattr(
+        auth, "_validate_schema", lambda name, _value, _code: seen.append(name))
+    monkeypatch.setattr(auth.qtc, "_verify_signature", lambda *_args, **_kwargs: None)
+    auth._validate_historical_authorization(preparation, authorization)
+    assert seen == [auth.PREPARATION_SCHEMA, auth.AUTHORIZATION_SCHEMA]
+
+
+def test_retire_failed_run_uses_protected_enrollment_completion_readback(
+    tmp_path, monkeypatch
+):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    run_id = "a" * 32
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace(
+        "+00:00", "Z")
+    preparation = auth._base_binding(context, run_id, "b" * 64, "c" * 64,
+                                     expires_at=expires)
+    preparation["schema_version"] = auth.PREPARATION_VERSION
+    preparation["preparation_digest"] = auth._preparation_digest(preparation)
+    owner_public_key = "9" * 64
+    authorization = {
+        **preparation,
+        "schema_version": auth.VERSION,
+        "status": "OWNER_APPROVED",
+        "owner_key_id": auth.OWNER_KEY_ID,
+        "owner_public_key": owner_public_key,
+        "approved_at": preparation["prepared_at"],
+        "signature": "s" * 86,
+    }
+    paths["preparation"].write_bytes(p.canonical(preparation) + b"\n")
+    paths["authorization"].write_bytes(p.canonical(authorization) + b"\n")
+    run_dir = paths["runs"] / run_id
+    run_dir.mkdir(mode=0o700)
+    (run_dir / "run-state.json").write_bytes(p.canonical({"status": "FAILED"}) + b"\n")
+    for item in (paths["preparation"], paths["authorization"], run_dir / "run-state.json"):
+        item.chmod(0o600)
+
+    upgrade_state = tmp_path / "qtc-upgrade-state.json"
+    upgrade_state.write_bytes(b"{}")
+    enrollment_state = tmp_path / "enrollment-state.json"
+    plan_id = "1" * 64
+    phases = {
+        f"0{i}_{name}": {"status": "REUSED"}
+        for i, name in ((1, "trust"), (2, "qli_policy"), (3, "containment"),
+                        (4, "identities"), (5, "custody"), (6, "delegation"),
+                        (7, "readiness"))
+    }
+    phases["07_readiness"] = {"status": "READY"}
+    enrollment_state.write_bytes(p.canonical({
+        "schema_version": "pocketlab-lite.qtc-enrollment/v1",
+        "status": "ENROLLED", "plan_id": plan_id,
+        "policy_revision": "qtc-enrolled-" + plan_id[:16],
+        "production_access": False, "qualification_execution": "not_started",
+        "reason_codes": [], "phases": phases,
+    }) + b"\n")
+    context["qli_policy"]["policy_revision"] = "qli-upgrade-" + plan_id[:16]
+    context["qtc_policy"]["policy_revision"] = "qtc-enrolled-" + plan_id[:16]
+
+    real_lstat = Path.lstat
+
+    def fake_lstat(path):
+        if path in {upgrade_state, enrollment_state}:
+            observed = real_lstat(path)
+            return SimpleNamespace(st_mode=observed.st_mode, st_uid=0,
+                                   st_nlink=observed.st_nlink, st_size=observed.st_size)
+        return real_lstat(path)
+
+    monkeypatch.setattr(auth, "UPGRADE_STATE_PATH", upgrade_state)
+    monkeypatch.setattr(auth, "ENROLLMENT_STATE_PATH", enrollment_state)
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    monkeypatch.setattr(
+        auth.os, "access", lambda path, _mode: path != upgrade_state)
+    monkeypatch.setattr(auth, "_owner_pin", lambda: owner_public_key)
+    monkeypatch.setattr(auth.qtc, "_verify_signature", lambda *_args, **_kwargs: None)
+
+    assert auth.retire_superseded_authorization(context, paths) is True
+    assert not paths["preparation"].exists()
+    assert not paths["authorization"].exists()
+    assert (run_dir / "preparation.superseded.json").is_file()
+    assert (run_dir / "authorization.superseded.json").is_file()
 
 
 def test_lane_runner_rejects_arbitrary_command_shape():
