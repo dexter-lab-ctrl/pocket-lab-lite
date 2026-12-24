@@ -67,6 +67,65 @@ def _no_new_privs() -> None:
         raise LauncherError("QLI_LAUNCHER_NO_NEW_PRIVS_UNAVAILABLE") from exc
 
 
+def _uid_thread_count(uid: int) -> int:
+    """Return the current real-UID task count used by RLIMIT_NPROC.
+
+    Linux applies RLIMIT_NPROC to the real UID across threads, while the
+    signed cgroup pids.max is the workload-specific process boundary.  Count
+    the existing UID tasks before adding the supplementary per-workload
+    headroom so the launcher never lowers a global limit below its own
+    already-running thread count.
+    """
+    total = 0
+    try:
+        entries = os.scandir("/proc")
+    except OSError as exc:
+        raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED") from exc
+    with entries:
+        for entry in entries:
+            if not entry.name.isdecimal():
+                continue
+            try:
+                real_uid = None
+                threads = None
+                with open(f"/proc/{entry.name}/status", "r", encoding="ascii") as status:
+                    for line in status:
+                        if line.startswith("Uid:"):
+                            real_uid = int(line.split()[1])
+                        elif line.startswith("Threads:"):
+                            threads = int(line.split()[1])
+                        if real_uid is not None and threads is not None:
+                            break
+                if real_uid == uid:
+                    total += max(threads or 1, 1)
+            except FileNotFoundError:
+                # A process can exit between scandir and opening status.
+                continue
+            except (OSError, UnicodeError, ValueError, IndexError) as exc:
+                raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED") from exc
+    if total < 1:
+        raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED")
+    return total
+
+
+def _nproc_limit(max_processes: int) -> int:
+    """Keep RLIMIT_NPROC above existing UID tasks; cgroup pids.max is exact.
+
+    The root-owned containment probe retains its exact signed readback value.
+    The executor path gets one workload allowance above the current UID-wide
+    task count, preventing unrelated developer threads from consuming the
+    launcher's global limit.
+    """
+    if os.geteuid() == 0:
+        return max_processes
+    current = _uid_thread_count(os.getuid())
+    _soft, hard = resource.getrlimit(resource.RLIMIT_NPROC)
+    desired = current + max_processes
+    if hard != resource.RLIM_INFINITY and desired > hard:
+        raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED")
+    return desired
+
+
 def _limits(policy: dict) -> None:
     scope = policy.get("resource_scope") or {}
     max_file = int(scope.get("producer_max_file_bytes", MAX_FETCH))
@@ -75,10 +134,11 @@ def _limits(policy: dict) -> None:
     if not 1 <= max_file <= MAX_FETCH or not 1 <= max_processes <= 1024 or not 1 <= max_seconds <= 3600:
         _fail("QLI_LAUNCHER_RESOURCE_SCOPE_INVALID")
     try:
+        nproc_limit = _nproc_limit(max_processes)
         resource.setrlimit(resource.RLIMIT_FSIZE, (max_file, max_file))
-        resource.setrlimit(resource.RLIMIT_NPROC, (max_processes, max_processes))
+        resource.setrlimit(resource.RLIMIT_NPROC, (nproc_limit, nproc_limit))
         resource.setrlimit(resource.RLIMIT_CPU, (max_seconds, max_seconds + 1))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, LauncherError) as exc:
         raise LauncherError("QLI_LAUNCHER_RESOURCE_LIMIT_FAILED") from exc
 
 

@@ -196,6 +196,40 @@ def test_resource_scope_readback_requires_exact_fixed_controls(tmp_path):
     assert launcher._resource_scope_observed(containment) is False
 
 
+def test_executor_nproc_limit_preserves_existing_uid_thread_headroom(monkeypatch):
+    calls = {}
+    monkeypatch.setattr(launcher.os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(launcher.os, "getuid", lambda: 1000)
+    monkeypatch.setattr(launcher, "_uid_thread_count", lambda _uid: 172)
+    monkeypatch.setattr(
+        launcher.resource, "getrlimit", lambda _kind: (31587, 31587))
+    monkeypatch.setattr(
+        launcher.resource, "setrlimit", lambda kind, value: calls.setdefault(kind, value))
+
+    launcher._limits({
+        "resource_scope": {"producer_max_file_bytes": launcher.MAX_FETCH,
+                           "producer_max_processes": 128},
+        "egress": {"total_seconds": 900},
+    })
+
+    assert calls[launcher.resource.RLIMIT_NPROC] == (300, 300)
+
+
+def test_root_probe_keeps_signed_nproc_readback(monkeypatch):
+    calls = {}
+    monkeypatch.setattr(launcher.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(
+        launcher.resource, "setrlimit", lambda kind, value: calls.setdefault(kind, value))
+
+    launcher._limits({
+        "resource_scope": {"producer_max_file_bytes": launcher.MAX_FETCH,
+                           "producer_max_processes": 128},
+        "egress": {"total_seconds": 900},
+    })
+
+    assert calls[launcher.resource.RLIMIT_NPROC] == (128, 128)
+
+
 def test_observer_request_exercises_fixed_generation_and_consumption(monkeypatch, tmp_path):
     qli_policy, qtc_policy, containment = _policies(tmp_path)
     _install_probe_fixtures(monkeypatch, containment)
