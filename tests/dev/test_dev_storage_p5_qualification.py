@@ -521,6 +521,54 @@ def test_failed_signed_authorization_is_retained_before_new_runtime_run(
     assert (run_dir / "authorization.superseded.json").is_file()
 
 
+def test_failed_signed_authorization_is_retired_after_candidate_rebind(
+    tmp_path, monkeypatch
+):
+    context = _context(tmp_path)
+    context["checked"] = {}
+    context["bundle"] = {"approval_digest": "1" * 64}
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    run_id = "c" * 32
+    preparation = auth._base_binding(
+        context, run_id, "b" * 64, "c" * 64,
+        expires_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace(
+            "+00:00", "Z"),
+    )
+    preparation["schema_version"] = auth.PREPARATION_VERSION
+    preparation["preparation_digest"] = auth._preparation_digest(preparation)
+    authorization = {
+        **preparation, "schema_version": auth.VERSION,
+        "status": "OWNER_APPROVED", "owner_key_id": auth.OWNER_KEY_ID,
+        "owner_public_key": "9" * 64, "approved_at": preparation["prepared_at"],
+        "signature": "s" * 86,
+    }
+    paths["preparation"].write_bytes(p.canonical(preparation) + b"\n")
+    paths["authorization"].write_bytes(p.canonical(authorization) + b"\n")
+    run_dir = paths["runs"] / run_id
+    run_dir.mkdir(mode=0o700)
+    (run_dir / "run-state.json").write_bytes(p.canonical({"status": "FAILED"}) + b"\n")
+    for item in (paths["preparation"], paths["authorization"], run_dir / "run-state.json"):
+        item.chmod(0o600)
+
+    monkeypatch.setattr(auth, "_validate_base", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        auth.qtc, "authorize_candidate",
+        lambda *_args, **_kwargs: {"status": "ELIGIBLE", "eligibility_digest": "d" * 64},
+    )
+    monkeypatch.setattr(auth, "_owner_pin", lambda: "9" * 64)
+    monkeypatch.setattr(auth.qtc, "_verify_signature", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(auth, "_upgrade_transition_matches", lambda _context: True)
+    monkeypatch.setattr(auth, "_validate_schema", lambda *_args, **_kwargs: None)
+
+    assert auth.retire_superseded_authorization(context, paths) is True
+    assert not paths["preparation"].exists()
+    assert not paths["authorization"].exists()
+    assert (run_dir / "preparation.superseded.json").is_file()
+    assert (run_dir / "authorization.superseded.json").is_file()
+
+
 def test_prepare_uses_new_run_after_expired_preparation_rotation(tmp_path, monkeypatch):
     context = _context(tmp_path)
     evidence = tmp_path / "evidence"

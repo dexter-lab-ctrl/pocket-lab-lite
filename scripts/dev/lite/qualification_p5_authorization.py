@@ -479,7 +479,28 @@ def retire_superseded_authorization(context: dict[str, Any], paths: dict[str, Pa
             if str(exc) != "P5_AUTHORIZATION_BINDING_INVALID":
                 raise
         else:
-            return False
+            # A failed run can retain a valid immutable Owner approval while
+            # its short-lived delegated candidate record is renewed or
+            # expires before the retry.  Treat only that explicitly observed
+            # candidate transition as stale runtime metadata.  Do not retire
+            # an approval for a changed source, policy, trust anchor,
+            # containment observation, signature or unknown candidate error.
+            candidate = qtc.authorize_candidate(
+                context["root"], context["qli_policy"], context["qli_digest"],
+                context["qtc_policy"], context["checked"], context["bundle"],
+                candidate_claims=None)
+            reasons = candidate.get("reason_codes", []) if isinstance(candidate, dict) else []
+            candidate_changed = (
+                candidate.get("status") == "ELIGIBLE"
+                and candidate.get("eligibility_digest")
+                != authorization.get("candidate_eligibility_digest")
+            )
+            candidate_expired = (
+                candidate.get("status") == "CANDIDATE_NOT_ELIGIBLE"
+                and reasons == ["QTC_CANDIDATE_AUTHORITY_EXPIRED"]
+            )
+            if not (candidate_changed or candidate_expired):
+                return False
         if not _upgrade_transition_matches(context):
             raise P5AuthorizationError("P5_AUTHORIZATION_BINDING_INVALID")
         _validate_historical_authorization(preparation, authorization)
