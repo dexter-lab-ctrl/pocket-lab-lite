@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 581,
+  "page_count": 594,
   "page_types": [
     "overview",
     "guide",
@@ -4857,6 +4857,29 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/developer-qualification-trust-capsule.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-qualification-trust-capsule",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-qualification-trust-capsule.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-qualification-trust-capsule.md",
+      "title": "Pocket Lab Lite Autonomous Qualification Trust Capsule",
+      "url": "/development/developer-qualification-trust-capsule/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/developer-storage-lifecycle.md"
       ],
       "confidence": "source-derived",
@@ -4876,6 +4899,282 @@
       "source_or_generator": "development/developer-storage-lifecycle.md",
       "title": "Developer storage lifecycle: P1A, P2 and P3",
       "url": "/development/developer-storage-lifecycle/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-authority-audit.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-authority-audit",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-authority-audit.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-authority-audit.md",
+      "title": "R01-001 — Producer, artifact-class and authority reconciliation",
+      "url": "/development/developer-storage-r01-authority-audit/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-b-handover.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-b-handover",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-b-handover.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-b-handover.md",
+      "title": "R01-001-B — Preparatory handover (blocked)",
+      "url": "/development/developer-storage-r01-package-b-handover/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-c-implementation.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-c-implementation",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-c-implementation.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-c-implementation.md",
+      "title": "R01-001-C producer and coordinator integration source implementation",
+      "url": "/development/developer-storage-r01-package-c-implementation/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-d-implementation.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-d-implementation",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-d-implementation.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-d-implementation.md",
+      "title": "R01-001-D external trust, current proof and preservation source implementation",
+      "url": "/development/developer-storage-r01-package-d-implementation/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-e-implementation.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-e-implementation",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-e-implementation.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-e-implementation.md",
+      "title": "R01-001-E — Native filesystem and bounded pressure source implementation",
+      "url": "/development/developer-storage-r01-package-e-implementation/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-f-source-reconciliation.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-f-source-reconciliation",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-f-source-reconciliation.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-f-source-reconciliation.md",
+      "title": "R01-001-F — canonical source reconciliation",
+      "url": "/development/developer-storage-r01-package-f-source-reconciliation/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-q-independent-qualification.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-q-independent-qualification",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-q-independent-qualification.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-q-independent-qualification.md",
+      "title": "R01-001 Package Q — independent qualification and corrective reconciliation",
+      "url": "/development/developer-storage-r01-package-q-independent-qualification/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-q-qualification-handover.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-q-qualification-handover",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-q-qualification-handover.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-q-qualification-handover.md",
+      "title": "R01-001 Package Q — independent qualification handover",
+      "url": "/development/developer-storage-r01-package-q-qualification-handover/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-q-residual-qualification.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-q-residual-qualification",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-q-residual-qualification.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-q-residual-qualification.md",
+      "title": "Pocket Lab Lite R01-001 Package Q-R residual qualification",
+      "url": "/development/developer-storage-r01-package-q-residual-qualification/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-ql-i-implementation.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-ql-i-implementation",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-ql-i-implementation.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-ql-i-implementation.md",
+      "title": "Package QL-I — source implementation completion report",
+      "url": "/development/developer-storage-r01-package-ql-i-implementation/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-package-ql-v-qualification-handover.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-package-ql-v-qualification-handover",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-package-ql-v-qualification-handover.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-package-ql-v-qualification-handover.md",
+      "title": "Package QL-V — exact-source qualification handover",
+      "url": "/development/developer-storage-r01-package-ql-v-qualification-handover/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r01-producer-source-census.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r01-producer-source-census",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r01-producer-source-census.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r01-producer-source-census.md",
+      "title": "R01-001-A — Producer source census and call-graph reconciliation",
+      "url": "/development/developer-storage-r01-producer-source-census/"
     },
     {
       "additional_audiences": [],
@@ -19741,7 +20040,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "c89e078783e8fea561640cc3b08b46c5ff8ca70a1152cfb205d7a3e84b47eee6",
+  "source_fingerprint": "37908809f9da854b84ca954ea540fd34014d4709e18a12de3cecffad1f9c0b78",
   "top_level": [
     "start-here",
     "use",

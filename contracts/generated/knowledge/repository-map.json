@@ -621,6 +621,7 @@
         "api:post:/api/lite/lifecycle/release/preparation",
         "api:post:/api/lite/lifecycle/release/preparation/review",
         "api:post:/api/lite/lifecycle/release/preparation/revoke",
+        "api:post:/api/lite/lifecycle/release/qualification/preparation",
         "api:post:/api/lite/owner-operations/client-pairings",
         "api:post:/api/lite/owner-operations/client-pairings/cancel-challenge",
         "api:post:/api/lite/owner-operations/client-pairings/challenge",
@@ -865,6 +866,9 @@
         "table:policy_temporary_exceptions",
         "table:projection_dirty_signals",
         "table:projection_refresh_state",
+        "table:qli_authority_operations",
+        "table:qli_qualification_runs",
+        "table:qli_stage_attempts",
         "table:recovery_backup_location_events",
         "table:recovery_backup_locations",
         "table:recovery_code_batches",
@@ -1168,6 +1172,7 @@
         "reason:qualification_authentication_required",
         "reason:qualification_enrollment_invalid",
         "reason:qualification_enrollment_unavailable",
+        "reason:qualification_machine_authority_unproved",
         "reason:queue_full",
         "reason:read_degraded",
         "reason:registered_tool_result_missing",
@@ -1578,6 +1583,7 @@
         "reason:qualification_authentication_required",
         "reason:qualification_enrollment_invalid",
         "reason:qualification_enrollment_unavailable",
+        "reason:qualification_machine_authority_unproved",
         "reason:queue_full",
         "reason:read_degraded",
         "reason:registered_tool_result_missing",
@@ -2442,6 +2448,14 @@
         "table:lite_lifecycle_release_execution"
       ],
       "source": "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql"
+    },
+    {
+      "entities": [
+        "table:qli_authority_operations",
+        "table:qli_qualification_runs",
+        "table:qli_stage_attempts"
+      ],
+      "source": "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
     },
     {
       "entities": [
@@ -4034,6 +4048,12 @@
     },
     {
       "entities": [
+        "test:tests/backend/test_lite_r01_machine_authority.py"
+      ],
+      "source": "tests/backend/test_lite_r01_machine_authority.py"
+    },
+    {
+      "entities": [
         "test:tests/backend/test_lite_recovery.py"
       ],
       "source": "tests/backend/test_lite_recovery.py"
@@ -4562,6 +4582,12 @@
     },
     {
       "entities": [
+        "test:tests/dev/dev_storage_r01_benchmark.py"
+      ],
+      "source": "tests/dev/dev_storage_r01_benchmark.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/p3_storage_fixture.py"
       ],
       "source": "tests/dev/p3_storage_fixture.py"
@@ -4583,6 +4609,12 @@
         "test:tests/dev/test_dev_storage_adapters.py"
       ],
       "source": "tests/dev/test_dev_storage_adapters.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py"
+      ],
+      "source": "tests/dev/test_dev_storage_fresh_qualification_bootstrap.py"
     },
     {
       "entities": [
@@ -4838,9 +4870,189 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_dev_storage_p5_accounting.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_accounting.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_admission.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_admission.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_orchestration.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_orchestration.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_policy.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_policy.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_qualification.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_qualification.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_scheduler.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_scheduler.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_p5_sqlite.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_sqlite.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_dev_storage_policy.py"
       ],
       "source": "tests/dev/test_dev_storage_policy.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_authority.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_c3_transition.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_c3_transition.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_external.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_external.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_orchestration.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_p4_receipts.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_p4_receipts.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_producers.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qli_runtime_readback.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qli_runtime_readback.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_containment.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_containment.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_enrollment.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_enrollment.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_os_prerequisites.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_os_prerequisites.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_ote.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_ote.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_owner_package.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_owner_package.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_readiness.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_readiness.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_qtc_source.py"
+      ],
+      "source": "tests/dev/test_dev_storage_qtc_source.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_benchmark_contract.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_benchmark_contract.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_live_driver.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_live_driver.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_live_policy.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_live_policy.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_live_source.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_live_source.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_managed_http.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_managed_http.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_package_c.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_package_c.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_package_d.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_package_d.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_package_e.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_package_e.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_dev_storage_r01_package_qr.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r01_package_qr.py"
     },
     {
       "entities": [
@@ -4865,6 +5077,30 @@
         "test:tests/dev/test_pytest_temp_policy.py"
       ],
       "source": "tests/dev/test_pytest_temp_policy.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_r01_authority_matrix.py"
+      ],
+      "source": "tests/dev/test_r01_authority_matrix.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_r01_machine_controller.py"
+      ],
+      "source": "tests/dev/test_r01_machine_controller.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_r01_source_census.py"
+      ],
+      "source": "tests/dev/test_r01_source_census.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_r01_source_reconciliation.py"
+      ],
+      "source": "tests/dev/test_r01_source_reconciliation.py"
     },
     {
       "entities": [
@@ -5731,6 +5967,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

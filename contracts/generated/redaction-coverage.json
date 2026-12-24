@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "c76554024b26a6e3af0b652e29dfea49128e241011d816fbfb02079328e39812",
+    "aggregate_fingerprint": "6955490e799f23be506e8b4e1c1055737bb2f58b8866c4d05c81e85579876242",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -10,7 +10,7 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
+      "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/dev/lite/har_tool.py": "593c19a5821dd4b8dbec0ecb29e33c4a2d120c6a799a64e7f67e76c76a7ec091",
       "scripts/dev/lite/redaction_check.py": "043aff8d266afc9a5aa99732dfe2b9fd5d59e2714f459c1ba3b79192b457f984",

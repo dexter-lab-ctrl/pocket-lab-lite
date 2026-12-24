@@ -23,6 +23,7 @@ owner_operation_clients
 device_system_profiles
 policy_approvals
 security_scan_runs
+qli_qualification_runs
 policy_activation_operations
 recovery_code_batches
 security_database_restores
@@ -62,6 +63,7 @@ lite_system_health_repair_attempts
 lite_system_health_repair_denials
 owner_operation_client_pairing_events
 owner_operation_events
+qli_stage_attempts
 recovery_backup_location_events
 recovery_codes
 recovery_current_state
@@ -86,6 +88,7 @@ lite_release_trust_receipts
 lite_system_health_maintenance_resolutions
 owner_operation_challenges
 policy_runtime_state
+qli_authority_operations
 auth_session_assurance
 lite_lifecycle_candidate_consent
 lite_lifecycle_service_delegations

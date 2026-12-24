@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: b83e4b658b666126c55c2c2336704fb64e7566f9cc1f4a6e4b0d9c499de47841
+source_fingerprint: 3ea4ed917d7d7cc38584ad3ac600a59f9632ed85955bd3026e788222a68bec6e
 schema_revision: 1
 validation_status: generated
 ---
@@ -159,10 +159,20 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:nats`
 - `lite:dev:qualification:credentials:revoke`
 - `lite:dev:qualification:credentials:rotate`
+- `lite:dev:qualification:fresh-bootstrap`
+- `lite:dev:qualification:fresh-establish`
+- `lite:dev:qualification:fresh-qualify`
+- `lite:dev:qualification:p5:authorize`
+- `lite:dev:qualification:p5:fresh-prepare`
+- `lite:dev:qualification:p5:prepare`
+- `lite:dev:qualification:p5:qualify`
+- `lite:dev:qualification:p5:resume`
+- `lite:dev:qualification:p5:status`
 - `lite:dev:qualification:qtc:admin-request`
 - `lite:dev:qualification:qtc:enrollment:prepare`
 - `lite:dev:qualification:qtc:enrollment:review-package`
 - `lite:dev:qualification:qtc:enrollment:status`
+- `lite:dev:qualification:qtc:enrollment:upgrade-review-package`
 - `lite:dev:qualification:qtc:status`
 - `lite:dev:qualification:regression:authority`
 - `lite:dev:qualification:regression:c3`
@@ -178,6 +188,7 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:qualification:runtime:machine-prepare`
 - `lite:dev:qualification:runtime:machine-revoke`
 - `lite:dev:qualification:setup`
+- `lite:dev:qualification:setup:os`
 - `lite:dev:scratch:check`
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`

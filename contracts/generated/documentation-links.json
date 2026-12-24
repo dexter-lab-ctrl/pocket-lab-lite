@@ -1009,6 +1009,10 @@
         "title": "POST /api/lite/lifecycle/release/preparation/revoke",
         "url": "../../docs/reference/api/lite-api.md#post-api-lite-lifecycle-release-preparation-revoke"
       },
+      "endpoint:POST:/api/lite/lifecycle/release/qualification/preparation": {
+        "title": "POST /api/lite/lifecycle/release/qualification/preparation",
+        "url": "../../docs/reference/api/lite-api.md#post-api-lite-lifecycle-release-qualification-preparation"
+      },
       "endpoint:POST:/api/lite/owner-operations/client-pairings": {
         "title": "POST /api/lite/owner-operations/client-pairings",
         "url": "../../docs/reference/api/lite-api.md#post-api-lite-owner-operations-client-pairings"
@@ -3133,6 +3137,10 @@
         "title": "qualification_enrollment_unavailable",
         "url": "../../docs/generated/development/reason-codes.md#qualification-enrollment-unavailable"
       },
+      "reason:qualification_machine_authority_unproved": {
+        "title": "qualification_machine_authority_unproved",
+        "url": "../../docs/generated/development/reason-codes.md#qualification-machine-authority-unproved"
+      },
       "reason:queue_full": {
         "title": "queue_full",
         "url": "../../docs/generated/development/reason-codes.md#queue-full"
@@ -3970,6 +3978,21 @@
         "schema_url": "../../docs/generated/schemaspy/tables/projection_refresh_state.html",
         "title": "projection_refresh_state"
       },
+      "table:qli_authority_operations": {
+        "catalog_url": "../../docs/generated/development/lite-sqlite-schema.md#qli-authority-operations",
+        "schema_url": "../../docs/generated/schemaspy/tables/qli_authority_operations.html",
+        "title": "qli_authority_operations"
+      },
+      "table:qli_qualification_runs": {
+        "catalog_url": "../../docs/generated/development/lite-sqlite-schema.md#qli-qualification-runs",
+        "schema_url": "../../docs/generated/schemaspy/tables/qli_qualification_runs.html",
+        "title": "qli_qualification_runs"
+      },
+      "table:qli_stage_attempts": {
+        "catalog_url": "../../docs/generated/development/lite-sqlite-schema.md#qli-stage-attempts",
+        "schema_url": "../../docs/generated/schemaspy/tables/qli_stage_attempts.html",
+        "title": "qli_stage_attempts"
+      },
       "table:recovery_backup_location_events": {
         "catalog_url": "../../docs/generated/development/lite-sqlite-schema.md#recovery-backup-location-events",
         "schema_url": "../../docs/generated/schemaspy/tables/recovery_backup_location_events.html",
@@ -4098,7 +4121,7 @@
     }
   },
   "metadata": {
-    "aggregate_fingerprint": "d4e018f94ef4bf07e3b15d0401bd1b11a7b64892296e9082ceac4be607e1f018",
+    "aggregate_fingerprint": "cde0f95273ccfec87202c5989c84c6d8934fb64762f6308a3a9668996a23ed37",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -4108,8 +4131,8 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/generated/lite-openapi.json": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
-      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
+      "contracts/generated/lite-openapi.json": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
+      "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0001_security_store.sql": "515a92f95d514ca001502d916eef117704933efbdf2e252a442c409dce06fc3f",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0002_security_delivery_lifecycle.sql": "4bd90ce24827810900642f810df31e8024a2e22c9b414554869c59ba6964f004",
@@ -4180,6 +4203,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0067_runtime_identity_projection.sql": "029ce6b0e212749c1febb2165441407782b66eb2f3782094a34b8ccb42833a43",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0068_lifecycle_capability_activation.sql": "699175d83120ae29ebca2d53d81bf650110b0129b8a139b34c57ee03cae8588e",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql": "3f9927269b4642440387558f1b8bfe432c1b075eadb973fa3e7231cc71b2f7fc",
+      "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql": "5f81d0d26de2ba3cbb63c94568082cccc1d5f69bd470e4e3f4b7c333b1101e87",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
     },
     "validation_state": "generated"

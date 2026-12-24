@@ -2103,6 +2103,12 @@
           "type": "owns"
         }
       ],
+      "api:post:/api/lite/lifecycle/release/qualification/preparation": [
+        {
+          "source": "domain:lifecycle",
+          "type": "owns"
+        }
+      ],
       "api:post:/api/lite/owner-operations/client-pairings": [
         {
           "source": "domain:owner-operations",
@@ -5440,6 +5446,12 @@
       "reason:qualification_enrollment_unavailable": [
         {
           "source": "domain:validation",
+          "type": "owns"
+        }
+      ],
+      "reason:qualification_machine_authority_unproved": [
+        {
+          "source": "domain:identity",
           "type": "owns"
         }
       ],
@@ -8885,6 +8897,24 @@
           "type": "owns"
         }
       ],
+      "table:qli_authority_operations": [
+        {
+          "source": "domain:control_plane",
+          "type": "owns"
+        }
+      ],
+      "table:qli_qualification_runs": [
+        {
+          "source": "domain:control_plane",
+          "type": "owns"
+        }
+      ],
+      "table:qli_stage_attempts": [
+        {
+          "source": "domain:control_plane",
+          "type": "owns"
+        }
+      ],
       "table:recovery_backup_location_events": [
         {
           "source": "domain:recovery",
@@ -10583,6 +10613,10 @@
           "type": "verified_by"
         },
         {
+          "source": "reason:qualification_machine_authority_unproved",
+          "type": "verified_by"
+        },
+        {
           "source": "reason:queue_full",
           "type": "verified_by"
         },
@@ -11950,6 +11984,10 @@
         },
         {
           "source": "api:post:/api/lite/lifecycle/release/preparation/revoke",
+          "type": "verified_by"
+        },
+        {
+          "source": "api:post:/api/lite/lifecycle/release/qualification/preparation",
           "type": "verified_by"
         },
         {
@@ -14563,6 +14601,44 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_dev_storage_p5_accounting.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p5_orchestration.py": [
+        {
+          "source": "reason:metadata_only",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p5_policy.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:metadata_only",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:storage_pressure",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p5_scheduler.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_p5_sqlite.py": [
+        {
+          "source": "reason:metadata_only",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_dev_storage_policy.py": [
         {
           "source": "reason:approval_required",
@@ -14570,6 +14646,34 @@
         },
         {
           "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_qtc_owner_package.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_qtc_source.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_r01_live_driver.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_r01_package_e.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:storage_pressure",
           "type": "verified_by"
         }
       ],
@@ -16673,6 +16777,10 @@
           "type": "verified_by"
         },
         {
+          "source": "reason:qualification_machine_authority_unproved",
+          "type": "verified_by"
+        },
+        {
           "source": "reason:queue_full",
           "type": "verified_by"
         },
@@ -18056,6 +18164,10 @@
         },
         {
           "source": "reason:qualification_enrollment_unavailable",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:qualification_machine_authority_unproved",
           "type": "verified_by"
         },
         {
@@ -19904,6 +20016,10 @@
         },
         {
           "source": "api:post:/api/lite/lifecycle/release/preparation/revoke",
+          "type": "verified_by"
+        },
+        {
+          "source": "api:post:/api/lite/lifecycle/release/qualification/preparation",
           "type": "verified_by"
         },
         {
@@ -23578,6 +23694,16 @@
         }
       ],
       "api:post:/api/lite/lifecycle/release/preparation/revoke": [
+        {
+          "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/parity/test_api_contract_fences.py",
+          "type": "verified_by"
+        }
+      ],
+      "api:post:/api/lite/lifecycle/release/qualification/preparation": [
         {
           "target": "test:tests/backend/test_lite_development_documentation_platform.py",
           "type": "verified_by"
@@ -28825,6 +28951,18 @@
           "type": "owns"
         },
         {
+          "target": "table:qli_authority_operations",
+          "type": "owns"
+        },
+        {
+          "target": "table:qli_qualification_runs",
+          "type": "owns"
+        },
+        {
+          "target": "table:qli_stage_attempts",
+          "type": "owns"
+        },
+        {
           "target": "table:synthetic_principals",
           "type": "owns"
         },
@@ -30099,6 +30237,10 @@
           "type": "owns"
         },
         {
+          "target": "reason:qualification_machine_authority_unproved",
+          "type": "owns"
+        },
+        {
           "target": "reason:session_not_found",
           "type": "owns"
         },
@@ -30386,6 +30528,10 @@
         },
         {
           "target": "api:post:/api/lite/lifecycle/release/preparation/revoke",
+          "type": "owns"
+        },
+        {
+          "target": "api:post:/api/lite/lifecycle/release/qualification/preparation",
           "type": "owns"
         },
         {
@@ -35527,6 +35673,14 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p5_scheduler.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_r01_package_e.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -36857,7 +37011,27 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p5_accounting.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p5_policy.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_policy.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_qtc_owner_package.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_qtc_source.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_r01_live_driver.py",
           "type": "verified_by"
         },
         {
@@ -37162,6 +37336,18 @@
         },
         {
           "target": "test:tests/backend/test_lite_pm2_runtime_contract.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p5_orchestration.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p5_policy.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p5_sqlite.py",
           "type": "verified_by"
         },
         {
@@ -38677,6 +38863,20 @@
           "type": "verified_by"
         }
       ],
+      "reason:qualification_machine_authority_unproved": [
+        {
+          "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/docs/test_living_knowledgebase.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/docs/test_operational_health_bridge.py",
+          "type": "verified_by"
+        }
+      ],
       "reason:queue_full": [
         {
           "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
@@ -39236,6 +39436,14 @@
         },
         {
           "target": "test:tests/backend/test_lite_system_health_semantic_revision.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_p5_policy.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_r01_package_e.py",
           "type": "verified_by"
         },
         {
@@ -40509,6 +40717,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

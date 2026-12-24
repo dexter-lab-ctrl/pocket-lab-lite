@@ -4354,6 +4354,7 @@
       "/api/lite/identity/passkeys/login/options",
       "/api/lite/identity/passkeys/login/verify",
       "/api/lite/identity/rotate",
+      "/api/lite/lifecycle/release/qualification/preparation",
       "/api/lite/owner-operations/client-pairings",
       "/api/lite/owner-operations/client-pairings/cancel-challenge",
       "/api/lite/owner-operations/client-pairings/challenge",
@@ -4415,7 +4416,7 @@
     ]
   },
   "metadata": {
-    "aggregate_fingerprint": "cb9cb60b7a98c15db56114216d723513e0ae83477b6d033cc87731be2586e264",
+    "aggregate_fingerprint": "4143c3a873fcd0d775e47bb442a26d184ca01a2a9a066cab698137ed2b90f2a4",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -4425,8 +4426,8 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/generated/lite-openapi.json": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
-      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
+      "contracts/generated/lite-openapi.json": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
+      "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08",
       "src/lib/liteApi.js": "adbfe699ad452c023c840ab79cda66285c1a384439aa6f53f49cd38d81d1a7f2",

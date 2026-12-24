@@ -1,7 +1,7 @@
 {
   "lite_sqlite_schema": {
     "database": "temporary data-free SQLite",
-    "migration_count": 69,
+    "migration_count": 70,
     "objects": [
       {
         "checks": [],
@@ -14935,6 +14935,639 @@
       },
       {
         "checks": [
+          "purpose IN ('backend-runtime-promotion','backend-runtime-recovery','qualification-evidence'",
+          "state IN ('issued','consumed','expired','revoked','rejected'"
+        ],
+        "classification": "internal operational metadata",
+        "columns": [
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "operation_id",
+            "nullable": true,
+            "primary_key_position": 1
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "run_id",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "purpose",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "binding_digest",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "policy_digest",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "authority_epoch",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "delegation_revision",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "key_role",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "expires_at",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "state",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "receipt_digest",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "issued_at",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "consumed_at",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "revoked_at",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "''",
+            "name": "reason_code",
+            "nullable": false,
+            "primary_key_position": 0
+          }
+        ],
+        "domain": "control_plane",
+        "foreign_keys": [
+          {
+            "from": "run_id",
+            "id": 0,
+            "on_delete": "NO ACTION",
+            "on_update": "NO ACTION",
+            "parent_table": "qli_qualification_runs",
+            "sequence": 0,
+            "to": "run_id"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "run_id",
+              "issued_at"
+            ],
+            "name": "qli_authority_operations_run",
+            "origin": "c",
+            "partial": false,
+            "unique": false
+          },
+          {
+            "columns": [
+              "operation_id"
+            ],
+            "name": "sqlite_autoindex_qli_authority_operations_1",
+            "origin": "pk",
+            "partial": false,
+            "unique": true
+          }
+        ],
+        "migration_sources": [
+          "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
+        ],
+        "name": "qli_authority_operations",
+        "projection_owner": "not a prepared projection",
+        "purpose": "Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.",
+        "readers": [],
+        "retention": "domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance",
+        "semantic_status": "inferred",
+        "sensitive_fields": [],
+        "sql": "CREATE TABLE qli_authority_operations (\n    operation_id TEXT PRIMARY KEY,\n    run_id TEXT NOT NULL,\n    purpose TEXT NOT NULL CHECK (purpose IN ('backend-runtime-promotion','backend-runtime-recovery','qualification-evidence')),\n    binding_digest TEXT NOT NULL,\n    policy_digest TEXT NOT NULL,\n    authority_epoch TEXT NOT NULL,\n    delegation_revision TEXT NOT NULL,\n    key_role TEXT NOT NULL,\n    expires_at TEXT NOT NULL,\n    state TEXT NOT NULL CHECK (state IN ('issued','consumed','expired','revoked','rejected')),\n    receipt_digest TEXT,\n    issued_at TEXT NOT NULL,\n    consumed_at TEXT,\n    revoked_at TEXT,\n    reason_code TEXT NOT NULL DEFAULT '',\n    FOREIGN KEY (run_id) REFERENCES qli_qualification_runs(run_id)\n)",
+        "type": "table",
+        "writer": "source-defined control-plane service"
+      },
+      {
+        "checks": [
+          "revocation_state IN ('active','revoked'",
+          "state IN ('created','running','blocked','recovery-required','complete','failed'"
+        ],
+        "classification": "restricted operational metadata",
+        "columns": [
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "run_id",
+            "nullable": true,
+            "primary_key_position": 1
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "schema_version",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "repository",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "branch",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "candidate_commit",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "candidate_tree",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "baseline_commit",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "workspace_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "runtime_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "target_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "policy_digest",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "policy_revision",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "authority_epoch",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "delegation_revision",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "principal_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "session_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "grant_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "capability",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "purpose",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "artifact_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "artifact_digest",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "'{}'",
+            "name": "resource_scope_json",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "'{}'",
+            "name": "trusted_key_pins_json",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "expires_at",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "operation_id",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "revocation_state",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "stage_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "attempt_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "state",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "evidence_digest",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "'{}'",
+            "name": "resource_reservation_json",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "recovery_reference",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "'{}'",
+            "name": "cleanup_disposition_json",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "''",
+            "name": "terminal_reason",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": "'[]'",
+            "name": "terminal_history_json",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "started_at",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "terminal_at",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "terminal_status",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key_position": 0
+          }
+        ],
+        "domain": "control_plane",
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "columns": [
+              "state",
+              "updated_at"
+            ],
+            "name": "qli_qualification_runs_active",
+            "origin": "c",
+            "partial": false,
+            "unique": false
+          },
+          {
+            "columns": [
+              "candidate_commit",
+              "candidate_tree",
+              "policy_digest"
+            ],
+            "name": "qli_qualification_runs_candidate_policy",
+            "origin": "c",
+            "partial": true,
+            "unique": true
+          },
+          {
+            "columns": [
+              "run_id"
+            ],
+            "name": "sqlite_autoindex_qli_qualification_runs_1",
+            "origin": "pk",
+            "partial": false,
+            "unique": true
+          }
+        ],
+        "migration_sources": [
+          "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
+        ],
+        "name": "qli_qualification_runs",
+        "projection_owner": "not a prepared projection",
+        "purpose": "Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.",
+        "readers": [],
+        "retention": "domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance",
+        "semantic_status": "inferred",
+        "sensitive_fields": [
+          "evidence_digest"
+        ],
+        "sql": "CREATE TABLE qli_qualification_runs (\n    run_id TEXT PRIMARY KEY,\n    schema_version TEXT NOT NULL,\n    repository TEXT NOT NULL,\n    branch TEXT NOT NULL,\n    candidate_commit TEXT NOT NULL,\n    candidate_tree TEXT NOT NULL,\n    baseline_commit TEXT NOT NULL,\n    workspace_identity TEXT NOT NULL,\n    runtime_identity TEXT NOT NULL,\n    target_identity TEXT NOT NULL,\n    policy_digest TEXT NOT NULL,\n    policy_revision TEXT NOT NULL,\n    authority_epoch TEXT NOT NULL,\n    delegation_revision TEXT NOT NULL,\n    principal_identity TEXT NOT NULL,\n    session_identity TEXT NOT NULL,\n    grant_identity TEXT NOT NULL,\n    capability TEXT NOT NULL,\n    purpose TEXT NOT NULL,\n    artifact_identity TEXT NOT NULL,\n    artifact_digest TEXT NOT NULL,\n    resource_scope_json TEXT NOT NULL DEFAULT '{}',\n    trusted_key_pins_json TEXT NOT NULL DEFAULT '{}',\n    expires_at TEXT NOT NULL,\n    operation_id TEXT NOT NULL,\n    revocation_state TEXT NOT NULL CHECK (revocation_state IN ('active','revoked')),\n    stage_identity TEXT NOT NULL,\n    attempt_identity TEXT NOT NULL,\n    state TEXT NOT NULL CHECK (state IN ('created','running','blocked','recovery-required','complete','failed')),\n    evidence_digest TEXT,\n    resource_reservation_json TEXT NOT NULL DEFAULT '{}',\n    recovery_reference TEXT,\n    cleanup_disposition_json TEXT NOT NULL DEFAULT '{}',\n    terminal_reason TEXT NOT NULL DEFAULT '',\n    terminal_history_json TEXT NOT NULL DEFAULT '[]',\n    started_at TEXT NOT NULL,\n    terminal_at TEXT,\n    terminal_status TEXT,\n    updated_at TEXT NOT NULL\n)",
+        "type": "table",
+        "writer": "source-defined control-plane service"
+      },
+      {
+        "checks": [
+          "state IN ('never_started','started','observed','uncertain','reconciled'"
+        ],
+        "classification": "restricted operational metadata",
+        "columns": [
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "run_id",
+            "nullable": false,
+            "primary_key_position": 1
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "stage_identity",
+            "nullable": false,
+            "primary_key_position": 2
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "attempt_identity",
+            "nullable": false,
+            "primary_key_position": 3
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "operation_identity",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "state",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "binding_digest",
+            "nullable": false,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "observation_digest",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "evidence_digest",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "recovery_reference",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "started_at",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "terminal_at",
+            "nullable": true,
+            "primary_key_position": 0
+          },
+          {
+            "declared_type": "TEXT",
+            "default": null,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key_position": 0
+          }
+        ],
+        "domain": "control_plane",
+        "foreign_keys": [
+          {
+            "from": "run_id",
+            "id": 0,
+            "on_delete": "NO ACTION",
+            "on_update": "NO ACTION",
+            "parent_table": "qli_qualification_runs",
+            "sequence": 0,
+            "to": "run_id"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "run_id",
+              "stage_identity"
+            ],
+            "name": "qli_stage_attempts_single_active",
+            "origin": "c",
+            "partial": true,
+            "unique": true
+          },
+          {
+            "columns": [
+              "run_id",
+              "stage_identity",
+              "attempt_identity"
+            ],
+            "name": "sqlite_autoindex_qli_stage_attempts_1",
+            "origin": "pk",
+            "partial": false,
+            "unique": true
+          }
+        ],
+        "migration_sources": [
+          "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
+        ],
+        "name": "qli_stage_attempts",
+        "projection_owner": "not a prepared projection",
+        "purpose": "Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.",
+        "readers": [],
+        "retention": "domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance",
+        "semantic_status": "inferred",
+        "sensitive_fields": [
+          "evidence_digest"
+        ],
+        "sql": "CREATE TABLE qli_stage_attempts (\n    run_id TEXT NOT NULL,\n    stage_identity TEXT NOT NULL,\n    attempt_identity TEXT NOT NULL,\n    operation_identity TEXT NOT NULL,\n    state TEXT NOT NULL CHECK (state IN ('never_started','started','observed','uncertain','reconciled')),\n    binding_digest TEXT NOT NULL,\n    observation_digest TEXT,\n    evidence_digest TEXT,\n    recovery_reference TEXT,\n    started_at TEXT,\n    terminal_at TEXT,\n    updated_at TEXT NOT NULL,\n    PRIMARY KEY (run_id, stage_identity, attempt_identity),\n    FOREIGN KEY (run_id) REFERENCES qli_qualification_runs(run_id)\n)",
+        "type": "table",
+        "writer": "source-defined control-plane service"
+      },
+      {
+        "checks": [
           "sanitized = 1"
         ],
         "classification": "internal operational metadata",
@@ -18792,7 +19425,7 @@
     "row_count_enforced": 0
   },
   "metadata": {
-    "aggregate_fingerprint": "2d2a8d93e6740cef01d6566d8ff611619ded80da4db66fcbc0a5422d53a585be",
+    "aggregate_fingerprint": "551f96f3e95f3521da6b137449c73c842660a16e47307bba2d882272f9ffedbd",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -18802,7 +19435,7 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "contracts/metadata/documentation-platform.json": "924432f1a41e536c9d428a47667eec3ad0dfbb9b556374e551b9416df1669a94",
+      "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0001_security_store.sql": "515a92f95d514ca001502d916eef117704933efbdf2e252a442c409dce06fc3f",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0002_security_delivery_lifecycle.sql": "4bd90ce24827810900642f810df31e8024a2e22c9b414554869c59ba6964f004",
@@ -18873,6 +19506,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0067_runtime_identity_projection.sql": "029ce6b0e212749c1febb2165441407782b66eb2f3782094a34b8ccb42833a43",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0068_lifecycle_capability_activation.sql": "699175d83120ae29ebca2d53d81bf650110b0129b8a139b34c57ee03cae8588e",
       "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql": "3f9927269b4642440387558f1b8bfe432c1b075eadb973fa3e7231cc71b2f7fc",
+      "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql": "5f81d0d26de2ba3cbb63c94568082cccc1d5f69bd470e4e3f4b7c333b1101e87",
       "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
     },
     "validation_state": "generated"

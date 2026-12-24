@@ -259,6 +259,7 @@ generator_version: 3
 | `POST /api/lite/lifecycle/release/preparation` | lifecycle | — | admit_release_preparation_api_lite_lifecycle_release_preparation_post | contract-derived |
 | `POST /api/lite/lifecycle/release/preparation/review` | lifecycle | — | review_release_preparation_api_lite_lifecycle_release_preparation_review_post | contract-derived |
 | `POST /api/lite/lifecycle/release/preparation/revoke` | lifecycle | — | revoke_release_preparation_api_lite_lifecycle_release_preparation_revoke_post | contract-derived |
+| `POST /api/lite/lifecycle/release/qualification/preparation` | lifecycle | — | admit_machine_release_preparation_api_lite_lifecycle_release_qualification_preparation_post | contract-derived |
 | `POST /api/lite/owner-operations/client-pairings` | owner-operations | — | request_client_pairing_api_lite_owner_operations_client_pairings_post | contract-derived |
 | `POST /api/lite/owner-operations/client-pairings/cancel-challenge` | owner-operations | — | issue_client_pairing_cancel_challenge_api_lite_owner_operations_client_pairings_cancel_challenge_post | contract-derived |
 | `POST /api/lite/owner-operations/client-pairings/challenge` | owner-operations | — | issue_client_pairing_challenge_api_lite_owner_operations_client_pairings_challenge_post | contract-derived |
