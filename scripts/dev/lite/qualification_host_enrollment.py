@@ -7312,6 +7312,42 @@ def _upgrade_publication_state(plan: dict, package_identity: str,
     return state
 
 
+def _safe_rolled_back_upgrade_replacement(
+        upgrade_state: dict, previous: dict, expected_package_identity: str,
+        transaction_id: str) -> bool:
+    """Allow a new upgrade only after a verified pre-enrollment rollback."""
+    if (upgrade_state.get("status") != "ROLLED_BACK"
+            or upgrade_state.get("transaction_id") == transaction_id
+            or upgrade_state.get("production_access") is not False
+            or upgrade_state.get("qualification_execution") != "not_started"
+            or isinstance(upgrade_state.get("recovery"), dict)
+            or upgrade_state.get("previous") != previous
+            or "approved_previous_publication_restored"
+            not in set(upgrade_state.get("effects") or [])
+            or "historical_installation_preserved"
+            not in set(upgrade_state.get("effects") or [])
+            or "replacement_publication_verified"
+            not in set(upgrade_state.get("effects") or [])
+            or "replacement_source_materialized"
+            not in set(upgrade_state.get("effects") or [])
+            or "enrollment_reconciliation_started"
+            in set(upgrade_state.get("effects") or [])
+            or upgrade_state.get("replacement", {}).get("package_identity")
+            == expected_package_identity):
+        return False
+    publication = _publication_state_read()
+    return bool(
+        isinstance(publication, dict)
+        and publication.get("status") == "PUBLISHED"
+        and publication.get("transaction_id")
+        == previous.get("publication_transaction_id")
+        and publication.get("package_identity") == previous.get("package_identity")
+        and publication.get("plan_id") == previous.get("plan_id")
+        and publication.get("plan_digest") == previous.get("plan_digest")
+        and publication.get("bundle_digest") == previous.get("bundle_digest")
+    )
+
+
 def upgrade_approved_package(expected_package_digest: str) -> dict:
     """Stage one explicitly Owner-authorized replacement beside the old install."""
     _require_upgrade_publisher_context()
@@ -7325,7 +7361,8 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
     with _upgrade_transaction():
         existing_upgrade = _upgrade_state_read()
         recovery_creates_new_transaction = False
-        prior_completed_state = None
+        prior_terminal_state = None
+        prior_terminal_state_name = None
         if recovery is not None and existing_upgrade is not None:
             if existing_upgrade["transaction_id"] == transaction_id:
                 if (existing_upgrade["replacement"].get("package_identity")
@@ -7481,7 +7518,15 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
                 # admission fence for the next exact replacement.  The new
                 # transaction preserves this state before replacing the
                 # mutable current-state record.
-                prior_completed_state = p.decode(p.canonical(existing_upgrade))
+                prior_terminal_state = p.decode(p.canonical(existing_upgrade))
+                prior_terminal_state_name = "prior-completed-upgrade-state.json"
+                existing_upgrade = None
+            elif (existing_upgrade["status"] == "ROLLED_BACK"
+                  and _safe_rolled_back_upgrade_replacement(
+                      existing_upgrade, previous, expected_package_digest,
+                      transaction_id)):
+                prior_terminal_state = p.decode(p.canonical(existing_upgrade))
+                prior_terminal_state_name = "prior-rolled-back-upgrade-state.json"
                 existing_upgrade = None
             else:
                 if (existing_upgrade["transaction_id"] != transaction_id
@@ -7534,9 +7579,9 @@ def upgrade_approved_package(expected_package_digest: str) -> dict:
         if state["previous"] != previous or state["replacement"] != replacement:
             raise EnrollmentError("QTC_UPGRADE_BINDING_CHANGED")
         if state["status"] == "PREPARED":
-            if prior_completed_state is not None:
-                prior_state_destination = previous_root / "prior-completed-upgrade-state.json"
-                _write_json(prior_state_destination, prior_completed_state,
+            if prior_terminal_state is not None:
+                prior_state_destination = previous_root / prior_terminal_state_name
+                _write_json(prior_state_destination, prior_terminal_state,
                             owner=PUBLISHER_OWNER, mode=0o600)
                 state["preserved_paths"].append(str(prior_state_destination))
             if recovery_creates_new_transaction:

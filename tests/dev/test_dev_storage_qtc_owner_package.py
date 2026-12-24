@@ -2475,6 +2475,55 @@ def test_unactivated_bootstrap_replacement_rolls_over_safe_pre_enrollment_rollba
     assert bound["interrupted_upgrade"] is None
 
 
+def test_safe_rolled_back_upgrade_replacement_requires_effective_previous_publication(
+        monkeypatch
+):
+    previous = {
+        "package_identity": "1" * 64,
+        "plan_id": "2" * 64,
+        "plan_digest": "3" * 64,
+        "bundle_digest": "4" * 64,
+        "publication_transaction_id": "5" * 64,
+    }
+    rolled_back = {
+        "status": "ROLLED_BACK",
+        "transaction_id": "6" * 64,
+        "previous": previous,
+        "replacement": {"package_identity": "7" * 64},
+        "effects": [
+            "historical_installation_preserved",
+            "replacement_publication_verified",
+            "replacement_source_materialized",
+            "approved_previous_publication_restored",
+        ],
+        "production_access": False,
+        "qualification_execution": "not_started",
+    }
+    monkeypatch.setattr(
+        enrollment, "_publication_state_read",
+        lambda: {"status": "PUBLISHED",
+                 "transaction_id": previous["publication_transaction_id"],
+                 "package_identity": previous["package_identity"],
+                 "plan_id": previous["plan_id"],
+                 "plan_digest": previous["plan_digest"],
+                 "bundle_digest": previous["bundle_digest"]},
+    )
+
+    assert enrollment._safe_rolled_back_upgrade_replacement(
+        rolled_back, previous, "8" * 64, "9" * 64)
+
+    missing_effect = dict(rolled_back, effects=rolled_back["effects"][:-1])
+    assert not enrollment._safe_rolled_back_upgrade_replacement(
+        missing_effect, previous, "8" * 64, "9" * 64)
+
+    mismatched_publication = dict(
+        rolled_back,
+        previous=dict(previous, package_identity="a" * 64),
+    )
+    assert not enrollment._safe_rolled_back_upgrade_replacement(
+        mismatched_publication, previous, "8" * 64, "9" * 64)
+
+
 def test_historical_service_start_contract_accepts_preserved_package_contract():
     current = enrollment._upgrade_contract()
     preserved = dict(current)
