@@ -589,5 +589,23 @@ def test_p5_lane_bundle_contains_reviewed_runtime_closure():
         "contracts/dev-storage/p5-maintenance.json",
         "contracts/dev-storage/facts.schema.json",
         "contracts/dev-storage/decision.schema.json",
+        "scripts/dev/lite/harness.py",
+        "scripts/dev/lite/qualification_machine_controller.py",
+        "scripts/dev/lite/qualification_trust_bootstrap.py",
+        "scripts/dev/lite/security_assurance.py",
+        "scripts/dev/lite/security_assurance_report_core.py",
+        "scripts/dev/lite/security_assurance_toolchain.py",
+        "scripts/dev/lite/qualification_ql_i.py",
+        "scripts/dev/lite/redaction_check.py",
+        "scripts/dev/lite/security_assurance_runtime_tunnel.py",
     }
     assert expected <= set(qtc.REQUIRED_BUNDLE_FILES)
+
+
+def test_p5_bundle_local_import_closure_is_complete():
+    import qualification_trust_capsule as qtc
+
+    qtc._verify_bundle_dependency_closure(
+        ROOT,
+        {relative: "0" * 64 for relative in qtc.REQUIRED_BUNDLE_FILES},
+    )

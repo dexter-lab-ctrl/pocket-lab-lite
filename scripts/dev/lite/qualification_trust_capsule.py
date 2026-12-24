@@ -154,6 +154,19 @@ REQUIRED_BUNDLE_FILES = (
     "scripts/dev/lite/dev_storage_real_lifecycle_case.py",
     "scripts/dev/lite/dev_storage_controller_case.py",
     "scripts/dev/lite/security_assurance_report.py",
+    # The P5 maintenance graph reaches these reviewed helpers through the
+    # controller/reporting path.  Keep the complete local-import closure in
+    # the protected bundle so enrollment cannot publish a runner that fails
+    # only after the protected process imports its first lane dependency.
+    "scripts/dev/lite/harness.py",
+    "scripts/dev/lite/qualification_machine_controller.py",
+    "scripts/dev/lite/qualification_trust_bootstrap.py",
+    "scripts/dev/lite/security_assurance.py",
+    "scripts/dev/lite/security_assurance_report_core.py",
+    "scripts/dev/lite/security_assurance_toolchain.py",
+    "scripts/dev/lite/qualification_ql_i.py",
+    "scripts/dev/lite/redaction_check.py",
+    "scripts/dev/lite/security_assurance_runtime_tunnel.py",
     "scripts/dev/lite/p4-playwright-report.ts",
     "playwright.docs.config.ts",
     "playwright.managed.config.ts",
