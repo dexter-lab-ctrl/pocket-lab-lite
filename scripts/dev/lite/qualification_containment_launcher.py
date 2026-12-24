@@ -654,12 +654,49 @@ def _drop_to_executor(uid: int) -> None:
     try:
         account = pwd.getpwuid(uid)
         os.initgroups(account.pw_name, account.pw_gid)
+        _clear_inheritable_capabilities()
         os.setgid(account.pw_gid)
         os.setuid(uid)
     except (KeyError, OSError) as exc:
         raise LauncherError("QLI_LAUNCHER_EXECUTOR_DROP_FAILED") from exc
     if os.geteuid() != uid:
         _fail("QLI_LAUNCHER_EXECUTOR_DROP_FAILED")
+
+
+def _clear_inheritable_capabilities() -> None:
+    """Drop ambient-derived inheritable capabilities before the UID change.
+
+    The service needs CAP_SETUID briefly to perform the fixed root-to-executor
+    transition.  Ambient capabilities also populate the inheritable set, and
+    that set survives the UID change even after effective and permitted
+    capabilities are cleared.  Clear only the inheritable set while the
+    service still has the bounded root capability set; the post-drop
+    ``require_effective`` check then observes a fully unprivileged child.
+    """
+    try:
+        import ctypes
+
+        class _CapHeader(ctypes.Structure):
+            _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
+
+        class _CapData(ctypes.Structure):
+            _fields_ = [
+                ("effective", ctypes.c_uint32),
+                ("permitted", ctypes.c_uint32),
+                ("inheritable", ctypes.c_uint32),
+            ]
+
+        header = _CapHeader(0x20080522, 0)
+        data = (_CapData * 2)()
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.capget(ctypes.byref(header), ctypes.byref(data)) != 0:
+            raise OSError(ctypes.get_errno(), "capget")
+        data[0].inheritable = 0
+        data[1].inheritable = 0
+        if libc.capset(ctypes.byref(header), ctypes.byref(data)) != 0:
+            raise OSError(ctypes.get_errno(), "capset")
+    except (AttributeError, OSError, TypeError, ValueError) as exc:
+        raise LauncherError("QLI_LAUNCHER_CAPABILITY_DROP_FAILED") from exc
 
 
 def _serve_connection(connection: socket.socket, policy: dict) -> None:

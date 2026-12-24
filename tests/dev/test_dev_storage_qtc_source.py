@@ -248,6 +248,9 @@ def test_launcher_rejects_unapproved_child():
     assert "QLI_LAUNCHER_SCRIPT_DENIED" in source
     assert "QLI_LAUNCHER_MODULE_DENIED" in source
     assert "QLI_LAUNCHER_ROOT_DENIED" in source
+    assert "_clear_inheritable_capabilities" in source
+    assert "libc.capget" in source
+    assert "libc.capset" in source
     assert "ProxyHandler({})" in source
     assert "_NoRedirect" in source
 
