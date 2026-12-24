@@ -202,6 +202,76 @@ def test_runner_resume_reuses_completed_lane_after_failure(tmp_path, monkeypatch
     assert attempts.count("admission") == 2
 
 
+def _expired_preparation(context):
+    old = datetime.now(timezone.utc) - timedelta(hours=4)
+    expires = (old + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    value = auth._base_binding(context, "1" * 32, "2" * 64, "3" * 64,
+                               expires_at=expires)
+    value["prepared_at"] = old.isoformat().replace("+00:00", "Z")
+    value["schema_version"] = auth.PREPARATION_VERSION
+    value["preparation_digest"] = auth._preparation_digest(value)
+    return value
+
+
+def test_expired_unsigned_preparation_is_retained_and_rotated(tmp_path):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    value = _expired_preparation(context)
+    paths["preparation"].write_bytes(p.canonical(value) + b"\n")
+    paths["preparation"].chmod(0o600)
+
+    assert auth.retire_expired_preparation(context, paths) is True
+    assert not paths["preparation"].exists()
+    retained = paths["runs"] / value["run_id"] / "preparation.expired.json"
+    assert retained.is_file()
+    assert p.decode(retained.read_bytes()) == value
+
+
+def test_live_or_conflicting_preparation_is_not_rotated(tmp_path):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    value = _expired_preparation(context)
+    paths["preparation"].write_bytes(p.canonical(value) + b"\n")
+    paths["preparation"].chmod(0o600)
+    (paths["runs"] / value["run_id"]).mkdir(mode=0o700)
+
+    with pytest.raises(auth.P5AuthorizationError, match="P5_PREPARATION_CONFLICT"):
+        auth.retire_expired_preparation(context, paths)
+    assert paths["preparation"].is_file()
+
+
+def test_prepare_uses_new_run_after_expired_preparation_rotation(tmp_path, monkeypatch):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    captured = {}
+    monkeypatch.setattr(runner, "_context", lambda _root: context)
+    monkeypatch.setattr(runner, "_paths", lambda _context_value: paths)
+    monkeypatch.setattr(
+        runner.authorization, "retire_expired_preparation",
+        lambda _context_value, _paths: True,
+    )
+    monkeypatch.setattr(
+        runner, "_candidate_and_containment",
+        lambda _context_value, run_id: ({"status": "ELIGIBLE", "eligibility_digest": "4" * 64},
+                                         {"status": "FRESH_AND_RUN_BOUND", "observation_digest": "5" * 64}),
+    )
+
+    def fake_prepare(_root, run_id, _candidate, _containment):
+        captured["run_id"] = run_id
+        return {"status": "P5_QUALIFICATION_PREPARED", "run_id": run_id}
+
+    monkeypatch.setattr(runner.authorization, "prepare", fake_prepare)
+    result = runner.prepare(tmp_path)
+    assert result["status"] == "P5_QUALIFICATION_PREPARED"
+    assert auth.RUN_ID_RE.fullmatch(captured["run_id"])
+
+
 def test_task_and_launcher_wiring_is_fixed():
     taskfile = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
     assert "lite:dev:qualification:p5:prepare" in taskfile

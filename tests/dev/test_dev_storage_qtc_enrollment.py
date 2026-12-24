@@ -490,6 +490,56 @@ def test_candidate_publication_does_not_replace_active_prior_policy_record(
         )
 
 
+def test_expired_candidate_authority_requests_a_bounded_replacement(
+    monkeypatch, tmp_path
+):
+    source = {
+        "repository": qtc.REPOSITORY,
+        "branch": qtc.BRANCH,
+        "dirty": False,
+        "commit": "a" * 40,
+        "tree": "b" * 40,
+    }
+    qli_policy = {"workspace": "workspace"}
+    policy = {"policy_revision": "revision", "authority_epoch": "epoch",
+              "delegation_revision": "delegation"}
+    checked = {"candidate": {"approval_record": str(tmp_path / "candidate.json")},
+               "administrator": {"uid": 1000}}
+    replacement = {
+        "candidate_commit": source["commit"],
+        "candidate_tree": source["tree"],
+        "baseline_commit": "c" * 40,
+        "trusted_bundle_digest": "e" * 64,
+    }
+    observed = {}
+    monkeypatch.setattr(qtc, "source_identity", lambda *_args: source)
+    monkeypatch.setattr(
+        qtc, "_candidate_record",
+        lambda *_args: (_ for _ in ()).throw(qtc.QTCError("QTC_CANDIDATE_AUTHORITY_EXPIRED")),
+    )
+    monkeypatch.setattr(qtc, "_read_record", lambda *_args, **_kwargs: {"expired": True})
+
+    def validate_expired(*args):
+        observed["validated"] = args[-1]
+
+    def request(*args, **kwargs):
+        observed["requested"] = kwargs.get("claims", args[-1] if args else None)
+        return replacement
+
+    monkeypatch.setattr(qtc, "_validate_expired_candidate_record_for_replacement",
+                        validate_expired)
+    monkeypatch.setattr(qtc, "request_candidate_authorization", request)
+
+    result = qtc.authorize_candidate(
+        tmp_path, qli_policy, "d" * 64, policy, checked,
+        {"approval_digest": "e" * 64},
+        candidate_claims={"artifact_digests": {"artifact": "f" * 64}},
+    )
+    assert result["status"] == "ELIGIBLE"
+    assert observed["validated"] == {"expired": True}
+    assert observed["requested"] == {"artifact_digests": {"artifact": "f" * 64}}
+
+
 def test_administrator_can_read_executor_checkout_identity_with_exact_safe_directory(
     monkeypatch, tmp_path
 ):

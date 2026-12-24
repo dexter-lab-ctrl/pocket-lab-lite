@@ -1488,8 +1488,10 @@ task lite:dev:qualification:p5:fresh-prepare
 
 Expected status is `P5_QUALIFICATION_PREPARED` with
 `production_access: false` and `qualification_execution: not_started`.
-The command is safe to repeat only for the exact pending preparation; an
-occupied or conflicting preparation is a stop-and-preserve condition.
+The command is safe to repeat only for the exact pending preparation.  An
+expired unsigned preparation with no run state is retired byte-for-byte under
+its run directory before a fresh run is prepared; signed, occupied or
+conflicting state remains a stop-and-preserve condition.
 
 The human Owner then approves only that fixed run. Keep the private key in the
 existing human-controlled administrative workspace and run the fixed

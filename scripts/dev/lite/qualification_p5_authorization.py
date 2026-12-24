@@ -282,6 +282,61 @@ def _validate_schema(name: str, value: dict, code: str) -> None:
         raise P5AuthorizationError(code) from exc
 
 
+def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) -> bool:
+    """Retire one expired, unsigned preparation so a fresh run can be prepared.
+
+    The old preparation is retained byte-for-byte under its run directory.  A
+    signed authorization, an existing run directory, malformed state, or any
+    still-live preparation is a preserve-and-stop condition.
+    """
+    with _authorization_lock(paths["root"]):
+        preparation_path = paths["preparation"]
+        if not preparation_path.exists():
+            return False
+        if paths["authorization"].exists():
+            return False
+        preparation = _read_json(preparation_path, code="P5_PREPARATION_INVALID")
+        if preparation.get("schema_version") != PREPARATION_VERSION:
+            raise P5AuthorizationError("P5_PREPARATION_INVALID")
+        _validate_base(
+            preparation, context,
+            candidate_digest=preparation.get("candidate_eligibility_digest", ""),
+            containment_digest=preparation.get("containment_observation_digest", ""),
+        )
+        if preparation.get("preparation_digest") != _preparation_digest(preparation):
+            raise P5AuthorizationError("P5_PREPARATION_DIGEST_INVALID")
+        _validate_schema("p5-qualification-preparation", preparation,
+                         "P5_PREPARATION_SCHEMA_INVALID")
+        if _instant(preparation["expires_at"]) > datetime.now(timezone.utc):
+            return False
+        run_id = preparation.get("run_id")
+        if not RUN_ID_RE.fullmatch(str(run_id)):
+            raise P5AuthorizationError("P5_RUN_ID_INVALID")
+        retired = paths["runs"] / str(run_id)
+        if retired.exists() or retired.is_symlink():
+            raise P5AuthorizationError("P5_PREPARATION_CONFLICT")
+        retired.mkdir(mode=0o700)
+        target = retired / "preparation.expired.json"
+        try:
+            _private_directory(retired, owner=os.geteuid())
+            os.replace(preparation_path, target)
+            for directory in (retired, paths["runs"], paths["root"]):
+                descriptor = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+                try:
+                    os.fsync(descriptor)
+                finally:
+                    os.close(descriptor)
+        except BaseException:
+            if not preparation_path.exists() and target.exists():
+                os.replace(target, preparation_path)
+            try:
+                retired.rmdir()
+            except OSError:
+                pass
+            raise
+        return True
+
+
 def prepare(root: Path, run_id: str, candidate: dict, containment: dict) -> dict:
     """Write one fixed pending qualification binding; never grants execution."""
     context = _context(root)

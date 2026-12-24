@@ -1750,10 +1750,19 @@ def authorize_candidate(root: Path, qli_policy: dict, qli_digest: str, policy: d
     try:
         record = _candidate_record(qli_policy, policy, checked)
     except QTCError as exc:
-        if candidate_claims is not None and str(exc) in {
-                "QTC_CANDIDATE_NOT_ELIGIBLE", "QTC_CANDIDATE_RECORD_INVALID",
-                "QTC_CANDIDATE_RECORD_SCOPE_INVALID"}:
+        replaceable = {
+            "QTC_CANDIDATE_NOT_ELIGIBLE", "QTC_CANDIDATE_RECORD_INVALID",
+            "QTC_CANDIDATE_RECORD_SCOPE_INVALID", "QTC_CANDIDATE_AUTHORITY_EXPIRED",
+        }
+        if candidate_claims is not None and str(exc) in replaceable:
             try:
+                if str(exc) == "QTC_CANDIDATE_AUTHORITY_EXPIRED":
+                    path = Path(checked["candidate"]["approval_record"])
+                    expired = _read_record(
+                        path, owner=checked["administrator"]["uid"],
+                        code="QTC_CANDIDATE_RECORD_INVALID")
+                    _validate_expired_candidate_record_for_replacement(
+                        qli_policy, policy, checked, expired)
                 record = request_candidate_authorization(
                     qli_policy, qli_digest, policy, checked, source,
                     bundle_identity, candidate_claims)

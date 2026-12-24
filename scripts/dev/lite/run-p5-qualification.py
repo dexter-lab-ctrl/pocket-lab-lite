@@ -224,7 +224,8 @@ def prepare(root: Path = ROOT) -> dict:
     """Establish candidate and run-bound prerequisites without executing P5."""
     context = _context(root)
     paths = _paths(context)
-    if paths["preparation"].exists():
+    retired = authorization.retire_expired_preparation(context, paths)
+    if paths["preparation"].exists() and not retired:
         preparation = _read_json(paths["preparation"], "P5_PREPARATION_INVALID")
         run_id = preparation.get("run_id")
         if not RUN_ID_RE.fullmatch(str(run_id)):
