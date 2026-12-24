@@ -229,6 +229,36 @@ def test_expired_unsigned_preparation_is_retained_and_rotated(tmp_path):
     assert p.decode(retained.read_bytes()) == value
 
 
+def test_expired_preparation_from_previous_runtime_context_is_retired(tmp_path):
+    context = _context(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir(mode=0o700)
+    paths = auth.ensure_paths(context["qli_policy"])
+    value = _expired_preparation(context)
+    value.update(
+        source_commit="9" * 40,
+        source_tree="8" * 40,
+        workspace="7" * 64,
+        qli_policy_digest="6" * 64,
+        qtc_policy_digest="5" * 64,
+        trusted_bundle_digest="4" * 64,
+        candidate_eligibility_digest="3" * 64,
+        containment_observation_digest="2" * 64,
+        policy_revision="previous-policy-v1",
+        authority_epoch="previous-authority-v1",
+        delegation_revision="previous-delegation-v1",
+        anchor_checkpoint_digest="1" * 64,
+    )
+    value["preparation_digest"] = auth._preparation_digest(value)
+    paths["preparation"].write_bytes(p.canonical(value) + b"\n")
+    paths["preparation"].chmod(0o600)
+
+    assert auth.retire_expired_preparation(context, paths) is True
+    retained = paths["runs"] / value["run_id"] / "preparation.expired.json"
+    assert retained.is_file()
+    assert p.decode(retained.read_bytes()) == value
+
+
 def test_live_or_conflicting_preparation_is_not_rotated(tmp_path):
     context = _context(tmp_path)
     evidence = tmp_path / "evidence"

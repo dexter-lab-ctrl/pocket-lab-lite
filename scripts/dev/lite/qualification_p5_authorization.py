@@ -282,6 +282,53 @@ def _validate_schema(name: str, value: dict, code: str) -> None:
         raise P5AuthorizationError(code) from exc
 
 
+def _validate_expired_preparation_for_retirement(value: dict) -> None:
+    """Validate an expired unsigned preparation without current-state rebinding.
+
+    A preparation may legitimately outlive the software/policy context that
+    created it.  Retirement preserves that historical evidence; it must not
+    make the old binding eligible for execution or require it to match the
+    replacement context.  The replacement preparation is still validated
+    against the current context by ``prepare`` and ``authorize``.
+    """
+    _validate_schema("p5-qualification-preparation", value,
+                     "P5_PREPARATION_SCHEMA_INVALID")
+    if (value.get("authorization_id") != value.get("run_id")
+            or value.get("repository") not in {
+                "dexter-lab-ctrl/pocket-lab-lite",
+                "https://github.com/dexter-lab-ctrl/pocket-lab-lite",
+            }
+            or value.get("branch") != "feat/dev-storage-p5-automated-maintenance"
+            or value.get("scope") != SCOPE
+            or value.get("production_access") is not False
+            or value.get("qualification_execution") != "not_started"
+            or value.get("sanitized") is not True
+            or value.get("lanes") != list(P5_LANES)
+            or not _hex(value.get("source_commit"), 40)
+            or not _hex(value.get("source_tree"), 40)
+            or not _hex(value.get("workspace"), 64)
+            or not _hex(value.get("qli_policy_digest"), 64)
+            or not _hex(value.get("qtc_policy_digest"), 64)
+            or not _hex(value.get("trusted_bundle_digest"), 64)
+            or not _hex(value.get("candidate_eligibility_digest"), 64)
+            or not _hex(value.get("containment_observation_digest"), 64)
+            or not isinstance(value.get("policy_revision"), str)
+            or not isinstance(value.get("authority_epoch"), str)
+            or not isinstance(value.get("delegation_revision"), str)
+            or not _hex(value.get("anchor_checkpoint_digest"), 64)
+            or type(value.get("anchor_sequence")) is not int
+            or value.get("anchor_sequence") < 1):
+        raise P5AuthorizationError("P5_PREPARATION_BINDING_INVALID")
+    try:
+        prepared = _instant(value["prepared_at"])
+        expires = _instant(value["expires_at"])
+    except (KeyError, P5AuthorizationError) as exc:
+        raise P5AuthorizationError("P5_PREPARATION_TIMESTAMP_INVALID") from exc
+    if (expires <= prepared
+            or expires - prepared > timedelta(seconds=MAX_LIFETIME_SECONDS + 5)):
+        raise P5AuthorizationError("P5_PREPARATION_LIFETIME_INVALID")
+
+
 def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) -> bool:
     """Retire one expired, unsigned preparation so a fresh run can be prepared.
 
@@ -296,17 +343,9 @@ def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) 
         if paths["authorization"].exists():
             return False
         preparation = _read_json(preparation_path, code="P5_PREPARATION_INVALID")
-        if preparation.get("schema_version") != PREPARATION_VERSION:
-            raise P5AuthorizationError("P5_PREPARATION_INVALID")
-        _validate_base(
-            preparation, context,
-            candidate_digest=preparation.get("candidate_eligibility_digest", ""),
-            containment_digest=preparation.get("containment_observation_digest", ""),
-        )
+        _validate_expired_preparation_for_retirement(preparation)
         if preparation.get("preparation_digest") != _preparation_digest(preparation):
             raise P5AuthorizationError("P5_PREPARATION_DIGEST_INVALID")
-        _validate_schema("p5-qualification-preparation", preparation,
-                         "P5_PREPARATION_SCHEMA_INVALID")
         if _instant(preparation["expires_at"]) > datetime.now(timezone.utc):
             return False
         run_id = preparation.get("run_id")
