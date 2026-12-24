@@ -2392,6 +2392,8 @@ def test_unactivated_bootstrap_replacement_rolls_over_safe_pre_enrollment_rollba
     enrollment.UPGRADE_INPUT_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     shutil.copyfile(owner_key, enrollment.UPGRADE_INPUT_PUBLIC_KEY)
     os.chmod(enrollment.UPGRADE_INPUT_PUBLIC_KEY, 0o600)
+    enrollment.UPGRADE_INPUT_MANIFEST.write_text("{}", encoding="ascii")
+    os.chmod(enrollment.UPGRADE_INPUT_MANIFEST, 0o600)
 
     previous = {
         "package_identity": "1" * 64,
@@ -2448,6 +2450,14 @@ def test_unactivated_bootstrap_replacement_rolls_over_safe_pre_enrollment_rollba
                         lambda *args, **kwargs: None)
     monkeypatch.setattr(enrollment, "_publisher_source_digest",
                         lambda *args, **kwargs: "b" * 64)
+    monkeypatch.setattr(enrollment, "_read_fixed_json",
+                        lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        enrollment, "_validate_staging_manifest",
+        lambda *args, **kwargs: {"review_package_identity": "9" * 64},
+    )
+    monkeypatch.setattr(enrollment, "_verify_published_artifacts",
+                        lambda *args, **kwargs: None)
     bootstrap_state = {
         "status": "REFRESHED",
         "failed_transaction_id": previous["publication_transaction_id"],

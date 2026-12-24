@@ -3556,9 +3556,28 @@ def _rolled_back_upgrade_bootstrap_base(
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
     _fixed_regular(UPGRADE_INPUT_PUBLIC_KEY, mode=0o600,
                    code="QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_INVALID")
-    if _file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(
-            OWNER_APPROVAL_PUBLIC_KEY_PATH):
+    public_key = UPGRADE_INPUT_PUBLIC_KEY.read_text(encoding="ascii").strip()
+    if (_file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(
+            OWNER_APPROVAL_PUBLIC_KEY_PATH)
+            or not qtc._hex(public_key, 64)):
         raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_CONFLICT")
+    if UPGRADE_INPUT_MANIFEST.is_symlink():
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_AUTHORIZATION_INVALID")
+    if UPGRADE_INPUT_MANIFEST.exists():
+        manifest = _read_fixed_json(
+            UPGRADE_INPUT_MANIFEST, mode=0o600,
+            code="QTC_UPGRADE_BOOTSTRAP_AUTHORIZATION_INVALID")
+        owner_approval = _validate_staging_manifest(
+            current_plan, manifest, public_key, check_expiry=False,
+            allow_upgrade=True)
+        if owner_approval.get("review_package_identity") != current_package_identity:
+            raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
+        source_materialization = current_plan["bundle"]["source_materialization"]
+        _verify_published_artifacts(
+            current_plan, manifest, public_key,
+            source_bundle_digest=source_materialization["sha256"],
+            source_bundle_size=source_materialization["size"],
+            check_expiry=False)
     return {
         "transaction_id": bootstrap_state["base_transaction_id"],
         "package_identity": current_package_identity,
@@ -3584,10 +3603,11 @@ def _unactivated_upgrade_bootstrap_base(
             or bootstrap_state.get("replacement_package_identity")
             != current_package_identity):
         return None
-    if UPGRADE_INPUT_MANIFEST.exists() or UPGRADE_INPUT_MANIFEST.is_symlink():
-        return None
     current_upgrade = _upgrade_state_read()
     if not isinstance(current_upgrade, dict):
+        return None
+    if (UPGRADE_INPUT_MANIFEST.exists() or UPGRADE_INPUT_MANIFEST.is_symlink()) \
+            and current_upgrade.get("status") != "ROLLED_BACK":
         return None
     transaction_id = current_upgrade.get("transaction_id")
     replacement = current_upgrade.get("replacement")
