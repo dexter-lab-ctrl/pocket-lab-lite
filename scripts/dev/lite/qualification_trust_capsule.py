@@ -2038,7 +2038,15 @@ def require_run_containment(qli_policy: dict, run_id: str, *,
     except QTCError as exc:
         if str(exc) not in {"QTC_CONTAINMENT_UNPROVED", "QTC_CONTAINMENT_OBSERVATION_STALE",
                             "QTC_CONTAINMENT_BINDING_INVALID", "QTC_CONTAINMENT_RUN_BINDING_INVALID",
-                            "QTC_CONTAINMENT_SIGNATURE_INVALID"}:
+                            "QTC_CONTAINMENT_SIGNATURE_INVALID",
+                            # A signed observation from the prior approved
+                            # software generation can fail these checks before
+                            # the policy/run binding checks below are reached.
+                            # It is safe to refresh it only through the fixed
+                            # administrator boundary; the replacement record
+                            # is still fully signed and re-verified below.
+                            "QTC_CONTAINMENT_BEHAVIORAL_EVIDENCE_INVALID",
+                            "QTC_CONTAINMENT_EVIDENCE_DIMENSIONS_INVALID"}:
             raise
         request_containment_observation(qli_policy, qli_digest, run_id)
         return verify_containment(policy, checked, qli_digest, run_id,

@@ -33,6 +33,7 @@ OWNER_KEY_ID = "qtc-enrollment-owner-v1"
 OWNER_PUBLIC_KEY_PATH = Path("/etc/pocketlab-lite/qtc-owner-approval.pub")
 MAX_LIFETIME_SECONDS = 2 * 60 * 60
 RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+UPGRADE_STATE_PATH = Path("/etc/pocketlab-lite/qtc-upgrade-state.json")
 
 # These are the only qualification lanes the source-owned runner may execute.
 # The lane files are repository-owned and are not caller-selected paths.
@@ -331,6 +332,130 @@ def _validate_expired_preparation_for_retirement(value: dict) -> None:
     if (expires <= prepared
             or expires - prepared > timedelta(seconds=MAX_LIFETIME_SECONDS + 5)):
         raise P5AuthorizationError("P5_PREPARATION_LIFETIME_INVALID")
+
+
+def _upgrade_transition_matches(context: dict[str, Any]) -> bool:
+    """Return true only for a completed source-owned software transition.
+
+    A signed P5 run from an older runtime must never be silently replaced.  It
+    may be retired only after the protected upgrade state proves that the
+    current source and trusted bundle were installed by a completed upgrade.
+    """
+    path = UPGRADE_STATE_PATH
+    try:
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o022
+                or info.st_size > 512 * 1024):
+            return False
+        state = p.decode(path.read_bytes())
+    except (OSError, ValueError, TypeError):
+        return False
+    if not isinstance(state, dict) or state.get("status") != "COMPLETED":
+        return False
+    if (state.get("production_access") is not False
+            or state.get("qualification_execution") != "not_started"):
+        return False
+    replacement = state.get("replacement")
+    if not isinstance(replacement, dict):
+        return False
+    return (replacement.get("source_commit") == context["source"]["commit"]
+            and replacement.get("source_tree") == context["source"]["tree"])
+
+
+def _validate_historical_authorization(preparation: dict, authorization: dict) -> None:
+    """Validate old signed P5 evidence before moving it out of active scope."""
+    _validate_expired_preparation_for_retirement(preparation)
+    _validate_schema(VERSION, authorization, "P5_AUTHORIZATION_SCHEMA_INVALID")
+    if (authorization.get("status") != "OWNER_APPROVED"
+            or authorization.get("run_id") != preparation.get("run_id")
+            or authorization.get("authorization_id") != preparation.get("run_id")
+            or authorization.get("preparation_digest") != _preparation_digest(preparation)
+            or authorization.get("owner_key_id") != OWNER_KEY_ID
+            or authorization.get("owner_public_key") != _owner_pin()
+            or authorization.get("production_access") is not False
+            or authorization.get("qualification_execution") != "not_started"
+            or authorization.get("sanitized") is not True):
+        raise P5AuthorizationError("P5_HISTORICAL_AUTHORIZATION_INVALID")
+    try:
+        prepared = _instant(authorization["prepared_at"])
+        expires = _instant(authorization["expires_at"])
+        if expires <= prepared or expires - prepared > timedelta(seconds=MAX_LIFETIME_SECONDS + 5):
+            raise P5AuthorizationError("P5_AUTHORIZATION_LIFETIME_INVALID")
+        qtc._verify_signature(authorization, authorization["owner_public_key"],
+                              code="P5_HISTORICAL_AUTHORIZATION_SIGNATURE_INVALID")
+    except qtc.QTCError as exc:
+        raise P5AuthorizationError(str(exc)) from exc
+    except KeyError as exc:
+        raise P5AuthorizationError("P5_HISTORICAL_AUTHORIZATION_INVALID") from exc
+
+
+def retire_superseded_authorization(context: dict[str, Any], paths: dict[str, Path]) -> bool:
+    """Retain a failed run's signed approval before preparing a new runtime run.
+
+    The active P5 authorization is intentionally never overwritten.  This
+    narrow transition applies only when the authorization no longer matches
+    the current source, the protected upgrade is complete, and the old run is
+    terminally failed.  Both original files are moved byte-for-byte under the
+    old run directory and fsynced before the caller creates a new preparation.
+    """
+    with _authorization_lock(paths["root"]):
+        authorization_path = paths["authorization"]
+        preparation_path = paths["preparation"]
+        if not authorization_path.exists() and not preparation_path.exists():
+            return False
+        if not authorization_path.exists() or not preparation_path.exists():
+            raise P5AuthorizationError("P5_AUTHORIZATION_HISTORY_INCOMPLETE")
+        preparation = _read_json(preparation_path, code="P5_PREPARATION_INVALID")
+        authorization = _read_json(authorization_path, code="P5_AUTHORIZATION_INVALID")
+        try:
+            _validate_base(
+                authorization, context,
+                candidate_digest=authorization.get("candidate_eligibility_digest", ""),
+                containment_digest=authorization.get("containment_observation_digest", ""),
+            )
+        except P5AuthorizationError as exc:
+            if str(exc) != "P5_AUTHORIZATION_BINDING_INVALID":
+                raise
+        else:
+            return False
+        if not _upgrade_transition_matches(context):
+            raise P5AuthorizationError("P5_AUTHORIZATION_BINDING_INVALID")
+        _validate_historical_authorization(preparation, authorization)
+        run_id = preparation.get("run_id")
+        if not RUN_ID_RE.fullmatch(str(run_id)):
+            raise P5AuthorizationError("P5_RUN_ID_INVALID")
+        retired = paths["runs"] / str(run_id)
+        if retired.is_symlink() or not retired.is_dir():
+            raise P5AuthorizationError("P5_AUTHORIZATION_HISTORY_INVALID")
+        _private_directory(retired, owner=paths["root"].stat().st_uid)
+        state_path = retired / "run-state.json"
+        state = _read_json(state_path, code="P5_AUTHORIZATION_HISTORY_INVALID")
+        if state.get("status") != "FAILED":
+            raise P5AuthorizationError("P5_AUTHORIZATION_ACTIVE")
+        retained_preparation = retired / "preparation.superseded.json"
+        retained_authorization = retired / "authorization.superseded.json"
+        if (retained_preparation.exists() or retained_preparation.is_symlink()
+                or retained_authorization.exists() or retained_authorization.is_symlink()):
+            raise P5AuthorizationError("P5_AUTHORIZATION_HISTORY_CONFLICT")
+        moved = []
+        try:
+            os.replace(authorization_path, retained_authorization)
+            moved.append((retained_authorization, authorization_path))
+            os.replace(preparation_path, retained_preparation)
+            moved.append((retained_preparation, preparation_path))
+            for directory in (retired, paths["root"]):
+                descriptor = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+                try:
+                    os.fsync(descriptor)
+                finally:
+                    os.close(descriptor)
+        except BaseException:
+            for source, target in reversed(moved):
+                if source.exists() and not target.exists():
+                    os.replace(source, target)
+            raise
+        return True
 
 
 def retire_expired_preparation(context: dict[str, Any], paths: dict[str, Path]) -> bool:
