@@ -3501,6 +3501,73 @@ def _stable_upgrade_bootstrap_base(current_package_identity: str,
     }
 
 
+def _rolled_back_upgrade_bootstrap_base(
+        current_package_identity: str,
+        current_snapshot: dict[str, _VerifiedFile],
+        bootstrap_state: dict,
+        current_upgrade: dict) -> dict:
+    """Bind one new bootstrap to an installation restored by safe rollback."""
+    if (current_upgrade.get("status") != "ROLLED_BACK"
+            or current_upgrade.get("production_access") is not False
+            or current_upgrade.get("qualification_execution") != "not_started"
+            or "approved_previous_publication_restored"
+            not in set(current_upgrade.get("effects") or [])
+            or "enrollment_reconciliation_started"
+            in set(current_upgrade.get("effects") or [])
+            or bootstrap_state.get("failed_transaction_id")
+            != bootstrap_state.get("base_transaction_id")
+            or bootstrap_state.get("replacement_package_identity")
+            != current_package_identity
+            or not isinstance(current_upgrade.get("replacement"), dict)
+            or current_upgrade["replacement"].get("package_identity")
+            != current_package_identity
+            or bootstrap_state.get("base_transaction_id")
+            != current_upgrade.get("previous", {}).get(
+                "publication_transaction_id")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    publication = _publication_state_read()
+    previous, _details = _historical_installation_binding()
+    if (not isinstance(publication, dict)
+            or publication.get("status") != "PUBLISHED"
+            or publication.get("transaction_id")
+            != previous.get("publication_transaction_id")
+            or publication.get("package_identity")
+            != previous.get("package_identity")
+            or current_upgrade.get("previous") != previous
+            or bootstrap_state.get("previous_package_identity")
+            != previous.get("package_identity")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    current_values = _load_review_package(
+        UPGRADE_INPUT_PACKAGE, snapshot=current_snapshot,
+        allow_historical_upgrade_contract=True)
+    current_plan = current_values["plan"]
+    replacement = current_upgrade["replacement"]
+    if (current_plan.get("plan_id") != replacement.get("plan_id")
+            or _plan_digest(current_plan) != replacement.get("plan_digest")
+            or p.digest(current_plan.get("bundle", {}))
+            != replacement.get("bundle_digest")):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_CHECKPOINT_INVALID")
+    _require_upgrade_plan_target(current_plan, previous)
+    _verify_publisher_source(current_plan, source_root=UPGRADE_PUBLISHER_SOURCE_ROOT)
+    if (_publisher_source_digest(
+            UPGRADE_PUBLISHER_SOURCE_ROOT,
+            required_files=set(current_plan["bundle"]["file_digests"]))
+            != bootstrap_state["replacement_publisher_source_digest"]):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_PACKAGE_CONFLICT")
+    _fixed_regular(UPGRADE_INPUT_PUBLIC_KEY, mode=0o600,
+                   code="QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_INVALID")
+    if _file_digest(UPGRADE_INPUT_PUBLIC_KEY) != _file_digest(
+            OWNER_APPROVAL_PUBLIC_KEY_PATH):
+        raise EnrollmentError("QTC_UPGRADE_BOOTSTRAP_OWNER_KEY_CONFLICT")
+    return {
+        "transaction_id": bootstrap_state["base_transaction_id"],
+        "package_identity": current_package_identity,
+        "plan": current_plan,
+        "previous": previous,
+        "interrupted_upgrade": None,
+    }
+
+
 def _unactivated_upgrade_bootstrap_base(
         current_package_identity: str,
         current_snapshot: dict[str, _VerifiedFile],
@@ -3527,6 +3594,10 @@ def _unactivated_upgrade_bootstrap_base(
     previous = current_upgrade.get("previous")
     if not isinstance(replacement, dict) or not isinstance(previous, dict):
         return None
+    if current_upgrade.get("status") == "ROLLED_BACK":
+        return _rolled_back_upgrade_bootstrap_base(
+            current_package_identity, current_snapshot, bootstrap_state,
+            current_upgrade)
     if (transaction_id != bootstrap_state.get("failed_transaction_id")
             or transaction_id != bootstrap_state.get("base_transaction_id")):
         active_replacement_bootstrap = (
