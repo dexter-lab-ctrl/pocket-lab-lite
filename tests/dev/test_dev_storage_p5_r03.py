@@ -446,7 +446,8 @@ def test_phase_b_artifact_incomplete_owner_and_terminal_never_settle(workspace, 
     assert p.decode((owned / "terminal.json").read_bytes()) == terminal
 
 
-def test_phase_b_release_checksum_and_claim_replay(workspace, monkeypatch):
+@pytest.mark.parametrize("missing_ready", [False, True])
+def test_phase_b_release_checksum_and_claim_replay(workspace, monkeypatch, missing_ready):
     import hashlib
     from dev_storage_release_recovery import ReleaseOwner, BASE
     monkeypatch.setattr(recovery, "wrapper_authorized", lambda value: True)
@@ -475,10 +476,11 @@ def test_phase_b_release_checksum_and_claim_replay(workspace, monkeypatch):
     (workspace / "checksums.txt").write_text(hashlib.sha256(b"fixture").hexdigest() + "  dist.zip\n")
     with adapter.open_run(workspace, value) as fd:
         adapter.capture_terminal(fd, value)
-        adapter.publish_ready(fd, value)
+        if not missing_ready:
+            adapter.publish_ready(fd, value)
     monkeypatch.setattr(children, "process", lambda pid: None)
-    assert recovery.inspect(workspace)["status"] == "terminal_ready"
-    assert recovery.reconcile(workspace, row["reservation_id"])["status"] == "completed"
+    assert recovery.inspect(workspace)["status"] == ("stopped_incomplete" if missing_ready else "terminal_ready")
+    assert recovery.reconcile(workspace, row["reservation_id"], finalize_incomplete=missing_ready)["status"] == "completed"
     assert recovery.reconcile(workspace, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
     (output / f"pocketlab-source-{version}.tar.gz").write_bytes(b"changed")
     assert recovery.reconcile(workspace, row["reservation_id"])["status"] == "unresolved"
@@ -711,9 +713,10 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
     from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
     from dev_storage_protected import publish_root_owner
     monkeypatch.setattr(controller, "reject_tracked", lambda *a: None)
-    # P4 publication readback is isolated here; actual dependency publication
-    # must also be exercised by independent native qualification.
-    monkeypatch.setattr(controller, "component_proof", lambda *a: "f" * 64)
+    # Exercise real P4 component publication and dependency readback, not
+    # a substituted success result. Native shutdown remains fixture-only.
+    monkeypatch.setattr(p, "ROOT", workspace)
+    from dev_storage_component_authority import publish_controller
     run = "b" * 24
     row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"], scope=run, recovery=True)
     native = workspace / controller.RUNS / run
@@ -759,16 +762,11 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
     cleanup = {**cleanup, "root_removed": True}
     cleanup["p4_terminal_components"] = reconcile_terminal_inventory(
         cleanup["p4_protected_components"], root_removed=True, root_absence_observed=True)
-    sources = workspace / controller.SOURCES
-    sources.mkdir(mode=0o700, parents=True)
-    source = {"schema_version": "pocketlab-lite.p4-controller-cleanup-source/v1",
-              "run_id": run, "source_commit": SOURCE, "baseline_commit": "b" * 40,
-              "workspace": value["workspace"], "root_owner_digest": marker,
-              "cleanup_digest": p.digest(cleanup) if conflict != "source" else "f" * 64,
-              "completed_at": AT, "services_stopped": True, "qualification_granted": False,
-              "execution_authorization": False}
-    with fs.absolute_dir(sources) as fd:
-        atomic_record(fd, run + ".json", source, schema="p4-controller-cleanup-source")
+    publish_controller(workspace, {**manifest, "cleanup": cleanup})
+    source_path = workspace / controller.SOURCES / (run + ".json")
+    if conflict == "source":
+        source = p.decode(source_path.read_bytes())
+        overwrite(source_path, {**source, "cleanup_digest": "f" * 64})
     monkeypatch.setattr(children, "process", lambda pid: None)
     if conflict == "recreated":
         native.mkdir(mode=0o700)
@@ -784,3 +782,112 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
         assert result["producer_outcome"] == "BLOCKED"
         assert not native.exists()
         assert recovery.reconcile(workspace, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+
+
+@pytest.mark.parametrize("code", [0, 7])
+@pytest.mark.parametrize("window", ["receipt", "manifest"])
+def test_producer_closure_docs_original_checkpoint_replays_publication(workspace, monkeypatch, code, window):
+    import docs_scratch_lifecycle as lifecycle
+    from dev_storage_docs_recovery import DocsOwner, OWNER_TERMINAL
+    with fs.absolute_dir(workspace) as fd:
+        device = p.digest({"device": fs.identity(fd)["device"]})
+    monkeypatch.setattr(reservation, "observations", lambda *a: ("linux", [
+        {"filesystem_identity": device, "free_bytes": 200 * 1024**3,
+         "free_inodes": 2_000_000, "total_inodes": 3_000_000}], []))
+    source = {"repository": lifecycle.REPOSITORY, "repository_root": str(workspace), "head_sha": SOURCE}
+    monkeypatch.setattr(lifecycle, "_git_identity", lambda root: source)
+    monkeypatch.setattr(lifecycle, "utc_now", lambda: AT)
+    monkeypatch.setattr(lifecycle, "_process_identity", lambda pid: {
+        "pid": pid, "start_identity": f"proc-start:{TICKS}", "identity_reliable": True})
+    monkeypatch.setattr(lifecycle, "_tracked_paths_under", lambda *a: False)
+    run = "d" * 32
+    row = reservation.reserve(workspace, "docs", [workspace / "scratch"], scope=run, recovery=True)
+    manifest = lifecycle.create_run(workspace, scratch_root=workspace / "scratch",
+        source_identity=source, require_child_containment=True, reserved_run_id=run)
+    path = Path(manifest.pop("manifest_path"))
+    adapter = DocsOwner(workspace)
+    adapter.capture_owner(run)
+    recovery.bind_owner(workspace, row["reservation_id"], run, producer="docs")
+    owned = Path(manifest["persistent_evidence_path"])
+    child_receipt(owned, code)
+    protected = owned / "reports" / "preserve.txt"
+    protected.write_text("fixture diagnostic")
+    receipt_path = path.parent.parent / "receipts" / (run + ".json")
+    original_write = lifecycle._atomic_json
+    def interrupt(target, *args, **kwargs):
+        if target == (receipt_path if window == "receipt" else path):
+            raise OSError("fixture interruption after original cleanup checkpoint")
+        return original_write(target, *args, **kwargs)
+    with monkeypatch.context() as m:
+        m.setattr(lifecycle, "_atomic_json", interrupt)
+        with pytest.raises(OSError, match="fixture interruption"):
+            lifecycle.finalize_run(path, outcome="success" if code == 0 else "failed", exit_code=code)
+    assert (owned / OWNER_TERMINAL).is_file()
+    assert (receipt_path.is_file()) == (window == "manifest")
+    assert Path(manifest["owned_scratch_path"]).exists() == (code != 0)
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    before = slot(workspace).read_bytes()
+    assert recovery.inspect(workspace)["status"] == "stopped_incomplete"
+    assert slot(workspace).read_bytes() == before
+    assert recovery.reconcile(workspace, row["reservation_id"])["status"] == "unresolved"
+    result = recovery.reconcile(workspace, row["reservation_id"], finalize_incomplete=True)
+    assert result["status"] == "completed" and result["producer_outcome"] == ("success" if code == 0 else "failed")
+    assert protected.read_text() == "fixture diagnostic"
+    assert recovery.reconcile(workspace, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+
+
+@pytest.mark.parametrize("removed", [False, True])
+def test_producer_closure_runtime_original_terminal_and_real_component(workspace, monkeypatch, removed):
+    import dev_storage_runtime_provenance as provenance
+    from dev_storage_runtime_recovery import RuntimeOwner
+    from dev_storage_component_authority import RUNTIME_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
+    from dev_storage_protected import publish_root_owner
+    repo = workspace / "repo"
+    repo.mkdir(mode=0o700)
+    monkeypatch.setattr(p, "ROOT", repo)
+    native = workspace / "pocketlab-coordinated-runtime-12345678"
+    native.mkdir(mode=0o700)
+    with fs.absolute_dir(native) as fd:
+        device = p.digest({"device": fs.identity(fd)["device"]})
+    monkeypatch.setattr(reservation, "observations", lambda *a: ("linux", [
+        {"filesystem_identity": device, "free_bytes": 200 * 1024**3,
+         "free_inodes": 2_000_000, "total_inodes": 3_000_000}], []))
+    run = "e" * 24
+    row = reservation.reserve(repo, "coordinated-runtime", [native], scope=run, recovery=True)
+    marker = publish_root_owner(native, "coordinated-runtime", run, SOURCE, keep_root=not removed)
+    owner_digest = provenance.publish_start(repo, native, run, SOURCE, SOURCE, marker, not removed)
+    adapter = RuntimeOwner(repo)
+    adapter.capture(run, native)
+    recovery.bind_owner(repo, row["reservation_id"], run, producer="coordinated-runtime")
+    paths = {role: role for role in RUNTIME_RETAINED_ROLES}
+    for role in paths.values():
+        (native / role).mkdir(mode=0o700)
+    inventory = protected_component_inventory(native, "coordinated-runtime", run, SOURCE, SOURCE,
+        marker, paths=paths, keep_root=not removed, quiescent=True)
+    quiescence = {"schema_version": "pocketlab-lite.p4-run-quiescence/v1",
+                  "run_id": run, "root_identity": inventory["root_identity"], "boot_identity": BOOT,
+                  "same_uid_samples": 2, "process_entries_examined": 0, "descriptor_entries_examined": 0,
+                  "observed_root_references": False, "reference_complete": False, "execution_authorization": False}
+    # Disposable fixture root only. Native service shutdown and live proc
+    # scan are separate host qualification cases, not inferred from this fixture.
+    if removed:
+        shutil.rmtree(native)
+    terminal_components = reconcile_terminal_inventory(inventory, root_removed=removed,
+        root_absence_observed=removed, terminal_inventory=None if removed else inventory)
+    report = {"run_id": run, "candidate_sha": SOURCE, "status": "BLOCKED",
+              "p4_storage_owner_digest": marker, "p4_run_owner_digest": owner_digest,
+              "p4_keep_root": not removed, "cleanup": {"status": "PASS",
+                  "run_owned_services_stopped": True, "root_removed": removed},
+              "p4_terminal_components": terminal_components, "p4_quiescence": quiescence,
+              "cutover": {"status": "NOT_RUN", "attempted": False, "production_execution": False}}
+    report_dir = repo / ".pocketlab-dev/validation" / ("coordinated-runtime-" + SOURCE)
+    report_dir.mkdir(mode=0o700, parents=True)
+    overwrite(report_dir / "coordinated-runtime-preflight.json", report)
+    provenance.publish_terminal(repo, run, owner_digest, report, root_removed=removed)
+    monkeypatch.setattr("dev_storage_run_quiescence.guarded", lambda *a: quiescence)
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    assert recovery.inspect(repo)["status"] == "stopped_incomplete"
+    result = recovery.reconcile(repo, row["reservation_id"], finalize_incomplete=True)
+    assert result["status"] == "completed" and result["producer_outcome"] == "BLOCKED"
+    assert native.exists() == (not removed)
+    assert recovery.reconcile(repo, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
