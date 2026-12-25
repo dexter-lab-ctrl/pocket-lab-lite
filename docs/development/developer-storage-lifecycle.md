@@ -3135,10 +3135,18 @@ boundary. Release dry-run has a closed publication stage for the CLI path.
 
 Stage identifiers and envelope bytes/inodes are code-owned constants. The
 caller cannot provide a peak, envelope, route assertion or arbitrary stage
-name. A valid stage requires the exact reservation binding, two complete
-samples, and complete baseline/current coverage. Its demand is the observed
+name. R02 samples are advisory evidence, not proof of a guaranteed future
+allocation. A smaller demand is therefore valid only when the closed
+source-owned stage envelope itself is a demonstrable bound and the current
+record has the exact reservation/R03 binding, matching stage, two complete
+fresh samples, complete baseline/current coverage, and no overlap, mount,
+hard-link, symlink or other uncertainty reason. Stale, incomplete, overlapping
+or mismatched telemetry returns the original full peak. A failed advisory
+observation is passed to the existing R03 path as no measurement, so a valid
+settlement can continue through full-peak admission rather than being
+stranded by telemetry. When the checks pass, demand is the observed
 incremental high-water plus the fixed source-owned transition envelope,
-capped at the original full peak. It never subtracts observed bytes from the
+capped at the original full peak; it never subtracts observed bytes from the
 reservation.
 
 ```mermaid

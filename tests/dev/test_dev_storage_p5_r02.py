@@ -209,7 +209,8 @@ def test_stage_assessment_keeps_original_peak_and_protected_floor(tmp_path, monk
     value = binding()
     r02.observe(tmp_path, "docs", value, scope="run-a")
     (run / "second").write_bytes(b"b")
-    measurement = r02.observe(tmp_path, "docs", value, scope="run-a", event="stage_recheck")
+    measurement = r02.observe(tmp_path, "docs", value, scope="run-a",
+                              stage="docs:finalization", event="stage_recheck")
     observed = {}
     monkeypatch.setattr(reservation, "observations", lambda *args: ("linux", [{
         "filesystem_identity": "1" * 64, "free_bytes": 300 * 1024**3,
@@ -224,6 +225,57 @@ def test_stage_assessment_keeps_original_peak_and_protected_floor(tmp_path, monk
     assert result["required_bytes"] < result["peak_bytes"]
     assert observed["protected_free_bytes"] == 8 * 1024**3
     assert observed["required_bytes"] == result["required_bytes"]
+
+
+def _complete_stage_measurement(tmp_path, monkeypatch):
+    capacity(monkeypatch)
+    run = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-a"
+    run.mkdir(parents=True)
+    (run / "first").write_bytes(b"a")
+    value = binding()
+    r02.observe(tmp_path, "docs", value, scope="run-a")
+    (run / "second").write_bytes(b"b")
+    measurement = r02.observe(tmp_path, "docs", value, scope="run-a",
+                              stage="docs:finalization", event="stage_recheck")
+    return value, measurement
+
+
+def _demand(value, measurement):
+    return r02.stage_demand("docs", "docs:finalization", value, measurement,
+                            peak_bytes=8 * 1024**3, peak_inodes=200000)
+
+
+def test_stale_telemetry_falls_back_to_full_peak(tmp_path, monkeypatch):
+    value, measurement = _complete_stage_measurement(tmp_path, monkeypatch)
+    stale = p.decode(p.canonical(measurement))
+    stale["updated_at"] = "2020-01-01T00:00:00Z"
+    stale["baseline"]["at"] = stale["updated_at"]
+    stale["current"]["at"] = stale["updated_at"]
+    decision = _demand(value, stale)
+    assert decision["admission_mode"] == "full-peak-fallback"
+    assert decision["required_bytes"] == 8 * 1024**3
+    assert "P5_R02_MEASUREMENT_STALE" in decision["reason_codes"]
+
+
+def test_overlap_or_mismatched_telemetry_cannot_use_stage_envelope(tmp_path, monkeypatch):
+    value, measurement = _complete_stage_measurement(tmp_path, monkeypatch)
+    overlap = p.decode(p.canonical(measurement))
+    overlap["samples"][0]["reasons"] = ["P5_R02_OVERLAP_OR_HARDLINK"]
+    overlap_decision = _demand(value, overlap)
+    assert overlap_decision["admission_mode"] == "full-peak-fallback"
+    assert "P5_R02_OVERLAP_OR_HARDLINK" in overlap_decision["reason_codes"]
+
+    mismatch = p.decode(p.canonical(measurement))
+    mismatch["r03_binding_digest"] = "0" * 64
+    mismatch_decision = _demand(value, mismatch)
+    assert mismatch_decision["admission_mode"] == "full-peak-fallback"
+    assert "P5_R02_BINDING_CHANGED" in mismatch_decision["reason_codes"]
+
+    wrong_stage = p.decode(p.canonical(measurement))
+    wrong_stage["stage"] = "docs:other"
+    wrong_stage_decision = _demand(value, wrong_stage)
+    assert wrong_stage_decision["admission_mode"] == "full-peak-fallback"
+    assert "P5_R02_STAGE_MISMATCH" in wrong_stage_decision["reason_codes"]
 
 
 def test_non_replayable_runtime_stage_and_physical_capacity_are_conservative(monkeypatch):

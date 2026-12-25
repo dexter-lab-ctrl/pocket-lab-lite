@@ -413,9 +413,17 @@ def observe(root, producer, reservation, paths=(), *, scope=None, stage=None, ev
 
 
 def stage_demand(producer, stage, reservation, measurement, *, peak_bytes, peak_inodes):
-    """Return validated stage demand, or the original full peak conservatively."""
+    """Return a source-owned stage bound, or the original full peak.
+
+    R02 samples are advisory evidence.  They can only participate in a
+    source-owned stage envelope after the complete current record, all
+    retained samples, freshness, stage and R03 binding have been revalidated.
+    Any uncertainty returns the original demand so an advisory observer
+    failure cannot strand an otherwise valid R03 settlement.
+    """
     full = {"required_bytes": peak_bytes, "required_inodes": peak_inodes,
-            "admission_mode": "full-peak-fallback", "reason_codes": []}
+            "admission_mode": "full-peak-fallback", "reason_codes": [],
+            "measurement_role": "advisory"}
     if stage is None:
         return full
     envelope = STAGE_ENVELOPES.get(stage)
@@ -427,20 +435,51 @@ def stage_demand(producer, stage, reservation, measurement, *, peak_bytes, peak_
         return {**full, "reason_codes": ["P5_R02_STAGE_NOT_REPLAYABLE"]}
     if not isinstance(measurement, dict):
         return {**full, "reason_codes": ["P5_R02_MEASUREMENT_INCOMPLETE"]}
-    if measurement.get("producer") != producer or any(measurement.get(key) != reservation.get(key) for key in ("reservation_id", "workspace", "producer", "producer_id", "scope", "source_head", "source_tree", "policy_digest")):
+    try:
+        p.validate_schema("p5-r02-measurement", measurement)
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError):
+        return {**full, "reason_codes": ["P5_R02_MEASUREMENT_INVALID"]}
+    binding_keys = ("reservation_id", "workspace", "producer", "producer_id", "scope",
+                    "source_head", "source_tree", "policy_digest", "r03_binding_digest")
+    if (measurement.get("producer") != producer
+            or any(measurement.get(key) != reservation.get(key) for key in binding_keys)):
         return {**full, "reason_codes": ["P5_R02_BINDING_CHANGED"]}
     coverage = measurement.get("coverage") or {}
     current = measurement.get("current") or {}
     baseline = measurement.get("baseline") or {}
     high = measurement.get("high_water") or {}
+    samples = measurement.get("samples") or []
     if (coverage.get("status") != "complete" or coverage.get("sample_count", 0) < 2
+            or measurement.get("state") != "observed"
+            or len(samples) < 2 or any(item.get("status") != "complete" for item in samples)
             or current.get("status") != "complete" or baseline.get("status") != "complete"
             or not all(type(high.get(key)) is int and high[key] >= 0 for key in ("incremental_bytes", "incremental_inodes"))):
         return {**full, "reason_codes": ["P5_R02_MEASUREMENT_INCOMPLETE"]}
+    if measurement.get("stage") != stage:
+        return {**full, "reason_codes": ["P5_R02_STAGE_MISMATCH"]}
+    if measurement.get("reason_codes") or any(item.get("reasons") for item in samples):
+        reasons = set(measurement.get("reason_codes") or [])
+        for item in samples:
+            reasons.update(item.get("reasons") or [])
+        return {**full, "reason_codes": sorted(reasons) or ["P5_R02_MEASUREMENT_UNCERTAIN"]}
+    try:
+        policy = p.load_json(p.CONTRACT / "policy.json")
+        max_age = policy["evidence_max_age_seconds"]
+        if type(max_age) is not int or max_age < 0:
+            raise p.PolicyError("P5_R02_FRESHNESS_UNPROVEN")
+        now = p.instant(now_utc())
+        if (measurement.get("updated_at") != current.get("at")
+                or not all(p.fresh(timestamp, now, max_age)
+                           for timestamp in (measurement.get("updated_at"),
+                                             baseline.get("at"), current.get("at")))):
+            return {**full, "reason_codes": ["P5_R02_MEASUREMENT_STALE"]}
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError):
+        return {**full, "reason_codes": ["P5_R02_MEASUREMENT_STALE"]}
     bytes_required = min(peak_bytes, max(1, high["incremental_bytes"] + envelope["bytes"]))
     inodes_required = min(peak_inodes, max(1, high["incremental_inodes"] + envelope["inodes"]))
     return {"required_bytes": bytes_required, "required_inodes": inodes_required,
-            "admission_mode": "stage-envelope", "reason_codes": ["P5_R02_STAGE_ENVELOPE_APPLIED"]}
+            "admission_mode": "stage-envelope", "reason_codes": ["P5_R02_STAGE_ENVELOPE_APPLIED"],
+            "measurement_role": "advisory", "bound_source": "closed-source-owned-stage-envelope"}
 
 
 def status(root):

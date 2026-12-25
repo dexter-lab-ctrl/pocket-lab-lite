@@ -226,6 +226,21 @@ def test_normal_browser_settlement_uses_same_owner_boundary(workspace):
     assert (owned / owner.READY).is_file()
 
 
+def test_advisory_r02_failure_does_not_strand_r03_settlement(workspace, monkeypatch):
+    """A failed sample falls back to full peak while R03 still settles normally."""
+    def unavailable(*args, **kwargs):
+        raise OSError("fixture advisory observer failure")
+
+    monkeypatch.setattr(r02, "observe", unavailable)
+    with browser.managed_run(workspace) as (owned, result):
+        result.update(exit_code=0, child_terminal_digest=child_receipt(owned, 0))
+    settled = read_slot(workspace)
+    assert settled["state"] == "completed"
+    assert (owned / owner.READY).is_file()
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    assert recovery.reconcile(workspace, settled["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+
+
 def test_live_wrapper_and_boot_pid_ambiguity_fail_closed(workspace, monkeypatch):
     value, _ = interrupted(workspace, monkeypatch, stopped=False)
     token = value["reservation_id"]
