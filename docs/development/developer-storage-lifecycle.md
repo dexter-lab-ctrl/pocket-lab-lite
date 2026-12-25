@@ -2775,7 +2775,11 @@ families include `P5_R03_LEGACY_OR_UNSUPPORTED`, `P5_R03_WRAPPER_ACTIVE`,
 `P5_R03_TERMINAL_CONFLICT`, `P5_R03_PENDING_PUBLICATION_UNCERTAIN`,
 `P5_R03_P4_OWNER_REQUIRED`, `P5_R03_SETTLED` and
 `P5_R03_ALREADY_SETTLED`; existing P3/P4 filesystem, lock and receipt errors
-remain authoritative when encountered. Unknown errors remain unresolved.
+remain authoritative when encountered. Missing, inaccessible, malformed and other I/O evidence use the bounded
+`P5_R03_EVIDENCE_MISSING`, `P5_R03_EVIDENCE_ACCESS_BLOCKED`,
+`P5_R03_EVIDENCE_MALFORMED` and `P5_R03_IO_UNCERTAIN` reason codes.
+Unknown errors remain unresolved. The new P5-specific recovery module is
+separate from the original P3 `dev_storage_recovery.py`.
 
 Phase A tests are fixture-only and use isolated temporary roots, simulated
 capacity/process evidence and explicit before/after-publication fault windows.

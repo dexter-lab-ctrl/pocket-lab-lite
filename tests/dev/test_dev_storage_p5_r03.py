@@ -15,7 +15,7 @@ import dev_storage_browser_recovery as owner
 import dev_storage_child_session as children
 import dev_storage_fs as fs
 import dev_storage_policy as p
-import dev_storage_recovery as recovery
+import dev_storage_p5_recovery as recovery
 import dev_storage_reservation as reservation
 from dev_storage_receipts import atomic_record, record
 

@@ -116,13 +116,13 @@ tasks:
     desc: Read-only exact P5 reservation recovery status (no producer execution)
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_recovery.py status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status'
 
   lite:dev:storage:p5:r03:reconcile:
     desc: Explicit owner-verified reconciliation of one exact P5 reservation
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_recovery.py reconcile {{.CLI_ARGS}}'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py reconcile {{.CLI_ARGS}}'
 
   lite:dev:storage:p5:r03:regression:
     desc: Deferred R03 shared recovery and admission regressions (disposable fixtures)
@@ -507,7 +507,7 @@ tasks:
     desc: P3 static compilation and schema contract regressions (qualification only)
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py scripts/dev/lite/dev_storage_tree.py scripts/dev/lite/dev_storage_authority.py scripts/dev/lite/dev_storage_capacity.py scripts/dev/lite/dev_storage_provider.py scripts/dev/lite/dev_storage_recovery.py'
+      - '{{.PYTHON}} -m py_compile scripts/dev/lite/dev_storage_fs.py scripts/dev/lite/dev_storage_inventory.py scripts/dev/lite/dev_storage_planning.py scripts/dev/lite/dev_storage_archive.py scripts/dev/lite/dev_storage_receipts.py scripts/dev/lite/dev_storage_execution.py scripts/dev/lite/dev_storage_manager.py scripts/dev/lite/dev_storage_tree.py scripts/dev/lite/dev_storage_authority.py scripts/dev/lite/dev_storage_capacity.py scripts/dev/lite/dev_storage_provider.py scripts/dev/lite/dev_storage_p5_recovery.py'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p3_inventory.py -k schema'
 
   lite:dev:storage:p3:inventory:

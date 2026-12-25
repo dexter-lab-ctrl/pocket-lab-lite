@@ -113,7 +113,7 @@ def managed_run(root):
                 os.fsync(owned)
             binding = None
             if reservation.get("reservation_id"):
-                from dev_storage_recovery import bind_owner
+                from dev_storage_p5_recovery import bind_owner
                 binding = bind_owner(root, reservation["reservation_id"], run)
             recheck(root, "browser", reservation, paths, scope=run)
             with lock(owned):

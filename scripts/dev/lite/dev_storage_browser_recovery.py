@@ -8,7 +8,7 @@ from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir, relative_dir, identity
 from dev_storage_receipts import record, atomic_record, lock, exists
 from dev_storage_browser import NAMESPACE
-from dev_storage_recovery import binding_digest
+from dev_storage_p5_recovery import binding_digest
 
 READY = "p5-recovery-ready.json"
 VERSION = "pocketlab-lite.p5-r03-browser-ready/v1"

@@ -104,7 +104,7 @@ def current(fd, workspace):
     if (value["state"] == "active") != (value["terminal_digest"] is None):
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
     if "recovery" in value:
-        from dev_storage_recovery import validate_descriptor
+        from dev_storage_p5_recovery import validate_descriptor
         validate_descriptor(value)
     return value
 
@@ -268,7 +268,7 @@ def reserve(root, producer, paths, *, scope=None, recovery=False):
                  "peak_bytes": decision["peak_bytes"], "peak_inodes": decision["peak_inodes"],
                  "state": "active", "terminal_digest": None, "execution_authorization": False}
         if recovery:
-            from dev_storage_recovery import new_descriptor
+            from dev_storage_p5_recovery import new_descriptor
             value["recovery"] = new_descriptor(value, scope)
         publish(fd, value)
         return {**decision, "reservation_id": token, "reservation_created": True}
@@ -305,7 +305,7 @@ def complete(root, producer, token, terminal, *, scope=None):
         if producer != "release-dry-run" and terminal.get("run_id") != scope:
             raise p.PolicyError("P5_RESERVATION_TERMINAL_RUN_CHANGED")
         if "recovery" in value:
-            from dev_storage_recovery import settle_locked
+            from dev_storage_p5_recovery import settle_locked
             settle_locked(root, fd, value, normal_terminal=terminal)
         else:
             value.update(state="completed", terminal_digest=p.digest(terminal))

@@ -1,0 +1,288 @@
+"""R03 shared P5 recovery protocol; never grants execution or lifecycle authority.
+
+Only code-owned adapters may reopen terminal evidence. The admission slot remains
+the sole settlement journal; no caller supplies a terminal, path or proof to CLI.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import re
+
+import dev_storage_policy as p
+import dev_storage_reservation as reservations
+import dev_storage_child_session as children
+from dev_storage_receipts import exists, record, reason
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
+from dev_storage_authority import workspace_identity
+
+ROUTE = "browser-owner/v1"
+VERSION = "p5-r03/v1"
+ID = re.compile(r"^[a-f0-9]{32}$")
+PENDING = ".next-reservation"
+
+
+def new_descriptor(value, scope):
+    if (value["producer"] != "browser" or not isinstance(scope, str)
+            or not ID.fullmatch(scope)):
+        raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
+    pid = os.getpid()
+    owner = children.process(pid)
+    if not owner or owner["zombie"] or pid <= 1:
+        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+    return {"version": VERSION, "route": ROUTE, "run_id": scope,
+            "boot": children.boot_identity(), "pid": pid,
+            "start_ticks": owner["start_ticks"], "owner_digest": None,
+            "root_digest": None}
+
+
+def validate_descriptor(value):
+    d = value["recovery"]
+    if (d["version"] != VERSION or d["route"] != ROUTE
+            or value["producer"] != "browser" or value["producer_id"] != "browser-tests"
+            or value["scope"] != p.digest(d["run_id"])
+            or (d["owner_digest"] is None) != (d["root_digest"] is None)
+            or (value["state"] == "completed" and d["owner_digest"] is None)):
+        raise p.PolicyError("P5_R03_DESCRIPTOR_INVALID")
+
+
+def binding_digest(value):
+    return p.digest({k: v for k, v in value.items()
+                     if k not in {"state", "terminal_digest"}})
+
+
+def adapter(value):
+    # Closed code-owned dispatch, not a user-configurable plugin registry.
+    validate_descriptor(value)
+    if value["recovery"]["route"] == ROUTE:
+        import dev_storage_browser_recovery
+        return dev_storage_browser_recovery
+    raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
+
+
+def qualification_fence():
+    from dev_storage_qualification_authority import current
+    if (current() is not None or any(os.environ.get(k) is not None for k in
+            ("POCKETLAB_P4_STANDARD_RESERVATION", "POCKETLAB_P4_REAL_CASE"))):
+        raise p.PolicyError("P5_R03_P4_OWNER_REQUIRED")
+
+
+def source_fence(root, value):
+    if (value["source_head"] != reservations.git(root, "rev-parse", "HEAD")
+            or value["source_tree"] != reservations.git(root, "rev-parse", "HEAD^{tree}")
+            or value["policy_digest"] != p.digest(p.load_json(p.CONTRACT / "policy.json"))):
+        raise p.PolicyError("P5_R03_SOURCE_OR_POLICY_CHANGED")
+
+
+def gate_stable(root, fd, value):
+    """Reopen the native slot location before a durable transition."""
+    with absolute_dir(Path(root)) as repo:
+        if workspace_identity(Path(root), repo) != value["workspace"]:
+            raise p.PolicyError("P5_R03_WORKSPACE_CHANGED")
+        with relative_dir(repo, reservations.DOMAIN) as again:
+            require_private(again)
+            if identity(again) != identity(fd):
+                raise p.PolicyError("P5_R03_ADMISSION_ROOT_CHANGED")
+    if reservations.current(fd, value["workspace"]) != value:
+        raise p.PolicyError("P5_R03_RESERVATION_CHANGED")
+
+
+def wrapper_active(value):
+    d = value["recovery"]
+    if children.boot_identity() != d["boot"]:
+        raise p.PolicyError("P5_R03_BOOT_CHANGED")
+    process = children.process(d["pid"])
+    if process is not None and process["start_ticks"] != d["start_ticks"]:
+        raise p.PolicyError("P5_R03_PID_REUSED")
+    return process is not None and not process["zombie"]
+
+
+def bind_owner(root, token, run):
+    """Bind the newly published owner/root before launching the workload."""
+    qualification_fence()
+    root = Path(root).absolute()
+    with reservations.gate(root) as (fd, workspace):
+        value = reservations.current(fd, workspace)
+        reservations.exact(value, "browser", token, run)
+        source_fence(root, value)
+        reservations.fence_p3(root)
+        d = value["recovery"]
+        if (d["run_id"] != run or d["pid"] != os.getpid()
+                or not wrapper_active(value) or d["owner_digest"] is not None):
+            raise p.PolicyError("P5_R03_OWNER_BINDING_INVALID")
+        owner_adapter = adapter(value)
+        with owner_adapter.open_run(root, value) as owned:
+            owner_digest, root_digest = owner_adapter.owner_identity(owned, value)
+            bound = {**value, "recovery": {**d, "owner_digest": owner_digest,
+                                          "root_digest": root_digest}}
+            owner_adapter.validate_owner(owned, bound)
+            owner_adapter.check_locator(root, bound, owned)
+            gate_stable(root, fd, value)
+            reservations.publish(fd, bound)
+            value = bound
+        return value
+
+
+def failure_code(exc):
+    if isinstance(exc, p.PolicyError):
+        return reason(exc)
+    if isinstance(exc, FileNotFoundError):
+        return "P5_R03_EVIDENCE_MISSING"
+    if isinstance(exc, PermissionError):
+        return "P5_R03_EVIDENCE_ACCESS_BLOCKED"
+    if isinstance(exc, OSError):
+        return "P5_R03_IO_UNCERTAIN"
+    return "P5_R03_EVIDENCE_MALFORMED"
+
+
+def result(value, state, code, action, *, outcome=None):
+    row = {"status": state, "reason_codes": [code], "next_action": action,
+           "execution_authorization": False}
+    if value is not None:
+        row.update(reservation_id=value["reservation_id"], producer_id=value["producer_id"],
+                   reservation_state=value["state"])
+    if outcome is not None:
+        row["producer_outcome"] = outcome
+    return row
+
+
+def pending_matches(fd, expected):
+    if not exists(fd, PENDING):
+        return False
+    pending = record(fd, PENDING, "p5-producer-reservation", limit=32768)
+    if pending != expected:
+        raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
+    return True
+
+
+def settled_value(value, terminal):
+    return {**value, "state": "completed", "terminal_digest": p.digest(terminal)}
+
+
+def settle_locked(root, fd, value, *, normal_terminal=None):
+    """Admission gate is already exclusively held; take P3 then owner lease."""
+    qualification_fence()
+    source_fence(root, value)
+    reservations.fence_p3(root)
+    owner_adapter = adapter(value)
+    if value["recovery"]["owner_digest"] is None:
+        raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")
+    active = wrapper_active(value)
+    if normal_terminal is None:
+        if active:
+            raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+    elif not active or value["recovery"]["pid"] != os.getpid():
+        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+    with owner_adapter.open_run(root, value) as owned:
+        terminal = owner_adapter.verified_ready(owned, value)
+        if normal_terminal is not None and normal_terminal != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        expected = settled_value(value, terminal)
+        pending = pending_matches(fd, expected)
+        owner_adapter.check_locator(root, value, owned)
+        gate_stable(root, fd, value)
+        if value["state"] == "completed":
+            if value != expected or pending:
+                raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+            # Persist the readback after an interruption following replacement.
+            os.fsync(fd)
+            return result(value, "completed", "P5_R03_ALREADY_SETTLED", "none",
+                          outcome=terminal["outcome"])
+        # Best-effort ordinary R01 dirty hint before the single slot transition.
+        # Never manufactures allocation facts or authorizes artifact mutation.
+        if normal_terminal is None:
+            owner_adapter.notify(root)
+        # The advisory notifier cannot change settlement authority. Recheck
+        # both locations and the terminal before the actual slot transition.
+        owner_adapter.check_locator(root, value, owned)
+        gate_stable(root, fd, value)
+        if owner_adapter.verified_ready(owned, value) != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        if pending_matches(fd, expected) != pending:
+            raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
+        if pending:
+            os.replace(PENDING, reservations.SLOT, src_dir_fd=fd, dst_dir_fd=fd)
+            os.fsync(fd)
+        else:
+            reservations.publish(fd, expected)
+        return result(expected, "completed", "P5_R03_SETTLED", "none",
+                      outcome=terminal["outcome"])
+
+
+def inspect(root):
+    """Non-creating status; uncertainty never implies permission to settle."""
+    root = Path(root).absolute()
+    value = None
+    try:
+        qualification_fence()
+        with reservations.gate(root, shared=True, allow_pending=True) as (fd, workspace):
+            value = reservations.current(fd, workspace)
+            if value is None:
+                if fd is not None and exists(fd, PENDING):
+                    raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
+                return result(None, "none", "P5_R03_NO_RESERVATION", "none")
+            if value["state"] == "completed" and not exists(fd, PENDING):
+                return result(value, "completed", "P5_R03_ALREADY_SETTLED", "none")
+            if "recovery" not in value:
+                return result(value, "unresolved", "P5_R03_LEGACY_OR_UNSUPPORTED",
+                              "producer_owner_review")
+            source_fence(root, value)
+            reservations.fence_p3(root)
+            if wrapper_active(value):
+                return result(value, "active", "P5_R03_WRAPPER_ACTIVE", "wait")
+            if value["recovery"]["owner_digest"] is None:
+                raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")
+            owner_adapter = adapter(value)
+            with owner_adapter.open_run(root, value, shared=True) as owned:
+                owner_adapter.validate_owner(owned, value)
+                if not exists(owned, owner_adapter.READY):
+                    if exists(fd, PENDING):
+                        raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
+                    owner_adapter.prove_stopped_incomplete(owned, value)
+                    owner_adapter.check_locator(root, value, owned)
+                    gate_stable(root, fd, value)
+                    return result(value, "stopped_incomplete", "P5_R03_FINALIZATION_MISSING",
+                                  "producer_owner_review")
+                terminal = owner_adapter.verified_ready(owned, value)
+                pending_matches(fd, settled_value(value, terminal))
+                owner_adapter.check_locator(root, value, owned)
+                gate_stable(root, fd, value)
+                return result(value, "terminal_ready", "P5_R03_TERMINAL_VERIFIED",
+                              "explicit_reconcile", outcome=terminal["outcome"])
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return result(value, "unresolved", failure_code(exc), "producer_owner_review")
+
+
+def reconcile(root, token):
+    """Explicit exact-slot recovery; no evidence can be supplied by the caller."""
+    root = Path(root).absolute()
+    value = None
+    try:
+        qualification_fence()
+        if not isinstance(token, str) or not ID.fullmatch(token):
+            raise p.PolicyError("P5_R03_RESERVATION_ID_INVALID")
+        with reservations.gate(root, allow_pending=True) as (fd, workspace):
+            value = reservations.current(fd, workspace)
+            if not value or value["reservation_id"] != token:
+                raise p.PolicyError("P5_R03_RESERVATION_CHANGED")
+            if "recovery" not in value:
+                raise p.PolicyError("P5_R03_LEGACY_OR_UNSUPPORTED")
+            return settle_locked(root, fd, value)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return result(value, "unresolved", failure_code(exc), "producer_owner_review")
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    sub = cli.add_subparsers(dest="command", required=True)
+    sub.add_parser("status")
+    sub.add_parser("reconcile").add_argument("--reservation", required=True)
+    args = cli.parse_args(argv)
+    row = inspect(p.ROOT) if args.command == "status" else reconcile(p.ROOT, args.reservation)
+    print(p.canonical(row).decode())
+    return 2 if row["status"] in {"unresolved", "stopped_incomplete"} else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
