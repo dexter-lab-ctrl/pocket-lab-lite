@@ -165,7 +165,8 @@ class ReleaseOwner:
 
     def verified_ready(self, fd, value):
         expected = self.expected_ready(fd, value)
-        if record(fd, READY, "p5-r03-release-ready") != expected:
+        if (record(fd, READY, "p5-r03-release-ready") != expected
+                or (exists(fd, OWNER_TERMINAL) and record(fd, OWNER_TERMINAL, "p5-r03-release-ready") != expected)):
             raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
         terminal, _ = self.evidence(fd, value)
         if p.digest(terminal) != expected["terminal_digest"]:

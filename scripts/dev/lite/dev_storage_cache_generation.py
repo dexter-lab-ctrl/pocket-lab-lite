@@ -115,7 +115,6 @@ def regenerate(root, tool_id, *, intent):
                     if method == "pypi-venv":
                         from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
                         digest, size = regenerate_wheelhouse(tool, generation, owner, arch)
-                        state = "verified"
                     else:
                         artifact, expected = tools.github_release(tool, generation, arch, False, managed=True)
                         observed, offline_digest = tools.github_release(tool, generation, arch, True, managed=True)
@@ -127,7 +126,7 @@ def regenerate(root, tool_id, *, intent):
                         name, verified_digest, size = github_payload(fd, tool, arch)
                         if name != relative.name or verified_digest != expected:
                             raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
-                        digest, state = expected, "verified"
+                        digest = expected
                     # Actual reusable payload membership is published before the
                     # terminal record. Missing terminal means no eligible generation.
                     publish(root, fd, owner, tool, source, digest, size)
@@ -137,6 +136,9 @@ def regenerate(root, tool_id, *, intent):
             except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
                 state = "failed"
                 raise
+            else:
+                # Success is not established until the managed context exits.
+                state = "verified"
             finally:
                 terminal = {"schema_version": owner["schema_version"], "record_type": "terminal", "producer_id": "developer-tool-cache",
                             "run_id": run, "owner_digest": p.digest(owner), "completed_at": now_utc(),

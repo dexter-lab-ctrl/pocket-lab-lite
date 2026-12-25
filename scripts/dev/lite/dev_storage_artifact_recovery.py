@@ -2,7 +2,8 @@
 
 The original owner writes finalization only after its existing publication
 sequence completes. Status reads bounded metadata; explicit replay repeats
-native offline readback. Missing finalization remains blocked.
+native offline readback. Only an original durable terminal checkpoint can
+resume missing terminal/publication evidence.
 """
 from contextlib import contextmanager
 import os
@@ -92,7 +93,10 @@ class ArtifactOwner:
 
     def publish_ready(self, fd, value):
         self.check_locator(self.root, value, fd)
-        atomic_record(fd, READY, self.ready_record(fd, value),
+        expected = self.ready_record(fd, value)
+        if self.terminal(fd, value, name=OWNER_TERMINAL) != self.terminal(fd, value):
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        atomic_record(fd, READY, expected,
                       schema="p5-r03-artifact-ready")
 
     def verified_ready(self, fd, value):
@@ -100,7 +104,8 @@ class ArtifactOwner:
         if record(fd, READY, "p5-r03-artifact-ready") != expected:
             raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
         terminal = self.terminal(fd, value)
-        if p.digest(terminal) != expected["terminal_digest"]:
+        if (p.digest(terminal) != expected["terminal_digest"]
+                or (exists(fd, OWNER_TERMINAL) and self.terminal(fd, value, name=OWNER_TERMINAL) != terminal)):
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         return terminal
 

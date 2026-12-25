@@ -741,6 +741,10 @@ def finalize_run(
         if manifest["lifecycle_state"] != "running":
             return _terminal_result(manifest_path, manifest)
 
+        # Freeze original pre-publication manifest for the optional R03
+        # checkpoint. The legacy P1A route keeps its normal receipt writer.
+        import copy
+        before = copy.deepcopy(manifest)
         repo_data = manifest.get("repository")
         if not isinstance(repo_data, dict):
             raise LifecycleSafetyError("ownership manifest repository identity is corrupt")
@@ -871,6 +875,12 @@ def finalize_run(
             reason=reason,
         )
         receipt["completed_at"] = completed_at
+        if ("p4_child_session_contract" in manifest
+                and lifecycle_state in {"completed", "failed", "interrupted"}
+                and outcome in {"success", "failed", "interrupted"}
+                and (Path(manifest["persistent_evidence_path"]) / "p5-r03-docs-owner.json").is_file()):
+            from dev_storage_docs_recovery import DocsOwner
+            DocsOwner(repo_root).capture_terminal(before, manifest, receipt)
         _atomic_json(
             _receipt_path(manifest_path, manifest),
             receipt,
