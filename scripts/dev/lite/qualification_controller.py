@@ -2338,6 +2338,9 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     _assurance_material(validated, create=True)
     candidate_root = root / "candidate-review"
     if candidate_root.exists():
+        if validated.get("p5_r03"):
+            from dev_storage_controller_recovery import require_candidate_state_replaceable
+            require_candidate_state_replaceable(validated)
         if candidate_root.is_symlink():
             raise QualificationControllerError("candidate_review_symlink", "The candidate review root may not be a symlink.")
         shutil.rmtree(candidate_root)
@@ -3142,6 +3145,9 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
         "--grant-id",
         str(grant_id),
     ]
+    if validated.get("p5_r03"):
+        from dev_storage_controller_recovery import mark_native_operation
+        mark_native_operation(validated, str(grant_id))
     prepare_result = _run(prepare_command, env=env, cwd=paths["baseline"], timeout=600)
     try:
         prepare_payload = json.loads(prepare_result.stdout or prepare_result.stderr)
@@ -3176,6 +3182,8 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     if interrupt_after is not None:
         env["POCKETLAB_QUALIFICATION_INTERRUPT_AFTER"] = interrupt_after
     command = [sys.executable, str(PROMOTION), "activate-coordinated", "--grant-id", str(grant_id), "--authorization", str(authorization), "--promotion-public-key", str(promotion_public_key), "--recovery-authorization", str(recovery_authorization), "--recovery-public-key", str(recovery_public_key), "--confirm-cutover"]
+    if validated.get("p5_r03"):
+        mark_native_operation(validated, str(grant_id), activation=True)
     result = _run(command, env=env, cwd=paths["baseline"], timeout=600)
     try:
         payload = json.loads(result.stdout or result.stderr)
@@ -3204,6 +3212,9 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
     if candidate_review.get("status") != "PASS":
         raise QualificationControllerError("candidate_review_not_ready", "Actual coordinated recovery requires the exact candidate runtime lane.")
     journal = _run_argument_path(validated, journal, "recovery journal")
+    if validated.get("p5_r03"):
+        from dev_storage_controller_recovery import require_recovery_lineage
+        require_recovery_lineage(validated, journal)
     recovery_authorization = _run_argument_path(validated, recovery_authorization, "recovery authorization")
     recovery_public_key = _run_argument_path(validated, recovery_public_key, "recovery public key")
     env = _candidate_runtime_env(validated)
@@ -3293,6 +3304,11 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
 def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     runner = _runner()
     validated = _validate_run(run, allow_expired=True)
+    if validated.get("p5_r03"):
+        # Do not mark a run cleaned, stop its recovery services or discard
+        # its journal while an original native operation remains unresolved.
+        from dev_storage_controller_recovery import require_native_terminal
+        require_native_terminal(validated)
     paths = validated["paths_resolved"]
     env = _base_env(validated)
     candidate_services_stopped = _stop_candidate_review_services(validated)
@@ -3576,7 +3592,7 @@ def main(argv: list[str] | None = None) -> int:
                 if snapshot.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
                     return EXIT_AWAITING_OPERATOR
                 return EXIT_BLOCKED if snapshot.get("status") == "BLOCKED" else EXIT_SUCCESS
-            with adapter.invocation(run, native=args.command in {"resume", "cutover", "recover"}) as current:
+            with adapter.invocation(run) as current:
                 if args.command != "cleanup":
                     return _dispatch_existing(args, current)
                 result = cleanup(current, remove_root=args.remove_root)

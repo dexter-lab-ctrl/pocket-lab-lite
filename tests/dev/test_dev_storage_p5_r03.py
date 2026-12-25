@@ -644,3 +644,61 @@ def test_residual_controller_context_cannot_substitute_run(workspace):
                 require_invocation({**run, field: wrong})
     finally:
         CONTEXT.reset(token)
+
+
+@pytest.fixture
+def residual_native_committed():
+    grant = "d" * 32
+    digest = "e" * 64
+    journal = {"schema": "pocketlab.backend-promotion-journal/v1", "sanitized": True,
+               "mode": "live_isolated_qualification", "grant_id": grant,
+               "candidate_sha": SOURCE, "current_production_sha": "b" * 40,
+               "sequence": 8, "handoff_sha256": digest, "authorization_digest": digest,
+               "recovery_authorization_digest": digest, "phase": "committed",
+               "status": "committed", "runtime_convergence": "confirmed",
+               "qualification_execution": True, "production_execution": False,
+               "claim_observed": True, "health": {"healthy": True, "consecutive_observations": 3}}
+    manifest = {"candidate_sha": SOURCE, "baseline_sha": "b" * 40, "status": "PASS",
+                "cutover": {"status": "PASS", "owner": {"status": "committed",
+                    "generation": {"source_commit": SOURCE, "handoff_sha256": digest,
+                                   "runtime_convergence": "confirmed"}}}}
+    return journal, manifest, {"grant_id": grant}
+
+
+def test_residual_native_journal_terminal_preserves_controller_outcome(residual_native_committed):
+    from dev_storage_controller_recovery import journal_disposition
+    journal, manifest, intent = residual_native_committed
+    assert journal_disposition(journal, manifest, intent) == "candidate_committed"
+    manifest.update(status="BLOCKED", recovery={"status": "NOT_RUN", "reason_code": "already_terminal",
+                    "owner": {"status": "already_terminal", "disposition": "candidate_committed"}})
+    assert journal_disposition(journal, manifest, intent) == "candidate_committed"
+    assert manifest["status"] == "BLOCKED"
+
+
+@pytest.mark.parametrize("field,replacement", [
+    ("phase", "manual_recovery_required"), ("status", "blocked"),
+    ("grant_id", "f" * 32), ("candidate_sha", "f" * 40),
+    ("runtime_convergence", "uncertain"), ("production_execution", True),
+    ("health", {"healthy": True, "consecutive_observations": 1}),
+])
+def test_residual_native_journal_refuses_conflicting_terminal(residual_native_committed, field, replacement):
+    from dev_storage_controller_recovery import journal_disposition
+    journal, manifest, intent = residual_native_committed
+    journal[field] = replacement
+    with pytest.raises(p.PolicyError, match="P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED"):
+        journal_disposition(journal, manifest, intent)
+
+
+def test_residual_native_recovery_requires_original_owner_and_finalized_claim(residual_native_committed):
+    from dev_storage_controller_recovery import journal_disposition
+    journal, manifest, intent = residual_native_committed
+    journal.update(phase="rolled_back", status="rolled_back",
+                   recovery_disposition="recovery_completed_and_verified",
+                   grant_finalization={"status": "failed_grant_finalized", "grant_id_present": True,
+                                       "finalization": "failed", "sanitized": True})
+    manifest["recovery"] = {"status": "PASS", "owner": {"status": "rolled_back",
+        "disposition": "recovery_completed_and_verified"}, "newer_writes": {"state": "not_executed"}}
+    assert journal_disposition(journal, manifest, intent) == "recovery_completed_and_verified"
+    manifest["recovery"]["newer_writes"]["state"] = "blocked"
+    with pytest.raises(p.PolicyError, match="P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED"):
+        journal_disposition(journal, manifest, intent)

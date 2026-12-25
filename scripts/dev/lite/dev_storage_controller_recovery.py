@@ -1,12 +1,14 @@
-"""Controller-owned pre-cutover terminal replay; no native promotion authority.
+"""Controller-owned terminal replay; no native promotion authority.
 
-The controller is multi-invocation. Its persistent R03 evidence directory is
-an exact cooperative invocation lease and immutable owner/terminal binding,
-not a new execution journal. Only fresh canonical controller runs opt in.
-Native cutover/recovery involvement and root removal are deliberately fenced.
+The persistent R03 evidence directory supplies a cooperative invocation
+lease and immutable owner/terminal binding, not an execution journal.
+Native effects are verified against the exact original grant journal.
+Only fresh canonical controller runs opt in; removed roots remain fenced
+until a durable, independently bound removal projection is available.
 """
 from contextlib import contextmanager, ExitStack
 from contextvars import ContextVar
+import fcntl
 import os
 from pathlib import Path
 import re
@@ -14,7 +16,7 @@ import re
 import dev_storage_policy as p
 import dev_storage_child_session as children
 from dev_storage_authority import workspace_identity, reject_tracked
-from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, open_member
 from dev_storage_receipts import record, atomic_record, lock, exists
 from dev_storage_p5_recovery import binding_digest, source_fence, wrapper_active
 from dev_storage_runtime_recovery import component_proof
@@ -27,7 +29,82 @@ SOURCES = ".pocketlab-dev/qualification-components/sources"
 OWNER = "owner.json"
 READY = "p5-recovery-ready.json"
 NATIVE = "native-effects-started.json"
+ACTIVATION = "native-activation-started.json"
+NATIVE_STATE = "candidate-review/state"
+NATIVE_SCHEMA = "p5-r03-controller-native-intent"
 CONTEXT = ContextVar("p5_r03_controller_invocation", default=None)
+
+
+def journal_disposition(journal, manifest, intent):
+    """Classify only native-owner terminal states; no runtime authority.
+
+    The native journal is the authority for the terminal transition. The
+    controller's observed original outcome is a separate consistency check.
+    A terminal acknowledgement never upgrades a prior qualification result.
+    """
+    invalid = "P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED"
+    if (journal.get("schema") != "pocketlab.backend-promotion-journal/v1"
+            or journal.get("sanitized") is not True
+            or journal.get("mode") != "live_isolated_qualification"
+            or journal.get("grant_id") != intent["grant_id"]
+            or journal.get("candidate_sha") != manifest["candidate_sha"]
+            or journal.get("current_production_sha") != manifest["baseline_sha"]
+            or type(journal.get("sequence")) is not int or journal["sequence"] < 1
+            or journal.get("production_execution") is True
+            or any(not isinstance(journal.get(key), str)
+                   or not re.fullmatch(r"[a-f0-9]{64}", journal[key])
+                   for key in ("handoff_sha256", "authorization_digest",
+                               "recovery_authorization_digest"))):
+        raise p.PolicyError(invalid)
+    pair = journal.get("phase"), journal.get("status")
+    recovery = manifest.get("recovery") or {}
+    recovery_owner = recovery.get("owner") or {}
+    health = journal.get("health") or {}
+    healthy = (health.get("healthy") is True
+               and type(health.get("consecutive_observations")) is int
+               and health["consecutive_observations"] >= 3)
+    if pair == ("committed", "committed"):
+        cutover = manifest.get("cutover") or {}
+        cutover_owner = cutover.get("owner") or {}
+        generation = cutover_owner.get("generation") or {}
+        if (cutover.get("status") != "PASS" or cutover_owner.get("status") != "committed"
+                or generation.get("source_commit") != manifest["candidate_sha"]
+                or generation.get("handoff_sha256") != journal["handoff_sha256"]
+                or generation.get("runtime_convergence") != "confirmed"
+                or journal.get("runtime_convergence") != "confirmed"
+                or journal.get("production_execution") is not False
+                or journal.get("qualification_execution") is not True
+                or journal.get("claim_observed") is not True or not healthy
+                or (recovery and not (recovery.get("status") == "NOT_RUN"
+                                      and recovery.get("reason_code") == "already_terminal"
+                                      and recovery_owner.get("disposition") == "candidate_committed"))):
+            raise p.PolicyError(invalid)
+        return "candidate_committed"
+    if pair == ("rolled_back", "rolled_back"):
+        finalization = journal.get("grant_finalization") or {}
+        if (recovery.get("status") != "PASS" or recovery_owner.get("status") != "rolled_back"
+                or recovery_owner.get("disposition") != "recovery_completed_and_verified"
+                or journal.get("recovery_disposition") != "recovery_completed_and_verified"
+                or finalization.get("status") != "failed_grant_finalized"
+                or finalization.get("grant_id_present") is not True
+                or finalization.get("finalization") != "failed"
+                or finalization.get("sanitized") is not True or not healthy
+                or (recovery.get("newer_writes") or {}).get("state") == "blocked"):
+            raise p.PolicyError(invalid)
+        return "recovery_completed_and_verified"
+    # A journal's abort alone cannot prove a claimed grant was finalized.
+    # Keep ambiguous pre-cutover aborts with claims protected.
+    if pair == ("aborted_before_checkpoint", "aborted"):
+        if (recovery.get("status") == "NOT_RUN"
+                and recovery.get("reason_code") == "no_cutover_observed"
+                and recovery_owner.get("status") == "aborted"
+                and recovery_owner.get("disposition") == "no_cutover_observed"
+                and journal.get("recovery_disposition") == "no_cutover_observed"
+                and journal.get("claim_observed") is not True
+                and journal.get("grant_finalization") is None
+                and journal.get("grant_finalization_status") is None):
+            return "no_cutover_observed"
+    raise p.PolicyError(invalid)
 
 
 class ControllerOwner:
@@ -136,7 +213,7 @@ class ControllerOwner:
                 return self.manifest(fd, value)
 
     @contextmanager
-    def invocation(self, run, *, native=False):
+    def invocation(self, run):
         from dev_storage_reservation import gate, current, exact, fence_p3
         from dev_storage_p5_recovery import qualification_fence
         qualification_fence()
@@ -154,22 +231,106 @@ class ControllerOwner:
                 current_run = self.manifest(fd, value)
                 if current_run["phase"] == "cleaned" or exists(fd, READY):
                     raise p.PolicyError("P5_R03_CONTROLLER_ALREADY_FINALIZED")
-                if native and not exists(fd, NATIVE):
-                    atomic_record(fd, NATIVE, {"run_id": run["run_id"], "reservation_id": value["reservation_id"],
-                                                "execution_authorization": False})
             token = CONTEXT.set((self.root, fd, value))
             try:
                 yield current_run
             finally:
                 CONTEXT.reset(token)
 
+    @contextmanager
+    def native_state(self, fd, value, manifest):
+        if (manifest.get("candidate_review") or {}).get("state") != NATIVE_STATE:
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        owner = record(fd, OWNER, "p5-r03-controller-owner")
+        with absolute_dir(self.native_root(owner)) as native, relative_dir(native, NATIVE_STATE) as state:
+            info = os.fstat(state)
+            if info.st_uid != os.geteuid() or info.st_mode & 0o022:
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            yield state
+
+    def expected_intent(self, fd, value, manifest, grant, stage):
+        if not isinstance(grant, str) or not re.fullmatch(r"[a-f0-9]{32}", grant):
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        with self.native_state(fd, value, manifest) as state:
+            return {"schema_version": "pocketlab-lite.p5-r03-controller-native-intent/v1",
+                    "run_id": value["recovery"]["run_id"], "reservation_id": value["reservation_id"],
+                    "binding_digest": binding_digest(value), "grant_id": grant,
+                    "state_digest": p.digest(identity(state)), "stage": stage,
+                    "execution_authorization": False}
+
+    def mark_native(self, fd, value, grant, *, activation=False):
+        manifest = self.manifest(fd, value)
+        expected = self.expected_intent(fd, value, manifest, grant, "prepare")
+        if exists(fd, NATIVE):
+            if record(fd, NATIVE, NATIVE_SCHEMA) != expected:
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        elif activation:
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        else:
+            atomic_record(fd, NATIVE, expected, schema=NATIVE_SCHEMA)
+        if activation:
+            active = {**expected, "stage": "activation"}
+            if exists(fd, ACTIVATION):
+                if record(fd, ACTIVATION, NATIVE_SCHEMA) != active:
+                    raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            else:
+                atomic_record(fd, ACTIVATION, active, schema=NATIVE_SCHEMA)
+
+    def native_proof(self, fd, value, manifest):
+        if not exists(fd, NATIVE):
+            if exists(fd, ACTIVATION) or manifest.get("cutover") or manifest.get("recovery"):
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            return {"disposition": "not_started"}
+        # Historical marker-only receipts cannot establish operation lineage.
+        intent = record(fd, NATIVE)
+        expected = self.expected_intent(fd, value, manifest, intent.get("grant_id"), "prepare")
+        if intent != expected:
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        p.validate_schema(NATIVE_SCHEMA, intent)
+        activated = exists(fd, ACTIVATION)
+        if activated and record(fd, ACTIVATION, NATIVE_SCHEMA) != {**intent, "stage": "activation"}:
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        with self.native_state(fd, value, manifest) as state:
+            if p.digest(identity(state)) != intent["state_digest"]:
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            # Read only the exact grant journal, never scan other grants.
+            # A native prepare/activation still holding the original lock
+            # is not a terminal owner. Never create or truncate that lock.
+            journal = None
+            grant_directory = False
+            try:
+                with relative_dir(state, "backend-runtime") as backend, ExitStack() as stack:
+                    if exists(backend, "promotion.lock"):
+                        lease = stack.enter_context(open_member(backend, "promotion.lock"))
+                        info = os.fstat(lease)
+                        if info.st_uid != os.geteuid() or info.st_nlink != 1 or info.st_mode & 0o022:
+                            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+                        try:
+                            fcntl.flock(lease, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                        except BlockingIOError as exc:
+                            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED") from exc
+                    try:
+                        with relative_dir(backend, "promotions/" + intent["grant_id"]) as grant:
+                            grant_directory = True
+                            journal = record(grant, "journal.json")
+                    except FileNotFoundError:
+                        pass
+            except FileNotFoundError:
+                pass
+            if not activated:
+                if grant_directory or journal is not None or manifest.get("recovery"):
+                    raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+                return {"disposition": "activation_not_started", "intent_digest": p.digest(intent)}
+            if journal is None:
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            disposition = journal_disposition(journal, manifest, intent)
+            return {"disposition": disposition, "intent_digest": p.digest(intent),
+                    "journal_digest": p.digest(journal)}
+
     def terminal(self, fd, value):
         manifest = self.manifest(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
-        if exists(fd, NATIVE):
-            # Even a later process exit or cleanup cannot independently
-            # resolve a native operation. Keep the original scoped owner.
-            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+        native_proof = self.native_proof(fd, value, manifest)
         if manifest["phase"] != "cleaned" or manifest["next_action"] != "none":
             raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
         cleanup = manifest["cleanup"]
@@ -182,7 +343,6 @@ class ControllerOwner:
                 or cleanup["root_removed"] is not False
                 or cleanup["qualification_status"] != manifest["status"]
                 or cleanup["prior_status"] != manifest["status"]
-                or manifest.get("cutover") or manifest.get("recovery")
                 or components["run_id"] != owner["run_id"] or components["producer_id"] != value["producer_id"]
                 or components["source_commit"] != owner["source_commit"] or components["source_tree"] != owner["source_tree"]
                 or components["root_owner_digest"] != owner["root_owner_digest"]
@@ -201,7 +361,7 @@ class ControllerOwner:
                 or source["services_stopped"] is not True):
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
         terminal = {"run_id": owner["run_id"], "cleanup": cleanup}
-        return terminal, p.digest([manifest, source]), manifest["status"]
+        return terminal, p.digest([manifest, source, native_proof]), manifest["status"]
 
     def expected_ready(self, fd, value, finalizer):
         terminal, effects, outcome = self.terminal(fd, value)
@@ -285,6 +445,47 @@ def require_invocation(run):
                 or value["source_head"] != run.get("candidate_sha")
                 or str(root / RUNS / value["recovery"]["run_id"]) != run.get("run_root")):
             raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
+
+
+def mark_native_operation(run, grant, *, activation=False):
+    if not run.get("p5_r03"):
+        return
+    require_invocation(run)
+    root, fd, value = CONTEXT.get()
+    ControllerOwner(root).mark_native(fd, value, grant, activation=activation)
+
+
+def require_recovery_lineage(run, journal):
+    if not run.get("p5_r03"):
+        return
+    require_invocation(run)
+    root, fd, value = CONTEXT.get()
+    owner = ControllerOwner(root)
+    manifest = owner.manifest(fd, value)
+    intent = record(fd, NATIVE, NATIVE_SCHEMA)
+    expected = owner.expected_intent(fd, value, manifest, intent["grant_id"], "prepare")
+    if (intent != expected
+            or record(fd, ACTIVATION, NATIVE_SCHEMA) != {**intent, "stage": "activation"}
+            or Path(journal) != root / RUNS / run["run_id"] / NATIVE_STATE /
+               "backend-runtime" / "promotions" / intent["grant_id"] / "journal.json"):
+        raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+
+
+def require_native_terminal(run):
+    if not run.get("p5_r03"):
+        return
+    require_invocation(run)
+    root, fd, value = CONTEXT.get()
+    owner = ControllerOwner(root)
+    owner.native_proof(fd, value, owner.manifest(fd, value))
+
+
+def require_candidate_state_replaceable(run):
+    if run.get("p5_r03"):
+        require_invocation(run)
+        _, fd, _ = CONTEXT.get()
+        if exists(fd, NATIVE) or exists(fd, ACTIVATION):
+            raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
 
 
 def publish_cleanup_ready(root, run):
