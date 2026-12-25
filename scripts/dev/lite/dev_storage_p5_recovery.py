@@ -20,7 +20,8 @@ from dev_storage_authority import workspace_identity
 ROUTE = "browser-owner/v1"
 ROUTES = {"browser": ROUTE, "source-package": "package-owner/v1",
           "cache-generation": "cache-owner/v1", "docs": "docs-owner/v1",
-          "release-dry-run": "release-owner/v1", "coordinated-runtime": "runtime-owner/v1"}
+          "release-dry-run": "release-owner/v1", "coordinated-runtime": "runtime-owner/v1",
+          "qualification-controller": "controller-owner/v1"}
 VERSION = "p5-r03/v1"
 ID = re.compile(r"^[a-f0-9]{32}$")
 PENDING = ".next-reservation"
@@ -68,7 +69,7 @@ def new_descriptor(value, scope):
             raise p.PolicyError("P5_R03_RELEASE_SCOPE_INVALID")
         run, boot, pid, ticks = scope
     else:
-        pattern = r"[a-f0-9]{24}" if producer == "coordinated-runtime" else ID.pattern
+        pattern = r"[a-f0-9]{24}" if producer in {"coordinated-runtime", "qualification-controller"} else ID.pattern
         if not isinstance(scope, str) or not re.fullmatch(pattern, scope):
             raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
         run, boot, pid, ticks = scope, children.boot_identity(), os.getpid(), None
@@ -89,7 +90,7 @@ def validate_descriptor(value):
             or value["producer_id"] != reservations.canonical_producer(value["producer"])
             or value["scope"] != p.digest(invocation_scope(d))
             or (not release_version(d["run_id"]) if d["route"] == "release-owner/v1"
-                else not re.fullmatch(r"[a-f0-9]{24}" if d["route"] == "runtime-owner/v1" else ID.pattern,
+                else not re.fullmatch(r"[a-f0-9]{24}" if d["route"] in {"runtime-owner/v1", "controller-owner/v1"} else ID.pattern,
                                       d["run_id"]))
             or (d["owner_digest"] is None) != (d["root_digest"] is None)
             or (value["state"] == "completed" and d["owner_digest"] is None)):
@@ -119,6 +120,9 @@ def adapter(value, root=None):
     if value["recovery"]["route"] == "runtime-owner/v1":
         from dev_storage_runtime_recovery import RuntimeOwner
         return RuntimeOwner(root)
+    if value["recovery"]["route"] == "controller-owner/v1":
+        from dev_storage_controller_recovery import ControllerOwner
+        return ControllerOwner(root)
     raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
 
 
@@ -238,9 +242,11 @@ def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=
     if normal_terminal is None:
         if active:
             raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
-    elif not active or not wrapper_authorized(value):
+    elif not hasattr(owner_adapter, "authorize_finalizer") and (not active or not wrapper_authorized(value)):
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
     with owner_adapter.open_run(root, value) as owned:
+        if hasattr(owner_adapter, "authorize_finalizer"):
+            owner_adapter.authorize_finalizer(owned, value, normal=normal_terminal is not None)
         if (finalize_incomplete and normal_terminal is None and value["state"] == "active"
                 and not exists(owned, owner_adapter.READY)):
             if exists(fd, PENDING) or not hasattr(owner_adapter, "finalize_incomplete"):
@@ -281,6 +287,8 @@ def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=
         source_fence(root, value)
         if wrapper_active(value) != active:
             raise p.PolicyError("P5_R03_WRAPPER_STATE_CHANGED")
+        if hasattr(owner_adapter, "authorize_finalizer"):
+            owner_adapter.authorize_finalizer(owned, value, normal=normal_terminal is not None)
         if pending:
             os.replace(PENDING, reservations.SLOT, src_dir_fd=fd, dst_dir_fd=fd)
             os.fsync(fd)
@@ -326,6 +334,8 @@ def inspect(root):
                     gate_stable(root, fd, value)
                     return result(value, "stopped_incomplete", "P5_R03_FINALIZATION_MISSING",
                                   "producer_owner_review")
+                if hasattr(owner_adapter, "authorize_finalizer"):
+                    owner_adapter.authorize_finalizer(owned, value, normal=False)
                 terminal = owner_adapter.verified_ready(owned, value)
                 pending_matches(fd, settled_value(value, terminal))
                 owner_adapter.check_locator(root, value, owned)
