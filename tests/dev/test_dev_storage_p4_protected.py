@@ -182,7 +182,8 @@ def test_managed_cache_generation_retains_protected_proof(tmp_path, monkeypatch)
     from test_dev_storage_p4_authority import _r01_real_git
     _r01_real_git(tmp_path, {"fixture.txt": "isolated source\n"})
     import dev_storage_cache_payload as payload
-    monkeypatch.setattr(payload, "source_binding", lambda root: ("a" * 40, "b" * 40))
+    source = payload.source_binding(tmp_path)
+    monkeypatch.setattr(payload, "source_binding", lambda root: source)
     monkeypatch.setattr(payload, "reject_tracked", lambda path: None)
     monkeypatch.setattr(generation.tools, "is_termux", lambda: False)
     monkeypatch.setattr(generation.tools, "arch_id", lambda: "amd64")
