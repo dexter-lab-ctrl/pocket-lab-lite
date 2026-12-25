@@ -142,7 +142,7 @@ def notify_many(root, *namespaces):
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("command", choices=("preflight", "guard", "notify-release", "complete-release"))
+    cli.add_argument("command", choices=("preflight", "guard", "notify-release", "bind-release", "complete-release"))
     cli.add_argument("--producer", choices=sorted(PRODUCERS), default="release-dry-run")
     cli.add_argument("--reservation")
     cli.add_argument("--version")
@@ -152,7 +152,7 @@ def main(argv=None):
         if args.command == "notify-release":
             notify_many(p.ROOT, "releases", "developer-packages")
             return 0
-        if args.command in {"guard", "complete-release"}:
+        if args.command in {"guard", "bind-release", "complete-release"}:
             from dev_storage_child_session import process, boot_identity
             if (not args.version or not p.safe_path(args.version) or "/" in args.version
                     or args.version == "p4-developer-packages" or not args.caller_pid
@@ -177,6 +177,21 @@ def main(argv=None):
             else:
                 raise p.PolicyError("P5_RELEASE_CALLER_UNAVAILABLE")
             release_scope = [args.version, boot_identity(), args.caller_pid, owner["start_ticks"]]
+        if args.command == "bind-release":
+            from dev_storage_release_recovery import ReleaseOwner
+            from dev_storage_p5_recovery import bind_owner
+            from dev_storage_reservation import gate, current, exact
+            with gate(p.ROOT, shared=True) as (fd, workspace):
+                value = current(fd, workspace)
+                exact(value, "release-dry-run", args.reservation, release_scope)
+                if "recovery" not in value:
+                    raise p.PolicyError("P5_R03_RELEASE_SCOPE_INVALID")
+            ReleaseOwner(p.ROOT).capture_owner(release_scope)
+            bind_owner(p.ROOT, args.reservation, release_scope, producer="release-dry-run")
+            recheck(p.ROOT, "release-dry-run", {"reservation_id": args.reservation},
+                    [p.ROOT / ".pocketlab-dev/releases" / args.version, p.ROOT / "dist",
+                     *tool_paths(npm=True, temporary=True)], scope=release_scope)
+            return 0
         if args.command == "complete-release":
             from dev_storage_fs import read_bounded
             from dev_storage_reservation import complete as finalize
@@ -190,6 +205,19 @@ def main(argv=None):
             with absolute_dir(p.ROOT) as fd:
                 canonical = read_bounded(fd, "checksums.txt", 4096, private=False)
             import hashlib
+            from dev_storage_reservation import gate, current, exact
+            from dev_storage_p5_recovery import wrapper_active, wrapper_authorized, source_fence
+            from dev_storage_release_recovery import ReleaseOwner
+            with gate(p.ROOT, shared=True) as (fd, workspace):
+                value = current(fd, workspace)
+                exact(value, "release-dry-run", args.reservation, release_scope)
+                if "recovery" in value:
+                    source_fence(p.ROOT, value)
+                    if not wrapper_active(value) or not wrapper_authorized(value):
+                        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+                    adapter = ReleaseOwner(p.ROOT)
+                    with adapter.open_run(p.ROOT, value) as owned:
+                        adapter.publish_ready(owned, value)
             finalize(p.ROOT, "release-dry-run", args.reservation,
                      {"output_checksums": hashlib.sha256(checksum).hexdigest(),
                       "canonical_checksums": hashlib.sha256(canonical).hexdigest()}, scope=release_scope)
@@ -202,7 +230,7 @@ def main(argv=None):
                 raise p.PolicyError("P5_RELEASE_OUTPUT_ALREADY_EXISTS")
             result = require_if_selected(p.ROOT, args.producer,
                 [output, p.ROOT / "dist", *tool_paths(npm=True, temporary=True)],
-                scope=release_scope)
+                scope=release_scope, recovery=True)
             print(result["reservation_id"])
             return 0
         else:

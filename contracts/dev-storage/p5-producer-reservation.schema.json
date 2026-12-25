@@ -140,12 +140,13 @@
             "browser-owner/v1",
             "package-owner/v1",
             "cache-owner/v1",
-            "docs-owner/v1"
+            "docs-owner/v1",
+            "release-owner/v1"
           ]
         },
         "run_id": {
           "type": "string",
-          "pattern": "^[a-f0-9]{32}$"
+          "pattern": "^[A-Za-z0-9_.@-]{1,128}$"
         },
         "boot": {
           "type": "string",
@@ -205,6 +206,9 @@
                 "properties": {
                   "route": {
                     "const": "browser-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
                   }
                 }
               }
@@ -222,6 +226,9 @@
                 "properties": {
                   "route": {
                     "const": "package-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
                   }
                 }
               }
@@ -239,6 +246,9 @@
                 "properties": {
                   "route": {
                     "const": "cache-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
                   }
                 }
               }
@@ -256,6 +266,29 @@
                 "properties": {
                   "route": {
                     "const": "docs-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "release-dry-run"
+              },
+              "producer_id": {
+                "const": "release-dry-run"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "release-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,128}$"
                   }
                 }
               }

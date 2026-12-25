@@ -19,32 +19,76 @@ from dev_storage_authority import workspace_identity
 
 ROUTE = "browser-owner/v1"
 ROUTES = {"browser": ROUTE, "source-package": "package-owner/v1",
-          "cache-generation": "cache-owner/v1", "docs": "docs-owner/v1"}
+          "cache-generation": "cache-owner/v1", "docs": "docs-owner/v1",
+          "release-dry-run": "release-owner/v1"}
 VERSION = "p5-r03/v1"
 ID = re.compile(r"^[a-f0-9]{32}$")
 PENDING = ".next-reservation"
 
 
-def new_descriptor(value, scope):
-    if (value["producer"] not in ROUTES or not isinstance(scope, str)
-            or not ID.fullmatch(scope)):
-        raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
-    pid = os.getpid()
-    owner = children.process(pid)
-    if not owner or owner["zombie"] or pid <= 1:
-        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
-    return {"version": VERSION, "route": ROUTES[value["producer"]], "run_id": scope,
-            "boot": children.boot_identity(), "pid": pid,
-            "start_ticks": owner["start_ticks"], "owner_digest": None,
-            "root_digest": None}
+def release_version(version):
+    return (p.safe_path(version) and "/" not in version
+            and version != "p4-developer-packages")
 
+
+def invocation_scope(d):
+    if d["route"] == "release-owner/v1":
+        return [d["run_id"], d["boot"], d["pid"], d["start_ticks"]]
+    return d["run_id"]
+
+
+def wrapper_authorized(value):
+    d = value["recovery"]
+    if d["route"] != "release-owner/v1":
+        return d["pid"] == os.getpid()
+    # The fixed release CLI executes as a child of the original shell.
+    # A supplied PID alone cannot authorize its normal owner callback.
+    current = os.getppid()
+    for _ in range(16):
+        if current == d["pid"]:
+            return True
+        with open("/proc/" + str(current) + "/stat", "rb") as stream:
+            raw = stream.read(8193)
+        if len(raw) > 8192:
+            break
+        current = int(raw.rsplit(b")", 1)[1].split()[1])
+        if current <= 1:
+            break
+    return False
+
+
+def new_descriptor(value, scope):
+    producer = value["producer"]
+    if producer not in ROUTES:
+        raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
+    if producer == "release-dry-run":
+        if (not isinstance(scope, list) or len(scope) != 4 or not release_version(scope[0])
+                or scope[1] != children.boot_identity() or type(scope[2]) is not int
+                or type(scope[3]) is not int):
+            raise p.PolicyError("P5_R03_RELEASE_SCOPE_INVALID")
+        run, boot, pid, ticks = scope
+    else:
+        if not isinstance(scope, str) or not ID.fullmatch(scope):
+            raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
+        run, boot, pid, ticks = scope, children.boot_identity(), os.getpid(), None
+    owner = children.process(pid)
+    if not owner or owner["zombie"] or pid <= 1 or (ticks is not None and ticks != owner["start_ticks"]):
+        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+    descriptor = {"version": VERSION, "route": ROUTES[producer], "run_id": run,
+                  "boot": boot, "pid": pid, "start_ticks": owner["start_ticks"],
+                  "owner_digest": None, "root_digest": None}
+    if not wrapper_authorized({"recovery": descriptor}):
+        raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+    return descriptor
 
 def validate_descriptor(value):
     d = value["recovery"]
     if (d["version"] != VERSION or value["producer"] not in ROUTES
             or d["route"] != ROUTES[value["producer"]]
             or value["producer_id"] != reservations.canonical_producer(value["producer"])
-            or value["scope"] != p.digest(d["run_id"])
+            or value["scope"] != p.digest(invocation_scope(d))
+            or (not release_version(d["run_id"]) if d["route"] == "release-owner/v1"
+                else not ID.fullmatch(d["run_id"]))
             or (d["owner_digest"] is None) != (d["root_digest"] is None)
             or (value["state"] == "completed" and d["owner_digest"] is None)):
         raise p.PolicyError("P5_R03_DESCRIPTOR_INVALID")
@@ -67,6 +111,9 @@ def adapter(value, root=None):
     if value["recovery"]["route"] == "docs-owner/v1":
         from dev_storage_docs_recovery import DocsOwner
         return DocsOwner(root)
+    if value["recovery"]["route"] == "release-owner/v1":
+        from dev_storage_release_recovery import ReleaseOwner
+        return ReleaseOwner(root)
     raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
 
 
@@ -117,7 +164,7 @@ def bind_owner(root, token, run, *, producer="browser"):
         source_fence(root, value)
         reservations.fence_p3(root)
         d = value["recovery"]
-        if (d["run_id"] != run or d["pid"] != os.getpid()
+        if (invocation_scope(d) != run or not wrapper_authorized(value)
                 or not wrapper_active(value) or d["owner_digest"] is not None):
             raise p.PolicyError("P5_R03_OWNER_BINDING_INVALID")
         owner_adapter = adapter(value, root)
@@ -186,7 +233,7 @@ def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=
     if normal_terminal is None:
         if active:
             raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
-    elif not active or value["recovery"]["pid"] != os.getpid():
+    elif not active or not wrapper_authorized(value):
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
     with owner_adapter.open_run(root, value) as owned:
         if (finalize_incomplete and normal_terminal is None and value["state"] == "active"
