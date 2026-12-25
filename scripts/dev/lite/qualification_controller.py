@@ -1502,6 +1502,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         ControllerOwner(repo).capture(run_id, root, candidate, baseline,
                                       _git(repo, "rev-parse", candidate + "^{tree}"), storage_owner)
         bind_owner(repo, reservation["reservation_id"], run_id, producer="qualification-controller")
+        from dev_storage_admission import recheck
+        recheck(repo, "qualification-controller", reservation, storage_paths, scope=run_id)
     evidence = (evidence_dir or root / "evidence").expanduser().resolve()
     try:
         evidence.relative_to(root)

@@ -1,14 +1,13 @@
 """R03 coordinated-runtime preflight replay; no runtime operational authority.
 
 The existing P4 provenance survives temporary root removal. Only the default
-report route participates. Reopen the same configured scratch parent, not an
-arbitrary persisted absolute path. No cutover, restore, process stop or retry.
+report route participates. Reopen the immutable producer-bound scratch parent
+and verify its native identity; no caller-supplied recovery path. No cutover, restore, process stop or retry.
 """
 from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
-import tempfile
 
 import dev_storage_policy as p
 from dev_storage_authority import workspace_identity
@@ -57,8 +56,8 @@ class RuntimeOwner:
                     yield fd
 
     def capture(self, run, runtime_root):
-        scratch = Path(tempfile.gettempdir()).absolute()
-        if runtime_root.parent != scratch or not re.fullmatch(r"pocketlab-coordinated-runtime-[a-z0-9_]{8}", runtime_root.name):
+        scratch = runtime_root.parent
+        if not scratch.is_absolute() or not re.fullmatch(r"pocketlab-coordinated-runtime-[a-z0-9_]{8}", runtime_root.name):
             raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
         with absolute_dir(scratch) as parent, relative_dir(parent, runtime_root.name, private=True) as owned:
             with absolute_dir(self.root) as repo, relative_dir(repo, provenance.NAMESPACE + "/" + run, private=True) as fd, lock(fd):
@@ -67,7 +66,7 @@ class RuntimeOwner:
                     raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
                 locator = {"schema_version": "pocketlab-lite.p5-r03-runtime-locator/v1",
                            "run_id": run, "owner_digest": p.digest(owner),
-                           "scratch_digest": p.digest(str(scratch)),
+                           "scratch_path": str(scratch), "scratch_digest": p.digest(str(scratch)),
                            "parent_digest": p.digest(identity(parent)),
                            "leaf": runtime_root.name, "filesystem_digest": p.digest({"device": identity(owned)["device"]}),
                            "execution_authorization": False}
@@ -103,8 +102,9 @@ class RuntimeOwner:
     def runtime_root(self, fd, value, *, removed):
         locator = record(fd, LOCATOR, "p5-r03-runtime-locator")
         owner = record(fd, "owner.json", "p4-coordinated-run")
-        scratch = Path(tempfile.gettempdir()).absolute()
-        if p.digest(str(scratch)) != locator["scratch_digest"]:
+        scratch = Path(locator["scratch_path"])
+        if (not scratch.is_absolute() or ".." in scratch.parts
+                or p.digest(str(scratch)) != locator["scratch_digest"]):
             raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
         with absolute_dir(scratch) as parent:
             if p.digest(identity(parent)) != locator["parent_digest"]:

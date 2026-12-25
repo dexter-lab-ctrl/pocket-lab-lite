@@ -165,7 +165,10 @@ class DocsOwner:
                 raise p.PolicyError("P5_R03_DOCS_CLEANUP_UNPROVEN")
         elif test["status"] in {"failed", "interrupted"}:
             if (state != test["status"] or type(test["exit_code"]) is not int
-                    or test["exit_code"] == 0 or cleanup["status"] != "preserved-diagnostics"
+                    or test["exit_code"] == 0
+                    or (test["signal"] is not None if test["status"] == "failed"
+                        else type(test["signal"]) is not int or test["signal"] not in {2, 15})
+                    or cleanup["status"] != "preserved-diagnostics"
                     or cleanup["removed_owned_scratch"] is not False
                     or terminal["diagnostics_preserved"] is not True):
                 raise p.PolicyError("P5_R03_DOCS_CLEANUP_UNPROVEN")

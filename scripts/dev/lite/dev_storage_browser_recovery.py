@@ -75,15 +75,16 @@ def terminal_record(fd, value):
     d = value["recovery"]
     terminal = record(fd, "terminal.json", "p4-browser-run")
     code = terminal["exit_code"]
+    interrupted = terminal["outcome"] == "interrupted"
     if (terminal["record_type"] != "terminal" or terminal["run_id"] != d["run_id"]
             or terminal["producer_id"] != value["producer_id"]
             or terminal["owner_digest"] != d["owner_digest"]
-            or type(code) is not int
-            or terminal["outcome"] != ("success" if code == 0 else "failed")
+            or (code is not None if interrupted else
+                type(code) is not int or terminal["outcome"] != ("success" if code == 0 else "failed"))
             or not terminal.get("child_terminal_digest")):
         raise p.PolicyError("P5_R03_TERMINAL_BINDING_INVALID")
     end = drain(fd, value, terminal["child_terminal_digest"])
-    if (end["exit_code"] != code
+    if ((not interrupted and end["exit_code"] != code)
             or p.instant(terminal["completed_at"]) < p.instant(end["at"])):
         raise p.PolicyError("P5_R03_TERMINAL_DRAIN_CONFLICT")
     return terminal
@@ -129,6 +130,16 @@ def prove_stopped_incomplete(fd, value):
                 raise p.PolicyError("P5_R03_TERMINAL_BINDING_INVALID")
         else:
             terminal_record(fd, value)
+
+
+def finalize_incomplete(fd, value):
+    # An existing interrupted terminal and its exact drain are required.
+    # This publishes only the R03 readiness marker, never a new terminal,
+    # cleanup operation, report deletion or inferred success.
+    terminal = terminal_record(fd, value)
+    if terminal["outcome"] != "interrupted":
+        raise p.PolicyError("P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED")
+    atomic_record(fd, READY, ready_record(value, terminal), schema="p5-r03-browser-ready")
 
 
 def notify(root):

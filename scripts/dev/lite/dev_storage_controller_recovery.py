@@ -214,6 +214,10 @@ class ControllerOwner:
         atomic_record(fd, READY, body, schema="p5-r03-controller-ready")
 
     def authorize_finalizer(self, fd, value, *, normal):
+        if not exists(fd, READY):
+            if exists(fd, NATIVE):
+                raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+            raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
         ready = record(fd, READY, "p5-r03-controller-ready")
         process = children.process(ready["finalizer_pid"])
         if process is not None and process["start_ticks"] != ready["finalizer_start_ticks"]:

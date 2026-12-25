@@ -11,7 +11,8 @@
     "parent_digest",
     "leaf",
     "filesystem_digest",
-    "execution_authorization"
+    "execution_authorization",
+    "scratch_path"
   ],
   "properties": {
     "schema_version": {
@@ -43,6 +44,12 @@
     },
     "execution_authorization": {
       "const": false
+    },
+    "scratch_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^/"
     }
   }
 }

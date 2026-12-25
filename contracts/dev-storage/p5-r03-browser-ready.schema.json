@@ -30,7 +30,8 @@
     "outcome": {
       "enum": [
         "success",
-        "failed"
+        "failed",
+        "interrupted"
       ]
     },
     "execution_authorization": {

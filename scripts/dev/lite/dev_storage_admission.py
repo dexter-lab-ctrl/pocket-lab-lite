@@ -205,7 +205,7 @@ def main(argv=None):
             with absolute_dir(p.ROOT) as fd:
                 canonical = read_bounded(fd, "checksums.txt", 4096, private=False)
             import hashlib
-            from dev_storage_reservation import gate, current, exact
+            from dev_storage_reservation import gate, current, exact, fence_p3
             from dev_storage_p5_recovery import wrapper_active, wrapper_authorized, source_fence
             from dev_storage_release_recovery import ReleaseOwner
             with gate(p.ROOT, shared=True) as (fd, workspace):
@@ -213,11 +213,13 @@ def main(argv=None):
                 exact(value, "release-dry-run", args.reservation, release_scope)
                 if "recovery" in value:
                     source_fence(p.ROOT, value)
+                    fence_p3(p.ROOT)
                     if not wrapper_active(value) or not wrapper_authorized(value):
                         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
                     adapter = ReleaseOwner(p.ROOT)
                     with adapter.open_run(p.ROOT, value) as owned:
                         adapter.publish_ready(owned, value)
+            notify_many(p.ROOT, "releases", "developer-packages")
             finalize(p.ROOT, "release-dry-run", args.reservation,
                      {"output_checksums": hashlib.sha256(checksum).hexdigest(),
                       "canonical_checksums": hashlib.sha256(canonical).hexdigest()}, scope=release_scope)
