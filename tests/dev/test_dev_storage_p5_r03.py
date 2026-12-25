@@ -342,7 +342,8 @@ def test_r03_reason_registry_matches_source():
     known = set(schema["$defs"]["r03_reason_code"]["enum"])
     sources = (ROOT / "scripts/dev/lite/dev_storage_p5_recovery.py",
                ROOT / "scripts/dev/lite/dev_storage_browser_recovery.py",
-               ROOT / "scripts/dev/lite/dev_storage_artifact_recovery.py")
+               ROOT / "scripts/dev/lite/dev_storage_artifact_recovery.py",
+               ROOT / "scripts/dev/lite/dev_storage_docs_recovery.py")
     discovered = set()
     for path in sources:
         discovered.update(re.findall(r'"(P5_R03_[A-Z0-9_]+)"', path.read_text()))

@@ -73,7 +73,8 @@
         "success",
         "failed",
         "completed",
-        "verified"
+        "verified",
+        "interrupted"
       ]
     }
   },
@@ -109,11 +110,18 @@
         "P5_R03_BOOT_CHANGED",
         "P5_R03_CHILD_BINDING_INVALID",
         "P5_R03_DESCRIPTOR_INVALID",
+        "P5_R03_DOCS_CLEANUP_UNPROVEN",
+        "P5_R03_DOCS_DRAIN_CONFLICT",
+        "P5_R03_DOCS_MANIFEST_BUSY",
+        "P5_R03_DOCS_OWNER_SCOPE_INVALID",
+        "P5_R03_DOCS_SCRATCH_CHANGED",
+        "P5_R03_DOCS_TERMINAL_CONFLICT",
         "P5_R03_EVIDENCE_ACCESS_BLOCKED",
         "P5_R03_EVIDENCE_MALFORMED",
         "P5_R03_EVIDENCE_MISSING",
         "P5_R03_FINALIZATION_CONFLICT",
         "P5_R03_FINALIZATION_MISSING",
+        "P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED",
         "P5_R03_IO_UNCERTAIN",
         "P5_R03_LEGACY_OR_UNSUPPORTED",
         "P5_R03_NO_RESERVATION",

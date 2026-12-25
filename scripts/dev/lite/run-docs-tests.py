@@ -82,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     import uuid
     run_id = uuid.uuid4().hex
     storage_paths = [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch", *tool_paths(npm=True)]
-    reservation = require_if_selected(REPO_ROOT, "docs", storage_paths, scope=run_id)
+    reservation = require_if_selected(REPO_ROOT, "docs", storage_paths, scope=run_id, recovery=True)
     namespace = _playwright_namespace()
     manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True, reserved_run_id=run_id)
     manifest_path = Path(manifest["manifest_path"])
@@ -90,6 +90,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     persistent_evidence = Path(manifest["persistent_evidence_path"])
     persistent_reports = Path(manifest["persistent_reports_path"])
     persistent_diagnostics = Path(manifest["persistent_diagnostics_path"])
+    binding = None
+    if reservation.get("reservation_id"):
+        from dev_storage_docs_recovery import DocsOwner
+        from dev_storage_p5_recovery import bind_owner
+        DocsOwner(REPO_ROOT).capture_owner(run_id)
+        binding = bind_owner(REPO_ROOT, reservation["reservation_id"], run_id, producer="docs")
     child: subprocess.Popen[bytes] | None = None
     interrupted_signal: int | None = None
     previous = {}
@@ -222,7 +228,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             except (OSError, ValueError, KeyError, TypeError):
                 pass
         if drained:
-            complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id)
+            if binding is not None:
+                import dev_storage_policy as storage_policy
+                try:
+                    adapter = DocsOwner(REPO_ROOT)
+                    with adapter.open_run(REPO_ROOT, binding) as fd:
+                        adapter.publish_ready(fd, binding)
+                except (OSError, ValueError, KeyError, TypeError):
+                    # Never turn an unproven cleanup disposition into a
+                    # successful reservation settlement or change test exit.
+                    drained = False
+                    print("WARNING R03 documentation finalization unproven", file=sys.stderr)
+            if drained:
+                complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(

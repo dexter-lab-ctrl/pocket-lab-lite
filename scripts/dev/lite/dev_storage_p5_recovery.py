@@ -19,7 +19,7 @@ from dev_storage_authority import workspace_identity
 
 ROUTE = "browser-owner/v1"
 ROUTES = {"browser": ROUTE, "source-package": "package-owner/v1",
-          "cache-generation": "cache-owner/v1"}
+          "cache-generation": "cache-owner/v1", "docs": "docs-owner/v1"}
 VERSION = "p5-r03/v1"
 ID = re.compile(r"^[a-f0-9]{32}$")
 PENDING = ".next-reservation"
@@ -64,6 +64,9 @@ def adapter(value, root=None):
     if value["recovery"]["route"] in {"package-owner/v1", "cache-owner/v1"}:
         from dev_storage_artifact_recovery import PackageOwner, CacheOwner
         return (PackageOwner if value["producer"] == "source-package" else CacheOwner)(root)
+    if value["recovery"]["route"] == "docs-owner/v1":
+        from dev_storage_docs_recovery import DocsOwner
+        return DocsOwner(root)
     raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
 
 
@@ -171,7 +174,7 @@ def settled_value(value, terminal):
     return {**value, "state": "completed", "terminal_digest": p.digest(terminal)}
 
 
-def settle_locked(root, fd, value, *, normal_terminal=None):
+def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=False):
     """Admission gate is already exclusively held; take P3 then owner lease."""
     qualification_fence()
     source_fence(root, value)
@@ -186,6 +189,13 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
     elif not active or value["recovery"]["pid"] != os.getpid():
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
     with owner_adapter.open_run(root, value) as owned:
+        if (finalize_incomplete and normal_terminal is None and value["state"] == "active"
+                and not exists(owned, owner_adapter.READY)):
+            if exists(fd, PENDING) or not hasattr(owner_adapter, "finalize_incomplete"):
+                raise p.PolicyError("P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED")
+            owner_adapter.check_locator(root, value, owned)
+            gate_stable(root, fd, value)
+            owner_adapter.finalize_incomplete(owned, value)
         terminal = owner_adapter.verified_ready(owned, value)
         # Full offline owner readback is intentionally outside status. Normal
         # owner callbacks already performed this proof before finalization.
@@ -274,7 +284,7 @@ def inspect(root):
         return result(value, "unresolved", failure_code(exc), "producer_owner_review")
 
 
-def reconcile(root, token):
+def reconcile(root, token, *, finalize_incomplete=False):
     """Explicit exact-slot recovery; no evidence can be supplied by the caller."""
     root = Path(root).absolute()
     value = None
@@ -288,7 +298,7 @@ def reconcile(root, token):
                 raise p.PolicyError("P5_R03_RESERVATION_CHANGED")
             if "recovery" not in value:
                 raise p.PolicyError("P5_R03_LEGACY_OR_UNSUPPORTED")
-            return settle_locked(root, fd, value)
+            return settle_locked(root, fd, value, finalize_incomplete=finalize_incomplete)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         return result(value, "unresolved", failure_code(exc), "producer_owner_review")
 
@@ -297,9 +307,12 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("status")
-    sub.add_parser("reconcile").add_argument("--reservation", required=True)
+    reconcile_parser = sub.add_parser("reconcile")
+    reconcile_parser.add_argument("--reservation", required=True)
+    reconcile_parser.add_argument("--finalize-incomplete", action="store_true")
     args = cli.parse_args(argv)
-    row = inspect(p.ROOT) if args.command == "status" else reconcile(p.ROOT, args.reservation)
+    row = (inspect(p.ROOT) if args.command == "status" else
+           reconcile(p.ROOT, args.reservation, finalize_incomplete=args.finalize_incomplete))
     print(p.canonical(row).decode())
     return 2 if row["status"] in {"unresolved", "stopped_incomplete"} else 0
 

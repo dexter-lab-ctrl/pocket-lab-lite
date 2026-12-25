@@ -139,7 +139,8 @@
           "enum": [
             "browser-owner/v1",
             "package-owner/v1",
-            "cache-owner/v1"
+            "cache-owner/v1",
+            "docs-owner/v1"
           ]
         },
         "run_id": {
@@ -238,6 +239,23 @@
                 "properties": {
                   "route": {
                     "const": "cache-owner/v1"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "docs"
+              },
+              "producer_id": {
+                "const": "pocketlab-lite.docs-playwright"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "docs-owner/v1"
                   }
                 }
               }
