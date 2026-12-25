@@ -83,11 +83,11 @@ def require_owned_root(repo, root, run, owner_digest):
             raise p.PolicyError("P4_RUNTIME_ROOT_PROVENANCE_CHANGED")
 
 
-def publish_terminal(repo, run, owner_digest, payload, *, root_removed):
+def publish_terminal(repo, run, owner_digest, payload, *, root_removed, binding=None):
     _run(run)
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE) as namespace, lock(namespace):
         require_private(namespace)
-        with relative_dir(namespace, run, private=True) as fd:
+        with relative_dir(namespace, run, private=True) as fd, lock(fd):
             owner = _owner(repo, repo_fd, fd, run, owner_digest)
             cleanup = payload["cleanup"]
             if (payload["run_id"] != run or payload["candidate_sha"] != owner["source_commit"]
@@ -106,6 +106,9 @@ def publish_terminal(repo, run, owner_digest, payload, *, root_removed):
                         "services_stopped": cleanup["run_owned_services_stopped"],
                         "root_removed_at_completion": root_removed, "keep_root": owner["keep_root"],
                         "reference_complete": False, "execution_authorization": False}
+            if binding is not None and terminal["cleanup_status"] == "PASS" and terminal["services_stopped"] is True:
+                from dev_storage_runtime_recovery import RuntimeOwner
+                RuntimeOwner(repo).capture_terminal(fd, binding, terminal)
             try:
                 atomic_record(fd, "terminal.json", terminal, schema="p4-coordinated-run")
             except p.PolicyError as exc:

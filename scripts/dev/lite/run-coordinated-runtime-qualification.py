@@ -1043,7 +1043,7 @@ def main(argv: list[str] | None = None) -> int:
         if storage_run_digest is not None:
             try:
                 publish_terminal(repo, run_id, storage_run_digest, payload,
-                    root_removed=payload["cleanup"]["root_removed"])
+                    root_removed=payload["cleanup"]["root_removed"], binding=binding)
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 runtime terminal provenance unavailable; no lifecycle authority", file=sys.stderr)
     if cleanup_ok and storage_run_digest is not None and payload["cleanup"].get("status") == "PASS":

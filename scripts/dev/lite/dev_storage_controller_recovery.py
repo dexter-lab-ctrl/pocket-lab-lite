@@ -19,7 +19,8 @@ from dev_storage_authority import workspace_identity, reject_tracked
 from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, open_member
 from dev_storage_receipts import record, atomic_record, lock, exists
 from dev_storage_p5_recovery import binding_digest, source_fence, wrapper_active
-from dev_storage_runtime_recovery import component_proof
+from dev_storage_runtime_recovery import component_proof, component_exists, resume_component
+from dev_storage_artifact_recovery import require_unambiguous_publication
 from dev_storage_protected import ROOT_OWNER, require_root_owner
 from dev_storage_planning import now_utc
 
@@ -28,6 +29,8 @@ RUNS = ".pocketlab-dev/qualification-runs"
 SOURCES = ".pocketlab-dev/qualification-components/sources"
 OWNER = "owner.json"
 READY = "p5-recovery-ready.json"
+OWNER_TERMINAL = "p5-owner-terminal.json"
+TERMINAL_SCHEMA = "p5-r03-controller-terminal-checkpoint"
 NATIVE = "native-effects-started.json"
 ACTIVATION = "native-activation-started.json"
 REMOVAL = "pre-removal.json"
@@ -400,7 +403,7 @@ class ControllerOwner:
                 raise p.PolicyError("P5_R03_CONTROLLER_ROOT_CHANGED")
             os.fsync(parent)
 
-    def terminal(self, fd, value):
+    def cleanup_projection(self, fd, value):
         self.validate_owner(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
         if exists(fd, REMOVAL):
@@ -443,6 +446,59 @@ class ControllerOwner:
                 or quiescence["boot_identity"] != value["recovery"]["boot"]
                 or quiescence["same_uid_samples"] != 2 or quiescence["observed_root_references"] is not False):
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
+        from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES
+        roles = [row["role"] for row in components["components"]]
+        if set(roles) != set(CONTROLLER_RETAINED_ROLES) or len(roles) != len(set(roles)):
+            raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
+        return {"run_id": owner["run_id"], "cleanup": cleanup}, evidence, native_proof, outcome
+
+    def sync_native_manifest(self, fd, value):
+        with absolute_dir(self.root / RUNS / value["recovery"]["run_id"]) as native:
+            with open_member(native, "qualification-run.json") as manifest_fd:
+                os.fsync(manifest_fd)
+            os.fsync(native)
+
+    def checkpoint_body(self, fd, value, finalizer):
+        terminal, evidence, native_proof, outcome = self.cleanup_projection(fd, value)
+        return {"schema_version": "pocketlab-lite.p5-r03-controller-terminal-checkpoint/v1",
+                "reservation_id": value["reservation_id"], "binding_digest": binding_digest(value),
+                "terminal_digest": p.digest(terminal), "effects_digest": p.digest([evidence, native_proof]),
+                "outcome": outcome, "finalizer_pid": finalizer["finalizer_pid"],
+                "finalizer_start_ticks": finalizer["finalizer_start_ticks"], "execution_authorization": False}
+
+    def capture_terminal(self, fd, value, run):
+        if CONTEXT.get() != (self.root, fd, value):
+            raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
+        self.check_locator(self.root, value, fd)
+        terminal, _, _, _ = self.cleanup_projection(fd, value)
+        if run["cleanup"] != terminal["cleanup"]:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        process = children.process(os.getpid())
+        if not process or process["zombie"]:
+            raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+        finalizer = {"finalizer_pid": os.getpid(), "finalizer_start_ticks": process["start_ticks"]}
+        if exists(fd, REMOVAL):
+            owner = record(fd, OWNER, "p5-r03-controller-owner")
+            removal = self.removal(fd, value, owner, absent=True)
+            if any(removal[k] != v for k, v in finalizer.items()):
+                raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+            self.sync_removed_parent(fd, value)
+        else:
+            self.sync_native_manifest(fd, value)
+        atomic_record(fd, OWNER_TERMINAL, self.checkpoint_body(fd, value, finalizer), schema=TERMINAL_SCHEMA)
+
+    def terminal_checkpoint(self, fd, value):
+        checkpoint = record(fd, OWNER_TERMINAL, TERMINAL_SCHEMA)
+        if checkpoint != self.checkpoint_body(fd, value, checkpoint):
+            raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        return checkpoint
+
+    def terminal(self, fd, value):
+        terminal, evidence, native_proof, outcome = self.cleanup_projection(fd, value)
+        owner = record(fd, OWNER, "p5-r03-controller-owner")
+        cleanup = terminal["cleanup"]
+        if exists(fd, OWNER_TERMINAL):
+            self.terminal_checkpoint(fd, value)
         with absolute_dir(self.root) as repo, relative_dir(repo, SOURCES) as sources:
             source = record(sources, owner["run_id"] + ".json", "p4-controller-cleanup-source")
         if (source["run_id"] != owner["run_id"] or source["source_commit"] != owner["source_commit"]
@@ -450,7 +506,6 @@ class ControllerOwner:
                 or source["root_owner_digest"] != owner["root_owner_digest"] or source["cleanup_digest"] != p.digest(cleanup)
                 or source["services_stopped"] is not True):
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
-        terminal = {"run_id": owner["run_id"], "cleanup": cleanup}
         return terminal, p.digest([evidence, source, native_proof]), outcome
 
     def expected_ready(self, fd, value, finalizer):
@@ -474,6 +529,10 @@ class ControllerOwner:
                                                "finalizer_start_ticks": process["start_ticks"]})
         # Existing manifest writer did not fsync its replacement. Persist
         # the exact retained manifest before committing the R03 marker.
+        if exists(fd, OWNER_TERMINAL):
+            checkpoint = self.terminal_checkpoint(fd, value)
+            if (body["finalizer_pid"], body["finalizer_start_ticks"]) != (checkpoint["finalizer_pid"], checkpoint["finalizer_start_ticks"]):
+                raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
         if exists(fd, REMOVAL):
             self.sync_removed_parent(fd, value)
             owner = record(fd, OWNER, "p5-r03-controller-owner")
@@ -489,7 +548,9 @@ class ControllerOwner:
 
     def authorize_finalizer(self, fd, value, *, normal, allow_missing=False):
         if not exists(fd, READY):
-            if allow_missing and not normal and exists(fd, REMOVAL):
+            if allow_missing and not normal and exists(fd, OWNER_TERMINAL):
+                ready = self.terminal_checkpoint(fd, value)
+            elif allow_missing and not normal and exists(fd, REMOVAL):
                 owner = record(fd, OWNER, "p5-r03-controller-owner")
                 ready = self.removal(fd, value, owner, absent=True)
             elif exists(fd, NATIVE):
@@ -511,7 +572,9 @@ class ControllerOwner:
     def verified_ready(self, fd, value):
         ready = record(fd, READY, "p5-r03-controller-ready")
         finalizer = ready
-        if exists(fd, REMOVAL):
+        if exists(fd, OWNER_TERMINAL):
+            finalizer = self.terminal_checkpoint(fd, value)
+        elif exists(fd, REMOVAL):
             owner = record(fd, OWNER, "p5-r03-controller-owner")
             finalizer = self.removal(fd, value, owner, absent=True)
         if ready != self.expected_ready(fd, value, finalizer):
@@ -531,20 +594,49 @@ class ControllerOwner:
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
 
     def prove_stopped_incomplete(self, fd, value):
-        if not exists(fd, REMOVAL):
+        require_unambiguous_publication(fd)
+        if not (exists(fd, OWNER_TERMINAL) or exists(fd, REMOVAL)):
             raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
         self.authorize_finalizer(fd, value, normal=False, allow_missing=True)
-        self.terminal(fd, value)
+        if exists(fd, OWNER_TERMINAL):
+            self.terminal_checkpoint(fd, value)
+        else:
+            # Historical pre-removal-only receipt still requires original
+            # post-removal P4 publication. Absence alone is not proof.
+            self.terminal(fd, value)
 
     def finalize_incomplete(self, fd, value, *, root):
-        if Path(root) != self.root or not exists(fd, REMOVAL):
+        if Path(root) != self.root:
             raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
         self.prove_stopped_incomplete(fd, value)
-        self.verify_effects(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
-        projection = self.removal(fd, value, owner, absent=True)
-        self.sync_removed_parent(fd, value)
-        atomic_record(fd, READY, self.expected_ready(fd, value, projection), schema="p5-r03-controller-ready")
+        if exists(fd, OWNER_TERMINAL):
+            checkpoint = self.terminal_checkpoint(fd, value)
+            terminal, _, _, _ = self.cleanup_projection(fd, value)
+            if exists(fd, REMOVAL):
+                self.sync_removed_parent(fd, value)
+            else:
+                from dev_storage_run_quiescence import guarded
+                if guarded(self.native_root(owner), owner["run_id"]) is None:
+                    raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
+                self.sync_native_manifest(fd, value)
+            # Only an original post-cleanup checkpoint can resume absent P4
+            # source publication. An existing component with a missing source
+            # is conflicting history, not a repair/adoption opportunity.
+            from dev_storage_component_authority import publish_controller_source
+            present = component_exists(root, "qualification-controller", owner["run_id"])
+            if present:
+                self.terminal(fd, value)
+            else:
+                publish_controller_source(root, {"run_id": owner["run_id"],
+                    "candidate_sha": owner["source_commit"], "baseline_sha": owner["baseline_commit"],
+                    "p4_storage_owner_digest": owner["root_owner_digest"], "cleanup": terminal["cleanup"]})
+            resume_component(root, "qualification-controller", owner["run_id"])
+        else:
+            checkpoint = self.removal(fd, value, owner, absent=True)
+            self.sync_removed_parent(fd, value)
+        self.verify_effects(fd, value)
+        atomic_record(fd, READY, self.expected_ready(fd, value, checkpoint), schema="p5-r03-controller-ready")
 
     def outcome(self, terminal):
         return self.original_outcome
@@ -612,6 +704,12 @@ def capture_cleanup_removal(run):
     require_invocation(run)
     root, fd, value = CONTEXT.get()
     ControllerOwner(root).capture_removal(fd, value, run)
+
+
+def capture_cleanup_terminal(run):
+    require_invocation(run)
+    root, fd, value = CONTEXT.get()
+    ControllerOwner(root).capture_terminal(fd, value, run)
 
 
 def publish_cleanup_ready(root, run):

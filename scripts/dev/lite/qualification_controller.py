@@ -3404,6 +3404,11 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             if sibling not in sys.path:
                 sys.path.insert(0, sibling)
             from dev_storage_component_authority import publish_controller
+            if updated.get("p5_r03"):
+                from dev_storage_controller_recovery import capture_cleanup_terminal
+                if not updated["cleanup"]["root_removed"]:
+                    _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
+                capture_cleanup_terminal(updated)
             publish_controller(ROOT, updated)
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)

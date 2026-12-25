@@ -12,12 +12,14 @@ import re
 import dev_storage_policy as p
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, read_bounded, open_member
-from dev_storage_receipts import record, atomic_record, lock
-from dev_storage_p5_recovery import binding_digest
+from dev_storage_receipts import record, atomic_record, lock, exists
+from dev_storage_p5_recovery import binding_digest, wrapper_active, wrapper_authorized
+from dev_storage_artifact_recovery import require_unambiguous_publication
 import dev_storage_runtime_provenance as provenance
 
 LOCATOR = "p5-r03-runtime-locator.json"
 READY = "p5-recovery-ready.json"
+OWNER_TERMINAL = "p5-owner-terminal.json"
 
 
 def component_proof(root, producer, run):
@@ -37,6 +39,27 @@ def component_proof(root, producer, run):
                 raise p.PolicyError("P5_R03_COMPONENT_PUBLICATION_UNPROVEN")
             relation = dependencies.require_publication(root, owner)
             return p.digest([owner, relation])
+
+
+def component_exists(root, producer, run):
+    """Only the exact producer component locator, not a namespace scan."""
+    import dev_storage_component_authority as components
+    import dev_storage_profiles as profiles
+    with absolute_dir(root) as repo:
+        try:
+            with relative_dir(repo, profiles.COMPONENTS[producer][1]) as namespace:
+                require_private(namespace)
+                return exists(namespace, components.component_id(producer, run))
+        except FileNotFoundError:
+            return False
+
+
+def resume_component(root, producer, run):
+    """Resume absent deterministic publication only; never adopt a partial."""
+    import dev_storage_component_authority as components
+    if not component_exists(root, producer, run):
+        components.publish(root, producer, run)
+    return component_proof(root, producer, run)
 
 
 class RuntimeOwner:
@@ -121,10 +144,13 @@ class RuntimeOwner:
         provenance.require_owned_root(self.root, root, owner["run_id"], p.digest(owner))
         return root
 
-    def report(self, fd, value):
+    def report(self, fd, value, *, terminal_name="terminal.json"):
         self.validate_owner(fd, value)
         owner = record(fd, "owner.json", "p4-coordinated-run")
-        terminal = record(fd, "terminal.json", "p4-coordinated-run")
+        terminal = record(fd, terminal_name, "p4-coordinated-run")
+        if terminal_name == "terminal.json" and exists(fd, OWNER_TERMINAL):
+            if record(fd, OWNER_TERMINAL, "p4-coordinated-run") != terminal:
+                raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         run = owner["run_id"]
         report_dir = ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]
         with absolute_dir(self.root) as repo, relative_dir(repo, report_dir) as evidence:
@@ -159,11 +185,27 @@ class RuntimeOwner:
                 or components["root_owner_digest"] != owner["root_owner_digest"]
                 or components["root_identity"] != owner["root_identity"]
                 or components["root_state"] != ("removed" if cleanup["root_removed"] else "retained")
-                or any(row["disposition"] == "unresolved" for row in components["components"])
+                or any(row["disposition"] != components["root_state"] for row in components["components"])
                 or p.instant(terminal["completed_at"]) < p.instant(owner["created_at"])):
             raise p.PolicyError("P5_R03_RUNTIME_TERMINAL_UNPROVEN")
         self.runtime_root(fd, value, removed=cleanup["root_removed"])
         return terminal, report
+
+    def capture_terminal(self, fd, value, terminal):
+        self.check_locator(self.root, value, fd)
+        if not wrapper_active(value) or not wrapper_authorized(value):
+            raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+        if exists(fd, "terminal.json"):
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        # Persist the original native report before its terminal checkpoint.
+        with absolute_dir(self.root) as repo, relative_dir(repo,
+                ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]) as evidence:
+            with open_member(evidence, "coordinated-runtime-preflight.json") as report_fd:
+                os.fsync(report_fd)
+            os.fsync(evidence)
+        atomic_record(fd, OWNER_TERMINAL, terminal, schema="p4-coordinated-run")
+        if self.report(fd, value, terminal_name=OWNER_TERMINAL)[0] != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
 
     def expected_ready(self, fd, value):
         terminal, report = self.report(fd, value)
@@ -207,24 +249,28 @@ class RuntimeOwner:
                 raise p.PolicyError("P5_R03_RUNTIME_TERMINAL_UNPROVEN")
 
     def prove_stopped_incomplete(self, fd, value):
-        # Status may recognize only an already-existing original terminal.
-        # A missing report/terminal is not proof of native interruption.
+        require_unambiguous_publication(fd)
+        name = "terminal.json" if exists(fd, "terminal.json") else OWNER_TERMINAL
         try:
-            self.report(fd, value)
+            self.report(fd, value, terminal_name=name)
         except FileNotFoundError:
             raise p.PolicyError("P5_R03_RUNTIME_NATIVE_OWNER_REQUIRED") from None
 
     def finalize_incomplete(self, fd, value, *, root):
-        # Shared dispatcher has verified the stopped original wrapper and
-        # holds admission and owner leases. Never synthesize a native report.
-        if Path(root) != self.root:
+        if Path(root) != self.root or wrapper_active(value):
             raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
         self.check_locator(root, value, fd)
         self.prove_stopped_incomplete(fd, value)
-        with os.scandir(fd) as entries:
-            for index, entry in enumerate(entries):
-                if index >= 128 or entry.name.startswith(".partial-"):
-                    raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        if not exists(fd, "terminal.json"):
+            terminal, _ = self.report(fd, value, terminal_name=OWNER_TERMINAL)
+            atomic_record(fd, "terminal.json", terminal, schema="p4-coordinated-run")
+        terminal, report = self.report(fd, value)
+        native = self.runtime_root(fd, value, removed=report["cleanup"]["root_removed"])
+        if native is not None:
+            from dev_storage_run_quiescence import guarded
+            if guarded(native, terminal["run_id"]) is None:
+                raise p.PolicyError("P5_R03_RUNTIME_TERMINAL_UNPROVEN")
+        resume_component(root, "coordinated-runtime", terminal["run_id"])
         self.verify_effects(fd, value)
         self.publish_ready(fd, value)
 
