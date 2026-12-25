@@ -261,7 +261,7 @@ def _write_latest(root, value):
             with lock(domain):
                 with os.scandir(domain) as entries:
                     for item in entries:
-                        if item.name != SLOT and not item.name.startswith(".partial-"):
+                        if item.name != SLOT:
                             raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
                 temporary = ".partial-" + uuid.uuid4().hex
                 descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=domain)
@@ -269,7 +269,12 @@ def _write_latest(root, value):
                     raw = p.canonical(value) + b"\n"
                     if len(raw) > MAX_RECORD:
                         raise p.PolicyError("P5_R02_RECORD_LIMIT")
-                    os.write(descriptor, raw)
+                    pending = memoryview(raw)
+                    while pending:
+                        written = os.write(descriptor, pending)
+                        if written <= 0:
+                            raise OSError("R02 record write made no progress")
+                        pending = pending[written:]
                     os.fsync(descriptor)
                 finally:
                     os.close(descriptor)

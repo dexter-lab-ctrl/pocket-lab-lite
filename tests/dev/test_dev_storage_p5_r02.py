@@ -104,6 +104,20 @@ def test_measurement_record_is_outside_run_root_and_stage_demand_is_bounded(tmp_
     assert first["reservation_id"] == second["reservation_id"]
 
 
+def test_uncertain_partial_publication_is_preserved_and_refused(tmp_path, monkeypatch):
+    capacity(monkeypatch)
+    run = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-a"
+    run.mkdir(parents=True)
+    (run / "first").write_bytes(b"a")
+    value = binding()
+    r02.observe(tmp_path, "docs", value, scope="run-a")
+    partial = tmp_path / r02.DOMAIN / ".partial-fixture"
+    partial.write_text("incomplete publication")
+    with pytest.raises(p.PolicyError, match="P5_R02_PUBLICATION_UNCERTAIN"):
+        r02.observe(tmp_path, "docs", value, scope="run-a")
+    assert partial.read_text() == "incomplete publication"
+
+
 def test_incomplete_unknown_or_changed_stage_uses_original_full_peak(tmp_path, monkeypatch):
     capacity(monkeypatch)
     value = binding()
