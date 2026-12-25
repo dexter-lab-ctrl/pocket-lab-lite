@@ -4271,7 +4271,9 @@
       "commands": [
         "{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
       "environment": [],
       "example_invocation": "task lite:dev:storage:p4:source:managed",
       "expected_runtime_class": "bounded",
@@ -4289,7 +4291,9 @@
       "outputs": [],
       "promotes_evidence": false,
       "purpose": "Explicit managed developer source package; protected local artifact, never a release",
-      "related_tasks": [],
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
       "repository_mutation": false,
       "requires_termux": false,
       "requires_wsl2": false,

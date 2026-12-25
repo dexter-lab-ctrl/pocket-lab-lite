@@ -3462,7 +3462,7 @@ sudo -n /bin/sh -c '
 
 **Audience:** developer
 
-**Dependencies:** None
+**Dependencies:** lite:dev:scratch:prepare
 
 **Aliases:** None
 
@@ -3482,7 +3482,7 @@ sudo -n /bin/sh -c '
 
 **Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
 
-**Related tasks:** None
+**Related tasks:** lite:dev:scratch:prepare
 
 **Failure modes:** dependency task failure, missing required local tool or evidence, command failure
 

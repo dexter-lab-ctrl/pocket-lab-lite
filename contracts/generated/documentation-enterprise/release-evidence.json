@@ -403,7 +403,7 @@
   "fingerprints": {
     "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
     "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-    "documentation": "1cd6633bfe7cd3cc8c2e63ad2a0136e44f793f3d7075b57314811a8be1b4d9a0",
+    "documentation": "c1a27da405259f21f68f8085498dee141fdf522c0e7f05a4637f8290992e17b7",
     "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
     "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
   },

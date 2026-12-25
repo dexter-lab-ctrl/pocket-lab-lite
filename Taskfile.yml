@@ -698,6 +698,7 @@ tasks:
 
   lite:dev:storage:p4:source:managed:
     desc: Explicit managed developer source package; protected local artifact, never a release
+    deps: [lite:dev:scratch:prepare]
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
 

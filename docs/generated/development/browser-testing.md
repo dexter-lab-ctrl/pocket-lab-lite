@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 203bb73fc1dc0fa42a504875b01b471a9385087715e001e80b1377568ee0871d
+source_fingerprint: a6e08e6c3ca7fe79ec23dd610026b2fcd89ecded194b7c5b3ecbbeff7fee749e
 schema_revision: 1
 validation_status: generated
 ---

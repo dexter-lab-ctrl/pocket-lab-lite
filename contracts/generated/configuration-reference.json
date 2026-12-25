@@ -22468,7 +22468,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "799534eebc47778bd802e2f6c6e0f07fc4d49c57395ba2857a17b7ebfd79e4de",
+    "aggregate_fingerprint": "053296d1955f37b39aaddd434d41a4716e32346a0176c148cc6fe02323698203",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -22775,7 +22775,7 @@
       "scripts/dev/lite/analyze-ui-performance-android-baseline.sh": "5f5a607bcc723abd9b7f784ecee8d0b47c25352f53456072b8f62af98c2cbeb2",
       "scripts/dev/lite/check-contracts.sh": "a62c37cc391390c74010ae4ebbda691e3598a93cb004c66c555d1b9fca9566e3",
       "scripts/dev/lite/check-documentation-security-tools.sh": "31a14f3d0fe1c3faa26b912be9623f2fc76a0d4d0bafd602fa7ba8c3aec62da1",
-      "scripts/dev/lite/dev-scratch.sh": "d51f9302dbfd78722230ebc533c791470f95204ef649b9d2ed8f8a34d0be1103",
+      "scripts/dev/lite/dev-scratch.sh": "52f3b3f84f3e8df99f30f2b950cafc2477a1fab0ab45946dc297bfbba2037055",
       "scripts/dev/lite/frontend-resource-preflight.sh": "74eed4341ce0a1c191c4e65f41984a14eb2aead2e8a19f63c0c090bac216a7f5",
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",
       "scripts/dev/lite/run-playwright-mocked.sh": "9293ca6becf155ebefd5348901302e694eae8cca478ed0012b91e3a0dc68fd16",
@@ -22794,7 +22794,7 @@
       "scripts/dev/lite/setup-check.sh": "777a6a78eafe1fbb06864518743930fbb9c89db5489255ebd60bb4a49d05e2d8",
       "scripts/dev/lite/setup-documentation-enterprise-tools.sh": "535641f6510e538a0b66a9cee0f4a4c266d24090496388ed3cd7cac4e7ae1a86",
       "scripts/dev/lite/setup-documentation-security-tools.sh": "91764baa4306e444c9e0aaea9dd59bf735cf09b8ca5a59f56f11e76f41df7b94",
-      "scripts/dev/lite/setup-documentation-tools.sh": "05cedf7464b691b84bcf4c898e07749db348cfd6da7c60dc171a45bfbd6d2846",
+      "scripts/dev/lite/setup-documentation-tools.sh": "8d0ad390b869a5fde4193f8921dc617c8d782e88404a1b0dbe21d0387457a7e2",
       "scripts/dev/lite/setup-parity-tools.sh": "d12489a63a578e8cf6a06ba0cf73b354bf78ff8acec60a4c103eef312ab75ac4",
       "scripts/dev/lite/setup-system.sh": "508e775c78b4c328b65b303e9e0989e315b2f1d23f76f53c656252c2ac1942c2",
       "scripts/dev/lite/setup.sh": "db9a106eb4889bed57b68e0d19e651ef9d55c243b2507518f91abd30115a34a5",
