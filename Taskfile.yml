@@ -97,6 +97,22 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_admission.py'
 
+  lite:dev:storage:p5:r02:measurement:
+    desc: Run bounded P5 R02 sampled-measurement fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py'
+
+  lite:dev:storage:p5:r02:admission:
+    desc: Run P5 R02 stage-aware admission and compatibility fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_admission.py'
+
+  lite:dev:storage:p5:r02:status:
+    desc: Read-only P5 R02 measurement status (no producer execution)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status'
+
   lite:dev:storage:p5:scheduler:
     desc: Run focused P5 scheduler qualification fixtures
     cmds:
@@ -110,7 +126,7 @@ tasks:
   lite:dev:storage:p5:regression:
     desc: Run focused P5 regression qualification fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py'
 
   lite:dev:storage:p5:r03:status:
     desc: Read-only exact P5 reservation recovery status (no producer execution)

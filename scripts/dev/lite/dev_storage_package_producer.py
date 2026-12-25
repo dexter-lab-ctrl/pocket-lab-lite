@@ -153,7 +153,10 @@ def create(repo, *, intent):
                     if binding is not None:
                         PackageOwner(repo).publish_ready(fd, binding)
     if outcome == "completed":
-        complete(repo, "source-package", reservation, terminal, scope=run)
+        recheck(repo, "source-package", reservation, paths, scope=run,
+                stage="source-package:publication")
+        complete(repo, "source-package", reservation, terminal, scope=run,
+                 stage="source-package:publication", paths=paths)
     return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 

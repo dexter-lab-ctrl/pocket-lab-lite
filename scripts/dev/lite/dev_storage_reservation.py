@@ -193,7 +193,7 @@ def observations(root, paths, at):
     return platform, list(grouped.values()), list(physical.values())
 
 
-def assess(root, producer, paths, *, active=None, recheck=False):
+def assess(root, producer, paths, *, active=None, recheck=False, stage=None, measurement=None):
     if producer not in PEAKS:
         raise p.PolicyError("P5_PRODUCER_PEAK_UNPROVEN")
     if active and active["state"] == "active" and not recheck:
@@ -203,12 +203,22 @@ def assess(root, producer, paths, *, active=None, recheck=False):
     p.validate_policy(policy, p.load_json(p.CONTRACT / "producer-registry.json"))
     b = policy["budgets"]
     peak, inodes = PEAKS[producer]
+    required_bytes, required_inodes = peak, inodes
+    admission_mode = "full-peak"
     at = now_utc()
     platform, rows, hosts = observations(root, paths, at)
     floor = b["large_reserve_bytes"] if peak > b["routine_reserve_bytes"] else b["routine_reserve_bytes"]
     if platform == "wsl2":
         floor = max(floor, b["guest_reserve_bytes"])
     reasons = []
+    if stage is not None or measurement is not None:
+        from dev_storage_r02_measurement import stage_demand
+        demand = stage_demand(producer, stage, active or {}, measurement,
+                              peak_bytes=peak, peak_inodes=inodes)
+        required_bytes = demand["required_bytes"]
+        required_inodes = demand["required_inodes"]
+        admission_mode = demand["admission_mode"]
+        reasons.extend(demand["reason_codes"])
     if recheck:
         # We cannot attribute consumed allocation to a process without P4
         # Enhanced accounting. Recheck the full allowance conservatively.
@@ -218,10 +228,12 @@ def assess(root, producer, paths, *, active=None, recheck=False):
             raise p.PolicyError("P5_RESERVATION_FILESYSTEM_CHANGED")
     for row in rows:
         inode_floor = (row["total_inodes"] * b["inode_min_free_percent"] + 99) // 100
-        standard_admission([row], required_bytes=peak, required_inodes=inodes,
+        standard_admission([row], required_bytes=required_bytes, required_inodes=required_inodes,
                            protected_free_bytes=floor, protected_free_inodes=inode_floor,
                            outstanding_bytes=0, outstanding_inodes=0)
     for host in hosts:
+        # Physical backing remains a full-peak demand until an independently
+        # bounded host-side envelope exists.  Guest sampling never reduces it.
         remaining = host["free_bytes"] - peak
         if remaining < b["host_emergency_bytes"]:
             raise p.PolicyError("P5_PHYSICAL_CAPACITY_INSUFFICIENT")
@@ -231,7 +243,9 @@ def assess(root, producer, paths, *, active=None, recheck=False):
         raise p.PolicyError("P5_PHYSICAL_CAPACITY_UNPROVEN")
     return {"status": "warning" if reasons else "proceed", "reason_codes": sorted(set(reasons)),
             "filesystems": sorted(row["filesystem_identity"] for row in rows),
-            "peak_bytes": peak, "peak_inodes": inodes, "observed_at": at,
+            "peak_bytes": peak, "peak_inodes": inodes,
+            "required_bytes": required_bytes, "required_inodes": required_inodes,
+            "admission_mode": admission_mode, "stage": stage, "observed_at": at,
             "reservation_created": False, "execution_authorization": False,
             "guarantee": "serialized_managed_application_admission_only"}
 
@@ -271,7 +285,16 @@ def reserve(root, producer, paths, *, scope=None, recovery=False):
             from dev_storage_p5_recovery import new_descriptor
             value["recovery"] = new_descriptor(value, scope)
         publish(fd, value)
-        return {**decision, "reservation_id": token, "reservation_created": True}
+        result = {**decision, "reservation_id": token, "reservation_created": True,
+                  "workspace": value["workspace"], "scope": value["scope"],
+                  "source_head": value["source_head"], "source_tree": value["source_tree"],
+                  "policy_digest": value["policy_digest"], "producer_id": value["producer_id"]}
+        if "recovery" in value:
+            from dev_storage_p5_recovery import binding_digest
+            result["r03_binding_digest"] = binding_digest(value)
+        else:
+            result["r03_binding_digest"] = None
+        return result
 
 
 def exact(value, producer, token, scope):
@@ -281,7 +304,7 @@ def exact(value, producer, token, scope):
         raise p.PolicyError("P5_RESERVATION_BINDING_INVALID")
 
 
-def recheck(root, producer, token, paths, *, scope=None):
+def recheck(root, producer, token, paths, *, scope=None, stage=None, measurement=None):
     with gate(root, shared=True) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
@@ -290,7 +313,8 @@ def recheck(root, producer, token, paths, *, scope=None):
                 or value["source_tree"] != git(root, "rev-parse", "HEAD^{tree}")
                 or value["policy_digest"] != p.digest(p.load_json(p.CONTRACT / "policy.json"))):
             raise p.PolicyError("P5_RESERVATION_SOURCE_CHANGED")
-        return assess(root, producer, paths, active=value, recheck=True)
+        return assess(root, producer, paths, active=value, recheck=True,
+                      stage=stage, measurement=measurement)
 
 
 def complete(root, producer, token, terminal, *, scope=None):

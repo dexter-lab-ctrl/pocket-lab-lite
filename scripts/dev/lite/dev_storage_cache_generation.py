@@ -155,7 +155,12 @@ def regenerate(root, tool_id, *, intent):
             if state == "verified" and binding is not None:
                 CacheOwner(root).publish_ready(fd, binding)
     if state == "verified":
-        complete(root, "cache-generation", reservation, terminal, scope=run)
+        recheck(root, "cache-generation", reservation, paths, scope=run,
+                stage=("cache-generation:pypi-publication" if method == "pypi-venv"
+                       else "cache-generation:github-publication"))
+        complete(root, "cache-generation", reservation, terminal, scope=run,
+                 stage=("cache-generation:pypi-publication" if method == "pypi-venv"
+                        else "cache-generation:github-publication"), paths=paths)
     return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": state == "verified",
             "retirement_authorization": False, "execution_authorization": False}
 

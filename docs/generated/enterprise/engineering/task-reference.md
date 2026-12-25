@@ -15,7 +15,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 273 |
+| Development loop | 276 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
@@ -4448,6 +4448,108 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:storage:p5:r01:validate-result`
 
+## `lite:dev:storage:p5:r02:admission`
+
+**Purpose:** Run P5 R02 stage-aware admission and compatibility fixtures
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_admission.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_r02.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r02:admission`
+
+## `lite:dev:storage:p5:r02:measurement`
+
+**Purpose:** Run bounded P5 R02 sampled-measurement fixtures
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_r02.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r02:measurement`
+
+## `lite:dev:storage:p5:r02:status`
+
+**Purpose:** Read-only P5 R02 measurement status (no producer execution)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_r02_measurement.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r02:status`
+
 ## `lite:dev:storage:p5:r03:phase-b`
 
 **Purpose:** Deferred fixture-only Phase B producer owner regressions
@@ -4664,11 +4766,11 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py`
 
 **Environment:** None source-discovered
 
-**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
+**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_r02.py, tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
 
 **Outputs:** No explicit file outputs discovered
 
