@@ -3018,3 +3018,45 @@ fixtures and actual isolated qualification harness before claiming Phase B
 source closure. Qualification, documentation generation/checks, broad Lite
 checks and CI repair are deliberately deferred. Preserve the previous R01
 qualification evidence; do not reopen it or activate operational maintenance.
+
+
+## P5 R03 Phase B — producer checkpoint continuation (source only)
+
+This continuation reuses the existing owner leases, immutable receipt writer,
+P4 publication functions and single P5 admission slot. It adds no scheduler,
+cleanup authority or production execution path. It is not a qualification
+result. Earlier Phase A/B text is retained as historical scope.
+
+| Original producer | Newly authored recoverable publication boundary |
+| --- | --- |
+| Source package | Exact successful terminal checkpoint; original archive/SBOM readback and deterministic reference/dependency publication |
+| GitHub and PyPI cache | Terminal checkpoint only after managed-generation exit, original payload and dependency readback |
+| Release dry-run | Original authorized shell completion callback, exact output/canonical checksums and readiness replay |
+| Docs | Original P1A cleanup checkpoint; exact receipt/manifest publication only, original child drain and scratch custody required |
+| Controller | Post-cleanup checkpoint, exact retained/removed root and original native proof; absent P4 source/component publication |
+| Coordinated runtime | Original default report and terminal checkpoint; absent deterministic component publication |
+| Browser | Existing exact child-drain recovery retained; native killed-wrapper fixture added |
+
+A checkpoint is not a new successful outcome or an execution grant. Before
+the original native completion boundary, incomplete or conflicting payloads,
+missing drain, partial component directories and unresolved native journal
+effects remain protected. No build, download, installer, server stop, restore
+or cleanup is replayed by the recovery command. Custom destinations remain
+outside the current canonical controller/runtime route.
+
+Deferred fixture selector:
+
+```bash
+task lite:dev:storage:p5:r03:producer-qualification
+```
+
+The selector includes the earlier R03 fixture file and a new isolated
+producer fixture file: actual tracked archive/SBOM (local Syft prerequisite),
+actual GitHub payload readback with fixture-only transport, local PyPI wheel
+and offline pip/venv verification, and a Linux subreaper/owned-wrapper death
+case. Controller and runtime fixtures exercise real P4 component/dependency
+publication with simulated service shutdown; release uses exact fixture
+checksums, not a real full release build. Native host qualification and full
+controller promotion/recovery still require separately authorized execution.
+No tests, builds, checks, documentation generation or native producer
+execution were performed in this implementation session.

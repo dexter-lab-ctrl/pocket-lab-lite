@@ -173,3 +173,73 @@ def test_r03_real_cache_checkpoint(isolated_repo, monkeypatch, method):
         with pytest.raises(OSError, match="fixture crash"):
             generation.regenerate(isolated_repo, "fixture", intent=generation.INTENT + "fixture")
     settle(isolated_repo, monkeypatch, generation.NAMESPACE, "verified")
+
+
+# Native Linux/WSL2 boundary: unlike the other fixtures, this uses actual
+# process and boot identities, an actual subreaper and a killed owned wrapper.
+def test_r03_native_browser_drained_then_wrapper_killed(isolated_repo, monkeypatch, tmp_path):
+    import time
+    from dev_storage_browser import NAMESPACE
+    # Reload only the process functions from the original source in a separate
+    # module namespace; do not reset the fixture's isolated repository.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_r03_native_child", ROOT / "scripts/dev/lite/dev_storage_child_session.py")
+    native = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(native)
+    monkeypatch.setattr(children, "process", native.process)
+    monkeypatch.setattr(children, "boot_identity", native.boot_identity)
+    signal_path = tmp_path / "wrapper-drained"
+    worker = r"""
+import os, sys, time, subprocess
+from pathlib import Path
+import dev_storage_policy as p
+import dev_storage_admission as admission
+import dev_storage_reservation as reservation
+import dev_storage_browser as browser
+import dev_storage_child_session as children
+repo, signal_path = map(Path, sys.argv[1:])
+p.ROOT = repo
+reservation.LocalObservation = lambda *a: None
+reservation.observations = lambda *a: ("linux", [
+    {"filesystem_identity": "c" * 64, "free_bytes": 200 * 1024**3,
+     "free_inodes": 2000000, "total_inodes": 3000000}], [])
+admission.tool_paths = lambda **kw: [repo / ".pocketlab-dev" / "fixture-tmp"]
+browser._git_identity = lambda root: {"head_sha": subprocess.check_output(
+    ["git", "-C", str(root), "rev-parse", "HEAD"], timeout=10).decode().strip()}
+with browser.managed_run(repo) as (owned, result):
+    # The detached descendant still belongs to the original subreaper.
+    code = "import subprocess,sys; subprocess.Popen([sys.executable,'-c','import time; time.sleep(0.3)'],start_new_session=True)"
+    assert children.run_child(owned, result, [sys.executable, "-c", code],
+                              cwd=repo, env=os.environ.copy()) == 0
+    assert result["child_terminal_digest"]
+    signal_path.write_text(owned.name)
+    time.sleep(30)
+"""
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL") if k in os.environ}
+    env.update(PYTHONPATH=str(ROOT / "scripts/dev/lite"), PYTHONDONTWRITEBYTECODE="1",
+               POCKETLAB_P5_PRODUCER_ADMISSION="required", HOME=str(tmp_path))
+    proc = subprocess.Popen([sys.executable, "-c", worker, str(isolated_repo), str(signal_path)],
+                            cwd=isolated_repo, env=env, stdin=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 25
+        while not signal_path.exists() and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert signal_path.is_file() and proc.poll() is None
+        run = signal_path.read_text()
+        value = current(isolated_repo)
+        assert run == value["recovery"]["run_id"]
+        owned = isolated_repo / NAMESPACE / run
+        with fs.absolute_dir(owned) as fd:
+            end = p.decode((owned / children.END).read_bytes())
+            assert native.verified_drain(fd, run, p.digest(end))["remaining"] == 0
+        assert recovery.inspect(isolated_repo)["status"] == "active"
+        proc.kill()  # only the subprocess created by this test
+        proc.wait(timeout=5)
+        assert recovery.inspect(isolated_repo)["status"] == "stopped_incomplete"
+        row = recovery.reconcile(isolated_repo, value["reservation_id"], finalize_incomplete=True)
+        assert row["status"] == "completed" and row["producer_outcome"] == "interrupted"
+        assert recovery.reconcile(isolated_repo, value["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)

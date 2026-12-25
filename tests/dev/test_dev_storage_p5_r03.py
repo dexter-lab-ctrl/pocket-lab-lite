@@ -707,7 +707,7 @@ def test_residual_native_recovery_requires_original_owner_and_finalized_claim(re
         journal_disposition(journal, manifest, intent)
 
 
-@pytest.mark.parametrize("conflict", [None, "source", "recreated", "finalizer"])
+@pytest.mark.parametrize("conflict", [None, "source", "recreated", "finalizer", "absent-publication"])
 def test_residual_controller_removed_root_exact_projection(workspace, monkeypatch, conflict):
     import dev_storage_controller_recovery as controller
     from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
@@ -762,7 +762,15 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
     cleanup = {**cleanup, "root_removed": True}
     cleanup["p4_terminal_components"] = reconcile_terminal_inventory(
         cleanup["p4_protected_components"], root_removed=True, root_absence_observed=True)
-    publish_controller(workspace, {**manifest, "cleanup": cleanup})
+    if conflict == "absent-publication":
+        with adapter.open_run(workspace, value) as fd:
+            token = controller.CONTEXT.set((workspace, fd, value))
+            try:
+                adapter.capture_terminal(fd, value, {**manifest, "cleanup": cleanup})
+            finally:
+                controller.CONTEXT.reset(token)
+    else:
+        publish_controller(workspace, {**manifest, "cleanup": cleanup})
     source_path = workspace / controller.SOURCES / (run + ".json")
     if conflict == "source":
         source = p.decode(source_path.read_bytes())
@@ -774,7 +782,7 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
         # Different process identity must never authorize settlement.
         monkeypatch.setattr(children, "process", lambda pid: {"pid": pid, "start_ticks": TICKS + 1, "zombie": False})
     result = recovery.reconcile(workspace, row["reservation_id"], finalize_incomplete=True)
-    if conflict:
+    if conflict and conflict != "absent-publication":
         assert result["status"] == "unresolved"
         assert read_slot(workspace) == value
     else:
@@ -837,7 +845,8 @@ def test_producer_closure_docs_original_checkpoint_replays_publication(workspace
 
 
 @pytest.mark.parametrize("removed", [False, True])
-def test_producer_closure_runtime_original_terminal_and_real_component(workspace, monkeypatch, removed):
+@pytest.mark.parametrize("window", ["ready", "terminal", "component"])
+def test_producer_closure_runtime_original_terminal_and_real_component(workspace, monkeypatch, removed, window):
     import dev_storage_runtime_provenance as provenance
     from dev_storage_runtime_recovery import RuntimeOwner
     from dev_storage_component_authority import RUNTIME_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
@@ -883,7 +892,23 @@ def test_producer_closure_runtime_original_terminal_and_real_component(workspace
     report_dir = repo / ".pocketlab-dev/validation" / ("coordinated-runtime-" + SOURCE)
     report_dir.mkdir(mode=0o700, parents=True)
     overwrite(report_dir / "coordinated-runtime-preflight.json", report)
-    provenance.publish_terminal(repo, run, owner_digest, report, root_removed=removed)
+    value = read_slot(repo)
+    with monkeypatch.context() as m:
+        if window == "terminal":
+            original = provenance.atomic_record
+            def interrupt(fd, name, body, **kw):
+                if name == "terminal.json":
+                    raise OSError("fixture terminal interruption")
+                return original(fd, name, body, **kw)
+            m.setattr(provenance, "atomic_record", interrupt)
+            with pytest.raises(OSError, match="fixture terminal interruption"):
+                provenance.publish_terminal(repo, run, owner_digest, report, root_removed=removed, binding=value)
+        else:
+            if window == "component":
+                def unavailable(*a, **kw):
+                    raise OSError("fixture component interruption")
+                m.setattr("dev_storage_component_authority.publish", unavailable)
+            provenance.publish_terminal(repo, run, owner_digest, report, root_removed=removed, binding=value)
     monkeypatch.setattr("dev_storage_run_quiescence.guarded", lambda *a: quiescence)
     monkeypatch.setattr(children, "process", lambda pid: None)
     assert recovery.inspect(repo)["status"] == "stopped_incomplete"
