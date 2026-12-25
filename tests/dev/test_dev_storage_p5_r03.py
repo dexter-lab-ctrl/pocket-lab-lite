@@ -17,6 +17,7 @@ import dev_storage_fs as fs
 import dev_storage_policy as p
 import dev_storage_p5_recovery as recovery
 import dev_storage_reservation as reservation
+import dev_storage_r02_measurement as r02
 from dev_storage_receipts import atomic_record, record
 
 AT = "2026-12-25T08:00:00Z"
@@ -124,6 +125,68 @@ def test_exact_owner_terminal_replay_preserves_outcome_and_artifacts(workspace, 
     assert notifications == [("browser", "browser-summaries", "browser-report-trees")]
     assert protected.read_text() == "fixture evidence" and unrelated.read_text() == "unrelated"
     assert not (workspace / ".pocketlab-dev/storage-p5/accounting").exists()
+
+
+def test_c6_reconciliation_with_r02_keeps_output_settlement_and_next_admission(workspace, monkeypatch):
+    """R02 sampling must not change the R03 interruption boundary or replay."""
+    monkeypatch.setattr(p, "ROOT", workspace)
+    monkeypatch.setattr(r02.capacity, "workspace_observation", lambda root, at: {
+        "platform": "linux", "observed_at": at,
+        "source": {"free_bytes": 200 * 1024**3, "inode_total": 3_000_000, "inode_free": 2_000_000,
+                    "measurement_status": "current", "confidence": "verified"},
+        "guest": None, "physical_host": None, "physical_host_status": "not_applicable",
+        "physical_host_error": None, "complete": True,
+    })
+
+    def interrupt_after_measurement(root, producer, reservation_value, terminal, *, scope, stage, paths):
+        measurement = admission._observe_r02(root, producer, reservation_value, paths,
+                                             scope=scope, stage=stage, event="terminal")
+        reservation.recheck(root, producer, reservation_value["reservation_id"], paths,
+                            scope=scope, stage=stage, measurement=measurement)
+        raise OSError("fixture interruption immediately before R03 settlement")
+
+    with monkeypatch.context() as m:
+        m.setattr(admission, "complete", interrupt_after_measurement)
+        with pytest.raises(OSError, match="immediately before R03 settlement"):
+            with browser.managed_run(workspace) as (owned, result):
+                result.update(exit_code=0, child_terminal_digest=child_receipt(owned, 0))
+
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    r03_before = read_slot(workspace)
+    r02_slot = workspace / r02.DOMAIN / r02.SLOT
+    telemetry = p.decode(r02_slot.read_bytes())
+    assert telemetry["reservation_id"] == r03_before["reservation_id"]
+    assert telemetry["event"] == "terminal"
+    assert telemetry["current"]["allocated_bytes"] is not None
+    assert telemetry["current"]["unique_inodes"] is not None
+    output_before = {path.relative_to(owned).as_posix(): path.read_bytes()
+                     for path in owned.rglob("*") if path.is_file()}
+    first = recovery.reconcile(workspace, r03_before["reservation_id"])
+    assert first["status"] == "completed"
+    settled = read_slot(workspace)
+    assert settled["terminal_digest"] == p.digest(p.decode((owned / "terminal.json").read_bytes()))
+    output_after_first = {path.relative_to(owned).as_posix(): path.read_bytes()
+                          for path in owned.rglob("*") if path.is_file()}
+    assert output_after_first == output_before
+
+    slot_after_first = slot(workspace).read_bytes()
+    second = recovery.reconcile(workspace, r03_before["reservation_id"])
+    assert second["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+    assert slot(workspace).read_bytes() == slot_after_first
+    output_after_second = {path.relative_to(owned).as_posix(): path.read_bytes()
+                           for path in owned.rglob("*") if path.is_file()}
+    assert output_after_second == output_before
+
+    next_root = workspace / "next-run"
+    next_root.mkdir()
+    next_reservation = admission.require_if_selected(
+        workspace, "browser", [next_root], scope="next-run", recovery=False)
+    assert next_reservation["reservation_created"] is True
+    assert next_reservation["reservation_id"] != r03_before["reservation_id"]
+    admission.complete(workspace, "browser", next_reservation,
+                       {"run_id": "next-run", "outcome": "success"},
+                       scope="next-run")
+    assert read_slot(workspace)["state"] == "completed"
 
 
 def test_normal_browser_settlement_uses_same_owner_boundary(workspace):

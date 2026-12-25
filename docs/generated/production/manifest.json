@@ -32,7 +32,7 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "103b904347f0ce9ef34fcca627c167b428d5186fcd7835930c0d1090ee9add26",
+  "source_fingerprint": "2a94a886d7f8ab99db7a7c90ca1abbf6e6bc862bd4e6f0e92cc5ccafd9a2eebc",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
     ".github/workflows/lite-quality.yml": "346ae433aad634cb183abe1c7d98cb74d3be4fe38595a013fc6262a90059a55d",
@@ -132,7 +132,7 @@
     "scripts/dev/lite/dev_storage_r01_live_policy.py": "8147427225435d999e8820e8eec1894b52dbfd1b0839dae6e1aaeef1b1eb0a49",
     "scripts/dev/lite/dev_storage_r01_live_scope.py": "f613f4dc8b9c3eaedd066ec0d0b9bfc92b86ea61521f017608a50465db8c21c2",
     "scripts/dev/lite/dev_storage_r01_live_status.py": "d5551fd92d9aafa3eb0bb29f254e7b7c659de8cc59361cf1bb8447321eab0332",
-    "scripts/dev/lite/dev_storage_r02_measurement.py": "21ca8c7f646a6a54802f07b836e9565ce666a8120f3a4b66a097cbed2418e2e8",
+    "scripts/dev/lite/dev_storage_r02_measurement.py": "04e9e0daae9ef824b2215045a9cbf10dbe2d3de193432e4c07b317738077b5c2",
     "scripts/dev/lite/dev_storage_real_case.py": "1bbcd84c017a104dbf2ce31b4da4db1b84fe51eb73213d8946f4907e9ac1b088",
     "scripts/dev/lite/dev_storage_real_lifecycle_case.py": "3d9fb5f87710e1639c00566a1abd36c1644d69df5928b2489cc451bebe52d81e",
     "scripts/dev/lite/dev_storage_receipts.py": "fbd3c8468d696cbc2df957901c37c63219cd21da3860a77c30601c6e544a99ef",

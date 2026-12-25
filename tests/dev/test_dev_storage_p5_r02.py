@@ -56,6 +56,18 @@ def test_bounded_measurement_counts_apparent_allocated_and_unique_inodes(tmp_pat
     assert result["unique_inodes"] >= 3
 
 
+def test_directory_enumeration_is_bounded_before_materialization(tmp_path, monkeypatch):
+    root = tmp_path / "run"
+    root.mkdir()
+    monkeypatch.setattr(r02, "MAX_ENTRIES", 3)
+    for index in range(5):
+        (root / f"member-{index}").write_bytes(b"x")
+    result = r02._measure_roots([root])
+    assert result["status"] == "incomplete"
+    assert "P5_R02_MEASUREMENT_LIMIT" in result["reasons"]
+    assert result["entries"] <= 3
+
+
 def test_hardlinks_symlinks_and_overlapping_roots_fail_closed(tmp_path):
     root = tmp_path / "run"
     root.mkdir()
@@ -102,6 +114,57 @@ def test_measurement_record_is_outside_run_root_and_stage_demand_is_bounded(tmp_
     assert demand["required_bytes"] < 8 * 1024**3
     assert demand["required_inodes"] < 200000
     assert first["reservation_id"] == second["reservation_id"]
+
+
+def test_incremental_high_water_uses_allocated_bytes_not_apparent_bytes(tmp_path, monkeypatch):
+    capacity(monkeypatch)
+    run = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-a"
+    run.mkdir(parents=True)
+    sparse = run / "sparse"
+    with sparse.open("wb") as stream:
+        stream.seek(4096)
+        stream.write(b"x")
+    value = binding()
+    first = r02.observe(tmp_path, "docs", value, scope="run-a")
+    with sparse.open("ab") as stream:
+        stream.seek(64 * 1024 * 1024)
+        stream.write(b"x")
+    second = r02.observe(tmp_path, "docs", value, scope="run-a", event="stage_recheck")
+    allocated_delta = max(0, second["current"]["allocated_bytes"] - first["current"]["allocated_bytes"])
+    apparent_delta = max(0, second["current"]["apparent_bytes"] - first["current"]["apparent_bytes"])
+    assert second["high_water"]["incremental_bytes"] == allocated_delta
+    assert apparent_delta > allocated_delta
+
+
+def test_terminal_record_can_be_replaced_by_a_fresh_next_run(tmp_path, monkeypatch):
+    capacity(monkeypatch)
+    first_root = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-a"
+    first_root.mkdir(parents=True)
+    (first_root / "first").write_bytes(b"a")
+    first_binding = binding("run-a")
+    r02.observe(tmp_path, "docs", first_binding, scope="run-a")
+    terminal = r02.observe(tmp_path, "docs", first_binding, scope="run-a", stage="docs:finalization", event="terminal")
+    assert terminal["event"] == "terminal"
+    second_root = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-b"
+    second_root.mkdir(parents=True)
+    (second_root / "second").write_bytes(b"b")
+    second_binding = {**binding("run-b"), "reservation_id": "9" * 32}
+    current = r02.observe(tmp_path, "docs", second_binding, scope="run-b", event="admission")
+    assert current["reservation_id"] == second_binding["reservation_id"]
+    assert current["scope"] == second_binding["scope"]
+    assert current["sequence"] == 1
+    assert current["event"] == "admission"
+
+
+def test_r03_binding_digest_change_is_fail_closed(tmp_path, monkeypatch):
+    capacity(monkeypatch)
+    run = tmp_path / ".pocketlab-dev/validation/docs-scratch/runs/run-a"
+    run.mkdir(parents=True)
+    value = binding()
+    r02.observe(tmp_path, "docs", value, scope="run-a")
+    changed = {**value, "r03_binding_digest": "0" * 64}
+    with pytest.raises(p.PolicyError, match="P5_R02_BINDING_CHANGED"):
+        r02.observe(tmp_path, "docs", changed, scope="run-a")
 
 
 def test_uncertain_partial_publication_is_preserved_and_refused(tmp_path, monkeypatch):

@@ -86,7 +86,9 @@ MAX_SYMBOLS_PER_FILE = 200
 # evidence and generated documentation have growth headroom under the
 # unchanged 10 MB browser contract. This does not shorten canonical paths,
 # entities, relationships or source navigation.
-MAX_BROWSER_SEARCH_CHARS = 64
+# Keep the downloaded projection below the strict 10 MB browser contract while
+# retaining the path and highest-value labels at the front of each search key.
+MAX_BROWSER_SEARCH_CHARS = 56
 MAX_BROWSER_SYMBOLS_PER_FILE = 15
 
 

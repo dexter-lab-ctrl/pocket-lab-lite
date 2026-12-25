@@ -138,37 +138,43 @@ def _measure_fd(fd, root_fd, *, logical, depth, deadline, seen, records, counter
     if not stat.S_ISDIR(info.st_mode):
         return
     try:
-        names = sorted(item.name for item in os.scandir(fd))
+        # Consume one directory entry at a time.  Do not materialize or sort a
+        # directory listing: the global entry and deadline fences must be
+        # checked before another member is opened or retained.
+        with os.scandir(fd) as entries:
+            for item in entries:
+                counters["enumerated"] += 1
+                if (counters["enumerated"] > MAX_ENTRIES
+                        or counters["entries"] >= MAX_ENTRIES
+                        or time.monotonic() > deadline):
+                    counters["reasons"].add("P5_R02_MEASUREMENT_LIMIT")
+                    return
+                name = item.name
+                if not isinstance(name, str) or not name or "/" in name or name in {".", ".."}:
+                    counters["reasons"].add("P5_R02_MEMBER_INVALID")
+                    continue
+                try:
+                    before = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                    if stat.S_ISLNK(before.st_mode):
+                        counters["reasons"].add("P5_R02_SYMLINK_UNFOLLOWED")
+                        continue
+                    is_dir = stat.S_ISDIR(before.st_mode)
+                    with open_member(fd, name, directory=is_dir, metadata_only=True) as child:
+                        after = os.fstat(child)
+                        if not is_dir and after.st_nlink != 1:
+                            counters["reasons"].add("P5_R02_HARDLINK_AMBIGUITY")
+                        _measure_fd(child, root_fd, logical=logical + "/" + name, depth=depth + 1,
+                                    deadline=deadline, seen=seen, records=records, counters=counters)
+                except (OSError, p.PolicyError):
+                    counters["reasons"].add("P5_R02_MEMBER_UNAVAILABLE")
     except OSError:
         counters["reasons"].add("P5_R02_DIRECTORY_UNREADABLE")
-        return
-    for name in names:
-        if counters["entries"] >= MAX_ENTRIES or time.monotonic() > deadline:
-            counters["reasons"].add("P5_R02_MEASUREMENT_LIMIT")
-            return
-        if not isinstance(name, str) or not name or "/" in name or name in {".", ".."}:
-            counters["reasons"].add("P5_R02_MEMBER_INVALID")
-            continue
-        try:
-            before = os.stat(name, dir_fd=fd, follow_symlinks=False)
-            if stat.S_ISLNK(before.st_mode):
-                counters["reasons"].add("P5_R02_SYMLINK_UNFOLLOWED")
-                continue
-            is_dir = stat.S_ISDIR(before.st_mode)
-            with open_member(fd, name, directory=is_dir, metadata_only=True) as child:
-                after = os.fstat(child)
-                if not is_dir and after.st_nlink != 1:
-                    counters["reasons"].add("P5_R02_HARDLINK_AMBIGUITY")
-                _measure_fd(child, root_fd, logical=logical + "/" + name, depth=depth + 1,
-                            deadline=deadline, seen=seen, records=records, counters=counters)
-        except (OSError, p.PolicyError):
-            counters["reasons"].add("P5_R02_MEMBER_UNAVAILABLE")
 
 
 def _measure_roots(roots):
     started = time.monotonic()
     deadline = started + MAX_SECONDS
-    counters = {"entries": 0, "apparent": 0, "allocated": 0, "inodes": 0,
+    counters = {"entries": 0, "enumerated": 0, "apparent": 0, "allocated": 0, "inodes": 0,
                 "overlap": False, "reasons": set()}
     seen, records, root_identities, filesystems = set(), [], [], []
     for root in roots:
@@ -252,6 +258,14 @@ def _binding(root, producer, reservation, scope):
     return expected | {"root": str(Path(root).absolute())}
 
 
+def _require_only_slot(domain):
+    """Reject uncertain publication contents without reading an unbounded list."""
+    with os.scandir(domain) as entries:
+        for index, item in enumerate(entries, 1):
+            if index > 1 or item.name != SLOT:
+                raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+
+
 def _write_latest(root, value):
     with absolute_dir(root) as repo:
         # Existing P5/P4 parents may predate R02 and are not necessarily
@@ -259,10 +273,7 @@ def _write_latest(root, value):
         with relative_dir(repo, DOMAIN, create=True) as domain:
             require_private(domain)
             with lock(domain):
-                with os.scandir(domain) as entries:
-                    for item in entries:
-                        if item.name != SLOT:
-                            raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                _require_only_slot(domain)
                 temporary = ".partial-" + uuid.uuid4().hex
                 descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=domain)
                 try:
@@ -289,10 +300,7 @@ def _read_latest(root):
                 with relative_dir(repo, DOMAIN) as domain:
                     require_private(domain)
                     with lock(domain, shared=True):
-                        with os.scandir(domain) as entries:
-                            names = [item.name for item in entries]
-                        if any(name != SLOT for name in names):
-                            raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                        _require_only_slot(domain)
                         try:
                             value = record(domain, SLOT, "p5-r02-measurement", limit=MAX_RECORD)
                         except FileNotFoundError:
@@ -304,7 +312,7 @@ def _read_latest(root):
         return None
 
 
-def _new_record(binding, producer, scope, event, measured, cap):
+def _new_record(binding, producer, scope, event, measured, cap, stage=None):
     sample = _sample(now_utc(), event, measured)
     return {
         "schema_version": VERSION, "state": "observed" if measured["status"] == "complete" else "incomplete",
@@ -325,18 +333,30 @@ def _new_record(binding, producer, scope, event, measured, cap):
         "coverage": {"status": "single-sample" if measured["status"] == "complete" else "incomplete", "sample_count": 1},
         "limitations": ["sampled_not_continuous", "external_writers_not_excluded", "open_unlinked_not_observed", "shared_extents_not_attributed"],
         "reason_codes": measured["reasons"] or (["P5_R02_ROOT_NOT_ESTABLISHED"] if not measured["root_count"] else []),
-        "stage": None, "stage_demand": None,
+        "stage": stage, "stage_demand": None,
         "execution_authorization": False,
     }
 
 
 def _update_record(old, binding, producer, scope, event, measured, cap, stage):
+    immutable = ("reservation_id", "workspace", "producer", "producer_id", "scope",
+                 "source_head", "source_tree", "policy_digest", "r03_binding_digest")
+    if old is not None:
+        changed = any(
+            old.get(key) != binding.get(key)
+            and not (key == "r03_binding_digest" and old.get(key) is None)
+            for key in immutable
+        )
+        if changed:
+            # The single latest slot is reusable only after the previous run
+            # published its terminal transition.  Never replace active or
+            # partially observed evidence with a new run's record.
+            if old.get("event") != "terminal" or old.get("reservation_id") == binding.get("reservation_id"):
+                raise p.PolicyError("P5_R02_BINDING_CHANGED")
+            old = None
     if old is None:
-        value = _new_record(binding, producer, scope, event, measured, cap)
+        value = _new_record(binding, producer, scope, event, measured, cap, stage)
     else:
-        immutable = ("reservation_id", "workspace", "producer", "producer_id", "scope", "source_head", "source_tree", "policy_digest", "r03_binding_digest")
-        if any(old.get(key) != binding.get(key) and key != "r03_binding_digest" for key in immutable):
-            raise p.PolicyError("P5_R02_BINDING_CHANGED")
         value = dict(old)
         sample = _sample(now_utc(), event, measured)
         value.update(state="observed" if measured["status"] == "complete" else "incomplete",
@@ -353,7 +373,7 @@ def _update_record(old, binding, producer, scope, event, measured, cap, stage):
                 "apparent_bytes": max(int((old.get("high_water") or {}).get("apparent_bytes") or 0), measured["apparent_bytes"]),
                 "allocated_bytes": max(int((old.get("high_water") or {}).get("allocated_bytes") or 0), measured["allocated_bytes"]),
                 "unique_inodes": max(int((old.get("high_water") or {}).get("unique_inodes") or 0), measured["unique_inodes"]),
-                "incremental_bytes": max(int((old.get("high_water") or {}).get("incremental_bytes") or 0), max(0, measured["apparent_bytes"] - int((baseline or sample).get("apparent_bytes") or measured["apparent_bytes"]))),
+                "incremental_bytes": max(int((old.get("high_water") or {}).get("incremental_bytes") or 0), max(0, measured["allocated_bytes"] - int((baseline or sample).get("allocated_bytes") or measured["allocated_bytes"]))),
                 "incremental_inodes": max(int((old.get("high_water") or {}).get("incremental_inodes") or 0), max(0, measured["unique_inodes"] - int((baseline or sample).get("unique_inodes") or measured["unique_inodes"]))),
             }
         value["coverage"] = {"status": "complete" if len(complete_samples) >= 2 else ("single-sample" if complete_samples else "incomplete"), "sample_count": len(value["samples"])}
