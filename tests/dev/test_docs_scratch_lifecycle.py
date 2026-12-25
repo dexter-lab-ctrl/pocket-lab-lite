@@ -66,6 +66,8 @@ def test_unique_per_run_allocation_isolated_without_shared_cleanup(tmp_path: Pat
     evidence = tmp_path / "evidence"
     first = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence)
     second = lifecycle.create_run(repo, scratch_root=scratch, evidence_root=evidence)
+    for path in (evidence, evidence / "manifests", evidence / "receipts", evidence / "runs"):
+        assert path.stat().st_mode & 0o077 == 0
     first_root = Path(first["owned_scratch_path"])
     second_root = Path(second["owned_scratch_path"])
     (first_root / "first.txt").write_text("first", encoding="utf-8")

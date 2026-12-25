@@ -1451,6 +1451,30 @@ def _report(run: Mapping[str, Any], name: str, payload: Mapping[str, Any]) -> Pa
     return path
 
 
+def _ensure_private_run_root(path: Path) -> None:
+    """Create a run root without leaving private managed parents at 0755."""
+    path = path.absolute()
+    try:
+        relative = path.relative_to(ROOT)
+    except ValueError:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = path.stat()
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            raise QualificationControllerError(
+                "run_root_private_custody_invalid",
+                "The qualification run root is not private to the executor.",
+            )
+        return
+    if not relative.parts:
+        raise QualificationControllerError(
+            "run_root_invalid", "The repository root cannot be a qualification run root."
+        )
+    from dev_storage_fs import absolute_dir, relative_dir
+    with absolute_dir(ROOT) as repo:
+        with relative_dir(repo, "/".join(relative.parts), create=True, private=True):
+            pass
+
+
 def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None) -> dict[str, Any]:
     runner = _runner()
     repo = ROOT
@@ -1471,6 +1495,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
+    _ensure_private_run_root(root)
     sibling = str(Path(__file__).resolve().parent)
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
@@ -1482,7 +1507,6 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id,
                                       recovery=recovery_selected)
     recovery_selected = recovery_selected and bool(reservation.get("reservation_id"))
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
     # mutable owner, so a path such as ``fc01-candidate`` must not become an

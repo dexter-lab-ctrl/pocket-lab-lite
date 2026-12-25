@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import tempfile
 import time
@@ -60,7 +61,7 @@ def configured_scratch_root(repo_root: Path) -> Path:
     return (repo_root / ".pocketlab-dev" / "tmp").absolute()
 
 
-def _real_directory(path: Path, *, create: bool = False) -> Path:
+def _real_directory(path: Path, *, create: bool = False, private: bool = False) -> Path:
     path = path.absolute()
     for candidate in (path, *path.parents):
         if candidate.exists() and candidate.is_symlink():
@@ -68,11 +69,24 @@ def _real_directory(path: Path, *, create: bool = False) -> Path:
                 f"configured lifecycle path contains a symlink component: {candidate}"
             )
     if create:
-        path.mkdir(parents=True, exist_ok=True)
+        if private:
+            missing = []
+            candidate = path
+            while not candidate.exists():
+                missing.append(candidate)
+                candidate = candidate.parent
+            for directory in reversed(missing):
+                directory.mkdir(mode=0o700)
+        else:
+            path.mkdir(parents=True, exist_ok=True)
     if not path.is_dir() or path.is_symlink():
         raise LifecycleSafetyError(f"configured lifecycle path is not a real directory: {path}")
     if not os.access(path, os.W_OK | os.X_OK):
         raise LifecycleSafetyError(f"configured lifecycle path is not writable: {path}")
+    if private:
+        info = path.stat()
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            raise LifecycleSafetyError(f"configured lifecycle path is not private to the executor: {path}")
     return path.resolve()
 
 
@@ -270,11 +284,11 @@ def create_run(
     namespace = _real_directory(root / "playwright", create=True)
     evidence = _real_directory(
         evidence_root or repo_root / ".pocketlab-dev" / "validation" / "docs-scratch",
-        create=True,
+        create=True, private=True,
     )
-    manifests = _real_directory(evidence / "manifests", create=True)
-    _real_directory(evidence / "receipts", create=True)
-    runs = _real_directory(evidence / "runs", create=True)
+    manifests = _real_directory(evidence / "manifests", create=True, private=True)
+    _real_directory(evidence / "receipts", create=True, private=True)
+    runs = _real_directory(evidence / "runs", create=True, private=True)
 
     for _attempt in range(32):
         run_id = reserved_run_id or uuid.uuid4().hex

@@ -132,7 +132,8 @@
       ],
       "properties": {
         "schema_version": {
-          "type": "string"
+          "type": "integer",
+          "const": 2
         },
         "producer": {
           "type": "string"

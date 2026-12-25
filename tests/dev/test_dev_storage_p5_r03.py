@@ -538,8 +538,10 @@ def test_phase_b_controller_resumable_and_native_effects_are_not_terminals(works
     monkeypatch.setattr(controller, "reject_tracked", lambda *a: None)
     run = "b" * 24
     row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"], scope=run, recovery=True)
-    native = workspace / RUNS / run
-    native.mkdir(mode=0o700, parents=True)
+    runs = workspace / RUNS
+    runs.mkdir(mode=0o700, parents=True)
+    native = runs / run
+    native.mkdir(mode=0o700)
     marker = publish_root_owner(native, "qualification-controller", run, SOURCE)
     adapter = ControllerOwner(workspace)
     adapter.capture(run, native, SOURCE, "b" * 40, SOURCE, marker)
@@ -552,6 +554,21 @@ def test_phase_b_controller_resumable_and_native_effects_are_not_terminals(works
                                    "execution_authorization": False})
     assert recovery.reconcile(workspace, row["reservation_id"])["reason_codes"] == ["P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED"]
     assert read_slot(workspace) == value
+
+
+def test_controller_run_root_creation_keeps_managed_parents_private(tmp_path, monkeypatch):
+    import qualification_controller as controller
+
+    repo = tmp_path / "repo"
+    repo.mkdir(mode=0o700)
+    monkeypatch.setattr(controller, "ROOT", repo)
+    run = repo / ".pocketlab-dev" / "qualification-runs" / ("a" * 24)
+
+    controller._ensure_private_run_root(run)
+
+    for path in (repo / ".pocketlab-dev", run.parent, run):
+        assert path.stat().st_uid == os.geteuid()
+        assert path.stat().st_mode & 0o077 == 0
 
 
 def test_phase_b_runtime_missing_terminal_never_settles(workspace, monkeypatch, tmp_path):
@@ -719,8 +736,10 @@ def test_residual_controller_removed_root_exact_projection(workspace, monkeypatc
     from dev_storage_component_authority import publish_controller
     run = "b" * 24
     row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"], scope=run, recovery=True)
-    native = workspace / controller.RUNS / run
-    native.mkdir(mode=0o700, parents=True)
+    runs = workspace / controller.RUNS
+    runs.mkdir(mode=0o700, parents=True)
+    native = runs / run
+    native.mkdir(mode=0o700)
     marker = publish_root_owner(native, "qualification-controller", run, SOURCE)
     adapter = controller.ControllerOwner(workspace)
     adapter.capture(run, native, SOURCE, "b" * 40, SOURCE, marker)
