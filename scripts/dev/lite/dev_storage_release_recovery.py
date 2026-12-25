@@ -102,8 +102,8 @@ class ReleaseOwner:
                     "sbom-association.json"}
         allowed = required | {"pocketlab-iac-" + version + ".tar.gz", "sbom.spdx.json"}
         rows = self.checksums(output, allowed, required)
-        provenance = record(fd, "pocketlab-source-provenance.json")
-        association = record(fd, "sbom-association.json")
+        provenance = p.decode(read_bounded(fd, "pocketlab-source-provenance.json", 256 * 1024, private=False))
+        association = p.decode(read_bounded(fd, "sbom-association.json", 256 * 1024, private=False))
         if ((provenance["source_commit"], provenance["source_tree"]) !=
                 (value["source_head"], value["source_tree"])
                 or provenance["archive_sha256"] != rows["pocketlab-source-" + version + ".tar.gz"]

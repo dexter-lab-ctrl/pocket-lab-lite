@@ -74,7 +74,10 @@
         "failed",
         "completed",
         "verified",
-        "interrupted"
+        "interrupted",
+        "PASS",
+        "FAIL",
+        "BLOCKED"
       ]
     }
   },
@@ -109,6 +112,7 @@
         "P5_R03_ARTIFACT_TERMINAL_UNPROVEN",
         "P5_R03_BOOT_CHANGED",
         "P5_R03_CHILD_BINDING_INVALID",
+        "P5_R03_COMPONENT_PUBLICATION_UNPROVEN",
         "P5_R03_DESCRIPTOR_INVALID",
         "P5_R03_DOCS_CLEANUP_UNPROVEN",
         "P5_R03_DOCS_DRAIN_CONFLICT",
@@ -140,6 +144,10 @@
         "P5_R03_RESERVATION_CHANGED",
         "P5_R03_RESERVATION_ID_INVALID",
         "P5_R03_ROUTE_UNSUPPORTED",
+        "P5_R03_RUNTIME_NATIVE_OWNER_REQUIRED",
+        "P5_R03_RUNTIME_ROOT_CHANGED",
+        "P5_R03_RUNTIME_SCOPE_INVALID",
+        "P5_R03_RUNTIME_TERMINAL_UNPROVEN",
         "P5_R03_SETTLED",
         "P5_R03_SOURCE_OR_POLICY_CHANGED",
         "P5_R03_TERMINAL_BINDING_INVALID",

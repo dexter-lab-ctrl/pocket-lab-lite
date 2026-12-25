@@ -141,7 +141,8 @@
             "package-owner/v1",
             "cache-owner/v1",
             "docs-owner/v1",
-            "release-owner/v1"
+            "release-owner/v1",
+            "runtime-owner/v1"
           ]
         },
         "run_id": {
@@ -289,6 +290,26 @@
                   },
                   "run_id": {
                     "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "coordinated-runtime"
+              },
+              "producer_id": {
+                "const": "coordinated-runtime"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "runtime-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{24}$"
                   }
                 }
               }

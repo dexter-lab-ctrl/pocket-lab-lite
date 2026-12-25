@@ -20,15 +20,15 @@ from dev_storage_authority import workspace_identity
 ROUTE = "browser-owner/v1"
 ROUTES = {"browser": ROUTE, "source-package": "package-owner/v1",
           "cache-generation": "cache-owner/v1", "docs": "docs-owner/v1",
-          "release-dry-run": "release-owner/v1"}
+          "release-dry-run": "release-owner/v1", "coordinated-runtime": "runtime-owner/v1"}
 VERSION = "p5-r03/v1"
 ID = re.compile(r"^[a-f0-9]{32}$")
 PENDING = ".next-reservation"
 
 
 def release_version(version):
-    return (p.safe_path(version) and "/" not in version
-            and version != "p4-developer-packages")
+    return (isinstance(version, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", version)
+            and p.safe_path(version) and version != "p4-developer-packages")
 
 
 def invocation_scope(d):
@@ -68,7 +68,8 @@ def new_descriptor(value, scope):
             raise p.PolicyError("P5_R03_RELEASE_SCOPE_INVALID")
         run, boot, pid, ticks = scope
     else:
-        if not isinstance(scope, str) or not ID.fullmatch(scope):
+        pattern = r"[a-f0-9]{24}" if producer == "coordinated-runtime" else ID.pattern
+        if not isinstance(scope, str) or not re.fullmatch(pattern, scope):
             raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
         run, boot, pid, ticks = scope, children.boot_identity(), os.getpid(), None
     owner = children.process(pid)
@@ -88,7 +89,8 @@ def validate_descriptor(value):
             or value["producer_id"] != reservations.canonical_producer(value["producer"])
             or value["scope"] != p.digest(invocation_scope(d))
             or (not release_version(d["run_id"]) if d["route"] == "release-owner/v1"
-                else not ID.fullmatch(d["run_id"]))
+                else not re.fullmatch(r"[a-f0-9]{24}" if d["route"] == "runtime-owner/v1" else ID.pattern,
+                                      d["run_id"]))
             or (d["owner_digest"] is None) != (d["root_digest"] is None)
             or (value["state"] == "completed" and d["owner_digest"] is None)):
         raise p.PolicyError("P5_R03_DESCRIPTOR_INVALID")
@@ -114,6 +116,9 @@ def adapter(value, root=None):
     if value["recovery"]["route"] == "release-owner/v1":
         from dev_storage_release_recovery import ReleaseOwner
         return ReleaseOwner(root)
+    if value["recovery"]["route"] == "runtime-owner/v1":
+        from dev_storage_runtime_recovery import RuntimeOwner
+        return RuntimeOwner(root)
     raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
 
 

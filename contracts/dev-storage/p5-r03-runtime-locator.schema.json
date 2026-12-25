@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 runtime scratch locator binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "owner_digest",
+    "scratch_digest",
+    "parent_digest",
+    "leaf",
+    "filesystem_digest",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p5-r03-runtime-locator/v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "owner_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scratch_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "parent_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "leaf": {
+      "type": "string",
+      "pattern": "^pocketlab-coordinated-runtime-[a-z0-9_]{8}$"
+    },
+    "filesystem_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}
