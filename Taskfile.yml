@@ -129,6 +129,11 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p4_browser.py'
 
+  lite:dev:storage:p5:r03:phase-b:
+    desc: Deferred fixture-only Phase B producer owner regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k phase_b'
+
   lite:dev:storage:p5:r01:deterministic:
     desc: Run focused R01 accounting regression and publication fixtures
     cmds:
