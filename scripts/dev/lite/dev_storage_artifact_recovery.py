@@ -64,9 +64,14 @@ class ArtifactOwner:
         with absolute_dir(Path(root)) as repo:
             if workspace_identity(Path(root), repo) != value["workspace"]:
                 raise p.PolicyError("P5_R03_WORKSPACE_CHANGED")
-            with relative_dir(repo, self.namespace + "/" + value["recovery"]["run_id"], private=True) as again:
-                if identity(again) != identity(fd):
-                    raise p.PolicyError("P5_R03_OWNER_ROOT_CHANGED")
+            # A locator may contain a shared, non-private parent such as
+            # `.pocketlab-dev/releases`. Custody applies to the producer
+            # namespace and run root, not to every path component.
+            with relative_dir(repo, self.namespace) as namespace:
+                require_private(namespace)
+                with relative_dir(namespace, value["recovery"]["run_id"], private=True) as again:
+                    if identity(again) != identity(fd):
+                        raise p.PolicyError("P5_R03_OWNER_ROOT_CHANGED")
         self.validate_owner(fd, value)
 
     def terminal(self, fd, value, *, name="terminal.json"):

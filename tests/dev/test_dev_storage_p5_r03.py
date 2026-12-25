@@ -189,6 +189,36 @@ def test_c6_reconciliation_with_r02_keeps_output_settlement_and_next_admission(w
     assert read_slot(workspace)["state"] == "completed"
 
 
+def test_package_owner_binding_allows_shared_releases_parent(workspace):
+    """The package namespace is private even when its locator parent is shared."""
+    from dev_storage_authority import workspace_identity
+
+    run = "a" * 32
+    namespace = workspace / ".pocketlab-dev" / "releases" / "p4-developer-packages"
+    row = reservation.reserve(workspace, "source-package", [namespace], scope=run, recovery=True)
+    namespace.mkdir(mode=0o700, parents=True)
+    namespace.chmod(0o700)
+    (namespace.parent).chmod(0o755)
+    run_root = namespace / run
+    run_root.mkdir(mode=0o700)
+    with fs.absolute_dir(workspace) as repo_fd:
+        with fs.relative_dir(repo_fd, ".pocketlab-dev/releases/p4-developer-packages") as ns:
+            with fs.relative_dir(ns, run, private=True) as owned:
+                owner = {"schema_version": "pocketlab-lite.p4-developer-package/v1",
+                         "record_type": "owner", "producer_id": "source-packaging", "run_id": run,
+                         "workspace": workspace_identity(workspace, repo_fd),
+                         "root_identity": p.digest(fs.identity(owned)), "source_commit": SOURCE,
+                         "source_tree": SOURCE, "created_at": AT,
+                         "artifact_class": "developer-source-package", "promotion_supported": False,
+                         "reference_complete": False, "execution_authorization": False}
+                atomic_record(owned, "owner.json", owner, schema="p4-developer-package")
+
+    bound = recovery.bind_owner(workspace, row["reservation_id"], run, producer="source-package")
+
+    assert bound["recovery"]["owner_digest"] == p.digest(owner)
+    assert (namespace.parent.stat().st_mode & 0o777) == 0o755
+
+
 def test_normal_browser_settlement_uses_same_owner_boundary(workspace):
     with browser.managed_run(workspace) as (owned, result):
         result.update(exit_code=0, child_terminal_digest=child_receipt(owned, 0))
