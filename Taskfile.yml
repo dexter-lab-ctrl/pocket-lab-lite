@@ -110,7 +110,24 @@ tasks:
   lite:dev:storage:p5:regression:
     desc: Run focused P5 regression qualification fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py'
+
+  lite:dev:storage:p5:r03:status:
+    desc: Read-only exact P5 reservation recovery status (no producer execution)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_recovery.py status'
+
+  lite:dev:storage:p5:r03:reconcile:
+    desc: Explicit owner-verified reconciliation of one exact P5 reservation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_recovery.py reconcile {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:regression:
+    desc: Deferred R03 shared recovery and admission regressions (disposable fixtures)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p4_browser.py'
 
   lite:dev:storage:p5:r01:deterministic:
     desc: Run focused R01 accounting regression and publication fixtures

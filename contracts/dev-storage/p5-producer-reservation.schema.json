@@ -117,6 +117,85 @@
     },
     "execution_authorization": {
       "const": false
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "route",
+        "run_id",
+        "boot",
+        "pid",
+        "start_ticks",
+        "owner_digest",
+        "root_digest"
+      ],
+      "properties": {
+        "version": {
+          "const": "p5-r03/v1"
+        },
+        "route": {
+          "const": "browser-owner/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "boot": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "start_ticks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "owner_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "root_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "recovery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "producer": {
+            "const": "browser"
+          },
+          "producer_id": {
+            "const": "browser-tests"
+          }
+        }
+      }
+    }
+  ]
 }

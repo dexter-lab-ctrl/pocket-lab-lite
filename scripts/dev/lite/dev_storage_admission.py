@@ -77,7 +77,7 @@ def preflight(root, producer, paths=()):
                 "reservation_created": False, "execution_authorization": False}
 
 
-def require_if_selected(root, producer, paths=(), *, scope=None):
+def require_if_selected(root, producer, paths=(), *, scope=None, recovery=False):
     """Mandatory for actual repo entrypoints; isolated non-repository unit
     fixture calls keep existing P4 behavior unless explicitly selected.
     """
@@ -92,7 +92,7 @@ def require_if_selected(root, producer, paths=(), *, scope=None):
     prior = qualification_reservation(Path(root).absolute(), producer, paths)
     if prior is not None:
         return prior
-    return reserve(root, producer, paths, scope=scope)
+    return reserve(root, producer, paths, scope=scope, recovery=recovery)
 
 
 def recheck(root, producer, reservation, paths, *, scope=None):
