@@ -34809,6 +34809,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_r02.py",
+      "name": "tests/dev/test_dev_storage_p5_r02.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_r02.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p5_r03.py",
       "name": "tests/dev/test_dev_storage_p5_r03.py",
       "source_refs": [
@@ -40017,6 +40027,7 @@
         "test:tests/dev/test_dev_storage_p5_orchestration.py",
         "test:tests/dev/test_dev_storage_p5_policy.py",
         "test:tests/dev/test_dev_storage_p5_qualification.py",
+        "test:tests/dev/test_dev_storage_p5_r02.py",
         "test:tests/dev/test_dev_storage_p5_r03.py",
         "test:tests/dev/test_dev_storage_p5_scheduler.py",
         "test:tests/dev/test_dev_storage_p5_sqlite.py",
@@ -41812,6 +41823,7 @@
         "test:tests/dev/test_dev_storage_p5_orchestration.py",
         "test:tests/dev/test_dev_storage_p5_policy.py",
         "test:tests/dev/test_dev_storage_p5_qualification.py",
+        "test:tests/dev/test_dev_storage_p5_r02.py",
         "test:tests/dev/test_dev_storage_p5_r03.py",
         "test:tests/dev/test_dev_storage_p5_scheduler.py",
         "test:tests/dev/test_dev_storage_p5_sqlite.py",
@@ -124114,9 +124126,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "8fdbba3062ba7c6de94fd1316e3d2da873e13f935e7085637041873d85fe04db",
+  "source_fingerprint": "ae1b65e6e3007d5254b6da8b1e1826429dfe55250ff158ddf2d114b02cb2075d",
   "statistics": {
-    "entity_count": 1721,
+    "entity_count": 1722,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -124133,7 +124145,7 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 446,
+      "test": 447,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
@@ -124141,6 +124153,6 @@
       "vocabulary": 39
     },
     "relation_count": 4555,
-    "source_count": 482
+    "source_count": 483
   }
 }

@@ -92,10 +92,23 @@ def require_if_selected(root, producer, paths=(), *, scope=None, recovery=False)
     prior = qualification_reservation(Path(root).absolute(), producer, paths)
     if prior is not None:
         return prior
-    return reserve(root, producer, paths, scope=scope, recovery=recovery)
+    result = reserve(root, producer, paths, scope=scope, recovery=recovery)
+    _observe_r02(root, producer, result, paths, scope=scope, event="admission")
+    return result
 
 
-def recheck(root, producer, reservation, paths, *, scope=None):
+def _observe_r02(root, producer, reservation, paths=(), *, scope=None, stage=None, event="transition"):
+    """R02 is advisory telemetry; it must never change a producer outcome."""
+    if Path(root).absolute() != p.ROOT:
+        return None
+    try:
+        from dev_storage_r02_measurement import observe
+        return observe(root, producer, reservation, paths, scope=scope, stage=stage, event=event)
+    except Exception:
+        return None
+
+
+def recheck(root, producer, reservation, paths, *, scope=None, stage=None):
     from dev_storage_reservation import recheck as verify, qualification_reservation
     if reservation.get("qualification_reservation_id"):
         prior = qualification_reservation(Path(root).absolute(), producer, paths)
@@ -103,7 +116,10 @@ def recheck(root, producer, reservation, paths, *, scope=None):
             raise p.PolicyError("P5_P4_RESERVATION_CHANGED")
         return prior
     if reservation.get("reservation_id"):
-        return verify(root, producer, reservation["reservation_id"], paths, scope=scope)
+        measurement = _observe_r02(root, producer, reservation, paths, scope=scope,
+                                   stage=stage, event="stage_recheck")
+        return verify(root, producer, reservation["reservation_id"], paths, scope=scope,
+                      stage=stage, measurement=measurement)
     return None
 
 
@@ -121,8 +137,13 @@ def tool_paths(*, npm=False, pip=False, temporary=False):
     return paths
 
 
-def complete(root, producer, reservation, terminal, *, scope=None):
-    from dev_storage_reservation import complete as finalize
+def complete(root, producer, reservation, terminal, *, scope=None, stage=None, paths=()):
+    from dev_storage_reservation import complete as finalize, recheck as verify
+    measurement = _observe_r02(root, producer, reservation, paths, scope=scope,
+                               stage=stage, event="terminal")
+    if stage is not None and reservation.get("reservation_id") and paths:
+        verify(root, producer, reservation["reservation_id"], paths, scope=scope,
+               stage=stage, measurement=measurement)
     finalize(root, producer, reservation.get("reservation_id"), terminal, scope=scope)
 
 

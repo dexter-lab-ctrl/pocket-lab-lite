@@ -5474,6 +5474,127 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_admission.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r02:admission",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p5_admission.py",
+        "tests/dev/test_dev_storage_p5_r02.py"
+      ],
+      "name": "lite:dev:storage:p5:r02:admission",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run P5 R02 stage-aware admission and compatibility fixtures",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r02.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r02:measurement",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p5_r02.py"
+      ],
+      "name": "lite:dev:storage:p5:r02:measurement",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run bounded P5 R02 sampled-measurement fixtures",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r02:status",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_r02_measurement.py"
+      ],
+      "name": "lite:dev:storage:p5:r02:status",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only P5 R02 measurement status (no producer execution)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k phase_b"
       ],
       "dependencies": [],
@@ -5717,7 +5838,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py"
       ],
       "dependencies": [],
       "environment": [],
@@ -5735,6 +5856,7 @@
         "tests/dev/test_dev_storage_p5_admission.py",
         "tests/dev/test_dev_storage_p5_orchestration.py",
         "tests/dev/test_dev_storage_p5_policy.py",
+        "tests/dev/test_dev_storage_p5_r02.py",
         "tests/dev/test_dev_storage_p5_r03.py",
         "tests/dev/test_dev_storage_p5_scheduler.py",
         "tests/dev/test_dev_storage_p5_sqlite.py"

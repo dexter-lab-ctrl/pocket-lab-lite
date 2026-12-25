@@ -189,7 +189,8 @@ def managed_run(root):
                         publish_ready(owned, binding)
             # Admission is always acquired outside the run lease.
             if drained:
-                complete(root, "browser", reservation, receipt, scope=run)
+                complete(root, "browser", reservation, receipt, scope=run,
+                         stage="browser:finalization", paths=paths)
 
 
 def main():

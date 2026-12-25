@@ -3060,3 +3060,173 @@ checksums, not a real full release build. Native host qualification and full
 controller promotion/recovery still require separately authorized execution.
 No tests, builds, checks, documentation generation or native producer
 execution were performed in this implementation session.
+
+
+## P5 R02 — Producer peak measurement and stage-aware admission
+
+**Disposition: P5 R02 — BOUNDED QUALIFICATION PARTIAL / BLOCKED.** The R02
+source layer, contract, producer hook integration and synthetic regression
+fixtures are present on this feature branch. Focused tests have run in the
+native WSL2 checkout. Native producer execution, CI qualification, and
+operational activation remain **UNVALIDATED** and are not implied by the
+measurement records or by the existing R01/R03 history.
+
+R02 adds a bounded sampled transition observer without changing the immutable
+P5 reservation schema or R03 settlement binding. The observer is implemented
+in `scripts/dev/lite/dev_storage_r02_measurement.py`; its private mutable
+record is `.pocketlab-dev/storage-p5/r02-measurements/latest.json`. The P5
+admission slot remains `.pocketlab-dev/storage-p5/admission/reservation.json`.
+R02 never writes the admission slot, settles a reservation, authorizes
+execution, or uses a sampled value to claim reclaimable bytes.
+
+```mermaid
+flowchart LR
+  P0[P0 source and trust contracts] --> P1[P1 producer ownership]
+  P1 --> P2[P2 declarative lifecycle policy]
+  P2 --> P3[P3 private evidence and custody]
+  P3 --> P4[P4 producer accounting and qualification]
+  P4 --> P5[P5 serialized admission]
+  P5 --> R01[R01 sampled allocation accounting]
+  P5 --> R02[R02 sampled producer peak measurement]
+  P5 --> R03[R03 interrupted-producer recovery]
+  R02 -. advisory measurement .-> R02A[Stage-aware guest admission]
+  R02A -. never changes .-> R03
+  R03 --> S[Exact owner settlement]
+```
+
+### Measurement and admission workflow
+
+Each managed invocation supplies its exact reservation binding to the shared
+admission helper. R02 derives a canonical run root from the producer family
+and run scope; it never recursively discovers a workspace, `/tmp`, a home
+directory, or a shared tool cache. A missing root is recorded as unknown, not
+as zero. The observer uses no-follow descriptor traversal, mount/device
+closure, bounded entry/depth/time budgets, hard-link and symlink detection,
+and shared-object de-duplication. It records apparent bytes, allocated bytes,
+unique inodes, root/filesystem identities, sample coverage and limitations.
+
+```mermaid
+sequenceDiagram
+  participant Producer
+  participant Admission as P5 admission helper
+  participant R02 as R02 private observer
+  participant Slot as Immutable reservation slot
+  participant R03 as R03 owner binding
+  Producer->>Admission: require / recheck / terminal callback
+  Admission->>R02: exact reservation + canonical stage
+  R02->>R02: bounded run-root sample
+  R02-->>Admission: record or conservative fallback
+  Admission->>Slot: existing immutable source/capacity recheck
+  Admission->>R03: unchanged owner binding and settlement path
+  Slot-->>Producer: proceed, warning, or blocked
+```
+
+The seven source-owned producer families are represented by the shared hooks:
+documentation, browser, source package, GitHub cache, PyPI cache,
+qualification controller, coordinated runtime, and release dry-run. GitHub
+and PyPI cache generation share the canonical `cache-generation` admission
+family but have separate closed stage identifiers. The source-package, cache,
+browser and documentation final publication calls pass explicit stage IDs;
+controller and coordinated-runtime stages remain conservative fallback stages
+because their current run roots are not replayable at the exact admission
+boundary. Release dry-run has a closed publication stage for the CLI path.
+
+### Stage envelopes and fallback
+
+Stage identifiers and envelope bytes/inodes are code-owned constants. The
+caller cannot provide a peak, envelope, route assertion or arbitrary stage
+name. A valid stage requires the exact reservation binding, two complete
+samples, and complete baseline/current coverage. Its demand is the observed
+incremental high-water plus the fixed source-owned transition envelope,
+capped at the original full peak. It never subtracts observed bytes from the
+reservation.
+
+```mermaid
+flowchart TD
+  A[Stage recheck] --> B{Closed source-owned stage?}
+  B -- no --> F[Full original peak
+  P5_R02_STAGE_UNKNOWN]
+  B -- controller/runtime --> N[Full original peak
+  P5_R02_STAGE_NOT_REPLAYABLE]
+  B -- yes --> C{Exact binding and two complete samples?}
+  C -- no --> I[Full original peak
+  P5_R02_MEASUREMENT_INCOMPLETE or BINDING_CHANGED]
+  C -- yes --> D[Incremental sampled high-water + fixed envelope]
+  D --> E[Min(original peak, stage demand)]
+  E --> G[Guest/filesystem admission]
+  H[Physical backing] --> P[Always full original peak]
+```
+
+The original protected reserve class and inode floor are unchanged and are
+calculated from the original full peak. On WSL2, physical backing capacity is
+observed separately from guest filesystem capacity and is never added to it;
+physical admission continues to require the full original peak. R02 records
+guest and physical observations as separate sanitized rows and never stores
+raw Windows/VHDX paths or volume letters.
+
+```mermaid
+flowchart LR
+  G[WSL2 guest ext4 capacity] --> GF[Guest free bytes/inodes
+  protected reserve]
+  H[Windows backing-volume observation] --> HF[Physical free bytes
+  full peak only]
+  G -. not summed with .-> H
+  GF --> D[Admission decision]
+  HF --> D
+```
+
+### Telemetry custody and R03 compatibility
+
+R02 telemetry is private, mutable, bounded and replaceable only within its
+own domain. A malformed or uncertain R02 record produces a sanitized refusal
+or full-peak fallback; it cannot clear an active reservation. The immutable
+P5 slot retains its existing strict schema and original `peak_bytes` and
+`peak_inodes`. When an R03 descriptor exists, the R02 record carries its
+binding digest for readback only; it does not duplicate or mutate the R03
+descriptor. R03 remains the sole exact-owner settlement mechanism.
+
+```mermaid
+flowchart TD
+  R[Reservation slot] -->|immutable source, scope, peak| A[Admission recheck]
+  R -->|R03 descriptor| O[Exact owner recovery]
+  A --> M[R02 measurement record]
+  M -->|read-only digest linkage| O
+  O -->|owner terminal and custody proof| S[Settlement]
+  M -. never .-> S
+```
+
+Known limitations are intentional: sampling is not continuous; external
+writers are not excluded; open-but-unlinked allocations are not observed;
+shared filesystem extents cannot be attributed to one producer; a transition
+between samples can be missed; hard links, symlinks, mount changes and
+measurement limits make the sample incomplete; and coordinated-runtime's
+temporary root is intentionally not guessed after cleanup. These conditions
+fall back conservatively and never establish operational trust.
+
+### R02 source and bounded qualification entry points
+
+| Area | Current branch evidence | Status |
+| --- | --- | --- |
+| Measurement observer and schema | `dev_storage_r02_measurement.py`, `p5-r02-measurement.schema.json` | **VERIFIED** by focused fixtures |
+| Immutable reservation compatibility | `dev_storage_reservation.py`, existing P5 reservation schema | **VERIFIED** by admission/R03 fixtures |
+| Shared producer hooks | `dev_storage_admission.py` plus docs/browser/package/cache callbacks | **VERIFIED** by compilation and focused tests; native effects **UNVALIDATED** |
+| Stage policy | Closed stage IDs, source-owned envelopes, full-peak fallback | **VERIFIED** by R02 fixtures |
+| Task entry points | `lite:dev:storage:p5:r02:measurement`, `r02:admission`, `r02:status` | **VERIFIED** by Taskfile source inspection |
+| Native producer peak runs | Docs/browser/package/cache/controller/runtime/release | **UNVALIDATED**; not executed in this continuation |
+| CI/physical host qualification | CI, host allocation, production activation | **UNVALIDATED** and out of scope |
+
+Focused bounded commands:
+
+```bash
+task lite:dev:storage:p5:r02:measurement
+task lite:dev:storage:p5:r02:admission
+task lite:dev:storage:p5:r02:status
+```
+
+The R02 fixtures are synthetic and do not launch producers. They verify sparse
+file apparent-versus-allocated accounting, unique inode accounting, hard-link
+and symlink refusal, overlap detection, missing-root unknown semantics,
+private telemetry placement, R03 digest preservation, stage-envelope
+application, full-peak fallback, protected reserve preservation, and separate
+guest/physical reporting. No NAS archive, merge, release, deployment,
+activation or destructive cleanup is authorized by this change.

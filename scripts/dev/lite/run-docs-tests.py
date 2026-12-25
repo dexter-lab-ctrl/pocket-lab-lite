@@ -240,7 +240,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     drained = False
                     print("WARNING R03 documentation finalization unproven", file=sys.stderr)
             if drained:
-                complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id)
+                complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id,
+                         stage="docs:finalization", paths=storage_paths)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(
