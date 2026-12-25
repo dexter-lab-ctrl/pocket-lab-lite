@@ -246,7 +246,8 @@ def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
     with owner_adapter.open_run(root, value) as owned:
         if hasattr(owner_adapter, "authorize_finalizer"):
-            owner_adapter.authorize_finalizer(owned, value, normal=normal_terminal is not None)
+            owner_adapter.authorize_finalizer(owned, value, normal=normal_terminal is not None,
+                allow_missing=finalize_incomplete and normal_terminal is None and value["state"] == "active")
         if (finalize_incomplete and normal_terminal is None and value["state"] == "active"
                 and not exists(owned, owner_adapter.READY)):
             if exists(fd, PENDING) or not hasattr(owner_adapter, "finalize_incomplete"):

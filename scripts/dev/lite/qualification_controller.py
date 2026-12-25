@@ -3368,6 +3368,9 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
                     raise ValueError("owned process references unresolved")
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
+        if updated.get("p5_r03"):
+            from dev_storage_controller_recovery import capture_cleanup_removal
+            capture_cleanup_removal(updated)
         shutil.rmtree(root)
         if root.exists():
             raise QualificationControllerError("run_root_cleanup_incomplete", "The owned run root remained after bounded cleanup.")

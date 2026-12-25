@@ -3,8 +3,8 @@
 The persistent R03 evidence directory supplies a cooperative invocation
 lease and immutable owner/terminal binding, not an execution journal.
 Native effects are verified against the exact original grant journal.
-Only fresh canonical controller runs opt in; removed roots remain fenced
-until a durable, independently bound removal projection is available.
+Only fresh canonical controller runs opt in. Removed roots require an exact
+pre-removal owner projection and the original P4 cleanup publication.
 """
 from contextlib import contextmanager, ExitStack
 from contextvars import ContextVar
@@ -30,6 +30,8 @@ OWNER = "owner.json"
 READY = "p5-recovery-ready.json"
 NATIVE = "native-effects-started.json"
 ACTIVATION = "native-activation-started.json"
+REMOVAL = "pre-removal.json"
+REMOVAL_SCHEMA = "p5-r03-controller-removal"
 NATIVE_STATE = "candidate-review/state"
 NATIVE_SCHEMA = "p5-r03-controller-native-intent"
 CONTEXT = ContextVar("p5_r03_controller_invocation", default=None)
@@ -151,7 +153,10 @@ class ControllerOwner:
                 or owner["root_digest"] != p.digest(identity(fd))
                 or p.instant(owner["created_at"]) < p.instant(value["created_at"])):
             raise p.PolicyError("P5_R03_CONTROLLER_SCOPE_INVALID")
-        self.native_root(owner)
+        try:
+            self.native_root(owner)
+        except FileNotFoundError:
+            self.removal(fd, value, owner, absent=True)
         return p.digest(owner), owner["root_digest"]
 
     def native_root(self, owner):
@@ -327,28 +332,105 @@ class ControllerOwner:
             return {"disposition": disposition, "intent_digest": p.digest(intent),
                     "journal_digest": p.digest(journal)}
 
-    def terminal(self, fd, value):
+    def removal(self, fd, value, owner, *, absent):
+        receipt = record(fd, REMOVAL, REMOVAL_SCHEMA)
+        if (receipt["binding_digest"] != binding_digest(value)
+                or receipt["owner_digest"] != p.digest(owner)
+                or receipt["run_id"] != owner["run_id"]):
+            raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
+        with absolute_dir(self.root) as repo, relative_dir(repo, RUNS) as parent:
+            if p.digest(identity(parent)) != receipt["parent_digest"]:
+                raise p.PolicyError("P5_R03_CONTROLLER_ROOT_CHANGED")
+            if absent and exists(parent, owner["run_id"]):
+                raise p.PolicyError("P5_R03_CONTROLLER_ROOT_CHANGED")
+        return receipt
+
+    def capture_removal(self, fd, value, run):
+        """Original cleanup owner only; preserve proof before deleting its root."""
+        from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES
+        if CONTEXT.get() != (self.root, fd, value):
+            raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
+        self.check_locator(self.root, value, fd)
         manifest = self.manifest(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
-        native_proof = self.native_proof(fd, value, manifest)
-        if manifest["phase"] != "cleaned" or manifest["next_action"] != "none":
-            raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
         cleanup = manifest["cleanup"]
+        inventory = cleanup["p4_protected_components"]
+        roles = [row["role"] for row in inventory["components"]]
+        if (manifest["phase"] != "cleaned" or manifest["next_action"] != "none"
+                or cleanup != run["cleanup"] or cleanup["root_removed"] is not False
+                or cleanup["status"] != "PASS"
+                or not all(cleanup.get(key) is True for key in
+                    ("run_owned_services_stopped", "candidate_review_services_stopped",
+                     "trust_services_stopped", "runtime_services_stopped", "assurance_key_removed"))
+                or cleanup["prior_status"] != manifest["status"]
+                or cleanup["qualification_status"] != manifest["status"]
+                or inventory["producer_id"] != value["producer_id"]
+                or inventory["run_id"] != owner["run_id"]
+                or inventory["source_commit"] != owner["source_commit"]
+                or inventory["source_tree"] != owner["source_tree"]
+                or inventory["baseline_commit"] != owner["baseline_commit"]
+                or inventory["root_identity"] != owner["native_root_digest"]
+                or inventory["root_owner_digest"] != owner["root_owner_digest"]
+                or inventory["keep_root"] is not False
+                or inventory["quiescence_observed"] is not True
+                or set(roles) != set(CONTROLLER_RETAINED_ROLES) or len(roles) != len(set(roles))
+                or any(row["path_state"] != "present" or row["ownership"] != "producer-declared"
+                       or not row["identity_digest"] for row in inventory["components"])):
+            raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
+        process = children.process(os.getpid())
+        if not process or process["zombie"]:
+            raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+        native_proof = self.native_proof(fd, value, manifest)
+        with absolute_dir(self.root) as repo, relative_dir(repo, RUNS) as parent:
+            body = {"schema_version": "pocketlab-lite.p5-r03-controller-removal/v1",
+                    "binding_digest": binding_digest(value), "owner_digest": p.digest(owner),
+                    "run_id": owner["run_id"], "parent_digest": p.digest(identity(parent)),
+                    "cleanup": cleanup, "outcome": manifest["status"], "native_proof": native_proof,
+                    "finalizer_pid": os.getpid(), "finalizer_start_ticks": process["start_ticks"],
+                    "execution_authorization": False}
+            atomic_record(fd, REMOVAL, body, schema=REMOVAL_SCHEMA)
+        # A durable projection is not authority to delete; the caller is
+        # still the original native cleanup owner.
+
+    def terminal(self, fd, value):
+        self.validate_owner(fd, value)
+        owner = record(fd, OWNER, "p5-r03-controller-owner")
+        if exists(fd, REMOVAL):
+            from dev_storage_component_authority import reconcile_terminal_inventory
+            projection = self.removal(fd, value, owner, absent=True)
+            cleanup = dict(projection["cleanup"])
+            cleanup["root_removed"] = True
+            cleanup["p4_terminal_components"] = reconcile_terminal_inventory(
+                cleanup["p4_protected_components"], root_removed=True, root_absence_observed=True)
+            outcome = projection["outcome"]
+            native_proof = projection["native_proof"]
+            evidence = projection
+            root_state = "removed"
+        else:
+            manifest = self.manifest(fd, value)
+            native_proof = self.native_proof(fd, value, manifest)
+            if manifest["phase"] != "cleaned" or manifest["next_action"] != "none":
+                raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
+            cleanup = manifest["cleanup"]
+            outcome = manifest["status"]
+            evidence = manifest
+            root_state = "retained"
         components = cleanup["p4_terminal_components"]
         p.validate_schema("p4-component-terminal", components)
         quiescence = cleanup["p4_quiescence"]
         if (cleanup["status"] != "PASS" or not all(cleanup.get(k) is True for k in
                 ("run_owned_services_stopped", "candidate_review_services_stopped", "trust_services_stopped",
                  "runtime_services_stopped", "assurance_key_removed"))
-                or cleanup["root_removed"] is not False
-                or cleanup["qualification_status"] != manifest["status"]
-                or cleanup["prior_status"] != manifest["status"]
+                or cleanup["root_removed"] is not (root_state == "removed")
+                or cleanup["qualification_status"] != outcome
+                or cleanup["prior_status"] != outcome
                 or components["run_id"] != owner["run_id"] or components["producer_id"] != value["producer_id"]
                 or components["source_commit"] != owner["source_commit"] or components["source_tree"] != owner["source_tree"]
                 or components["root_owner_digest"] != owner["root_owner_digest"]
                 or components["root_identity"] != owner["native_root_digest"]
-                or components["root_state"] != "retained"
-                or any(row["disposition"] == "unresolved" for row in components["components"])
+                or components["root_state"] != root_state
+                or components["baseline_commit"] != owner["baseline_commit"]
+                or any(row["disposition"] != root_state for row in components["components"])
                 or quiescence["run_id"] != owner["run_id"] or quiescence["root_identity"] != owner["native_root_digest"]
                 or quiescence["boot_identity"] != value["recovery"]["boot"]
                 or quiescence["same_uid_samples"] != 2 or quiescence["observed_root_references"] is not False):
@@ -361,7 +443,7 @@ class ControllerOwner:
                 or source["services_stopped"] is not True):
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
         terminal = {"run_id": owner["run_id"], "cleanup": cleanup}
-        return terminal, p.digest([manifest, source, native_proof]), manifest["status"]
+        return terminal, p.digest([evidence, source, native_proof]), outcome
 
     def expected_ready(self, fd, value, finalizer):
         terminal, effects, outcome = self.terminal(fd, value)
@@ -384,19 +466,29 @@ class ControllerOwner:
                                                "finalizer_start_ticks": process["start_ticks"]})
         # Existing manifest writer did not fsync its replacement. Persist
         # the exact retained manifest before committing the R03 marker.
-        from dev_storage_fs import open_member
-        with absolute_dir(self.root / RUNS / value["recovery"]["run_id"]) as native:
-            with open_member(native, "qualification-run.json") as manifest_fd:
-                os.fsync(manifest_fd)
-            os.fsync(native)
+        if exists(fd, REMOVAL):
+            owner = record(fd, OWNER, "p5-r03-controller-owner")
+            projection = self.removal(fd, value, owner, absent=True)
+            if (body["finalizer_pid"], body["finalizer_start_ticks"]) != (projection["finalizer_pid"], projection["finalizer_start_ticks"]):
+                raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        else:
+            with absolute_dir(self.root / RUNS / value["recovery"]["run_id"]) as native:
+                with open_member(native, "qualification-run.json") as manifest_fd:
+                    os.fsync(manifest_fd)
+                os.fsync(native)
         atomic_record(fd, READY, body, schema="p5-r03-controller-ready")
 
-    def authorize_finalizer(self, fd, value, *, normal):
+    def authorize_finalizer(self, fd, value, *, normal, allow_missing=False):
         if not exists(fd, READY):
-            if exists(fd, NATIVE):
+            if allow_missing and not normal and exists(fd, REMOVAL):
+                owner = record(fd, OWNER, "p5-r03-controller-owner")
+                ready = self.removal(fd, value, owner, absent=True)
+            elif exists(fd, NATIVE):
                 raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
-            raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
-        ready = record(fd, READY, "p5-r03-controller-ready")
+            else:
+                raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
+        else:
+            ready = record(fd, READY, "p5-r03-controller-ready")
         process = children.process(ready["finalizer_pid"])
         if process is not None and process["start_ticks"] != ready["finalizer_start_ticks"]:
             raise p.PolicyError("P5_R03_PID_REUSED")
@@ -420,11 +512,25 @@ class ControllerOwner:
         from dev_storage_run_quiescence import guarded
         owner = record(fd, OWNER, "p5-r03-controller-owner")
         component_proof(self.root, "qualification-controller", owner["run_id"])
-        if guarded(self.native_root(owner), owner["run_id"]) is None:
+        if exists(fd, REMOVAL):
+            self.removal(fd, value, owner, absent=True)
+        elif guarded(self.native_root(owner), owner["run_id"]) is None:
             raise p.PolicyError("P5_R03_CONTROLLER_TERMINAL_UNPROVEN")
 
     def prove_stopped_incomplete(self, fd, value):
-        raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
+        if not exists(fd, REMOVAL):
+            raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
+        self.authorize_finalizer(fd, value, normal=False, allow_missing=True)
+        self.terminal(fd, value)
+
+    def finalize_incomplete(self, fd, value, *, root):
+        if Path(root) != self.root or not exists(fd, REMOVAL):
+            raise p.PolicyError("P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED")
+        self.prove_stopped_incomplete(fd, value)
+        self.verify_effects(fd, value)
+        owner = record(fd, OWNER, "p5-r03-controller-owner")
+        projection = self.removal(fd, value, owner, absent=True)
+        atomic_record(fd, READY, self.expected_ready(fd, value, projection), schema="p5-r03-controller-ready")
 
     def outcome(self, terminal):
         return self.original_outcome
@@ -486,6 +592,12 @@ def require_candidate_state_replaceable(run):
         _, fd, _ = CONTEXT.get()
         if exists(fd, NATIVE) or exists(fd, ACTIVATION):
             raise p.PolicyError("P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED")
+
+
+def capture_cleanup_removal(run):
+    require_invocation(run)
+    root, fd, value = CONTEXT.get()
+    ControllerOwner(root).capture_removal(fd, value, run)
 
 
 def publish_cleanup_ready(root, run):
