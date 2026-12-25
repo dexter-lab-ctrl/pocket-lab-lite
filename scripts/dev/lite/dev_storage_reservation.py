@@ -68,7 +68,7 @@ def canonical_producer(producer):
 
 
 @contextmanager
-def gate(root, *, create=False, shared=False):
+def gate(root, *, create=False, shared=False, allow_pending=False):
     root = Path(root).absolute()
     LocalObservation(root)
     with absolute_dir(root) as repo:
@@ -87,7 +87,8 @@ def gate(root, *, create=False, shared=False):
             stack.enter_context(lock(fd, shared=shared))
             with os.scandir(fd) as entries:
                 for item in entries:
-                    if item.name != SLOT or not item.is_file(follow_symlinks=False):
+                    if (item.name not in ({SLOT, ".next-reservation"} if allow_pending else {SLOT})
+                            or not item.is_file(follow_symlinks=False)):
                         raise p.PolicyError("P5_RESERVATION_PUBLICATION_UNCERTAIN")
             yield fd, workspace
 
@@ -102,6 +103,9 @@ def current(fd, workspace):
         raise p.PolicyError("P5_RESERVATION_PRODUCER_ID_INVALID")
     if (value["state"] == "active") != (value["terminal_digest"] is None):
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if "recovery" in value:
+        from dev_storage_p5_recovery import validate_descriptor
+        validate_descriptor(value)
     return value
 
 
@@ -241,7 +245,7 @@ def fence_p3(root):
         pass
 
 
-def reserve(root, producer, paths, *, scope=None):
+def reserve(root, producer, paths, *, scope=None, recovery=False):
     root = Path(root).absolute()
     paths = tuple(paths)
     path_scope(paths)
@@ -263,6 +267,9 @@ def reserve(root, producer, paths, *, scope=None):
                  "created_at": decision["observed_at"], "filesystems": decision["filesystems"],
                  "peak_bytes": decision["peak_bytes"], "peak_inodes": decision["peak_inodes"],
                  "state": "active", "terminal_digest": None, "execution_authorization": False}
+        if recovery:
+            from dev_storage_p5_recovery import new_descriptor
+            value["recovery"] = new_descriptor(value, scope)
         publish(fd, value)
         return {**decision, "reservation_id": token, "reservation_created": True}
 
@@ -297,8 +304,12 @@ def complete(root, producer, token, terminal, *, scope=None):
         exact(value, producer, token, scope)
         if producer != "release-dry-run" and terminal.get("run_id") != scope:
             raise p.PolicyError("P5_RESERVATION_TERMINAL_RUN_CHANGED")
-        value.update(state="completed", terminal_digest=p.digest(terminal))
-        publish(fd, value)
+        if "recovery" in value:
+            from dev_storage_p5_recovery import settle_locked
+            settle_locked(root, fd, value, normal_terminal=terminal)
+        else:
+            value.update(state="completed", terminal_digest=p.digest(terminal))
+            publish(fd, value)
 
 
 @contextmanager

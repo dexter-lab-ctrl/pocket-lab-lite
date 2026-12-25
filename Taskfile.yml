@@ -110,7 +110,39 @@ tasks:
   lite:dev:storage:p5:regression:
     desc: Run focused P5 regression qualification fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py'
+
+  lite:dev:storage:p5:r03:status:
+    desc: Read-only exact P5 reservation recovery status (no producer execution)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status'
+
+  lite:dev:storage:p5:r03:reconcile:
+    desc: Explicit owner-verified reconciliation of one exact P5 reservation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py reconcile {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:regression:
+    desc: Deferred R03 shared recovery and admission regressions (disposable fixtures)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p4_browser.py'
+
+  lite:dev:storage:p5:r03:phase-b:
+    desc: Deferred fixture-only Phase B producer owner regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k phase_b'
+
+  lite:dev:storage:p5:r03:residual:
+    desc: Deferred R03 residual source fixtures (no native producer launch)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k residual'
+
+  lite:dev:storage:p5:r03:producer-qualification:
+    desc: Deferred isolated R03 producer publication and positive replay fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_r03_producers.py'
 
   lite:dev:storage:p5:r01:deterministic:
     desc: Run focused R01 accounting regression and publication fixtures
@@ -293,6 +325,111 @@ tasks:
     silent: true
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:history:mount-check:
+    internal: true
+    silent: true
+    desc: Require the fixed Pocket Lab Lite NAS CIFS mount before cold-storage operations
+    cmds:
+      - |
+        set -eu
+        mount_path='/mnt/pocketlab-nas'
+        archive_root='/mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification'
+        mount_info="$(findmnt -rn -T "$archive_root" -o TARGET,FSTYPE 2>/dev/null || true)"
+        if [ "$mount_info" != "$mount_path cifs" ] && [ "$mount_info" != "$mount_path smb3" ]; then
+          echo "QTC cold-storage stopped: expected CIFS mount $mount_path is not present (findmnt: ${mount_info:-none}). No files were changed." >&2
+          exit 2
+        fi
+        if [ ! -d "$archive_root" ]; then
+          echo "QTC cold-storage stopped: fixed NAS archive root is unavailable: $archive_root. No files were changed." >&2
+          exit 2
+        fi
+
+  lite:dev:qualification:qtc:history:archive:
+    desc: Archive verified historical QTC transactions and history to the fixed NAS cold-storage location
+    deps: [lite:dev:qualification:qtc:history:mount-check]
+    silent: true
+    cmds:
+      - |
+        set -eu
+        tool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'
+        index='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/history-retention-index.json'
+        if ! sudo -n test -r "$tool"; then
+          echo "QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed." >&2
+          exit 2
+        fi
+        if sudo -n test -e "$index"; then
+          if ! state="$(sudo -n cat "$index" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", ""))')"; then
+            echo "QTC cold-storage stopped: retention index is unreadable: $index. No files were changed." >&2
+            exit 2
+          fi
+          if [ "$state" = 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then
+            if ! run_path="$(sudo -n cat "$index" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("run_path", ""))')"; then
+              echo "QTC cold-storage stopped: completed retention index has an unreadable run path: $index. No files were changed." >&2
+              exit 2
+            fi
+            case "$run_path" in
+              /mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification/qtc-history-retention-*) ;;
+              *)
+                echo "QTC cold-storage stopped: completed retention index points outside the fixed NAS archive root. No files were changed." >&2
+                exit 2
+                ;;
+            esac
+            if [ -z "$run_path" ] || ! sudo -n test -f "$run_path/run-manifest.json"; then
+              echo "QTC cold-storage stopped: retention index says complete but its NAS run manifest is missing. No files were changed." >&2
+              exit 2
+            fi
+            if ! run_status="$(sudo -n cat "$run_path/run-manifest.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", ""))')"; then
+              echo "QTC cold-storage stopped: completed NAS run manifest is unreadable. No files were changed." >&2
+              exit 2
+            fi
+            if [ "$run_status" != 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then
+              echo "QTC cold-storage stopped: retention index says complete but the NAS run is not final ($run_status). No files were changed." >&2
+              exit 2
+            fi
+            echo "QTC cold-storage already complete: verified historical archive is recorded at $run_path; no files were changed."
+            exit 0
+          fi
+        fi
+        sudo -n /bin/sh -c '
+          set -eu
+          umask 077
+          exec /usr/bin/env -i \
+            PATH=/usr/bin:/bin \
+            LANG=C \
+            LC_ALL=C \
+            PYTHONNOUSERSITE=1 \
+            PYTHONDONTWRITEBYTECODE=1 \
+            /usr/bin/python3 -B \
+            /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \
+            archive
+        '
+
+  lite:dev:qualification:qtc:history:preflight:
+    desc: Verify the NAS cold-storage archive and active local transaction without changing files
+    deps: [lite:dev:qualification:qtc:history:mount-check]
+    silent: true
+    cmds:
+      - |
+        set -eu
+        tool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'
+        if ! sudo -n test -r "$tool"; then
+          echo "QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed." >&2
+          exit 2
+        fi
+        sudo -n /bin/sh -c '
+          set -eu
+          umask 077
+          exec /usr/bin/env -i \
+            PATH=/usr/bin:/bin \
+            LANG=C \
+            LC_ALL=C \
+            PYTHONNOUSERSITE=1 \
+            PYTHONDONTWRITEBYTECODE=1 \
+            /usr/bin/python3 -B \
+            /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \
+            preflight
+        '
 
   lite:dev:qualification:qtc:enrollment:prepare:
     desc: Prepare a bounded reviewable Stage Zero Owner-enrollment plan after one-time OS setup
@@ -561,6 +698,7 @@ tasks:
 
   lite:dev:storage:p4:source:managed:
     desc: Explicit managed developer source package; protected local artifact, never a release
+    deps: [lite:dev:scratch:prepare]
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
 

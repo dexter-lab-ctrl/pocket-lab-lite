@@ -82,7 +82,10 @@ def test_real_socket_admits_executor_and_root_read_only_but_not_root_mutation():
     if sudo.returncode != 0:
         pytest.skip("passwordless sudo is required for the disposable UID fixture")
 
-    root = Path(tempfile.mkdtemp(prefix="pocketlab-c3-integration-"))
+    # Taskfile's bounded scratch environment may use a relative TMPDIR.  The
+    # UID-993 helper must receive absolute paths because it cannot traverse the
+    # developer's private checkout path.
+    root = Path(tempfile.mkdtemp(prefix="pocketlab-c3-integration-", dir="/tmp")).resolve()
     os.chmod(root, 0o755)
     state_dir = root / "state"
     socket_dir = root / "socket"

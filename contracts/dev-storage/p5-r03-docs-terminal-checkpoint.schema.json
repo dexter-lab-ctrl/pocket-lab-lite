@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 original documentation cleanup publication checkpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "owner_digest",
+    "before_digest",
+    "manifest_digest",
+    "fields",
+    "receipt",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p5-r03-docs-terminal-checkpoint/v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "owner_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "before_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "manifest_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "completed_at",
+        "lifecycle_state",
+        "test_outcome",
+        "cleanup"
+      ],
+      "properties": {
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lifecycle_state": {
+          "enum": [
+            "completed",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "test_outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "exit_code",
+            "signal"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "success",
+                "failed",
+                "interrupted"
+              ]
+            },
+            "exit_code": {
+              "type": "integer"
+            },
+            "signal": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "removed_owned_scratch",
+            "inspected_entry_count",
+            "receipt_path"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "removed-owned-disposable-scratch",
+                "preserved-diagnostics"
+              ]
+            },
+            "removed_owned_scratch": {
+              "type": "boolean"
+            },
+            "inspected_entry_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "receipt_path": {
+              "type": "string"
+            }
+          }
+        },
+        "p4_child_terminal_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer",
+        "run_id",
+        "created_at",
+        "completed_at",
+        "lifecycle_state",
+        "test_outcome",
+        "server_ownership",
+        "cleanup",
+        "diagnostics_preserved"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 2
+        },
+        "producer": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lifecycle_state": {
+          "enum": [
+            "completed",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "test_outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "exit_code",
+            "signal"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "success",
+                "failed",
+                "interrupted"
+              ]
+            },
+            "exit_code": {
+              "type": "integer"
+            },
+            "signal": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "server_ownership": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "removed_owned_scratch",
+            "inspected_entry_count"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "removed-owned-disposable-scratch",
+                "preserved-diagnostics"
+              ]
+            },
+            "removed_owned_scratch": {
+              "type": "boolean"
+            },
+            "inspected_entry_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "diagnostics_preserved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 from pathlib import Path
 
@@ -22,6 +23,26 @@ def test_dev_scratch_policy_defaults_to_repo_local_namespace():
     assert Path(result.stdout.strip()) == (
         ROOT / ".pocketlab-dev" / "tmp" / "pytest"
     ).resolve()
+
+
+def test_dev_scratch_policy_establishes_private_repo_managed_custody():
+    env = os.environ.copy()
+    env.pop("POCKETLAB_DEV_TMPDIR", None)
+    subprocess.run(
+        ["bash", str(POLICY), "path", "custody-check"],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    for path in (
+        ROOT / ".pocketlab-dev",
+        ROOT / ".pocketlab-dev" / "tmp",
+        ROOT / ".pocketlab-dev" / "tmp" / "custody-check",
+    ):
+        assert path.is_dir()
+        assert stat.S_IMODE(path.stat().st_mode) == 0o700
 
 
 def test_dev_scratch_policy_honors_explicit_root_override(tmp_path):

@@ -26,6 +26,23 @@ NAMESPACE = ".pocketlab-dev/browser-runs"
 VERSION = "pocketlab-lite.managed-browser-run/v1"
 
 
+def terminal_receipt(owner, exit_code, child_terminal_digest):
+    """Original owner terminal constructor shared with exact R03 finalization.
+
+    An interrupted wrapper never claims that the workload succeeded merely
+    because a child drain record survives.
+    """
+    return {
+        "schema_version": VERSION, "record_type": "terminal",
+        "producer_id": owner["producer_id"], "run_id": owner["run_id"],
+        "owner_digest": p.digest(owner), "completed_at": now_utc(),
+        "outcome": ("interrupted" if exit_code is None else
+                    "success" if exit_code == 0 else "failed"),
+        "exit_code": exit_code, "child_terminal_digest": child_terminal_digest,
+        "reference_complete": False, "execution_authorization": False,
+    }
+
+
 def qualification_tmpdir(root, owned):
     """Use the validated short qualification scratch for browser temp files.
 
@@ -80,7 +97,7 @@ def managed_run(root):
     if configured:
         paths.append(Path(configured))
     run = uuid.uuid4().hex
-    reservation = require_if_selected(root, "browser", paths, scope=run)
+    reservation = require_if_selected(root, "browser", paths, scope=run, recovery=True)
     source = _git_identity(root)
     reject_tracked(root / NAMESPACE)
     # The lifecycle authority later reuses the same developer-storage parent.
@@ -92,80 +109,87 @@ def managed_run(root):
         require_private(namespace)
         os.mkdir(run, 0o700, dir_fd=namespace)
         os.fsync(namespace)
-        with relative_dir(namespace, run, private=True) as owned, lock(owned):
-            process = _process_identity(os.getpid()) or {}
-            owner = {
-                "schema_version": VERSION, "record_type": "owner",
-                "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
-                "child_session_contract": children.VERSION,
-                "producer_id": "browser-tests", "run_id": run,
-                "source_commit": source["head_sha"],
-                "workspace_digest": workspace_identity(root, repo),
-                "root_identity_digest": p.digest(identity(owned)),
-                "created_at": now_utc(), "pid": os.getpid(),
-                "process_start_identity": process.get("start_identity"),
-                "reference_complete": False, "execution_authorization": False,
-            }
-            atomic_record(owned, "owner.json", owner, schema="p4-browser-run")
-            for name in ("tmp", "reports"):
-                os.mkdir(name, 0o700, dir_fd=owned)
-            os.fsync(owned)
-            result = {"exit_code": None, "child_terminal_digest": None}
-            try:
-                recheck(root, "browser", reservation, paths, scope=run)
-                yield root / NAMESPACE / run, result
-            except BaseException:
-                # A failed context must not publish a successful derivative.
-                result["exit_code"] = None
-                raise
-            finally:
-                # A crash leaves an owner record without a terminal receipt.
-                # A terminal receipt does not establish child quiescence.
-                status = ("interrupted" if result["exit_code"] is None else
-                          "success" if result["exit_code"] == 0 else "failed")
-                receipt = {
-                    "schema_version": VERSION, "record_type": "terminal",
+        with relative_dir(namespace, run, private=True) as owned:
+            with lock(owned):
+                process = _process_identity(os.getpid()) or {}
+                owner = {
+                    "schema_version": VERSION, "record_type": "owner",
+                    "p4_summary_contract": "pocketlab-lite.p4-completion-summary/v1",
+                    "child_session_contract": children.VERSION,
                     "producer_id": "browser-tests", "run_id": run,
-                    "owner_digest": p.digest(owner), "completed_at": now_utc(),
-                    "outcome": status, "exit_code": result["exit_code"],
-                    "child_terminal_digest": result["child_terminal_digest"],
+                    "source_commit": source["head_sha"],
+                    "workspace_digest": workspace_identity(root, repo),
+                    "root_identity_digest": p.digest(identity(owned)),
+                    "created_at": now_utc(), "pid": os.getpid(),
+                    "process_start_identity": process.get("start_identity"),
                     "reference_complete": False, "execution_authorization": False,
                 }
-                atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
-                quiescent = False
-                if status == "success" and result["child_terminal_digest"] is not None:
-                    try:
-                        children.verified_terminal(owned, run, result["child_terminal_digest"])
-                        quiescent = True
-                    except (OSError, ValueError, KeyError, TypeError):
-                        pass
-                if root == p.ROOT:
-                    try:
-                        retained.publish(root, "browser-tests", run, p.digest(receipt),
-                                         quiescence="session_observed" if quiescent else "unresolved")
-                    except (OSError, ValueError, KeyError, TypeError):
-                        print("WARNING P4 retained report observation unavailable", file=sys.stderr)
-                if quiescent and root == p.ROOT:
-                    try:
-                        from dev_storage_summary_authority import publish_completion_summary
-                        publish_completion_summary(root, "browser-tests", run)
-                    except (OSError, ValueError, KeyError, TypeError):
-                        print("WARNING P4 completion summary not published; original evidence preserved", file=sys.stderr)
-                    try:
-                        from dev_storage_report_authority import publish_report_tree
-                        publish_report_tree(root, "browser-tests", run)
-                    except (OSError, ValueError, KeyError, TypeError):
-                        print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
-                drained = quiescent
-                if not drained and result["child_terminal_digest"] is not None:
-                    try:
-                        terminal = children.verified_drain(owned, run, result["child_terminal_digest"])
-                        drained = terminal["exit_code"] == result["exit_code"]
-                    except (OSError, ValueError, KeyError, TypeError):
-                        pass
-                if drained:
-                    complete(root, "browser", reservation, receipt, scope=run)
-                notify_many(root, "browser", "browser-summaries", "browser-report-trees")
+                atomic_record(owned, "owner.json", owner, schema="p4-browser-run")
+                for name in ("tmp", "reports"):
+                    os.mkdir(name, 0o700, dir_fd=owned)
+                os.fsync(owned)
+            binding = None
+            if reservation.get("reservation_id"):
+                from dev_storage_p5_recovery import bind_owner
+                binding = bind_owner(root, reservation["reservation_id"], run)
+            recheck(root, "browser", reservation, paths, scope=run)
+            with lock(owned):
+                if binding is not None:
+                    from dev_storage_browser_recovery import check_locator
+                    check_locator(root, binding, owned)
+                result = {"exit_code": None, "child_terminal_digest": None}
+                try:
+                    yield root / NAMESPACE / run, result
+                except BaseException:
+                    # A failed context must not publish a successful derivative.
+                    result["exit_code"] = None
+                    raise
+                finally:
+                    # A crash leaves an owner record without a terminal receipt.
+                    # A terminal receipt does not establish child quiescence.
+                    receipt = terminal_receipt(owner, result["exit_code"], result["child_terminal_digest"])
+                    status = receipt["outcome"]
+                    atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
+                    quiescent = False
+                    if status == "success" and result["child_terminal_digest"] is not None:
+                        try:
+                            children.verified_terminal(owned, run, result["child_terminal_digest"])
+                            quiescent = True
+                        except (OSError, ValueError, KeyError, TypeError):
+                            pass
+                    if root == p.ROOT:
+                        try:
+                            retained.publish(root, "browser-tests", run, p.digest(receipt),
+                                             quiescence="session_observed" if quiescent else "unresolved")
+                        except (OSError, ValueError, KeyError, TypeError):
+                            print("WARNING P4 retained report observation unavailable", file=sys.stderr)
+                    if quiescent and root == p.ROOT:
+                        try:
+                            from dev_storage_summary_authority import publish_completion_summary
+                            publish_completion_summary(root, "browser-tests", run)
+                        except (OSError, ValueError, KeyError, TypeError):
+                            print("WARNING P4 completion summary not published; original evidence preserved", file=sys.stderr)
+                        try:
+                            from dev_storage_report_authority import publish_report_tree
+                            publish_report_tree(root, "browser-tests", run)
+                        except (OSError, ValueError, KeyError, TypeError):
+                            print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
+                    drained = quiescent
+                    if not drained and result["child_terminal_digest"] is not None:
+                        try:
+                            terminal = children.verified_drain(owned, run, result["child_terminal_digest"])
+                            drained = (status == "interrupted" or
+                                       terminal["exit_code"] == result["exit_code"])
+                        except (OSError, ValueError, KeyError, TypeError):
+                            pass
+                    notify_many(root, "browser", "browser-summaries", "browser-report-trees")
+                    if drained and binding is not None:
+                        from dev_storage_browser_recovery import check_locator, publish_ready
+                        check_locator(root, binding, owned)
+                        publish_ready(owned, binding)
+            # Admission is always acquired outside the run lease.
+            if drained:
+                complete(root, "browser", reservation, receipt, scope=run)
 
 
 def main():

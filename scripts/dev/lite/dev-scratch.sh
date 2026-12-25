@@ -15,9 +15,36 @@ pocketlab_dev_scratch_validate_namespace() {
     || pocketlab_dev_scratch_die "invalid scratch namespace: $namespace"
 }
 
+pocketlab_dev_scratch_mkdir() {
+  local path="$1"
+  (umask 077; mkdir -p -- "$path")
+}
+
+pocketlab_dev_scratch_ensure_private_directory() {
+  local path="$1"
+  if [[ -L "$path" || ( -e "$path" && ! -d "$path" ) ]]; then
+    pocketlab_dev_scratch_die "managed scratch path is not a real directory: $path"
+  fi
+  pocketlab_dev_scratch_mkdir "$path"
+  [[ -d "$path" && ! -L "$path" ]] \
+    || pocketlab_dev_scratch_die "managed scratch path is not a real directory: $path"
+  local owner
+  owner="$(stat -c '%u' -- "$path" 2>/dev/null || true)"
+  [[ "$owner" == "$(id -u)" ]] \
+    || pocketlab_dev_scratch_die "managed scratch path is not owned by the executor: $path"
+  chmod 700 -- "$path"
+  [[ "$(stat -c '%a' -- "$path" 2>/dev/null || true)" == "700" ]] \
+    || pocketlab_dev_scratch_die "managed scratch path is not private: $path"
+}
+
 pocketlab_dev_scratch_root() {
   local configured="${POCKETLAB_DEV_TMPDIR:-${TMPDIR:-${TMP:-${TEMP:-$REPO_ROOT/.pocketlab-dev/tmp}}}}"
-  local root
+  local root managed_root="$REPO_ROOT/.pocketlab-dev"
+
+  # The repository-local control root is shared by development-only evidence,
+  # package reservations, and docs lifecycle records. Establish its custody
+  # before any consumer can create a non-private intermediate directory.
+  pocketlab_dev_scratch_ensure_private_directory "$managed_root"
 
   if [[ "$configured" = /* ]]; then
     root="$configured"
@@ -25,8 +52,11 @@ pocketlab_dev_scratch_root() {
     root="$REPO_ROOT/$configured"
   fi
 
-  mkdir -p "$root"
+  pocketlab_dev_scratch_mkdir "$root"
   root="$(cd "$root" && pwd -P)"
+  if [[ "$root" == "$managed_root" || "$root" == "$managed_root/"* ]]; then
+    pocketlab_dev_scratch_ensure_private_directory "$root"
+  fi
   [[ -d "$root" && -w "$root" ]] \
     || pocketlab_dev_scratch_die "scratch root is not writable: $root"
   printf '%s\n' "$root"
@@ -39,7 +69,7 @@ pocketlab_dev_scratch_path() {
   local root path
   root="$(pocketlab_dev_scratch_root)"
   path="$root/$namespace"
-  mkdir -p "$path"
+  pocketlab_dev_scratch_ensure_private_directory "$path"
   path="$(cd "$path" && pwd -P)"
   [[ -d "$path" && -w "$path" ]] \
     || pocketlab_dev_scratch_die "scratch namespace is not writable: $path"

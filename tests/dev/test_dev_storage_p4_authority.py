@@ -31,7 +31,7 @@ def repository(tmp_path, monkeypatch):
     # The synthetic repository is not a P5 capacity/admission fixture. Keep
     # producer setup isolated; real P4 authority and P5 accounting are not mocked.
     import dev_storage_admission as admission
-    def isolated_setup(root, producer, paths=(), *, scope=None):
+    def isolated_setup(root, producer, paths=(), *, scope=None, recovery=False):
         assert Path(root) == tmp_path
         return {"reservation_id": None, "execution_authorization": False}
     monkeypatch.setattr(admission, "require_if_selected", isolated_setup)

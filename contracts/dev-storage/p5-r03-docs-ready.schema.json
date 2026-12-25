@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 documentation terminal and cleanup binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reservation_id",
+    "binding_digest",
+    "terminal_digest",
+    "effects_digest",
+    "outcome",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p5-r03-docs-ready/v1"
+    },
+    "reservation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "binding_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "terminal_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "effects_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "failed",
+        "interrupted"
+      ]
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

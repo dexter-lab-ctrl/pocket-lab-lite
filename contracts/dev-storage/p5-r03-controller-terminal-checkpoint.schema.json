@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 original post-cleanup controller terminal checkpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reservation_id",
+    "binding_digest",
+    "terminal_digest",
+    "effects_digest",
+    "outcome",
+    "finalizer_pid",
+    "finalizer_start_ticks",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p5-r03-controller-terminal-checkpoint/v1"
+    },
+    "reservation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "binding_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "terminal_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "effects_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "outcome": {
+      "enum": [
+        "PREPARED",
+        "RUNNING",
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "UNVALIDATED"
+      ]
+    },
+    "finalizer_pid": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "finalizer_start_ticks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

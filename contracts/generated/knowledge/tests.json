@@ -2663,6 +2663,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_r03.py",
+      "name": "tests/dev/test_dev_storage_p5_r03.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_r03.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p5_scheduler.py",
       "name": "tests/dev/test_dev_storage_p5_scheduler.py",
       "source_refs": [
@@ -2923,6 +2933,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r03_producers.py",
+      "name": "tests/dev/test_dev_storage_r03_producers.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r03_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "name": "tests/dev/test_docs_scratch_lifecycle.py",
       "source_refs": [
@@ -2957,6 +2977,16 @@
       "name": "tests/dev/test_pytest_temp_policy.py",
       "source_refs": [
         "tests/dev/test_pytest_temp_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_qtc_history_retention.py",
+      "name": "tests/dev/test_qtc_history_retention.py",
+      "source_refs": [
+        "tests/dev/test_qtc_history_retention.py"
       ],
       "type": "test"
     },
@@ -4437,6 +4467,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
+    "source_fingerprint": "8fdbba3062ba7c6de94fd1316e3d2da873e13f935e7085637041873d85fe04db"
   }
 }

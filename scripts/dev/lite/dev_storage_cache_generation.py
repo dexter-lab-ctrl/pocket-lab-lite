@@ -83,14 +83,14 @@ def regenerate(root, tool_id, *, intent):
     source = source_binding(root)
     run = uuid.uuid4().hex
     paths = [root / NAMESPACE, *tool_paths(pip=True, temporary=True)]
-    reservation = require_if_selected(root, "cache-generation", paths, scope=run)
+    reservation = require_if_selected(root, "cache-generation", paths, scope=run, recovery=True)
     recheck(root, "cache-generation", reservation, paths, scope=run)
     with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace, lock(namespace):
         require_private(namespace)
         os.mkdir(run, 0o700, dir_fd=namespace)
         os.fsync(namespace)
         generation = root / NAMESPACE / run
-        with relative_dir(namespace, run, private=True) as fd, lock(fd), managed_generation(root, namespace, fd, run, tool, arch):
+        with relative_dir(namespace, run, private=True) as fd, lock(fd):
             owner = {"schema_version": VERSION if method == "github-release" else VERSION.replace("/v1", "/v2"), "record_type": "owner", "producer_id": "developer-tool-cache",
                      "run_id": run, "tool_id": tool_id, "version": tool["version"], "architecture": arch,
                      "workspace": workspace_identity(root, repo), "root_identity": p.digest(identity(fd)),
@@ -99,33 +99,46 @@ def regenerate(root, tool_id, *, intent):
             if method == "pypi-venv":
                 owner["method"] = method
             atomic_record(fd, "owner.json", owner, schema="p4-cache-generation")
+    binding = None
+    if reservation.get("reservation_id"):
+        from dev_storage_p5_recovery import bind_owner
+        binding = bind_owner(root, reservation["reservation_id"], run, producer="cache-generation")
+        recheck(root, "cache-generation", reservation, paths, scope=run)
+    with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE) as namespace, lock(namespace):
+        with relative_dir(namespace, run, private=True) as fd, lock(fd):
+            if binding is not None:
+                from dev_storage_artifact_recovery import CacheOwner
+                CacheOwner(root).check_locator(root, binding, fd)
             state, digest, size = "interrupted", None, None
             try:
-                if method == "pypi-venv":
-                    from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
-                    digest, size = regenerate_wheelhouse(tool, generation, owner, arch)
-                    state = "verified"
-                else:
-                    artifact, expected = tools.github_release(tool, generation, arch, False, managed=True)
-                    observed, offline_digest = tools.github_release(tool, generation, arch, True, managed=True)
-                    if artifact != observed or expected != offline_digest or not re.fullmatch(r"[a-f0-9]{64}", expected):
-                        raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
-                    relative = artifact.relative_to(generation)
-                    if tuple(relative.parts[:-1]) != (tool_id, tool["version"], arch):
-                        raise p.PolicyError("P4_CACHE_GENERATION_SCOPE_CHANGED")
-                    name, verified_digest, size = github_payload(fd, tool, arch)
-                    if name != relative.name or verified_digest != expected:
-                        raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
-                    digest, state = expected, "verified"
-                # Actual reusable payload membership is published before the
-                # terminal record. Missing terminal means no eligible generation.
-                publish(root, fd, owner, tool, source, digest, size)
-                with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
-                    if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
-                        raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
+                with managed_generation(root, namespace, fd, run, tool, arch):
+                    if method == "pypi-venv":
+                        from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
+                        digest, size = regenerate_wheelhouse(tool, generation, owner, arch)
+                    else:
+                        artifact, expected = tools.github_release(tool, generation, arch, False, managed=True)
+                        observed, offline_digest = tools.github_release(tool, generation, arch, True, managed=True)
+                        if artifact != observed or expected != offline_digest or not re.fullmatch(r"[a-f0-9]{64}", expected):
+                            raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
+                        relative = artifact.relative_to(generation)
+                        if tuple(relative.parts[:-1]) != (tool_id, tool["version"], arch):
+                            raise p.PolicyError("P4_CACHE_GENERATION_SCOPE_CHANGED")
+                        name, verified_digest, size = github_payload(fd, tool, arch)
+                        if name != relative.name or verified_digest != expected:
+                            raise p.PolicyError("P4_CACHE_REGENERATION_CHANGED")
+                        digest = expected
+                    # Actual reusable payload membership is published before the
+                    # terminal record. Missing terminal means no eligible generation.
+                    publish(root, fd, owner, tool, source, digest, size)
+                    with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
+                        if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
+                            raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
             except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
                 state = "failed"
                 raise
+            else:
+                # Success is not established until the managed context exits.
+                state = "verified"
             finally:
                 terminal = {"schema_version": owner["schema_version"], "record_type": "terminal", "producer_id": "developer-tool-cache",
                             "run_id": run, "owner_digest": p.digest(owner), "completed_at": now_utc(),
@@ -134,10 +147,15 @@ def regenerate(root, tool_id, *, intent):
                             "reference_complete": False, "execution_authorization": False}
                 if method == "pypi-venv":
                     terminal["method"] = method
+                if state == "verified" and binding is not None:
+                    CacheOwner(root).capture_terminal(fd, binding, terminal)
                 atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
-                if state == "verified":
-                    complete(root, "cache-generation", reservation, terminal, scope=run)
                 notify_many(root, "cache-generations")
+            # The managed-generation context has successfully exited.
+            if state == "verified" and binding is not None:
+                CacheOwner(root).publish_ready(fd, binding)
+    if state == "verified":
+        complete(root, "cache-generation", reservation, terminal, scope=run)
     return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": state == "verified",
             "retirement_authorization": False, "execution_authorization": False}
 

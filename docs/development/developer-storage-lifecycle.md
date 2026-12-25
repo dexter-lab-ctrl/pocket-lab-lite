@@ -2621,3 +2621,442 @@ or changing a terminal record. Stage-limited execution is source-fenced and
 reports a non-qualification disposition. The original QL-V01–QL-V06 purposes
 remain the authoritative future sequence; no fixture or local source result is
 operational qualification.
+
+---
+
+## P5 Stage 1C R03 — Phase A shared interrupted-producer recovery (source; unvalidated)
+
+R03 addresses the gap between the producer's durable terminal evidence and the
+P5 single-slot completion callback. PR #668 established serialized admission
+and R01 current managed-allocation accounting. That accepted bounded R01
+ledger is unchanged. R03 is **developer-only**, under the trusted-host
+single-Owner Dev/Test model. It is not a new lifecycle authority, cleanup
+mechanism, daemon, storage database, or production capability.
+
+### A0–A2: durable binding and read-only recovery
+
+The P5 slot remains `.pocketlab-dev/storage-p5/admission/reservation.json`.
+The existing v1 schema accepts an optional recovery descriptor. New managed
+browser reservations opt in explicitly; the remaining producer routes and
+old slots have no descriptor and are not eligible for R03 settlement. The
+descriptor binds the exact run, code-owned owner adapter, boot and wrapper
+PID/start identity. Before launching the producer, the browser owner publishes
+its existing P4 owner record and the admission gate binds its digest and
+native run-root identity into the same slot. The existing scope/path hashes,
+workspace, source commit/tree, policy and filesystem identities are retained.
+No user-selectable evidence path or terminal hash is accepted.
+
+The browser route locates only its private, registered run namespace,
+reuses the no-follow/same-mount/private-owner and single-link receipt readers,
+and verifies the P4 owner, terminal and v2 subreaper drain chain. The additional
+owner-local `p5-recovery-ready.json` is a small immutable finalization receipt:
+it binds the reservation ID and digest of all immutable slot fields, the
+original terminal digest and the original success/failure outcome. It is
+published only after the original owner has finished its terminal/finalization
+attempts. Existing optional retained-report and summary/report-tree publication
+failures remain protected under P4; R03 never retries them or declares their
+effects successful. A crash before the finalization receipt is not eligible
+for automatic settlement, even if a producer terminal already exists.
+
+Normal flow:
+
+```mermaid
+flowchart LR
+    A[Existing P5 admission] --> B[Active reservation and run locator]
+    B --> C[P4 owner publication and exact binding]
+    C --> D[Original producer and child drain]
+    D --> E[Original terminal and owner finalization receipt]
+    E --> F[Existing P5 completion under admission gate]
+    F --> G[Completed original slot]
+```
+
+The bounded status command uses the exact slot only. It does not create
+state, run the producer, scan historical storage or terminate processes.
+A live exact wrapper is reported as active, not as proof that the child
+is making progress. A missing wrapper is insufficient: a stopped-incomplete
+disposition requires durable v2 child-drain proof. A reused wrapper PID, changed
+boot, changed source/policy, changed owner/root, missing or malformed receipts,
+unsupported route or uncertain publication fail closed. Native mount identity
+changes, including after reboot, can require owner review; cross-boot recovery
+is not claimed.
+
+```mermaid
+flowchart TD
+    A[Inspect exact P5 slot] --> B{Supported bound descriptor?}
+    B -->|No| U[Unresolved: preserve reservation]
+    B -->|Yes| C{Exact wrapper active?}
+    C -->|Yes| L[Wait; no settlement]
+    C -->|Identity uncertain| U
+    C -->|Stopped| D{Owner and drain verified?}
+    D -->|No| U
+    D -->|Yes| E{Finalization and terminal verified?}
+    E -->|Missing finalization| I[Stopped incomplete: owner review]
+    E -->|Conflict| U
+    E -->|Yes| T[Terminal ready: explicit reconciliation]
+```
+
+### A3–A5: exact replay, crash behavior and integration
+
+An explicit reconciliation accepts only the exact reservation ID returned by
+status. It takes the existing P5 gate, checks the P3 recovery interlock, and
+acquires the existing producer run lease. It reopens and checks the owner
+receipts, source/policy and the named native roots before settling the original
+slot. The normal managed-browser callback also uses the same verifier, but
+only the original live wrapper may perform that callback. The restart route
+requires the wrapper to be stopped. Failed producer outcomes remain failed.
+
+```mermaid
+sequenceDiagram
+    participant P as Original browser owner
+    participant S as P5 slot
+    participant E as P4 owner and drain evidence
+    participant R as Explicit reconciliation
+    P->>S: Reserve and bind exact owner
+    P->>E: Publish original terminal and finalization receipt
+    Note over P,S: Wrapper interrupted before settlement
+    R->>S: Acquire admission gate and reopen slot
+    R->>E: Reopen and verify under run lease
+    E-->>R: Exact terminal, outcome, drain
+    R->>S: Atomic settlement of original reservation
+    R->>S: Replay checks same binding; no new transition
+```
+
+| Crash window | Source behavior |
+| --- | --- |
+| Before owner binding or before finalization | Active reservation preserved; missing proof is unresolved or stopped incomplete. |
+| After finalization, before settlement | Exact owner replay can settle once; no workload or derivative replay. |
+| During slot publication | A fully written `.next-reservation` is reusable only when it exactly equals the independently verified completed candidate. Conflicting candidates, partial temporary files and interrupted initial/binding publications remain blocked and preserved. |
+| After replacement, before acknowledgement | Same ID and owner evidence can be replayed; matching completed slot is not changed and its directory is synced. Changed/overwritten slot or conflicting terminal is rejected. |
+
+```mermaid
+flowchart LR
+    P[P5 admission gate] --> F[P3 recovery fence]
+    F --> O[P4 existing producer run lease]
+    O --> V[Owner-specific terminal verifier]
+    V --> S[Original P5 slot settlement]
+    V --> D[R01 ordinary dirty hints]
+    D --> A[Fresh observation by existing coordinator]
+    Q[P4 independent case-runner reservation] -. separate authority .-> Q
+```
+
+R03 does not settle P4 Standard/Enhanced qualification reservations. The
+existing admission transport continues to return a separate qualification
+reservation ID and no P5 token. Recovery additionally rejects active P4
+qualification context/transport. Ordinary R01 hints target browser,
+browser-summaries and browser-report-trees; they are best-effort through the
+existing notifier and may be coalesced or retried. They are not allocation
+evidence, new reclaimed bytes, a maintenance run, or a lifecycle effect.
+A completed-slot replay does not send a new hint.
+
+Only the currently retained slot is replayable; replacing a completed slot
+with a subsequent authorized reservation intentionally ends that replay
+window. No additional history journal is introduced. Legacy and unsupported
+reservations cannot be reconstructed from historical timestamps or paths.
+Source rollback is safe only before creating new-format reservations or
+after resolving them through their exact compatible owner path; do not
+downgrade the schema under an active new descriptor or manually clear files.
+
+### Operator and qualification interfaces (authored, not executed)
+
+Use the existing Taskfile from a trusted Dev/Test checkout:
+
+```bash
+task lite:dev:storage:p5:r03:status
+# Only when terminal_ready and separately authorized by the Owner:
+task lite:dev:storage:p5:r03:reconcile -- --reservation <exact-id-from-status>
+```
+
+Status emits only sanitized state, stable reservation/producer IDs, reason
+codes, next action and (when verified) the original producer outcome. It
+does not emit boot/process identity, raw paths or raw evidence. R03 reason
+families include `P5_R03_LEGACY_OR_UNSUPPORTED`, `P5_R03_WRAPPER_ACTIVE`,
+`P5_R03_TERMINAL_VERIFIED`, `P5_R03_FINALIZATION_MISSING`,
+`P5_R03_SOURCE_OR_POLICY_CHANGED`, `P5_R03_OWNER_CHANGED`,
+`P5_R03_TERMINAL_CONFLICT`, `P5_R03_PENDING_PUBLICATION_UNCERTAIN`,
+`P5_R03_P4_OWNER_REQUIRED`, `P5_R03_SETTLED` and
+`P5_R03_ALREADY_SETTLED`; existing P3/P4 filesystem, lock and receipt errors
+remain authoritative when encountered. Missing, inaccessible, malformed and other I/O evidence use the bounded
+`P5_R03_EVIDENCE_MISSING`, `P5_R03_EVIDENCE_ACCESS_BLOCKED`,
+`P5_R03_EVIDENCE_MALFORMED` and `P5_R03_IO_UNCERTAIN` reason codes.
+Unknown errors remain unresolved. The new P5-specific recovery module is
+separate from the original P3 `dev_storage_recovery.py`. The developer-only
+`p5-r03-recovery-status.schema.json` defines sanitized output and the R03
+reason-code registry, without extending the application HTTP reason registry.
+Fixture regressions enforce the source-to-contract reason inventory.
+
+Phase A tests are fixture-only and use isolated temporary roots, simulated
+capacity/process evidence and explicit before/after-publication fault windows.
+They do not prove actual subprocess drain or production effects. The existing
+P5 regression task (consumed by lite-quality CI) now includes the R03 fixture.
+In a separate Codex qualification/finalization session, resolve the exact
+draft head/tree, use a disposable native ext4 WSL2 clone and run:
+
+```bash
+task lite:dev:storage:p5:r03:regression
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p4:regression
+task lite:docs:generate
+task lite:docs:check
+task lite:check
+```
+
+Inspect resulting source/contract/documentation drift, CI evidence and exact
+head readback. Exercise actual killed-wrapper/descendant-drain, mount
+substitution, lock contention and interruption at fsync boundaries only in a
+separately authorized disposable qualification environment. Do not use a live
+admission slot, run cleanup, start the scheduler, or modify QTC/C3 for these
+fixtures. Generated docs and CI results are deliberately not manufactured here.
+
+### Phase B and C boundary
+
+The minimal managed mocked-browser owner route is source-authored only.
+Documentation, source packaging, cache generation, qualification controller,
+coordinated runtime and release dry-run adapters, plus producer-specific
+incomplete-run recovery, remain Phase B work. Actual native/producer recovery
+qualification is Phase C. No production, R02, R04, R05, QL-V or QTC activation
+is authorized by this source. R01's previously accepted bounded qualification
+and historical 27 PASS / 3 PARTIAL ledger are not reopened.
+
+
+## P5 R03 Phase B — producer integration continuation (source only)
+
+Phase A above is historical and retained unchanged. Phase B extends the
+same exact P5 slot, descriptor and owner verification protocol; it does not
+introduce an execution owner, reservation history, cleanup scheduler or
+accounting engine. All seven producer families have adapter source, but
+coverage remains bounded and **unvalidated**. In particular, the complete
+native controller lifecycle is not closed.
+
+| Producer | Exact owner and terminal | Authored replay boundary |
+| --- | --- | --- |
+| Browser | Existing P4 browser owner, child v2 drain, terminal | Phase A ready replay; explicit interrupted receipt marker only |
+| Documentation | P1A manifest stable ownership snapshot, native scratch, cleanup receipt and v2 drain | Original success or preserved failure/interruption; explicit marker-only completion for original failed/interrupted receipt |
+| Source package | P4 package owner, archive/provenance/SBOM terminal, reference and dependency publication | Completed artifact only; offline readback on reconcile |
+| Cache generation | P4 generation owner, GitHub or PyPI payload owner and verified terminal | Verified generation only; offline readback on reconcile |
+| Release dry-run | Exact version, original shell boot/PID/start, claim, checksums, source provenance and SBOM | Completed output and canonical dist checksums only |
+| Coordinated runtime | P4 run provenance, exact scratch locator, report, quiescence and component publication | Default report, isolated preflight terminal only; no cutover or recovery |
+| Qualification controller | Canonical run owner, invocation lease, manifest, finalizer identity, cleanup and component source | Retained canonical pre-cutover cleanup only; native intent or removed root remains blocked |
+
+```mermaid
+flowchart LR
+    B[Browser] --> R[Closed R03 dispatcher]
+    D[Documentation] --> R
+    P[Source package] --> R
+    C[Cache generation] --> R
+    L[Release dry-run] --> R
+    T[Runtime preflight] --> R
+    Q[Qualification controller] --> R
+    R --> V[Exact owner terminal verifier]
+    V --> S[Existing P5 slot]
+```
+
+```mermaid
+sequenceDiagram
+    participant O as Producer owner
+    participant E as Existing owner evidence
+    participant S as P5 reservation
+    participant R as Explicit reconcile
+    O->>S: Reserve and bind
+    O->>E: Publish original terminal and finalization
+    Note over O,S: Wrapper interrupted before settlement
+    R->>S: Verify exact ID and interlocks
+    R->>E: Reopen bounded custody and receipts
+    R->>S: Atomically settle or preserve active slot
+```
+
+```mermaid
+flowchart TD
+    A[Stopped exact wrapper] --> B{Owner terminal and proof}
+    B -->|Missing or conflicting| X[Preserve active reservation]
+    B -->|Ready| S[Explicit reconcile]
+    B -->|Interrupted browser or finalized docs failure| F[Explicit marker-only finalization]
+    F --> S
+    S --> C{All owner fences pass}
+    C -->|Yes| D[Settle original slot]
+    C -->|No| X
+```
+
+```mermaid
+flowchart LR
+    P5[P5 admission gate] --> P3[P3 recovery fence]
+    P3 --> P4[P4 owner and run lease]
+    P4 --> V[Bound terminal readback]
+    V --> S[P5 settlement]
+    V --> H[Ordinary dirty hints]
+    H --> R01[R01 next observation]
+    P4Q[P4 qualification reservation] -. separate .-> P4
+```
+
+```mermaid
+flowchart TD
+    Q[Controller invocation] --> M[Manifest and native intent fence]
+    M -->|Pre-cutover retained cleanup proven| R[R03 terminal candidate]
+    M -->|Native effect or removed root| B[Blocked: original owner review]
+    T[Isolated runtime preflight] --> P[P4 report and component provenance]
+    P -->|Exact terminal and quiescence| R
+    P -->|Cutover or missing proof| B
+    R --> S[Storage settlement only]
+```
+
+### Safety and rollout boundaries
+
+* Missing owner, changed source/policy, changed boot or PID reuse, changed
+  native custody, uncertain publication and non-finalized artifacts remain
+  active. No age-based or force-clear fallback exists.
+* Status is a bounded metadata candidate check, not a full offline archive,
+  payload or dependency verification. Explicit reconcile repeats additional
+  owner readback where implemented. The private runtime locator binds the
+  original scratch path and native parent identity; no recovery path is
+  supplied by the operator and no raw path is emitted.
+* Controller invocations are multi-process and use a nonblocking exact
+  invocation lease under admission; stage rechecks can take admission while
+  holding the invocation lease, so recovery must not wait for that lease.
+  A native resume/cutover/recover intent deliberately blocks storage replay.
+  Ordinary controller completion after native actions or root removal needs
+  further source closure; do not interpret this as qualification-only work.
+* A marker-only finalization never creates a terminal, removes scratch,
+  releases a report reference or rewrites a lifecycle manifest. A missing
+  original docs terminal, missing descendant drain, partial package/cache,
+  interrupted release generation and uncertain native runtime effects need
+  their actual owner; no safe generic incomplete recovery is claimed.
+* Custom controller roots/evidence and runtime report destinations remain
+  outside the authored R03 route. Old slots cannot be retroactively bound.
+  Do not downgrade the schema with an active R03 reservation. No P4 case
+  reservation, R01 allocation, production, scheduler, QTC or C3 authority changes.
+
+### Deferred qualification and exact owner review
+
+Authored fixtures extend route dispatch, browser marker-only replay, docs
+failed cleanup marker, package and both cache variants' incomplete fence,
+release checksum/claim replay, controller native-intent and runtime missing
+terminal fences. They do not prove actual producer processes, and positive
+package/cache/controller/runtime terminal replay and broader crash-window
+fixtures still need completion. The current branch is **not merge-ready**.
+
+Run only in separately authorized disposable native WSL2/ext4 qualification,
+after source closure and exact candidate head/tree pinning:
+
+```bash
+task lite:dev:storage:p5:r03:phase-b
+task lite:dev:storage:p5:r03:regression
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p4:regression
+task lite:docs:generate
+task lite:docs:check
+task lite:check
+```
+
+Inspect status first; a separately authorized operator can reconcile the exact
+ID. The additional explicit option is limited to supported already-existing
+browser/docs terminal evidence; it does not run a producer or cleanup:
+
+```bash
+task lite:dev:storage:p5:r03:status
+task lite:dev:storage:p5:r03:reconcile -- --reservation <exact-id>
+task lite:dev:storage:p5:r03:reconcile -- --reservation <exact-id> --finalize-incomplete
+```
+
+No task, test, schema validation, build, documentation generation, CI
+remediation, producer execution or recovery command was run during this
+implementation continuation. Phase C remains deferred and is not a substitute
+for the unresolved Phase B source gaps above.
+
+
+## P5 R03 Phase B — residual source continuation (partial; unvalidated)
+
+The Phase A and initial Phase B descriptions above are historical. This
+increment adds bounded owner-specific continuation; it is **not source-complete
+or merge-ready**. It has not been executed or qualified.
+
+| Route | Residual change | Remaining boundary |
+| --- | --- | --- |
+| Controller | Exact invocation context, shared metadata status, native grant intent and activation lineage, terminal journal cross-check, pre-removal projection and original P4 cleanup source | Full native lifecycle and crash windows before cleanup-source publication remain unqualified; one native grant per opted-in run; incomplete cleanup remains protected |
+| Browser | Explicit interrupted terminal from exact original v2 drain with no conflicting terminal, derivative or partial evidence | Actual descendant/drain and crash qualification deferred |
+| Docs | Missing readiness marker for independently verified original success/failure/interruption terminal | Missing original lifecycle terminal still requires the original owner |
+| Source package | Existing completed artifact replay preserved | Partial package finalization not implemented |
+| GitHub / PyPI cache | Existing completed generation replay preserved | Incomplete generation finalization not implemented |
+| Release dry-run | Existing completed output replay preserved | Interrupted release finalization not implemented |
+| Runtime | Explicit readiness marker for original default preflight terminal and P4 publication, exact root disposition | Missing original terminal or native effects remain blocked; custom destinations not implemented |
+
+The original controller cleanup owner captures a bounded, immutable
+pre-removal projection before its existing explicit removal. It binds the
+reservation, owner, native parent, quiescence, component observations,
+original outcome and original finalizer. Settlement reconstructs the cleanup
+projection only after confirming absence in the same parent, then requires
+the existing P4 cleanup-source digest and component publication. It does not
+recreate the removed root. If removal or publication stops before those proofs
+exist, the reservation remains active. Retained roots still require original
+manifest and fresh quiescence readback. Native journal acknowledgement alone
+does not manufacture a successful qualification outcome.
+
+No new runtime authority is granted: R03 cannot invoke native promotion or
+recovery, issue grants, bypass newer-write checks, or start/stop services.
+Custom routes, legacy reservations, uncertain custody and incomplete
+publication remain fail-closed. R01 allocation and P4 qualification authority
+are unchanged.
+
+### Deferred Codex handover
+
+After further source closure, pin the exact final draft revision and tree in
+an isolated WSL2/ext4 workspace. First run the newly authored fixture selector,
+then the existing Phase B and full regression tasks:
+
+```bash
+task lite:dev:storage:p5:r03:residual
+task lite:dev:storage:p5:r03:phase-b
+task lite:dev:storage:p5:r03:regression
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p4:regression
+```
+
+The residual fixtures cover browser missing terminal and conflict cases,
+controller invocation substitution, native journal disposition, and removed
+root projection/replay with isolated P4 component-readback substitution.
+They do not establish native runtime or P4 publication qualification.
+Finish the missing producer-specific source paths, positive end-to-end
+fixtures and actual isolated qualification harness before claiming Phase B
+source closure. Qualification, documentation generation/checks, broad Lite
+checks and CI repair are deliberately deferred. Preserve the previous R01
+qualification evidence; do not reopen it or activate operational maintenance.
+
+
+## P5 R03 Phase B — producer checkpoint continuation (source only)
+
+This continuation reuses the existing owner leases, immutable receipt writer,
+P4 publication functions and single P5 admission slot. It adds no scheduler,
+cleanup authority or production execution path. It is not a qualification
+result. Earlier Phase A/B text is retained as historical scope.
+
+| Original producer | Newly authored recoverable publication boundary |
+| --- | --- |
+| Source package | Exact successful terminal checkpoint; original archive/SBOM readback and deterministic reference/dependency publication |
+| GitHub and PyPI cache | Terminal checkpoint only after managed-generation exit, original payload and dependency readback |
+| Release dry-run | Original authorized shell completion callback, exact output/canonical checksums and readiness replay |
+| Docs | Original P1A cleanup checkpoint; exact receipt/manifest publication only, original child drain and scratch custody required |
+| Controller | Post-cleanup checkpoint, exact retained/removed root and original native proof; absent P4 source/component publication |
+| Coordinated runtime | Original default report and terminal checkpoint; absent deterministic component publication |
+| Browser | Existing exact child-drain recovery retained; native killed-wrapper fixture added |
+
+A checkpoint is not a new successful outcome or an execution grant. Before
+the original native completion boundary, incomplete or conflicting payloads,
+missing drain, partial component directories and unresolved native journal
+effects remain protected. No build, download, installer, server stop, restore
+or cleanup is replayed by the recovery command. Custom destinations remain
+outside the current canonical controller/runtime route.
+
+Deferred fixture selector:
+
+```bash
+task lite:dev:storage:p5:r03:producer-qualification
+```
+
+The selector includes the earlier R03 fixture file and a new isolated
+producer fixture file: actual tracked archive/SBOM (local Syft prerequisite),
+actual GitHub payload readback with fixture-only transport, local PyPI wheel
+and offline pip/venv verification, and a Linux subreaper/owned-wrapper death
+case. Controller and runtime fixtures exercise real P4 component/dependency
+publication with simulated service shutdown; release uses exact fixture
+checksums, not a real full release build. Native host qualification and full
+controller promotion/recovery still require separately authorized execution.
+No tests, builds, checks, documentation generation or native producer
+execution were performed in this implementation session.

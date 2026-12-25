@@ -824,7 +824,10 @@ def main(argv: list[str] | None = None) -> int:
     scratch = Path(tempfile.gettempdir()).absolute()
     run_id = secrets.token_hex(12)
     storage_paths = [scratch, evidence_dir, *tool_paths(npm=True, pip=True)]
-    reservation = require_if_selected(repo, "coordinated-runtime", storage_paths, scope=run_id)
+    default_evidence = repo / ".pocketlab-dev/validation" / f"coordinated-runtime-{candidate}"
+    reservation = require_if_selected(repo, "coordinated-runtime", storage_paths, scope=run_id,
+                                      recovery=evidence_dir == default_evidence)
+    binding = None
     recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
     root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=scratch)).resolve()
     env: dict[str, str] | None = None
@@ -858,6 +861,14 @@ def main(argv: list[str] | None = None) -> int:
                 payload["p4_run_owner_digest"] = storage_run_digest
             except (OSError, ValueError, KeyError, TypeError):
                 payload["p4_provenance_status"] = "unresolved"
+        if reservation.get("reservation_id") and evidence_dir == default_evidence:
+            if storage_run_digest is None:
+                raise QualificationError("R03 runtime provenance unavailable")
+            from dev_storage_runtime_recovery import RuntimeOwner
+            from dev_storage_p5_recovery import bind_owner
+            RuntimeOwner(repo).capture(run_id, root)
+            binding = bind_owner(repo, reservation["reservation_id"], run_id, producer="coordinated-runtime")
+            recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
         binaries = {
             "nats": _find_binary(args.nats_server_bin or os.environ.get("NATS_SERVER_BIN"), "nats-server"),
             "caddy": _find_binary(args.caddy_bin or os.environ.get("CADDY_BIN"), "caddy"),
@@ -1032,11 +1043,20 @@ def main(argv: list[str] | None = None) -> int:
         if storage_run_digest is not None:
             try:
                 publish_terminal(repo, run_id, storage_run_digest, payload,
-                    root_removed=payload["cleanup"]["root_removed"])
+                    root_removed=payload["cleanup"]["root_removed"], binding=binding)
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 runtime terminal provenance unavailable; no lifecycle authority", file=sys.stderr)
     if cleanup_ok and storage_run_digest is not None and payload["cleanup"].get("status") == "PASS":
-        complete(repo, "coordinated-runtime", reservation, {"run_id": run_id, "cleanup": payload["cleanup"]}, scope=run_id)
+        if binding is not None:
+            try:
+                adapter = RuntimeOwner(repo)
+                with adapter.open_run(repo, binding) as fd:
+                    adapter.publish_ready(fd, binding)
+            except (OSError, ValueError, KeyError, TypeError):
+                cleanup_ok = False
+                print("WARNING R03 runtime storage finalization unproven", file=sys.stderr)
+        if cleanup_ok:
+            complete(repo, "coordinated-runtime", reservation, {"run_id": run_id, "cleanup": payload["cleanup"]}, scope=run_id)
     notify_many(repo, "coordinated", "coordinated-runs", "runtime-summaries")
     print(json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2))
     return 0 if payload["status"] in {"PASS", "BLOCKED"} and payload.get("cleanup", {}).get("status") == "PASS" else 2

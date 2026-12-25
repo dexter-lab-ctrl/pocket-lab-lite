@@ -600,6 +600,9 @@ def _prepare_trust_review(run: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _validate_run(run: Mapping[str, Any], *, expected_run_id: str | None = None, allow_expired: bool = False) -> dict[str, Any]:
+    if run.get("p5_r03"):
+        from dev_storage_controller_recovery import require_invocation
+        require_invocation(run)
     if str(run.get("run_id") or "") != (expected_run_id or str(run.get("run_id") or "")):
         raise QualificationControllerError("run_identity_mismatch", "The qualification run identity does not match the checkpoint.")
     if not allow_expired and _epoch(str(run.get("expires_at") or "")) <= time.time():
@@ -1448,6 +1451,30 @@ def _report(run: Mapping[str, Any], name: str, payload: Mapping[str, Any]) -> Pa
     return path
 
 
+def _ensure_private_run_root(path: Path) -> None:
+    """Create a run root without leaving private managed parents at 0755."""
+    path = path.absolute()
+    try:
+        relative = path.relative_to(ROOT)
+    except ValueError:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = path.stat()
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            raise QualificationControllerError(
+                "run_root_private_custody_invalid",
+                "The qualification run root is not private to the executor.",
+            )
+        return
+    if not relative.parts:
+        raise QualificationControllerError(
+            "run_root_invalid", "The repository root cannot be a qualification run root."
+        )
+    from dev_storage_fs import absolute_dir, relative_dir
+    with absolute_dir(ROOT) as repo:
+        with relative_dir(repo, "/".join(relative.parts), create=True, private=True):
+            pass
+
+
 def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None) -> dict[str, Any]:
     runner = _runner()
     repo = ROOT
@@ -1468,14 +1495,18 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
+    _ensure_private_run_root(root)
     sibling = str(Path(__file__).resolve().parent)
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
     from dev_storage_admission import require_if_selected, tool_paths
     run_id = selected_run_id
+    recovery_selected = (newly_allocated and root == ROOT / ".pocketlab-dev/qualification-runs" / run_id
+                         and (evidence_dir or root / "evidence").expanduser().resolve() == root / "evidence")
     storage_paths = [root, (evidence_dir or root / "evidence").expanduser().resolve(), *tool_paths(npm=True, pip=True)]
-    reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id)
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id,
+                                      recovery=recovery_selected)
+    recovery_selected = recovery_selected and bool(reservation.get("reservation_id"))
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
     # mutable owner, so a path such as ``fc01-candidate`` must not become an
@@ -1487,6 +1518,16 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
             storage_owner = publish_root_owner(root, "qualification-controller", run_id, candidate)
         except (OSError, ValueError):
             pass  # legacy observation only; never grants storage authority
+    if recovery_selected:
+        if storage_owner is None:
+            raise QualificationControllerError("storage_recovery_owner_missing", "R03 controller owner evidence unavailable.")
+        from dev_storage_controller_recovery import ControllerOwner
+        from dev_storage_p5_recovery import bind_owner
+        ControllerOwner(repo).capture(run_id, root, candidate, baseline,
+                                      _git(repo, "rev-parse", candidate + "^{tree}"), storage_owner)
+        bind_owner(repo, reservation["reservation_id"], run_id, producer="qualification-controller")
+        from dev_storage_admission import recheck
+        recheck(repo, "qualification-controller", reservation, storage_paths, scope=run_id)
     evidence = (evidence_dir or root / "evidence").expanduser().resolve()
     try:
         evidence.relative_to(root)
@@ -1575,6 +1616,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     }
     if reservation.get("reservation_id"):
         run["p5_reservation_id"] = reservation["reservation_id"]
+    if recovery_selected:
+        run["p5_r03"] = True
     if reservation.get("qualification_reservation_id"):
         run["p5_qualification_reservation_id"] = reservation["qualification_reservation_id"]
     if storage_owner is not None:
@@ -2319,6 +2362,9 @@ def _candidate_review(run: dict[str, Any]) -> dict[str, Any]:
     _assurance_material(validated, create=True)
     candidate_root = root / "candidate-review"
     if candidate_root.exists():
+        if validated.get("p5_r03"):
+            from dev_storage_controller_recovery import require_candidate_state_replaceable
+            require_candidate_state_replaceable(validated)
         if candidate_root.is_symlink():
             raise QualificationControllerError("candidate_review_symlink", "The candidate review root may not be a symlink.")
         shutil.rmtree(candidate_root)
@@ -3123,6 +3169,9 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
         "--grant-id",
         str(grant_id),
     ]
+    if validated.get("p5_r03"):
+        from dev_storage_controller_recovery import mark_native_operation
+        mark_native_operation(validated, str(grant_id))
     prepare_result = _run(prepare_command, env=env, cwd=paths["baseline"], timeout=600)
     try:
         prepare_payload = json.loads(prepare_result.stdout or prepare_result.stderr)
@@ -3157,6 +3206,8 @@ def _promotion(run: dict[str, Any], *, owner_evidence: Path | None, grant_id: st
     if interrupt_after is not None:
         env["POCKETLAB_QUALIFICATION_INTERRUPT_AFTER"] = interrupt_after
     command = [sys.executable, str(PROMOTION), "activate-coordinated", "--grant-id", str(grant_id), "--authorization", str(authorization), "--promotion-public-key", str(promotion_public_key), "--recovery-authorization", str(recovery_authorization), "--recovery-public-key", str(recovery_public_key), "--confirm-cutover"]
+    if validated.get("p5_r03"):
+        mark_native_operation(validated, str(grant_id), activation=True)
     result = _run(command, env=env, cwd=paths["baseline"], timeout=600)
     try:
         payload = json.loads(result.stdout or result.stderr)
@@ -3185,6 +3236,9 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
     if candidate_review.get("status") != "PASS":
         raise QualificationControllerError("candidate_review_not_ready", "Actual coordinated recovery requires the exact candidate runtime lane.")
     journal = _run_argument_path(validated, journal, "recovery journal")
+    if validated.get("p5_r03"):
+        from dev_storage_controller_recovery import require_recovery_lineage
+        require_recovery_lineage(validated, journal)
     recovery_authorization = _run_argument_path(validated, recovery_authorization, "recovery authorization")
     recovery_public_key = _run_argument_path(validated, recovery_public_key, "recovery public key")
     env = _candidate_runtime_env(validated)
@@ -3274,6 +3328,11 @@ def _recover(run: dict[str, Any], *, journal: Path, recovery_authorization: Path
 def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     runner = _runner()
     validated = _validate_run(run, allow_expired=True)
+    if validated.get("p5_r03"):
+        # Do not mark a run cleaned, stop its recovery services or discard
+        # its journal while an original native operation remains unresolved.
+        from dev_storage_controller_recovery import require_native_terminal
+        require_native_terminal(validated)
     paths = validated["paths_resolved"]
     env = _base_env(validated)
     candidate_services_stopped = _stop_candidate_review_services(validated)
@@ -3296,6 +3355,9 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
     # recovery or human-authority requirement.
     qualification_status = prior_status if cleanup_ok else "BLOCKED"
     updated = _write_phase(validated, phase="cleaned", next_action="none", status=qualification_status, trust_services=[], candidate_review={**(validated.get("candidate_review") or {}), "services": [], "cleanup_status": "PASS" if candidate_services_stopped else "BLOCKED"}, cleanup={"status": "PASS" if cleanup_ok else "BLOCKED", "run_owned_services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "prior_status": prior_status, "qualification_status": qualification_status, "root_removed": False})
+    if updated.get("p5_r03"):
+        updated["cleanup"]["p4_quiescence"] = quiescence
+        _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
     component_authority = None
     if cleanup_ok and updated.get("p4_storage_owner_digest"):
         try:
@@ -3330,6 +3392,9 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
                     raise ValueError("owned process references unresolved")
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 raise QualificationControllerError("run_root_cleanup_provenance_changed", "The newly managed run root ownership could not be verified; retain it for review.") from exc
+        if updated.get("p5_r03"):
+            from dev_storage_controller_recovery import capture_cleanup_removal
+            capture_cleanup_removal(updated)
         shutil.rmtree(root)
         if root.exists():
             raise QualificationControllerError("run_root_cleanup_incomplete", "The owned run root remained after bounded cleanup.")
@@ -3363,17 +3428,37 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             if sibling not in sys.path:
                 sys.path.insert(0, sibling)
             from dev_storage_component_authority import publish_controller
+            if updated.get("p5_r03"):
+                from dev_storage_controller_recovery import capture_cleanup_terminal
+                if not updated["cleanup"]["root_removed"]:
+                    _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
+                capture_cleanup_terminal(updated)
             publish_controller(ROOT, updated)
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
-    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
+    # Do not recreate an R03 root after its native owner has removed it.
+    # The existing P4 cleanup-source/component projection is outside that root.
+    if not (updated.get("p5_r03") and updated["cleanup"].get("root_removed")):
+        _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
     try:
         sibling = str(Path(__file__).resolve().parent)
         if sibling not in sys.path:
             sys.path.insert(0, sibling)
         from dev_storage_admission import notify_many, complete
         if cleanup_ok and updated.get("p5_reservation_id") and updated.get("p4_storage_owner_digest"):
-            complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, {"run_id": updated["run_id"], "cleanup": updated["cleanup"]}, scope=updated["run_id"])
+            if updated.get("p5_r03"):
+                # Preserve native cleanup semantics; only the exact owner
+                # may publish the separate R03 readiness marker.
+                try:
+                    from dev_storage_controller_recovery import publish_cleanup_ready
+                    if not updated["cleanup"]["root_removed"]:
+                        _atomic_json(_manifest_path(Path(updated["run_root"])), updated)
+                    publish_cleanup_ready(ROOT, updated)
+                    updated["p5_r03_ready"] = True
+                except (OSError, ValueError, KeyError, TypeError):
+                    print("WARNING R03 controller storage finalization unproven", file=sys.stderr)
+            else:
+                complete(ROOT, "qualification-controller", {"reservation_id": updated["p5_reservation_id"]}, {"run_id": updated["run_id"], "cleanup": updated["cleanup"]}, scope=updated["run_id"])
         notify_many(ROOT, "qualification", "controller-summaries")
     except ImportError:
         pass
@@ -3454,6 +3539,54 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _dispatch_existing(args, run):
+    if args.command == "start":
+        _print(_start(run))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "status":
+        validated = _validate_run(run, allow_expired=True)
+        runner = _runner()
+        env = _base_env(validated)
+        observation = runner._observe(env, str(validated["run_id"])) if validated.get("services", {}).get("started") else {"status": "not_started"}
+        _print({**validated, "runtime_observation": observation})
+        if validated.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
+            return EXIT_AWAITING_OPERATOR
+        if validated.get("status") == "BLOCKED":
+            return EXIT_BLOCKED
+        return EXIT_SUCCESS
+    if args.command == "renew":
+        renewed = renew(run, ttl_minutes=args.ttl_minutes)
+        _print(renewed)
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "await-owner":
+        _print(await_owner(run, args.origin))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "trust-check":
+        _print(trust_check(run))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "candidate-trust-check":
+        _print(candidate_trust_check(run))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "candidate-start":
+        _print(_candidate_review(run))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "policy-reconcile":
+        _print(candidate_policy_reconcile(run))
+        return EXIT_AWAITING_OPERATOR
+    if args.command == "owner-evidence":
+        _print(_owner_evidence_from_backend(run, output=args.output, grant_id=args.grant_id))
+        return EXIT_SUCCESS
+    if args.command in {"resume", "cutover"}:
+        _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities, interrupt_after=args.interrupt_after))
+        return EXIT_SUCCESS
+    if args.command == "recover":
+        result = _recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key)
+        _print(result)
+        return EXIT_SUCCESS if result.get("recovery", {}).get("status") == "PASS" else EXIT_BLOCKED
+
+    raise QualificationControllerError("command_invalid", "The qualification controller command is invalid.")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -3461,65 +3594,58 @@ def main(argv: list[str] | None = None) -> int:
             result = prepare(baseline_sha=args.baseline_sha, candidate_sha=args.candidate_sha, run_root=args.run_root, evidence_dir=args.evidence_dir, npm_bin=args.npm_bin, nats_bin=args.nats_bin, caddy_bin=args.caddy_bin, opa_bin=args.opa_bin, ttl_minutes=args.ttl_minutes)
             _print(result)
             return EXIT_SUCCESS
+        if args.command == "qualify":
+            prepared = prepare(baseline_sha=args.baseline_sha, candidate_sha=args.candidate_sha,
+                               run_root=args.run_root, evidence_dir=args.evidence_dir, npm_bin=None,
+                               nats_bin=None, caddy_bin=None, opa_bin=None, ttl_minutes=args.ttl_minutes)
+            if prepared.get("p5_r03"):
+                from dev_storage_controller_recovery import ControllerOwner
+                with ControllerOwner(ROOT).invocation(prepared) as current:
+                    started = _start(current)
+                    ready = await_owner(started, args.origin) if args.origin else started
+            else:
+                started = _start(prepared)
+                ready = await_owner(started, args.origin) if args.origin else started
+            _print(ready)
+            return EXIT_AWAITING_OPERATOR
         root = args.run_root.expanduser().resolve()
         run = _read_manifest(_manifest_path(root))
-        if args.command == "start":
-            _print(_start(run))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "status":
-            validated = _validate_run(run, allow_expired=True)
-            runner = _runner()
-            env = _base_env(validated)
-            observation = runner._observe(env, str(validated["run_id"])) if validated.get("services", {}).get("started") else {"status": "not_started"}
-            _print({**validated, "runtime_observation": observation})
-            if validated.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
-                return EXIT_AWAITING_OPERATOR
-            if validated.get("status") == "BLOCKED":
-                return EXIT_BLOCKED
-            return EXIT_SUCCESS
-        if args.command == "renew":
-            renewed = renew(run, ttl_minutes=args.ttl_minutes)
-            _print(renewed)
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "await-owner":
-            _print(await_owner(run, args.origin))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "trust-check":
-            _print(trust_check(run))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "candidate-trust-check":
-            _print(candidate_trust_check(run))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "candidate-start":
-            _print(_candidate_review(run))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "policy-reconcile":
-            _print(candidate_policy_reconcile(run))
-            return EXIT_AWAITING_OPERATOR
-        if args.command == "owner-evidence":
-            _print(_owner_evidence_from_backend(run, output=args.output, grant_id=args.grant_id))
-            return EXIT_SUCCESS
-        if args.command in {"resume", "cutover"}:
-            _print(_promotion(run, owner_evidence=args.owner_evidence, grant_id=args.grant_id, authorization=args.authorization, promotion_public_key=args.promotion_public_key, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key, issue_qualification_authorities=args.issue_qualification_authorities, interrupt_after=args.interrupt_after))
-            return EXIT_SUCCESS
-        if args.command == "recover":
-            result = _recover(run, journal=args.journal, recovery_authorization=args.recovery_authorization, recovery_public_key=args.recovery_public_key)
+        if run.get("p5_r03"):
+            from dev_storage_controller_recovery import ControllerOwner
+            # A read-only status of a cleaned run is allowed without invoking
+            # native observation or reopening a settled admission.
+            if args.command == "status" and run.get("phase") == "cleaned":
+                _print(run)
+                return EXIT_SUCCESS if run.get("status") == "PASS" else EXIT_BLOCKED
+            adapter = ControllerOwner(ROOT)
+            if args.command == "status":
+                snapshot = adapter.snapshot(run)
+                _print({**snapshot, "runtime_observation": {"status": "not_observed"}})
+                if snapshot.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
+                    return EXIT_AWAITING_OPERATOR
+                return EXIT_BLOCKED if snapshot.get("status") == "BLOCKED" else EXIT_SUCCESS
+            with adapter.invocation(run) as current:
+                if args.command != "cleanup":
+                    return _dispatch_existing(args, current)
+                result = cleanup(current, remove_root=args.remove_root)
+            # Settlement is outside the invocation lease. No native owner
+            # operation is executed from the reconciliation path.
+            if result.get("p5_r03_ready"):
+                from dev_storage_admission import complete
+                complete(ROOT, "qualification-controller", {"reservation_id": result["p5_reservation_id"]},
+                         {"run_id": result["run_id"], "cleanup": result["cleanup"]}, scope=result["run_id"])
             _print(result)
-            return EXIT_SUCCESS if result.get("recovery", {}).get("status") == "PASS" else EXIT_BLOCKED
+            return EXIT_SUCCESS if result.get("status") == "PASS" else EXIT_BLOCKED
         if args.command == "cleanup":
             result = cleanup(run, remove_root=args.remove_root)
             _print(result)
             return EXIT_SUCCESS if result.get("status") == "PASS" else EXIT_BLOCKED
-        if args.command == "qualify":
-            prepared = prepare(baseline_sha=args.baseline_sha, candidate_sha=args.candidate_sha, run_root=args.run_root, evidence_dir=args.evidence_dir, npm_bin=None, nats_bin=None, caddy_bin=None, opa_bin=None, ttl_minutes=args.ttl_minutes)
-            started = _start(prepared)
-            if not args.origin:
-                _print(started)
-                return EXIT_AWAITING_OPERATOR
-            ready = await_owner(started, args.origin)
-            _print(ready)
-            return EXIT_AWAITING_OPERATOR
-        raise QualificationControllerError("command_invalid", "The qualification controller command is invalid.")
+        return _dispatch_existing(args, run)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        # R03 errors are bounded stable codes; never print paths or receipts.
+        from dev_storage_receipts import reason
+        print(json.dumps({"status": "BLOCKED", "reason_code": reason(exc), "sanitized": True}), file=sys.stderr)
+        return EXIT_BLOCKED
     except QualificationControllerError as exc:
         print(json.dumps({"status": "BLOCKED", "reason_code": exc.reason_code, "message": exc.message, "sanitized": True}, ensure_ascii=True, sort_keys=True), file=sys.stderr)
         return EXIT_BLOCKED if exc.reason_code in {"owner_authorization_required", "candidate_https_origin_invalid", "candidate_https_unavailable", "owner_authentication_unconfirmed", "execution_authority_incomplete", "checkpoint_expired", "qualification_trust_verification_failed", "qualification_trust_bootstrap_failed", "qualification_trust_unavailable", "qualification_trust_material_missing", "runtime_not_started"} else EXIT_FAILED

@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 original controller pre-removal projection (no execution authority)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "binding_digest",
+    "owner_digest",
+    "run_id",
+    "parent_digest",
+    "cleanup",
+    "outcome",
+    "native_proof",
+    "finalizer_pid",
+    "finalizer_start_ticks",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pocketlab-lite.p5-r03-controller-removal/v1"
+    },
+    "binding_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "owner_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "parent_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "run_owned_services_stopped",
+        "candidate_review_services_stopped",
+        "trust_services_stopped",
+        "runtime_services_stopped",
+        "assurance_key_removed",
+        "prior_status",
+        "qualification_status",
+        "root_removed",
+        "p4_quiescence",
+        "p4_protected_components"
+      ],
+      "properties": {
+        "status": {
+          "const": "PASS"
+        },
+        "run_owned_services_stopped": {
+          "const": true
+        },
+        "candidate_review_services_stopped": {
+          "const": true
+        },
+        "trust_services_stopped": {
+          "const": true
+        },
+        "runtime_services_stopped": {
+          "const": true
+        },
+        "assurance_key_removed": {
+          "const": true
+        },
+        "prior_status": {
+          "enum": [
+            "PREPARED",
+            "RUNNING",
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "UNVALIDATED"
+          ]
+        },
+        "qualification_status": {
+          "enum": [
+            "PREPARED",
+            "RUNNING",
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "UNVALIDATED"
+          ]
+        },
+        "root_removed": {
+          "const": false
+        },
+        "p4_quiescence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "run_id",
+            "root_identity",
+            "boot_identity",
+            "same_uid_samples",
+            "process_entries_examined",
+            "descriptor_entries_examined",
+            "observed_root_references",
+            "reference_complete",
+            "execution_authorization"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "pocketlab-lite.p4-run-quiescence/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "root_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "boot_identity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "same_uid_samples": {
+              "const": 2
+            },
+            "process_entries_examined": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "descriptor_entries_examined": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observed_root_references": {
+              "const": false
+            },
+            "reference_complete": {
+              "const": false
+            },
+            "execution_authorization": {
+              "const": false
+            }
+          }
+        },
+        "p4_protected_components": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "producer_id",
+            "run_id",
+            "source_commit",
+            "source_tree",
+            "baseline_commit",
+            "root_identity",
+            "root_owner_digest",
+            "keep_root",
+            "quiescence_observed",
+            "components",
+            "reference_complete",
+            "execution_authorization"
+          ],
+          "properties": {
+            "producer_id": {
+              "const": "qualification-controller"
+            },
+            "run_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "source_commit": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            },
+            "source_tree": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            },
+            "baseline_commit": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            },
+            "root_identity": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "root_owner_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "keep_root": {
+              "const": false
+            },
+            "quiescence_observed": {
+              "const": true
+            },
+            "components": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "component_id",
+                  "role",
+                  "ownership",
+                  "classification",
+                  "path_state",
+                  "identity_digest"
+                ],
+                "properties": {
+                  "component_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "ownership": {
+                    "const": "producer-declared"
+                  },
+                  "classification": {
+                    "const": "protected"
+                  },
+                  "path_state": {
+                    "const": "present"
+                  },
+                  "identity_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            },
+            "reference_complete": {
+              "const": false
+            },
+            "execution_authorization": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "outcome": {
+      "enum": [
+        "PREPARED",
+        "RUNNING",
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "UNVALIDATED"
+      ]
+    },
+    "native_proof": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disposition"
+          ],
+          "properties": {
+            "disposition": {
+              "const": "not_started"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disposition",
+            "intent_digest"
+          ],
+          "properties": {
+            "disposition": {
+              "const": "activation_not_started"
+            },
+            "intent_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disposition",
+            "intent_digest",
+            "journal_digest"
+          ],
+          "properties": {
+            "disposition": {
+              "enum": [
+                "candidate_committed",
+                "recovery_completed_and_verified",
+                "no_cutover_observed"
+              ]
+            },
+            "intent_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "journal_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "finalizer_pid": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "finalizer_start_ticks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  }
+}

@@ -21671,7 +21671,7 @@
       "default": "source-defined/unvalidated",
       "name": "POCKETLAB_P4_REAL_CASE",
       "owner": "repository tooling",
-      "purpose": "Documentation/developer automation configuration",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
@@ -21684,9 +21684,9 @@
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
         "scripts/dev/lite/dev_storage_execution.py",
+        "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_real_case.py",
-        "scripts/dev/lite/dev_storage_reservation.py",
-        "scripts/dev/lite/run-docs-tests.py"
+        "scripts/dev/lite/dev_storage_reservation.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21803,8 +21803,11 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_reservation.py",
-        "tests/dev/test_dev_storage_p5_admission.py"
+        "tests/dev/test_dev_storage_p5_admission.py",
+        "tests/dev/test_dev_storage_p5_r03.py",
+        "tests/dev/test_dev_storage_r03_producers.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21924,7 +21927,9 @@
       "source": [
         "scripts/dev/lite/dev_storage_admission.py",
         "tests/dev/test_dev_storage_p5_admission.py",
-        "tests/dev/test_dev_storage_r01_package_c.py"
+        "tests/dev/test_dev_storage_p5_r03.py",
+        "tests/dev/test_dev_storage_r01_package_c.py",
+        "tests/dev/test_dev_storage_r03_producers.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

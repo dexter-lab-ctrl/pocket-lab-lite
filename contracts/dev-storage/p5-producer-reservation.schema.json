@@ -117,6 +117,227 @@
     },
     "execution_authorization": {
       "const": false
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "route",
+        "run_id",
+        "boot",
+        "pid",
+        "start_ticks",
+        "owner_digest",
+        "root_digest"
+      ],
+      "properties": {
+        "version": {
+          "const": "p5-r03/v1"
+        },
+        "route": {
+          "enum": [
+            "browser-owner/v1",
+            "package-owner/v1",
+            "cache-owner/v1",
+            "docs-owner/v1",
+            "release-owner/v1",
+            "runtime-owner/v1",
+            "controller-owner/v1"
+          ]
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.@-]{1,128}$"
+        },
+        "boot": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "start_ticks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "owner_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "root_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "recovery"
+        ]
+      },
+      "then": {
+        "oneOf": [
+          {
+            "properties": {
+              "producer": {
+                "const": "browser"
+              },
+              "producer_id": {
+                "const": "browser-tests"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "browser-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "source-package"
+              },
+              "producer_id": {
+                "const": "source-packaging"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "package-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "cache-generation"
+              },
+              "producer_id": {
+                "const": "developer-tool-cache"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "cache-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "docs"
+              },
+              "producer_id": {
+                "const": "pocketlab-lite.docs-playwright"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "docs-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "release-dry-run"
+              },
+              "producer_id": {
+                "const": "release-dry-run"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "release-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "coordinated-runtime"
+              },
+              "producer_id": {
+                "const": "coordinated-runtime"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "runtime-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{24}$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "qualification-controller"
+              },
+              "producer_id": {
+                "const": "qualification-controller"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "controller-owner/v1"
+                  },
+                  "run_id": {
+                    "pattern": "^[a-f0-9]{24}$"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

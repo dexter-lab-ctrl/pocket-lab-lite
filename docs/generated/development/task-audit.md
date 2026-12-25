@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 3ea4ed917d7d7cc38584ad3ac600a59f9632ed85955bd3026e788222a68bec6e
+source_fingerprint: a6e08e6c3ca7fe79ec23dd610026b2fcd89ecded194b7c5b3ecbbeff7fee749e
 schema_revision: 1
 validation_status: generated
 ---
@@ -173,6 +173,9 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:qualification:qtc:enrollment:review-package`
 - `lite:dev:qualification:qtc:enrollment:status`
 - `lite:dev:qualification:qtc:enrollment:upgrade-review-package`
+- `lite:dev:qualification:qtc:history:archive`
+- `lite:dev:qualification:qtc:history:mount-check`
+- `lite:dev:qualification:qtc:history:preflight`
 - `lite:dev:qualification:qtc:status`
 - `lite:dev:qualification:regression:authority`
 - `lite:dev:qualification:regression:c3`
@@ -280,6 +283,12 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:storage:p5:r01:source-census`
 - `lite:dev:storage:p5:r01:stress`
 - `lite:dev:storage:p5:r01:validate-result`
+- `lite:dev:storage:p5:r03:phase-b`
+- `lite:dev:storage:p5:r03:producer-qualification`
+- `lite:dev:storage:p5:r03:reconcile`
+- `lite:dev:storage:p5:r03:regression`
+- `lite:dev:storage:p5:r03:residual`
+- `lite:dev:storage:p5:r03:status`
 - `lite:dev:storage:p5:regression`
 - `lite:dev:storage:p5:scheduler`
 - `lite:dev:storage:p5:validate`
