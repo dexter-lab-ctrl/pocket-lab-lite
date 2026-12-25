@@ -14220,6 +14220,7 @@
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_controller_case.py",
         "scripts/dev/lite/dev_storage_execution.py",
+        "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_real_case.py",
         "scripts/dev/lite/dev_storage_reservation.py",
         "scripts/dev/lite/run-docs-tests.py"
@@ -14314,6 +14315,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "scripts/dev/lite/dev_storage_case_runner.py",
+        "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_reservation.py"
       ],
       "safe_default": "source-defined or empty",
@@ -22466,7 +22468,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "a7fd4d9ec0d3b1ccb527496e8407c249ddc6f856c8fecff67beb105af199aa4d",
+    "aggregate_fingerprint": "799534eebc47778bd802e2f6c6e0f07fc4d49c57395ba2857a17b7ebfd79e4de",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -22813,7 +22815,7 @@
       "scripts/dev/observability-snapshot.sh": "49bd9d28a05319a2e6f9dd88722c1c86ddd3d4158fa1100861a2c06d59c088ba",
       "scripts/dev/organize-mkdocs-docs.sh": "b20fbef199c47e8ab490c4a6d4eb45836f9587065b4647aa7643883bf24a1ce3",
       "scripts/dev/prepare-docs-consolidation-commit.sh": "4ab2ac4ea8f400ed396efcea58c125b8d65c90dc270b67694fc9bf1ea9afdb85",
-      "scripts/dev/release-dry-run.sh": "e161433e0e3e6d5e5e0d673eff7254d79805564649938417f0f35f64c8546dbd",
+      "scripts/dev/release-dry-run.sh": "3cb63f63fe24561496c46442fde21a182277297db1a15374ba90b1374240c557",
       "scripts/dev/report-flakes.sh": "024f714f0f0e41f4cd05305292e763a5769ce02fbc2c68c8fc914a4440def3a7",
       "scripts/dev/reset-state.sh": "b3b552392f2b35202bfdb425badc7e4ada8dc6d8653f9a14144138ce4fb14bbf",
       "scripts/dev/run-e2e.sh": "a468f1820d03a6016ff14db07f840840271b14295f18bb8d85d47e2e8f42320d",

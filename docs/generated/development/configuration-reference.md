@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: 2ae3d9798995e7c199f1ec4d5cd6cdce7a77c0ba25be1faa6d6e6847e47cfb3c
+source_fingerprint: 1832a39c9e6e0d32a8c17e2395437f7ace7b669a6e6d73bd8d7a912c1118edc3
 schema_revision: 1
 validation_status: generated
 ---
@@ -764,12 +764,12 @@ No current environment values are read or emitted. Secret-like names are classif
 | `POCKETLAB_P4_QUALIFICATION_CONTEXT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_QUALIFICATION_FAULT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_QUALIFICATION_TMPDIR` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_browser.py, scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p4_standard_qualify.py, scripts/dev/lite/dev_storage_real_case.py |
-| `POCKETLAB_P4_REAL_CASE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/dev_storage_reservation.py, scripts/dev/lite/run-docs-tests.py |
+| `POCKETLAB_P4_REAL_CASE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_controller_case.py, scripts/dev/lite/dev_storage_execution.py, scripts/dev/lite/dev_storage_p5_recovery.py, scripts/dev/lite/dev_storage_real_case.py, scripts/dev/lite/dev_storage_reservation.py, scripts/dev/lite/run-docs-tests.py |
 | `POCKETLAB_P4_REAL_CASE_REFERENCE_RUN` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_real_case.py |
 | `POCKETLAB_P4_REVIEW` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_SIGNED_DIR` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
 | `POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT` | configuration | source-defined or empty | yes | component-dependent | Taskfile.yml |
-| `POCKETLAB_P4_STANDARD_RESERVATION` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_reservation.py |
+| `POCKETLAB_P4_STANDARD_RESERVATION` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_p5_recovery.py, scripts/dev/lite/dev_storage_reservation.py |
 | `POCKETLAB_P4_SYFT` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_p4_standard_qualify.py |
 | `POCKETLAB_P4_SYNTHETIC_REVIEW` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_synthetic_case.py |
 | `POCKETLAB_P4_SYNTHETIC_SCOPE` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/dev_storage_case_runner.py, scripts/dev/lite/dev_storage_synthetic_case.py |

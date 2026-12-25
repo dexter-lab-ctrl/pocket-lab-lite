@@ -17098,6 +17098,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_r03.py",
+      "name": "tests/dev/test_dev_storage_p5_r03.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_r03.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p5_scheduler.py",
       "name": "tests/dev/test_dev_storage_p5_scheduler.py",
       "source_refs": [
@@ -17384,6 +17395,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r03_producers.py",
+      "name": "tests/dev/test_dev_storage_r03_producers.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r03_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "name": "tests/dev/test_docs_scratch_lifecycle.py",
       "source_refs": [
@@ -17421,6 +17443,17 @@
       "name": "tests/dev/test_pytest_temp_policy.py",
       "source_refs": [
         "tests/dev/test_pytest_temp_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_qtc_history_retention.py",
+      "name": "tests/dev/test_qtc_history_retention.py",
+      "source_refs": [
+        "tests/dev/test_qtc_history_retention.py"
       ],
       "type": "test"
     },
@@ -44154,6 +44187,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_p5_r03.py"
+      ],
+      "id": "rel:5d4b05ae7769c41e",
+      "source": "reason:shutdown",
+      "target": "test:tests/dev/test_dev_storage_p5_r03.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-openapi.json"
       ],
       "id": "rel:5d5c317f22df56a2",
@@ -62534,6 +62581,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_r03_producers.py"
+      ],
+      "id": "rel:a867aea9b0727a45",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_r03_producers.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "architecture/metadata/pocket-lab-architecture.json"
       ],
       "id": "rel:a889e603bdc8e0d9",
@@ -66998,6 +67059,20 @@
       "id": "rel:bab62311831e6e55",
       "source": "reason:policy_change_summary_invalid",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p5_r03.py"
+      ],
+      "id": "rel:baca3082e28e5571",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p5_r03.py",
       "type": "verified_by"
     },
     {

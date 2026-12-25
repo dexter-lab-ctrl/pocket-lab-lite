@@ -4900,6 +4900,12 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_dev_storage_p5_r03.py"
+      ],
+      "source": "tests/dev/test_dev_storage_p5_r03.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_dev_storage_p5_scheduler.py"
       ],
       "source": "tests/dev/test_dev_storage_p5_scheduler.py"
@@ -5056,6 +5062,12 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_dev_storage_r03_producers.py"
+      ],
+      "source": "tests/dev/test_dev_storage_r03_producers.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_docs_scratch_lifecycle.py"
       ],
       "source": "tests/dev/test_docs_scratch_lifecycle.py"
@@ -5077,6 +5089,12 @@
         "test:tests/dev/test_pytest_temp_policy.py"
       ],
       "source": "tests/dev/test_pytest_temp_policy.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_qtc_history_retention.py"
+      ],
+      "source": "tests/dev/test_qtc_history_retention.py"
     },
     {
       "entities": [
@@ -5967,6 +5985,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
+    "source_fingerprint": "d555255949dd44f196ec6c514d8ea53f86de45727c2858085bd3f7a230e39bc6"
   }
 }

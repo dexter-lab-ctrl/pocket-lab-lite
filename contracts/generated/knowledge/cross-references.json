@@ -14627,6 +14627,16 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_dev_storage_p5_r03.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:shutdown",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_dev_storage_p5_scheduler.py": [
         {
           "source": "reason:disabled",
@@ -14674,6 +14684,12 @@
         },
         {
           "source": "reason:storage_pressure",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_r03_producers.py": [
+        {
+          "source": "reason:interrupted",
           "type": "verified_by"
         }
       ],
@@ -37019,6 +37035,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p5_r03.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_policy.py",
           "type": "verified_by"
         },
@@ -37032,6 +37052,10 @@
         },
         {
           "target": "test:tests/dev/test_dev_storage_r01_live_driver.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_r03_producers.py",
           "type": "verified_by"
         },
         {
@@ -39297,6 +39321,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p5_r03.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_docs_scratch_lifecycle.py",
           "type": "verified_by"
         },
@@ -40717,6 +40745,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
+    "source_fingerprint": "d555255949dd44f196ec6c514d8ea53f86de45727c2858085bd3f7a230e39bc6"
   }
 }

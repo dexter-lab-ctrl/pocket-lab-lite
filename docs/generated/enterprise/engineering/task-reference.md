@@ -15,13 +15,13 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 266 |
+| Development loop | 273 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
 | Security-analysis loop | 35 |
 | Release loop | 29 |
-| Recovery-diagnostics loop | 33 |
+| Recovery-diagnostics loop | 35 |
 
 ## `default`
 
@@ -634,6 +634,192 @@ Tasks remain source-derived; commands are documented but never executed by this 
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:qualification:qtc:enrollment:upgrade-review-package`
+
+## `lite:dev:qualification:qtc:history:archive`
+
+**Purpose:** Archive verified historical QTC transactions and history to the fixed NAS cold-storage location
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:qualification:qtc:history:mount-check
+
+**Aliases:** None
+
+**Commands:**
+
+- `set -eu
+tool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'
+index='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/history-retention-index.json'
+if ! sudo -n test -r "$tool"; then
+  echo "QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed." >&2
+  exit 2
+fi
+if sudo -n test -e "$index"; then
+  if ! state="$(sudo -n cat "$index" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", ""))')"; then
+    echo "QTC cold-storage stopped: retention index is unreadable: $index. No files were changed." >&2
+    exit 2
+  fi
+  if [ "$state" = 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then
+    if ! run_path="$(sudo -n cat "$index" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("run_path", ""))')"; then
+      echo "QTC cold-storage stopped: completed retention index has an unreadable run path: $index. No files were changed." >&2
+      exit 2
+    fi
+    case "$run_path" in
+      /mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification/qtc-history-retention-*) ;;
+      *)
+        echo "QTC cold-storage stopped: completed retention index points outside the fixed NAS archive root. No files were changed." >&2
+        exit 2
+        ;;
+    esac
+    if [ -z "$run_path" ] || ! sudo -n test -f "$run_path/run-manifest.json"; then
+      echo "QTC cold-storage stopped: retention index says complete but its NAS run manifest is missing. No files were changed." >&2
+      exit 2
+    fi
+    if ! run_status="$(sudo -n cat "$run_path/run-manifest.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", ""))')"; then
+      echo "QTC cold-storage stopped: completed NAS run manifest is unreadable. No files were changed." >&2
+      exit 2
+    fi
+    if [ "$run_status" != 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then
+      echo "QTC cold-storage stopped: retention index says complete but the NAS run is not final ($run_status). No files were changed." >&2
+      exit 2
+    fi
+    echo "QTC cold-storage already complete: verified historical archive is recorded at $run_path; no files were changed."
+    exit 0
+  fi
+fi
+sudo -n /bin/sh -c '
+  set -eu
+  umask 077
+  exec /usr/bin/env -i \
+    PATH=/usr/bin:/bin \
+    LANG=C \
+    LC_ALL=C \
+    PYTHONNOUSERSITE=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    /usr/bin/python3 -B \
+    /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \
+    archive
+'
+`
+
+**Environment:** None source-discovered
+
+**Inputs:** No explicit file inputs discovered
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=True; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=False; class=bounded
+
+**Related tasks:** lite:dev:qualification:qtc:history:mount-check
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:qualification:qtc:history:archive`
+
+## `lite:dev:qualification:qtc:history:mount-check`
+
+**Purpose:** Require the fixed Pocket Lab Lite NAS CIFS mount before cold-storage operations
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `set -eu
+mount_path='/mnt/pocketlab-nas'
+archive_root='/mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification'
+mount_info="$(findmnt -rn -T "$archive_root" -o TARGET,FSTYPE 2>/dev/null || true)"
+if [ "$mount_info" != "$mount_path cifs" ] && [ "$mount_info" != "$mount_path smb3" ]; then
+  echo "QTC cold-storage stopped: expected CIFS mount $mount_path is not present (findmnt: ${mount_info:-none}). No files were changed." >&2
+  exit 2
+fi
+if [ ! -d "$archive_root" ]; then
+  echo "QTC cold-storage stopped: fixed NAS archive root is unavailable: $archive_root. No files were changed." >&2
+  exit 2
+fi
+`
+
+**Environment:** None source-discovered
+
+**Inputs:** No explicit file inputs discovered
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:qualification:qtc:history:mount-check`
+
+## `lite:dev:qualification:qtc:history:preflight`
+
+**Purpose:** Verify the NAS cold-storage archive and active local transaction without changing files
+
+**Audience:** developer
+
+**Dependencies:** lite:dev:qualification:qtc:history:mount-check
+
+**Aliases:** None
+
+**Commands:**
+
+- `set -eu
+tool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'
+if ! sudo -n test -r "$tool"; then
+  echo "QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed." >&2
+  exit 2
+fi
+sudo -n /bin/sh -c '
+  set -eu
+  umask 077
+  exec /usr/bin/env -i \
+    PATH=/usr/bin:/bin \
+    LANG=C \
+    LC_ALL=C \
+    PYTHONNOUSERSITE=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    /usr/bin/python3 -B \
+    /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \
+    preflight
+'
+`
+
+**Environment:** None source-discovered
+
+**Inputs:** No explicit file inputs discovered
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=True; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=False; class=bounded
+
+**Related tasks:** lite:dev:qualification:qtc:history:mount-check
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:qualification:qtc:history:preflight`
 
 ## `lite:dev:qualification:qtc:status`
 
@@ -4262,6 +4448,210 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 **Example:** `task lite:dev:storage:p5:r01:validate-result`
 
+## `lite:dev:storage:p5:r03:phase-b`
+
+**Purpose:** Deferred fixture-only Phase B producer owner regressions
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k phase_b`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_r03.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:phase-b`
+
+## `lite:dev:storage:p5:r03:producer-qualification`
+
+**Purpose:** Deferred isolated R03 producer publication and positive replay fixtures
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_r03_producers.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_r03_producers.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:producer-qualification`
+
+## `lite:dev:storage:p5:r03:reconcile`
+
+**Purpose:** Explicit owner-verified reconciliation of one exact P5 reservation
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py reconcile {{.CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p5_recovery.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:reconcile`
+
+## `lite:dev:storage:p5:r03:regression`
+
+**Purpose:** Deferred R03 shared recovery and admission regressions (disposable fixtures)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p4_browser.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p4_browser.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_r03.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:regression`
+
+## `lite:dev:storage:p5:r03:residual`
+
+**Purpose:** Deferred R03 residual source fixtures (no native producer launch)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k residual`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_r03.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:residual`
+
+## `lite:dev:storage:p5:r03:status`
+
+**Purpose:** Read-only exact P5 reservation recovery status (no producer execution)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p5_recovery.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:status`
+
 ## `lite:dev:storage:p5:regression`
 
 **Purpose:** Run focused P5 regression qualification fixtures
@@ -4274,11 +4664,11 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 **Commands:**
 
-- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py`
 
 **Environment:** None source-discovered
 
-**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
+**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
 
 **Outputs:** No explicit file outputs discovered
 
