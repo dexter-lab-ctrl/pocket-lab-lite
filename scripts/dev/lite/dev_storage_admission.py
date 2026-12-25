@@ -218,6 +218,7 @@ def main(argv=None):
                         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
                     adapter = ReleaseOwner(p.ROOT)
                     with adapter.open_run(p.ROOT, value) as owned:
+                        adapter.capture_terminal(owned, value)
                         adapter.publish_ready(owned, value)
             notify_many(p.ROOT, "releases", "developer-packages")
             finalize(p.ROOT, "release-dry-run", args.reservation,

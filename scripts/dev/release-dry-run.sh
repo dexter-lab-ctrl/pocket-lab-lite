@@ -43,7 +43,7 @@ for existing in "$out"/*; do
   [[ "$existing" == "$out/.dry-run-claim" ]] || { echo "ERROR release output already contains artifacts" >&2; exit 2; }
 done
 shopt -u nullglob dotglob
-"$PYTHON" scripts/dev/lite/dev_storage_admission.py bind-release --reservation "$p5_reservation" --version "$version" --caller-pid "$"
+"$PYTHON" scripts/dev/lite/dev_storage_admission.py bind-release --reservation "$p5_reservation" --version "$version" --caller-pid "$$"
 
 bash scripts/dev/check-architecture-contract.sh
 # Release qualification follows the current Lite backend contract rather than

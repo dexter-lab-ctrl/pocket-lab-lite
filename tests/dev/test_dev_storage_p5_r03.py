@@ -474,6 +474,7 @@ def test_phase_b_release_checksum_and_claim_replay(workspace, monkeypatch):
     (workspace / "dist.zip").write_bytes(b"fixture")
     (workspace / "checksums.txt").write_text(hashlib.sha256(b"fixture").hexdigest() + "  dist.zip\n")
     with adapter.open_run(workspace, value) as fd:
+        adapter.capture_terminal(fd, value)
         adapter.publish_ready(fd, value)
     monkeypatch.setattr(children, "process", lambda pid: None)
     assert recovery.inspect(workspace)["status"] == "terminal_ready"

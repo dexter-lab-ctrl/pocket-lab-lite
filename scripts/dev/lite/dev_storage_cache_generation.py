@@ -109,9 +109,9 @@ def regenerate(root, tool_id, *, intent):
             if binding is not None:
                 from dev_storage_artifact_recovery import CacheOwner
                 CacheOwner(root).check_locator(root, binding, fd)
-            with managed_generation(root, namespace, fd, run, tool, arch):
-                state, digest, size = "interrupted", None, None
-                try:
+            state, digest, size = "interrupted", None, None
+            try:
+                with managed_generation(root, namespace, fd, run, tool, arch):
                     if method == "pypi-venv":
                         from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
                         digest, size = regenerate_wheelhouse(tool, generation, owner, arch)
@@ -134,19 +134,21 @@ def regenerate(root, tool_id, *, intent):
                     with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
                         if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
                             raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
-                except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
-                    state = "failed"
-                    raise
-                finally:
-                    terminal = {"schema_version": owner["schema_version"], "record_type": "terminal", "producer_id": "developer-tool-cache",
-                                "run_id": run, "owner_digest": p.digest(owner), "completed_at": now_utc(),
-                                "outcome": state, "artifact_sha256": digest, "artifact_bytes": size,
-                                "upstream_and_offline_verified": state == "verified",
-                                "reference_complete": False, "execution_authorization": False}
-                    if method == "pypi-venv":
-                        terminal["method"] = method
-                    atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
-                    notify_many(root, "cache-generations")
+            except (OSError, ValueError, RuntimeError, SystemExit, ImportError):
+                state = "failed"
+                raise
+            finally:
+                terminal = {"schema_version": owner["schema_version"], "record_type": "terminal", "producer_id": "developer-tool-cache",
+                            "run_id": run, "owner_digest": p.digest(owner), "completed_at": now_utc(),
+                            "outcome": state, "artifact_sha256": digest, "artifact_bytes": size,
+                            "upstream_and_offline_verified": state == "verified",
+                            "reference_complete": False, "execution_authorization": False}
+                if method == "pypi-venv":
+                    terminal["method"] = method
+                if state == "verified" and binding is not None:
+                    CacheOwner(root).capture_terminal(fd, binding, terminal)
+                atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
+                notify_many(root, "cache-generations")
             # The managed-generation context has successfully exited.
             if state == "verified" and binding is not None:
                 CacheOwner(root).publish_ready(fd, binding)

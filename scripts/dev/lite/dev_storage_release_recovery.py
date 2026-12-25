@@ -8,12 +8,14 @@ import re
 import dev_storage_policy as p
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, read_bounded, open_member, hash_fd, stat_key
-from dev_storage_receipts import record, atomic_record, lock
-from dev_storage_p5_recovery import binding_digest, release_version
+from dev_storage_receipts import record, atomic_record, lock, exists
+from dev_storage_p5_recovery import binding_digest, release_version, wrapper_active, wrapper_authorized
+from dev_storage_artifact_recovery import require_unambiguous_publication
 
 BASE = ".pocketlab-dev/releases"
 OWNER = "p5-r03-release-owner.json"
 READY = "p5-recovery-ready.json"
+OWNER_TERMINAL = "p5-owner-terminal.json"
 MAX_ASSET = 2 * 1024**3
 
 
@@ -142,10 +144,24 @@ class ReleaseOwner:
                 "terminal_digest": p.digest(terminal), "effects_digest": effects,
                 "outcome": "completed", "execution_authorization": False}
 
+    def capture_terminal(self, fd, value):
+        # The existing final shell callback is the native completion owner.
+        self.check_locator(self.root, value, fd)
+        if not wrapper_active(value) or not wrapper_authorized(value):
+            raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+        expected = self.expected_ready(fd, value, verify_bytes=True)
+        if exists(fd, OWNER_TERMINAL):
+            if record(fd, OWNER_TERMINAL, "p5-r03-release-ready") != expected:
+                raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        else:
+            atomic_record(fd, OWNER_TERMINAL, expected, schema="p5-r03-release-ready")
+
     def publish_ready(self, fd, value):
         self.check_locator(self.root, value, fd)
-        atomic_record(fd, READY, self.expected_ready(fd, value, verify_bytes=True),
-                      schema="p5-r03-release-ready")
+        expected = self.expected_ready(fd, value, verify_bytes=True)
+        if record(fd, OWNER_TERMINAL, "p5-r03-release-ready") != expected:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        atomic_record(fd, READY, expected, schema="p5-r03-release-ready")
 
     def verified_ready(self, fd, value):
         expected = self.expected_ready(fd, value)
@@ -161,7 +177,19 @@ class ReleaseOwner:
             raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
 
     def prove_stopped_incomplete(self, fd, value):
-        raise p.PolicyError("P5_R03_RELEASE_OWNER_FINALIZATION_REQUIRED")
+        if not exists(fd, OWNER_TERMINAL):
+            raise p.PolicyError("P5_R03_RELEASE_OWNER_FINALIZATION_REQUIRED")
+        require_unambiguous_publication(fd)
+        if exists(fd, ".checksums.partial"):
+            raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        if record(fd, OWNER_TERMINAL, "p5-r03-release-ready") != self.expected_ready(fd, value):
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+
+    def finalize_incomplete(self, fd, value, *, root):
+        if Path(root) != self.root or wrapper_active(value):
+            raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+        self.prove_stopped_incomplete(fd, value)
+        self.publish_ready(fd, value)
 
     def outcome(self, terminal):
         return "completed"

@@ -5,15 +5,24 @@ sequence completes. Status reads bounded metadata; explicit replay repeats
 native offline readback. Missing finalization remains blocked.
 """
 from contextlib import contextmanager
+import os
 from pathlib import Path
 
 import dev_storage_policy as p
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
-from dev_storage_receipts import record, atomic_record, lock
-from dev_storage_p5_recovery import binding_digest
+from dev_storage_receipts import record, atomic_record, lock, exists
+from dev_storage_p5_recovery import binding_digest, wrapper_active, wrapper_authorized
 
 READY = "p5-recovery-ready.json"
+OWNER_TERMINAL = "p5-owner-terminal.json"
+
+
+def require_unambiguous_publication(fd):
+    with os.scandir(fd) as members:
+        for index, entry in enumerate(members):
+            if index >= 256 or entry.name.startswith(".partial-"):
+                raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
 
 
 class ArtifactOwner:
@@ -59,10 +68,10 @@ class ArtifactOwner:
                     raise p.PolicyError("P5_R03_OWNER_ROOT_CHANGED")
         self.validate_owner(fd, value)
 
-    def terminal(self, fd, value):
+    def terminal(self, fd, value, *, name="terminal.json"):
         self.validate_owner(fd, value)
         owner = record(fd, "owner.json", self.schema)
-        terminal = record(fd, "terminal.json", self.schema)
+        terminal = record(fd, name, self.schema)
         if (terminal["record_type"] != "terminal"
                 or terminal["run_id"] != value["recovery"]["run_id"]
                 or terminal["producer_id"] != value["producer_id"]
@@ -95,10 +104,41 @@ class ArtifactOwner:
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         return terminal
 
+    def capture_terminal(self, fd, value, terminal):
+        """Original live producer only, after its native completion."""
+        self.check_locator(self.root, value, fd)
+        if not wrapper_active(value) or not wrapper_authorized(value):
+            raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
+        if terminal["outcome"] != self.success or exists(fd, "terminal.json"):
+            raise p.PolicyError("P5_R03_ARTIFACT_TERMINAL_UNPROVEN")
+        atomic_record(fd, OWNER_TERMINAL, terminal, schema=self.schema)
+        if self.terminal(fd, value, name=OWNER_TERMINAL) != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+
     def prove_stopped_incomplete(self, fd, value):
-        # Before owner finalization no independent descendant drain is
-        # available. Parent exit never establishes stopped-incomplete.
-        raise p.PolicyError("P5_R03_ARTIFACT_OWNER_FINALIZATION_REQUIRED")
+        # Do not infer native completion from bytes or a stopped wrapper.
+        if not exists(fd, OWNER_TERMINAL):
+            raise p.PolicyError("P5_R03_ARTIFACT_OWNER_FINALIZATION_REQUIRED")
+        require_unambiguous_publication(fd)
+        terminal = self.terminal(fd, value, name=OWNER_TERMINAL)
+        if exists(fd, "terminal.json") and self.terminal(fd, value) != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+
+    def finalize_incomplete(self, fd, value, *, root):
+        if Path(root) != self.root or wrapper_active(value):
+            raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+        self.check_locator(root, value, fd)
+        self.prove_stopped_incomplete(fd, value)
+        terminal = self.terminal(fd, value, name=OWNER_TERMINAL)
+        if not exists(fd, "terminal.json"):
+            atomic_record(fd, "terminal.json", terminal, schema=self.schema)
+        self.finish_publication(fd, value)
+        self.verify_effects(fd, value)
+        self.publish_ready(fd, value)
+
+    def finish_publication(self, fd, value):
+        # Cache publication precedes the original successful checkpoint.
+        pass
 
     def outcome(self, terminal):
         return terminal["outcome"]
@@ -129,6 +169,14 @@ class PackageOwner(ArtifactOwner):
                 or closure["run_id"] != terminal["run_id"]):
             raise p.PolicyError("P5_R03_ARTIFACT_EFFECTS_UNPROVEN")
         return [provenance, association, closure]
+
+    def finish_publication(self, fd, value):
+        # Resume only original deterministic publication, not a build.
+        from dev_storage_package_authority import observe_package
+        from dev_storage_package_producer import publish_completed
+        with absolute_dir(self.root) as repo:
+            observed = observe_package(self.root, repo, fd, value["recovery"]["run_id"])
+            publish_completed(self.root, fd, observed)
 
     def verify_effects(self, fd, value):
         from dev_storage_package_authority import observe_package

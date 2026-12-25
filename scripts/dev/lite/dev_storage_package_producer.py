@@ -32,6 +32,23 @@ PROVENANCE = "pocketlab-source-provenance.json"
 INTENT = "create:managed-developer-source-package"
 
 
+def publish_completed(repo, fd, observed):
+    """Original deterministic reference/publication sequence, replayable exactly."""
+    import dev_storage_dependency_authority as dependencies
+    import dev_storage_references as references
+    from dev_storage_receipts import exists
+    if exists(fd, references.NAME):
+        if record(fd, references.NAME, "p4-summary-reference-closure") != references.expected(observed):
+            raise p.PolicyError("P5_R03_ARTIFACT_EFFECTS_UNPROVEN")
+    else:
+        references.publish(fd, observed)
+    dependencies.record_publication(
+        repo, observed, observed["source_digest"], "source-package-input",
+        source_producer="source-packaging", source_run=observed["run_id"],
+        source_artifact_class="tracked-source-package-input",
+        source_profile="p4-source-package-input/v1", at=observed["completed_at"])
+
+
 def create(repo, *, intent):
     repo = Path(repo)
     if intent != INTENT:
@@ -125,20 +142,14 @@ def create(repo, *, intent):
                                 "sbom_association": association, "association_digest": association_digest,
                                 "promotion_supported": False, "reference_complete": False,
                                 "execution_authorization": False}
+                    if outcome == "completed" and binding is not None:
+                        PackageOwner(repo).capture_terminal(fd, binding, terminal)
                     atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
                     notify_many(repo, "developer-packages")
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
-                    import dev_storage_dependency_authority as dependencies
-                    import dev_storage_references as references
                     observed = observe_package(repo, repo_fd, fd, run)
-                    references.publish(fd, observed)
-                    dependencies.record_publication(
-                        repo, observed, observed["source_digest"], "source-package-input",
-                        source_producer="source-packaging", source_run=run,
-                        source_artifact_class="tracked-source-package-input",
-                        source_profile="p4-source-package-input/v1",
-                        at=observed["completed_at"])
+                    publish_completed(repo, fd, observed)
                     if binding is not None:
                         PackageOwner(repo).publish_ready(fd, binding)
     if outcome == "completed":
