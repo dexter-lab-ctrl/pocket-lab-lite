@@ -14,6 +14,8 @@ import dev_storage_policy as p
 import dev_storage_reservation as reservations
 import dev_storage_child_session as children
 from dev_storage_receipts import exists, record, reason
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
+from dev_storage_authority import workspace_identity
 
 ROUTE = "browser-owner/v1"
 VERSION = "p5-r03/v1"
@@ -73,6 +75,19 @@ def source_fence(root, value):
         raise p.PolicyError("P5_R03_SOURCE_OR_POLICY_CHANGED")
 
 
+def gate_stable(root, fd, value):
+    """Reopen the native slot location before a durable transition."""
+    with absolute_dir(Path(root)) as repo:
+        if workspace_identity(Path(root), repo) != value["workspace"]:
+            raise p.PolicyError("P5_R03_WORKSPACE_CHANGED")
+        with relative_dir(repo, reservations.DOMAIN) as again:
+            require_private(again)
+            if identity(again) != identity(fd):
+                raise p.PolicyError("P5_R03_ADMISSION_ROOT_CHANGED")
+    if reservations.current(fd, value["workspace"]) != value:
+        raise p.PolicyError("P5_R03_RESERVATION_CHANGED")
+
+
 def wrapper_active(value):
     d = value["recovery"]
     if children.boot_identity() != d["boot"]:
@@ -99,9 +114,13 @@ def bind_owner(root, token, run):
         owner_adapter = adapter(value)
         with owner_adapter.open_run(root, value) as owned:
             owner_digest, root_digest = owner_adapter.owner_identity(owned, value)
-            d.update(owner_digest=owner_digest, root_digest=root_digest)
-            owner_adapter.validate_owner(owned, value)
-            reservations.publish(fd, value)
+            bound = {**value, "recovery": {**d, "owner_digest": owner_digest,
+                                          "root_digest": root_digest}}
+            owner_adapter.validate_owner(owned, bound)
+            owner_adapter.check_locator(root, bound, owned)
+            gate_stable(root, fd, value)
+            reservations.publish(fd, bound)
+            value = bound
         return value
 
 
@@ -149,6 +168,8 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         expected = settled_value(value, terminal)
         pending = pending_matches(fd, expected)
+        owner_adapter.check_locator(root, value, owned)
+        gate_stable(root, fd, value)
         if value["state"] == "completed":
             if value != expected or pending:
                 raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
@@ -158,7 +179,16 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
                           outcome=terminal["outcome"])
         # Best-effort ordinary R01 dirty hint before the single slot transition.
         # Never manufactures allocation facts or authorizes artifact mutation.
-        owner_adapter.notify(root)
+        if normal_terminal is None:
+            owner_adapter.notify(root)
+        # The advisory notifier cannot change settlement authority. Recheck
+        # both locations and the terminal before the actual slot transition.
+        owner_adapter.check_locator(root, value, owned)
+        gate_stable(root, fd, value)
+        if owner_adapter.verified_ready(owned, value) != terminal:
+            raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
+        if pending_matches(fd, expected) != pending:
+            raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
         if pending:
             os.replace(PENDING, reservations.SLOT, src_dir_fd=fd, dst_dir_fd=fd)
             os.fsync(fd)
@@ -191,17 +221,21 @@ def inspect(root):
                 return result(value, "active", "P5_R03_WRAPPER_ACTIVE", "wait")
             if value["recovery"]["owner_digest"] is None:
                 raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")
-            with adapter(value).open_run(root, value) as owned:
-                owner_adapter = adapter(value)
+            owner_adapter = adapter(value)
+            with owner_adapter.open_run(root, value, shared=True) as owned:
                 owner_adapter.validate_owner(owned, value)
                 if not exists(owned, owner_adapter.READY):
                     if exists(fd, PENDING):
                         raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
                     owner_adapter.prove_stopped_incomplete(owned, value)
+                    owner_adapter.check_locator(root, value, owned)
+                    gate_stable(root, fd, value)
                     return result(value, "stopped_incomplete", "P5_R03_FINALIZATION_MISSING",
                                   "producer_owner_review")
                 terminal = owner_adapter.verified_ready(owned, value)
                 pending_matches(fd, settled_value(value, terminal))
+                owner_adapter.check_locator(root, value, owned)
+                gate_stable(root, fd, value)
                 return result(value, "terminal_ready", "P5_R03_TERMINAL_VERIFIED",
                               "explicit_reconcile", outcome=terminal["outcome"])
     except (OSError, ValueError, TypeError, KeyError) as exc:

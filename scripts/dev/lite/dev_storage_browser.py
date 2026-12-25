@@ -118,8 +118,8 @@ def managed_run(root):
             recheck(root, "browser", reservation, paths, scope=run)
             with lock(owned):
                 if binding is not None:
-                    from dev_storage_browser_recovery import validate_owner
-                    validate_owner(owned, binding)
+                    from dev_storage_browser_recovery import check_locator
+                    check_locator(root, binding, owned)
                 result = {"exit_code": None, "child_terminal_digest": None}
                 try:
                     yield root / NAMESPACE / run, result
@@ -174,7 +174,8 @@ def managed_run(root):
                             pass
                     notify_many(root, "browser", "browser-summaries", "browser-report-trees")
                     if drained and binding is not None:
-                        from dev_storage_browser_recovery import publish_ready
+                        from dev_storage_browser_recovery import check_locator, publish_ready
+                        check_locator(root, binding, owned)
                         publish_ready(owned, binding)
             # Admission is always acquired outside the run lease.
             if drained:

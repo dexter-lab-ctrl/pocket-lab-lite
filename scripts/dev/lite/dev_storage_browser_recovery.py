@@ -15,16 +15,24 @@ VERSION = "pocketlab-lite.p5-r03-browser-ready/v1"
 
 
 @contextmanager
-def open_run(root, value):
+def open_run(root, value, *, shared=False):
     run = value["recovery"]["run_id"]
     with absolute_dir(Path(root)) as repo:
         if workspace_identity(Path(root), repo) != value["workspace"]:
             raise p.PolicyError("P5_R03_WORKSPACE_CHANGED")
-        with relative_dir(repo, NAMESPACE + "/" + run, private=True) as owned, lock(owned):
+        with relative_dir(repo, NAMESPACE + "/" + run, private=True) as owned, lock(owned, shared=shared):
             yield owned
-            with relative_dir(repo, NAMESPACE + "/" + run, private=True) as again:
-                if identity(again) != identity(owned):
-                    raise p.PolicyError("P5_R03_OWNER_ROOT_CHANGED")
+
+
+def check_locator(root, value, fd):
+    """Check the public locator still names the leased, bound native root."""
+    with absolute_dir(Path(root)) as repo:
+        if workspace_identity(Path(root), repo) != value["workspace"]:
+            raise p.PolicyError("P5_R03_WORKSPACE_CHANGED")
+        with relative_dir(repo, NAMESPACE + "/" + value["recovery"]["run_id"], private=True) as again:
+            if identity(again) != identity(fd):
+                raise p.PolicyError("P5_R03_OWNER_ROOT_CHANGED")
+    validate_owner(fd, value)
 
 
 def owner_identity(fd, value):
