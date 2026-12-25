@@ -702,3 +702,84 @@ def test_residual_native_recovery_requires_original_owner_and_finalized_claim(re
     manifest["recovery"]["newer_writes"]["state"] = "blocked"
     with pytest.raises(p.PolicyError, match="P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED"):
         journal_disposition(journal, manifest, intent)
+
+
+@pytest.mark.parametrize("conflict", [None, "source", "recreated", "finalizer"])
+def test_residual_controller_removed_root_exact_projection(workspace, monkeypatch, conflict):
+    import dev_storage_controller_recovery as controller
+    from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
+    from dev_storage_protected import publish_root_owner
+    monkeypatch.setattr(controller, "reject_tracked", lambda *a: None)
+    # P4 publication readback is isolated here; actual dependency publication
+    # must also be exercised by independent native qualification.
+    monkeypatch.setattr(controller, "component_proof", lambda *a: "f" * 64)
+    run = "b" * 24
+    row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"], scope=run, recovery=True)
+    native = workspace / controller.RUNS / run
+    native.mkdir(mode=0o700, parents=True)
+    marker = publish_root_owner(native, "qualification-controller", run, SOURCE)
+    adapter = controller.ControllerOwner(workspace)
+    adapter.capture(run, native, SOURCE, "b" * 40, SOURCE, marker)
+    recovery.bind_owner(workspace, row["reservation_id"], run, producer="qualification-controller")
+    value = read_slot(workspace)
+    paths = {role: role for role in CONTROLLER_RETAINED_ROLES}
+    for role in paths.values():
+        (native / role).mkdir(mode=0o700)
+    with fs.absolute_dir(native) as native_fd:
+        root_digest = p.digest(fs.identity(native_fd))
+    cleanup = {"status": "PASS", "run_owned_services_stopped": True,
+               "candidate_review_services_stopped": True, "trust_services_stopped": True,
+               "runtime_services_stopped": True, "assurance_key_removed": True,
+               "prior_status": "BLOCKED", "qualification_status": "BLOCKED", "root_removed": False,
+               "p4_quiescence": {"schema_version": "pocketlab-lite.p4-run-quiescence/v1",
+                   "run_id": run, "root_identity": root_digest, "boot_identity": BOOT,
+                   "same_uid_samples": 2, "process_entries_examined": 0,
+                   "descriptor_entries_examined": 0, "observed_root_references": False,
+                   "reference_complete": False, "execution_authorization": False},
+               "p4_protected_components": protected_component_inventory(
+                   native, "qualification-controller", run, SOURCE, SOURCE, marker,
+                   paths=paths, keep_root=False, quiescent=True, baseline_commit="b" * 40)}
+    manifest = {"schema": "pocketlab.coordinated-runtime-qualification/v2",
+                "run_id": run, "run_root": str(native), "candidate_sha": SOURCE,
+                "baseline_sha": "b" * 40, "p4_storage_owner_digest": marker,
+                "p5_reservation_id": row["reservation_id"], "p5_r03": True,
+                "production_execution": False, "paths": {"evidence": "evidence"},
+                "phase": "cleaned", "next_action": "none", "status": "BLOCKED",
+                "cleanup": cleanup}
+    with fs.absolute_dir(native) as native_fd:
+        atomic_record(native_fd, "qualification-run.json", manifest)
+    with adapter.open_run(workspace, value) as fd:
+        token = controller.CONTEXT.set((workspace, fd, value))
+        try:
+            adapter.capture_removal(fd, value, manifest)
+        finally:
+            controller.CONTEXT.reset(token)
+    shutil.rmtree(native)  # disposable fixture, not a real producer root
+    cleanup = {**cleanup, "root_removed": True}
+    cleanup["p4_terminal_components"] = reconcile_terminal_inventory(
+        cleanup["p4_protected_components"], root_removed=True, root_absence_observed=True)
+    sources = workspace / controller.SOURCES
+    sources.mkdir(mode=0o700, parents=True)
+    source = {"schema_version": "pocketlab-lite.p4-controller-cleanup-source/v1",
+              "run_id": run, "source_commit": SOURCE, "baseline_commit": "b" * 40,
+              "workspace": value["workspace"], "root_owner_digest": marker,
+              "cleanup_digest": p.digest(cleanup) if conflict != "source" else "f" * 64,
+              "completed_at": AT, "services_stopped": True, "qualification_granted": False,
+              "execution_authorization": False}
+    with fs.absolute_dir(sources) as fd:
+        atomic_record(fd, run + ".json", source, schema="p4-controller-cleanup-source")
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    if conflict == "recreated":
+        native.mkdir(mode=0o700)
+    if conflict == "finalizer":
+        # Different process identity must never authorize settlement.
+        monkeypatch.setattr(children, "process", lambda pid: {"pid": pid, "start_ticks": TICKS + 1, "zombie": False})
+    result = recovery.reconcile(workspace, row["reservation_id"], finalize_incomplete=True)
+    if conflict:
+        assert result["status"] == "unresolved"
+        assert read_slot(workspace) == value
+    else:
+        assert result["status"] == "completed"
+        assert result["producer_outcome"] == "BLOCKED"
+        assert not native.exists()
+        assert recovery.reconcile(workspace, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]

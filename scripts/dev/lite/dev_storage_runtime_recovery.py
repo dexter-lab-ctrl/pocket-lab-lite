@@ -207,7 +207,26 @@ class RuntimeOwner:
                 raise p.PolicyError("P5_R03_RUNTIME_TERMINAL_UNPROVEN")
 
     def prove_stopped_incomplete(self, fd, value):
-        raise p.PolicyError("P5_R03_RUNTIME_NATIVE_OWNER_REQUIRED")
+        # Status may recognize only an already-existing original terminal.
+        # A missing report/terminal is not proof of native interruption.
+        try:
+            self.report(fd, value)
+        except FileNotFoundError:
+            raise p.PolicyError("P5_R03_RUNTIME_NATIVE_OWNER_REQUIRED") from None
+
+    def finalize_incomplete(self, fd, value, *, root):
+        # Shared dispatcher has verified the stopped original wrapper and
+        # holds admission and owner leases. Never synthesize a native report.
+        if Path(root) != self.root:
+            raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
+        self.check_locator(root, value, fd)
+        self.prove_stopped_incomplete(fd, value)
+        with os.scandir(fd) as entries:
+            for index, entry in enumerate(entries):
+                if index >= 128 or entry.name.startswith(".partial-"):
+                    raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        self.verify_effects(fd, value)
+        self.publish_ready(fd, value)
 
     def outcome(self, terminal):
         return self.original_outcome

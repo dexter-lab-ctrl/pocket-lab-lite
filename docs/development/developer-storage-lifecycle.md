@@ -2960,3 +2960,61 @@ No task, test, schema validation, build, documentation generation, CI
 remediation, producer execution or recovery command was run during this
 implementation continuation. Phase C remains deferred and is not a substitute
 for the unresolved Phase B source gaps above.
+
+
+## P5 R03 Phase B — residual source continuation (partial; unvalidated)
+
+The Phase A and initial Phase B descriptions above are historical. This
+increment adds bounded owner-specific continuation; it is **not source-complete
+or merge-ready**. It has not been executed or qualified.
+
+| Route | Residual change | Remaining boundary |
+| --- | --- | --- |
+| Controller | Exact invocation context, shared metadata status, native grant intent and activation lineage, terminal journal cross-check, pre-removal projection and original P4 cleanup source | Full native lifecycle and crash windows before cleanup-source publication remain unqualified; one native grant per opted-in run; incomplete cleanup remains protected |
+| Browser | Explicit interrupted terminal from exact original v2 drain with no conflicting terminal, derivative or partial evidence | Actual descendant/drain and crash qualification deferred |
+| Docs | Missing readiness marker for independently verified original success/failure/interruption terminal | Missing original lifecycle terminal still requires the original owner |
+| Source package | Existing completed artifact replay preserved | Partial package finalization not implemented |
+| GitHub / PyPI cache | Existing completed generation replay preserved | Incomplete generation finalization not implemented |
+| Release dry-run | Existing completed output replay preserved | Interrupted release finalization not implemented |
+| Runtime | Explicit readiness marker for original default preflight terminal and P4 publication, exact root disposition | Missing original terminal or native effects remain blocked; custom destinations not implemented |
+
+The original controller cleanup owner captures a bounded, immutable
+pre-removal projection before its existing explicit removal. It binds the
+reservation, owner, native parent, quiescence, component observations,
+original outcome and original finalizer. Settlement reconstructs the cleanup
+projection only after confirming absence in the same parent, then requires
+the existing P4 cleanup-source digest and component publication. It does not
+recreate the removed root. If removal or publication stops before those proofs
+exist, the reservation remains active. Retained roots still require original
+manifest and fresh quiescence readback. Native journal acknowledgement alone
+does not manufacture a successful qualification outcome.
+
+No new runtime authority is granted: R03 cannot invoke native promotion or
+recovery, issue grants, bypass newer-write checks, or start/stop services.
+Custom routes, legacy reservations, uncertain custody and incomplete
+publication remain fail-closed. R01 allocation and P4 qualification authority
+are unchanged.
+
+### Deferred Codex handover
+
+After further source closure, pin the exact final draft revision and tree in
+an isolated WSL2/ext4 workspace. First run the newly authored fixture selector,
+then the existing Phase B and full regression tasks:
+
+```bash
+task lite:dev:storage:p5:r03:residual
+task lite:dev:storage:p5:r03:phase-b
+task lite:dev:storage:p5:r03:regression
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p4:regression
+```
+
+The residual fixtures cover browser missing terminal and conflict cases,
+controller invocation substitution, native journal disposition, and removed
+root projection/replay with isolated P4 component-readback substitution.
+They do not establish native runtime or P4 publication qualification.
+Finish the missing producer-specific source paths, positive end-to-end
+fixtures and actual isolated qualification harness before claiming Phase B
+source closure. Qualification, documentation generation/checks, broad Lite
+checks and CI repair are deliberately deferred. Preserve the previous R01
+qualification evidence; do not reopen it or activate operational maintenance.

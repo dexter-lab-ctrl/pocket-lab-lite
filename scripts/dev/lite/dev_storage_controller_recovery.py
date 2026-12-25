@@ -392,6 +392,14 @@ class ControllerOwner:
         # A durable projection is not authority to delete; the caller is
         # still the original native cleanup owner.
 
+    def sync_removed_parent(self, fd, value):
+        owner = record(fd, OWNER, "p5-r03-controller-owner")
+        projection = self.removal(fd, value, owner, absent=True)
+        with absolute_dir(self.root) as repo, relative_dir(repo, RUNS) as parent:
+            if p.digest(identity(parent)) != projection["parent_digest"] or exists(parent, owner["run_id"]):
+                raise p.PolicyError("P5_R03_CONTROLLER_ROOT_CHANGED")
+            os.fsync(parent)
+
     def terminal(self, fd, value):
         self.validate_owner(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
@@ -467,6 +475,7 @@ class ControllerOwner:
         # Existing manifest writer did not fsync its replacement. Persist
         # the exact retained manifest before committing the R03 marker.
         if exists(fd, REMOVAL):
+            self.sync_removed_parent(fd, value)
             owner = record(fd, OWNER, "p5-r03-controller-owner")
             projection = self.removal(fd, value, owner, absent=True)
             if (body["finalizer_pid"], body["finalizer_start_ticks"]) != (projection["finalizer_pid"], projection["finalizer_start_ticks"]):
@@ -501,7 +510,11 @@ class ControllerOwner:
 
     def verified_ready(self, fd, value):
         ready = record(fd, READY, "p5-r03-controller-ready")
-        if ready != self.expected_ready(fd, value, ready):
+        finalizer = ready
+        if exists(fd, REMOVAL):
+            owner = record(fd, OWNER, "p5-r03-controller-owner")
+            finalizer = self.removal(fd, value, owner, absent=True)
+        if ready != self.expected_ready(fd, value, finalizer):
             raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
         terminal, _, self.original_outcome = self.terminal(fd, value)
         if p.digest(terminal) != ready["terminal_digest"]:
@@ -530,6 +543,7 @@ class ControllerOwner:
         self.verify_effects(fd, value)
         owner = record(fd, OWNER, "p5-r03-controller-owner")
         projection = self.removal(fd, value, owner, absent=True)
+        self.sync_removed_parent(fd, value)
         atomic_record(fd, READY, self.expected_ready(fd, value, projection), schema="p5-r03-controller-ready")
 
     def outcome(self, terminal):
