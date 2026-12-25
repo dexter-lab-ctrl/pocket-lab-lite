@@ -21807,7 +21807,7 @@
         "scripts/dev/lite/dev_storage_reservation.py",
         "tests/dev/test_dev_storage_p5_admission.py",
         "tests/dev/test_dev_storage_p5_r03.py",
-        "tests/dev/test_dev_storage_r03_producers.py"
+        "tests/dev/test_dev_storage_p5_r04.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21928,6 +21928,7 @@
         "scripts/dev/lite/dev_storage_admission.py",
         "tests/dev/test_dev_storage_p5_admission.py",
         "tests/dev/test_dev_storage_p5_r03.py",
+        "tests/dev/test_dev_storage_p5_r04.py",
         "tests/dev/test_dev_storage_r01_package_c.py",
         "tests/dev/test_dev_storage_r03_producers.py"
       ],

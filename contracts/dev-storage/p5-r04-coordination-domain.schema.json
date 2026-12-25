@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R04 trusted local coordination domain",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "domain_id",
+    "owner_uid",
+    "owner_environment_digest",
+    "state_path_digest",
+    "state_identity_digest",
+    "created_at",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r04-domain/v1"},
+    "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "owner_uid": {"type": "integer", "minimum": 0},
+    "owner_environment_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "state_path_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "state_identity_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false}
+  }
+}

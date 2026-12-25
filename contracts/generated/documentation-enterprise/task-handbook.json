@@ -5838,7 +5838,167 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py"
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py enroll"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r04:enroll",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_r04_coordination.py"
+      ],
+      "name": "lite:dev:storage:p5:r04:enroll",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Explicitly enroll the current checkout in the trusted local R04 domain",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py reconcile {{.CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r04:reconcile",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_r04_coordination.py"
+      ],
+      "name": "lite:dev:storage:p5:r04:reconcile",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Reconcile one exact R04 shared transaction through local/R03 evidence",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r04.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r04:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p5_r04.py"
+      ],
+      "name": "lite:dev:storage:p5:r04:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run bounded R04 enrollment, contention, crash-boundary and R03-link fixtures",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r04:status",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_r04_coordination.py"
+      ],
+      "name": "lite:dev:storage:p5:r04:status",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only P5 R04 shared coordinator status (no create, settle or clear)",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_r04.py"
       ],
       "dependencies": [],
       "environment": [],
@@ -5858,6 +6018,7 @@
         "tests/dev/test_dev_storage_p5_policy.py",
         "tests/dev/test_dev_storage_p5_r02.py",
         "tests/dev/test_dev_storage_p5_r03.py",
+        "tests/dev/test_dev_storage_p5_r04.py",
         "tests/dev/test_dev_storage_p5_scheduler.py",
         "tests/dev/test_dev_storage_p5_sqlite.py"
       ],

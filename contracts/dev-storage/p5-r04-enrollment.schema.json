@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R04 enrolled local workspace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace",
+    "workspace_path_digest",
+    "workspace_root_identity_digest",
+    "domain_id",
+    "owner_environment_digest",
+    "state_path_digest",
+    "state_identity_digest",
+    "enrolled_at",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r04-enrollment/v1"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "workspace_path_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "workspace_root_identity_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "owner_environment_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "state_path_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "state_identity_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "enrolled_at": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false}
+  }
+}

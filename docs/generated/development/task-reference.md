@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d9ed9dbc444b7b795f67081995c4a22310dfb1d6e51b544d664528a275c00086
+source_fingerprint: da270f28b2b77663f19cbf4af9638b84a6dbe9d40dec7fdbad709df64698957b
 schema_revision: 1
 validation_status: generated
 ---
@@ -182,6 +182,10 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:p5:r03:regression`
 - `lite:dev:storage:p5:r03:residual`
 - `lite:dev:storage:p5:r03:status`
+- `lite:dev:storage:p5:r04:enroll`
+- `lite:dev:storage:p5:r04:reconcile`
+- `lite:dev:storage:p5:r04:regression`
+- `lite:dev:storage:p5:r04:status`
 - `lite:dev:storage:p5:regression`
 - `lite:dev:storage:p5:scheduler`
 - `lite:dev:storage:p5:validate`
