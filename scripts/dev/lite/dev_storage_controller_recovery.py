@@ -119,9 +119,25 @@ class ControllerOwner:
             raise p.PolicyError("P5_R03_CONTROLLER_SCOPE_INVALID")
         return manifest
 
+    def snapshot(self, run):
+        """Read the exact manifest under a shared, non-creating lease.
+
+        Status never enters the mutation context or calls native owners.
+        """
+        from dev_storage_reservation import gate, current, exact
+        from dev_storage_p5_recovery import qualification_fence
+        qualification_fence()
+        with gate(self.root, shared=True) as (admission, workspace):
+            value = current(admission, workspace)
+            exact(value, "qualification-controller", run["p5_reservation_id"], run["run_id"])
+            source_fence(self.root, value)
+            wrapper_active(value)  # boot and PID-reuse fence
+            with self.open_run(self.root, value, shared=True) as fd:
+                return self.manifest(fd, value)
+
     @contextmanager
     def invocation(self, run, *, native=False):
-        from dev_storage_reservation import gate, current, exact
+        from dev_storage_reservation import gate, current, exact, fence_p3
         from dev_storage_p5_recovery import qualification_fence
         qualification_fence()
         with ExitStack() as stack:
@@ -131,7 +147,9 @@ class ControllerOwner:
                 source_fence(self.root, value)
                 # Check boot and reused preparation PID, but absence does
                 # not terminate the controller's resumable workflow.
-                wrapper_active(value)
+                if wrapper_active(value) and value["recovery"]["pid"] != os.getpid():
+                    raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+                fence_p3(self.root)
                 fd = stack.enter_context(self.open_run(self.root, value))
                 current_run = self.manifest(fd, value)
                 if current_run["phase"] == "cleaned" or exists(fd, READY):
@@ -259,7 +277,13 @@ class ControllerOwner:
 def require_invocation(run):
     if run.get("p5_r03"):
         current = CONTEXT.get()
-        if current is None or current[2]["reservation_id"] != run.get("p5_reservation_id"):
+        if current is None:
+            raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
+        root, _, value = current
+        if (value["reservation_id"] != run.get("p5_reservation_id")
+                or value["recovery"]["run_id"] != run.get("run_id")
+                or value["source_head"] != run.get("candidate_sha")
+                or str(root / RUNS / value["recovery"]["run_id"]) != run.get("run_root")):
             raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
 
 
@@ -268,5 +292,7 @@ def publish_cleanup_ready(root, run):
     current = CONTEXT.get()
     if current is None:
         raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
-    _, fd, value = current
+    bound_root, fd, value = current
+    if Path(root) != bound_root:
+        raise p.PolicyError("P5_R03_CONTROLLER_INVOCATION_REQUIRED")
     ControllerOwner(root).publish_ready(fd, value)

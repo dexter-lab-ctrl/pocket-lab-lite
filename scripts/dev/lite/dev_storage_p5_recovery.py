@@ -253,7 +253,7 @@ def settle_locked(root, fd, value, *, normal_terminal=None, finalize_incomplete=
                 raise p.PolicyError("P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED")
             owner_adapter.check_locator(root, value, owned)
             gate_stable(root, fd, value)
-            owner_adapter.finalize_incomplete(owned, value)
+            owner_adapter.finalize_incomplete(owned, value, root=root)
         terminal = owner_adapter.verified_ready(owned, value)
         # Full offline owner readback is intentionally outside status. Normal
         # owner callbacks already performed this proof before finalization.

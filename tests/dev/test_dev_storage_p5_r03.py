@@ -577,3 +577,70 @@ def test_phase_b_runtime_missing_terminal_never_settles(workspace, monkeypatch, 
     assert recovery.inspect(repo)["reason_codes"] == ["P5_R03_RUNTIME_NATIVE_OWNER_REQUIRED"]
     assert recovery.reconcile(repo, row["reservation_id"], finalize_incomplete=True)["status"] == "unresolved"
     assert read_slot(repo) == value
+
+
+# Residual closure: author original interrupted terminal only from exact v2
+# drain and an otherwise unfinalized browser root. No actual browser launch.
+def test_residual_browser_missing_terminal_explicit_owner_finalization(workspace, monkeypatch):
+    value, owned = interrupted(workspace, monkeypatch, code=0)
+    (owned / owner.READY).unlink()
+    (owned / "terminal.json").unlink()
+    protected = owned / "reports" / "preserve.txt"
+    protected.write_text("diagnostics")
+    before = slot(workspace).read_bytes()
+    token = value["reservation_id"]
+    assert recovery.inspect(workspace)["status"] == "stopped_incomplete"
+    assert not (owned / "terminal.json").exists()
+    assert recovery.reconcile(workspace, token)["status"] == "unresolved"
+    assert slot(workspace).read_bytes() == before
+    notifications = []
+    monkeypatch.setattr(admission, "notify_many", lambda root, *names: notifications.append(names))
+    result = recovery.reconcile(workspace, token, finalize_incomplete=True)
+    assert result["status"] == "completed" and result["producer_outcome"] == "interrupted"
+    assert result["execution_authorization"] is False
+    original = (owned / "terminal.json").read_bytes()
+    terminal = p.decode(original)
+    assert terminal["exit_code"] is None and terminal["reference_complete"] is False
+    assert recovery.reconcile(workspace, token, finalize_incomplete=True)["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+    assert (owned / "terminal.json").read_bytes() == original
+    assert protected.read_text() == "diagnostics"
+    assert len(notifications) == 1
+
+
+@pytest.mark.parametrize("conflict", ["missing-drain", "partial", "derivative", "live"])
+def test_residual_browser_missing_terminal_refuses_uncertain_history(workspace, monkeypatch, conflict):
+    value, owned = interrupted(workspace, monkeypatch)
+    (owned / owner.READY).unlink()
+    (owned / "terminal.json").unlink()
+    if conflict == "missing-drain":
+        (owned / children.END).unlink()
+    elif conflict == "partial":
+        (owned / ".partial-fixture").write_text("preserve")
+    elif conflict == "derivative":
+        (workspace / ".pocketlab-dev/browser-summaries" / owned.name).mkdir(parents=True)
+    else:
+        monkeypatch.setattr(children, "process", lambda pid: {"start_ticks": TICKS, "zombie": False})
+    before = slot(workspace).read_bytes()
+    assert recovery.reconcile(workspace, value["reservation_id"], finalize_incomplete=True)["status"] == "unresolved"
+    assert slot(workspace).read_bytes() == before
+    assert not (owned / "terminal.json").exists()
+    assert not (owned / owner.READY).exists()
+    if conflict == "partial":
+        assert (owned / ".partial-fixture").read_text() == "preserve"
+
+
+def test_residual_controller_context_cannot_substitute_run(workspace):
+    from dev_storage_controller_recovery import CONTEXT, RUNS, require_invocation
+    run_id = "b" * 24
+    binding = {"reservation_id": "c" * 32, "recovery": {"run_id": run_id}, "source_head": SOURCE}
+    run = {"p5_r03": True, "p5_reservation_id": binding["reservation_id"],
+           "run_id": run_id, "candidate_sha": SOURCE, "run_root": str(workspace / RUNS / run_id)}
+    token = CONTEXT.set((workspace, -1, binding))
+    try:
+        require_invocation(run)
+        for field, wrong in (("run_id", "e" * 24), ("candidate_sha", "e" * 40),
+                             ("run_root", str(workspace / "other"))):
+            with pytest.raises(p.PolicyError, match="P5_R03_CONTROLLER_INVOCATION_REQUIRED"):
+                require_invocation({**run, field: wrong})
+    finally:
+        CONTEXT.reset(token)

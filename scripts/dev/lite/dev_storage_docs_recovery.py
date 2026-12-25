@@ -212,13 +212,14 @@ class DocsOwner:
         # disposition and descendant drain even for this classification.
         self.terminal(fd, value)
 
-    def finalize_incomplete(self, fd, value):
-        # Only already finalized failed/interrupted P1A runs with protected
-        # diagnostics may get the missing R03 marker. No P1A owner bypass,
-        # cleanup, external MkDocs stop or synthesized outcome.
-        terminal, _ = self.terminal(fd, value)
-        if self.outcome(terminal) not in {"failed", "interrupted"}:
-            raise p.PolicyError("P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED")
+    def finalize_incomplete(self, fd, value, *, root):
+        # Only original, independently verified P1A cleanup and v2 drain
+        # may receive the missing R03 marker, including successful cleanup.
+        # No manifest rewrite, external MkDocs stop, cleanup or invented result.
+        from dev_storage_p5_recovery import wrapper_active
+        if Path(root) != self.root or wrapper_active(value):
+            raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+        self.terminal(fd, value)
         self.publish_ready(fd, value)
 
     def outcome(self, terminal):

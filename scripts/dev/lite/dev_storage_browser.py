@@ -26,6 +26,23 @@ NAMESPACE = ".pocketlab-dev/browser-runs"
 VERSION = "pocketlab-lite.managed-browser-run/v1"
 
 
+def terminal_receipt(owner, exit_code, child_terminal_digest):
+    """Original owner terminal constructor shared with exact R03 finalization.
+
+    An interrupted wrapper never claims that the workload succeeded merely
+    because a child drain record survives.
+    """
+    return {
+        "schema_version": VERSION, "record_type": "terminal",
+        "producer_id": owner["producer_id"], "run_id": owner["run_id"],
+        "owner_digest": p.digest(owner), "completed_at": now_utc(),
+        "outcome": ("interrupted" if exit_code is None else
+                    "success" if exit_code == 0 else "failed"),
+        "exit_code": exit_code, "child_terminal_digest": child_terminal_digest,
+        "reference_complete": False, "execution_authorization": False,
+    }
+
+
 def qualification_tmpdir(root, owned):
     """Use the validated short qualification scratch for browser temp files.
 
@@ -130,16 +147,8 @@ def managed_run(root):
                 finally:
                     # A crash leaves an owner record without a terminal receipt.
                     # A terminal receipt does not establish child quiescence.
-                    status = ("interrupted" if result["exit_code"] is None else
-                              "success" if result["exit_code"] == 0 else "failed")
-                    receipt = {
-                        "schema_version": VERSION, "record_type": "terminal",
-                        "producer_id": "browser-tests", "run_id": run,
-                        "owner_digest": p.digest(owner), "completed_at": now_utc(),
-                        "outcome": status, "exit_code": result["exit_code"],
-                        "child_terminal_digest": result["child_terminal_digest"],
-                        "reference_complete": False, "execution_authorization": False,
-                    }
+                    receipt = terminal_receipt(owner, result["exit_code"], result["child_terminal_digest"])
+                    status = receipt["outcome"]
                     atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
                     quiescent = False
                     if status == "success" and result["child_terminal_digest"] is not None:
@@ -169,7 +178,8 @@ def managed_run(root):
                     if not drained and result["child_terminal_digest"] is not None:
                         try:
                             terminal = children.verified_drain(owned, run, result["child_terminal_digest"])
-                            drained = terminal["exit_code"] == result["exit_code"]
+                            drained = (status == "interrupted" or
+                                       terminal["exit_code"] == result["exit_code"])
                         except (OSError, ValueError, KeyError, TypeError):
                             pass
                     notify_many(root, "browser", "browser-summaries", "browser-report-trees")

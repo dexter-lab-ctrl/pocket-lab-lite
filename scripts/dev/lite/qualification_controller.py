@@ -3388,7 +3388,10 @@ def cleanup(run: dict[str, Any], *, remove_root: bool) -> dict[str, Any]:
             publish_controller(ROOT, updated)
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             print("WARNING P4 component observation unavailable; original cleanup semantics preserved", file=sys.stderr)
-    _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
+    # Do not recreate an R03 root after its native owner has removed it.
+    # The existing P4 cleanup-source/component projection is outside that root.
+    if not (updated.get("p5_r03") and updated["cleanup"].get("root_removed")):
+        _report(updated, "cleanup.json", {"p4_protected_components": updated["cleanup"].get("p4_protected_components"), "p4_terminal_components": updated["cleanup"].get("p4_terminal_components"), "status": updated["status"], "cleanup_status": "PASS" if cleanup_ok else "BLOCKED", "qualification_status": qualification_status, "run_id": updated["run_id"], "services_stopped": cleanup_ok, "candidate_review_services_stopped": candidate_services_stopped, "trust_services_stopped": trust_cleanup_ok, "runtime_services_stopped": runtime_cleanup_ok, "assurance_key_removed": assurance_key_cleanup_ok, "root_removed": updated["cleanup"].get("root_removed", False), "sanitized": True})
     try:
         sibling = str(Path(__file__).resolve().parent)
         if sibling not in sys.path:
@@ -3567,6 +3570,12 @@ def main(argv: list[str] | None = None) -> int:
                 _print(run)
                 return EXIT_SUCCESS if run.get("status") == "PASS" else EXIT_BLOCKED
             adapter = ControllerOwner(ROOT)
+            if args.command == "status":
+                snapshot = adapter.snapshot(run)
+                _print({**snapshot, "runtime_observation": {"status": "not_observed"}})
+                if snapshot.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
+                    return EXIT_AWAITING_OPERATOR
+                return EXIT_BLOCKED if snapshot.get("status") == "BLOCKED" else EXIT_SUCCESS
             with adapter.invocation(run, native=args.command in {"resume", "cutover", "recover"}) as current:
                 if args.command != "cleanup":
                     return _dispatch_existing(args, current)

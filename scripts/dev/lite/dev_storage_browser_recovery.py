@@ -1,5 +1,6 @@
 """Managed browser owner adapter for R03; no producer execution or cleanup."""
 from contextlib import contextmanager
+import os
 from pathlib import Path
 
 import dev_storage_policy as p
@@ -7,8 +8,8 @@ import dev_storage_child_session as children
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir, relative_dir, identity
 from dev_storage_receipts import record, atomic_record, lock, exists
-from dev_storage_browser import NAMESPACE
-from dev_storage_p5_recovery import binding_digest
+from dev_storage_browser import NAMESPACE, terminal_receipt
+from dev_storage_p5_recovery import binding_digest, wrapper_active
 
 READY = "p5-recovery-ready.json"
 VERSION = "pocketlab-lite.p5-r03-browser-ready/v1"
@@ -132,10 +133,41 @@ def prove_stopped_incomplete(fd, value):
             terminal_record(fd, value)
 
 
-def finalize_incomplete(fd, value):
-    # An existing interrupted terminal and its exact drain are required.
-    # This publishes only the R03 readiness marker, never a new terminal,
-    # cleanup operation, report deletion or inferred success.
+def finalize_incomplete(fd, value, *, root):
+    # The shared coordinator holds admission and this exact owner lease.
+    # Never adopt partial publication or infer a successful wrapper outcome.
+    check_locator(root, value, fd)
+    if wrapper_active(value):
+        raise p.PolicyError("P5_R03_WRAPPER_ACTIVE")
+    prove_stopped_incomplete(fd, value)
+    with os.scandir(fd) as members:
+        for index, member in enumerate(members):
+            if index >= 256 or member.name.startswith(".partial-"):
+                raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+    if not exists(fd, "terminal.json"):
+        # Derivatives can only follow original terminal publication. Missing
+        # terminal plus existing derivative is conflicting history, not
+        # permission to reconstruct it. Check only exact code-owned routes.
+        from dev_storage_retained_reports import NAME as retained_name
+        if exists(fd, retained_name):
+            raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+        run = value["recovery"]["run_id"]
+        with absolute_dir(Path(root)) as repo:
+            for base in (".pocketlab-dev/browser-summaries",
+                         ".pocketlab-dev/browser-report-trees"):
+                try:
+                    with relative_dir(repo, base) as namespace:
+                        if exists(namespace, run):
+                            raise p.PolicyError("P5_R03_FINALIZATION_CONFLICT")
+                except FileNotFoundError:
+                    pass
+        original = record(fd, "owner.json", "p4-browser-run")
+        end = record(fd, children.END, "p4-child-session")
+        drain(fd, value, p.digest(end))
+        receipt = terminal_receipt(original, None, p.digest(end))
+        if p.instant(receipt["completed_at"]) < p.instant(end["at"]):
+            raise p.PolicyError("P5_R03_TERMINAL_DRAIN_CONFLICT")
+        atomic_record(fd, "terminal.json", receipt, schema="p4-browser-run")
     terminal = terminal_record(fd, value)
     if terminal["outcome"] != "interrupted":
         raise p.PolicyError("P5_R03_INCOMPLETE_FINALIZATION_UNSUPPORTED")
