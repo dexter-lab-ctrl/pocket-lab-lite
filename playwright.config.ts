@@ -9,8 +9,24 @@ if (browserBridgeEnabled !== Boolean(browserBridge) || (browserBridge && !live))
   throw new Error('Synthetic browser bridge requires LITE_E2E_MODE=live and an explicit LITE_QUALIFICATION_BROWSER_BRIDGE=1.');
 }
 const browser = resolveLiteBrowser();
-const launchOptions = browser.executable_path
-  ? { executablePath: browser.executable_path }
+const performanceLane = process.env.VITE_POCKETLAB_PERF_TEST === '1';
+// Headless/WSL Chromium can otherwise clamp requestAnimationFrame to a
+// background or 30 Hz cadence. These flags keep the qualification sample
+// focused on application work rather than host display scheduling.
+const performanceLaunchArgs = performanceLane
+  ? [
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-frame-rate-limit',
+      '--disable-gpu-vsync',
+    ]
+  : [];
+const launchOptions = browser.executable_path || performanceLaunchArgs.length
+  ? {
+      ...(browser.executable_path ? { executablePath: browser.executable_path } : {}),
+      ...(performanceLaunchArgs.length ? { args: performanceLaunchArgs } : {}),
+    }
   : undefined;
 const baseURL = live
   ? (process.env.LITE_BASE_URL || 'http://127.0.0.1:8443')
@@ -21,7 +37,10 @@ const commonUse = {
   launchOptions,
   trace: 'retain-on-failure' as const,
   screenshot: 'only-on-failure' as const,
-  video: browser.wsl && process.env.POCKETLAB_PLAYWRIGHT_VIDEO !== '1'
+  // Video encoding competes with Chromium's renderer and can create false
+  // frame/long-animation failures in the performance qualification lane.
+  // Traces and failure screenshots remain enabled for diagnostics.
+  video: performanceLane || (browser.wsl && process.env.POCKETLAB_PLAYWRIGHT_VIDEO !== '1')
     ? ('off' as const)
     : ('retain-on-failure' as const),
   serviceWorkers: live ? ('allow' as const) : ('allow' as const),
@@ -70,12 +89,20 @@ export default defineConfig({
     {
       name: 'mocked-desktop',
       testMatch: /lite-(mocked|trusted-lifecycle|system-health(?:-visual)?|devices-(?:manage-hardening|theme-density-hardening|native-workspace-qualification)|azure-horizon(?:-(?:devices(?:-(?:operations|visual|performance))?|rules(?:-(?:visual|performance))?|identity(?:-(?:visual|performance))?|recovery(?:-(?:visual|performance))?|safety(?:-(?:unification|visual|performance))?|visual|performance|apps(?:-(?:visual|performance))?))?|safety-native-geometry|safety-azure-visual-hardening|native-dock-and-haptics|access-native(?:-(?:visual|performance))?|access-azure-hardening|home-command(?:-(?:visual|performance))?|home-premium-refinement|home-panel-(?:premium(?:-(?:visual|performance))?|snap)|home-panel-flow-(?:scroll|visual-candidates)|ux-maturity|accessibility(?:-states)?|content-stress|p4-regression|p4-visual-contract|phase9-qualification|rules-native-center-qualification|rules-activation-progress|rules-premium-(?:refinement|visual|performance)|recovery-native-center|recovery-premium-(?:refinement|visual|performance)|photo-backup|apps-premium-refinement|apps-native-library|apps-azure-premium-polish(?:-(?:visual|performance))?|apps-azure-final-polish(?:-(?:visual|performance))?|apps-theme-density-(?:parity|visual)|identity-premium(?:-(?:refinement|visual))?|visual(?:-(?:devices|states|overlays))?|parity|performance)\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], ...commonUse, recordHar: mockedHar('mocked-desktop') },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...commonUse,
+        ...(performanceLane ? {} : { recordHar: mockedHar('mocked-desktop') }),
+      },
     },
     {
       name: 'mocked-mobile',
       testMatch: /lite-(mocked|trusted-lifecycle|system-health(?:-visual)?|devices-(?:manage-hardening|theme-density-hardening|native-workspace-qualification)|azure-horizon(?:-(?:devices(?:-(?:operations|visual|performance))?|rules(?:-(?:visual|performance))?|identity(?:-(?:visual|performance))?|recovery(?:-(?:visual|performance))?|safety(?:-(?:unification|visual|performance))?|visual|performance|apps(?:-(?:visual|performance))?))?|safety-native-geometry|safety-azure-visual-hardening|native-dock-and-haptics|access-native(?:-(?:visual|performance))?|access-azure-hardening|home-command(?:-(?:visual|performance))?|home-premium-refinement|home-panel-(?:premium(?:-(?:visual|performance))?|snap)|home-panel-flow-(?:scroll|visual-candidates)|ux-maturity|accessibility(?:-states)?|content-stress|p4-regression|p4-visual-contract|phase9-qualification|rules-native-center-qualification|rules-activation-progress|rules-premium-(?:refinement|visual|performance)|recovery-native-center|recovery-premium-(?:refinement|visual|performance)|photo-backup|apps-premium-refinement|apps-native-library|apps-azure-premium-polish(?:-(?:visual|performance))?|apps-azure-final-polish(?:-(?:visual|performance))?|apps-theme-density-(?:parity|visual)|identity-premium(?:-(?:refinement|visual))?|visual(?:-(?:devices|states|overlays))?|parity|performance)\.spec\.ts/,
-      use: { ...devices['Pixel 7'], ...commonUse, recordHar: mockedHar('mocked-mobile') },
+      use: {
+        ...devices['Pixel 7'],
+        ...commonUse,
+        ...(performanceLane ? {} : { recordHar: mockedHar('mocked-mobile') }),
+      },
     },
     {
       name: 'live-desktop',
