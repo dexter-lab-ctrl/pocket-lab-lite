@@ -2779,7 +2779,10 @@ remain authoritative when encountered. Missing, inaccessible, malformed and othe
 `P5_R03_EVIDENCE_MISSING`, `P5_R03_EVIDENCE_ACCESS_BLOCKED`,
 `P5_R03_EVIDENCE_MALFORMED` and `P5_R03_IO_UNCERTAIN` reason codes.
 Unknown errors remain unresolved. The new P5-specific recovery module is
-separate from the original P3 `dev_storage_recovery.py`.
+separate from the original P3 `dev_storage_recovery.py`. The developer-only
+`p5-r03-recovery-status.schema.json` defines sanitized output and the R03
+reason-code registry, without extending the application HTTP reason registry.
+Fixture regressions enforce the source-to-contract reason inventory.
 
 Phase A tests are fixture-only and use isolated temporary roots, simulated
 capacity/process evidence and explicit before/after-publication fault windows.

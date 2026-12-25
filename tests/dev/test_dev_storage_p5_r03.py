@@ -287,3 +287,62 @@ def test_schema_legacy_and_recovery_route_are_distinct(workspace, monkeypatch):
         p.validate_schema("p5-producer-reservation", {**value, "producer": "docs"})
     with pytest.raises(p.PolicyError, match="P5_R03_DESCRIPTOR_INVALID"):
         recovery.validate_descriptor({**value, "recovery": {**value["recovery"], "root_digest": None}})
+
+
+def test_unbound_and_unsupported_descriptors_remain_active(workspace, monkeypatch):
+    run = "b" * 32
+    first = reservation.reserve(workspace, "browser", [workspace / "scratch"],
+                                scope=run, recovery=True)
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    assert recovery.inspect(workspace)["reason_codes"] == ["P5_R03_OWNER_BINDING_MISSING"]
+    assert recovery.reconcile(workspace, first["reservation_id"])["status"] == "unresolved"
+    assert read_slot(workspace)["state"] == "active"
+
+
+def test_normal_callback_cannot_substitute_caller_terminal(workspace, monkeypatch):
+    value, owned = interrupted(workspace, monkeypatch, stopped=False)
+    fake = p.decode((owned / "terminal.json").read_bytes())
+    fake["exit_code"] = 99
+    with pytest.raises(p.PolicyError, match="P5_R03_TERMINAL_CONFLICT"):
+        reservation.complete(workspace, "browser", value["reservation_id"], fake,
+                             scope=owned.name)
+    assert read_slot(workspace)["state"] == "active"
+
+
+def test_stopped_interrupted_owner_receipt_is_not_terminal_authority(workspace, monkeypatch):
+    value, owned = interrupted(workspace, monkeypatch)
+    (owned / owner.READY).unlink()
+    path = owned / "terminal.json"
+    terminal = p.decode(path.read_bytes())
+    terminal.update(outcome="interrupted", exit_code=None)
+    overwrite(path, terminal)
+    assert recovery.inspect(workspace)["status"] == "stopped_incomplete"
+    assert recovery.reconcile(workspace, value["reservation_id"])["status"] == "unresolved"
+    assert read_slot(workspace)["state"] == "active"
+
+
+def test_status_schema_and_private_detail_boundary(workspace, monkeypatch):
+    p.validate_schema("p5-r03-recovery-status", recovery.inspect(workspace))
+    value, owned = interrupted(workspace, monkeypatch)
+    row = recovery.inspect(workspace)
+    p.validate_schema("p5-r03-recovery-status", row)
+    assert set(row) == {"status", "reason_codes", "next_action",
+                        "execution_authorization", "reservation_id",
+                        "producer_id", "reservation_state", "producer_outcome"}
+    encoded = p.canonical(row)
+    assert str(owned).encode() not in encoded and BOOT.encode() not in encoded
+    result = recovery.reconcile(workspace, value["reservation_id"])
+    p.validate_schema("p5-r03-recovery-status", result)
+    assert result["status"] == "completed"
+
+
+def test_r03_reason_registry_matches_source():
+    import re
+    schema = p.load_json(p.CONTRACT / "p5-r03-recovery-status.schema.json")
+    known = set(schema["$defs"]["r03_reason_code"]["enum"])
+    sources = (ROOT / "scripts/dev/lite/dev_storage_p5_recovery.py",
+               ROOT / "scripts/dev/lite/dev_storage_browser_recovery.py")
+    discovered = set()
+    for path in sources:
+        discovered.update(re.findall(r'"(P5_R03_[A-Z0-9_]+)"', path.read_text()))
+    assert known == discovered

@@ -201,6 +201,9 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         if pending_matches(fd, expected) != pending:
             raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
+        source_fence(root, value)
+        if wrapper_active(value) != active:
+            raise p.PolicyError("P5_R03_WRAPPER_STATE_CHANGED")
         if pending:
             os.replace(PENDING, reservations.SLOT, src_dir_fd=fd, dst_dir_fd=fd)
             os.fsync(fd)
@@ -230,6 +233,8 @@ def inspect(root):
             source_fence(root, value)
             reservations.fence_p3(root)
             if wrapper_active(value):
+                if exists(fd, PENDING):
+                    raise p.PolicyError("P5_R03_PENDING_PUBLICATION_UNCERTAIN")
                 return result(value, "active", "P5_R03_WRAPPER_ACTIVE", "wait")
             if value["recovery"]["owner_digest"] is None:
                 raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")

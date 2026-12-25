@@ -63,7 +63,8 @@ def drain(fd, value, expected_digest):
     owner = record(fd, "owner.json", "p4-browser-run")
     start = record(fd, children.START, "p4-child-session")
     end = children.verified_drain(fd, d["run_id"], expected_digest)
-    if (start["boot"] != d["boot"]
+    if (p.digest(owner) != d["owner_digest"] or end["start_digest"] != p.digest(start)
+            or start["boot"] != d["boot"]
             or p.instant(start["at"]) < p.instant(owner["created_at"])):
         raise p.PolicyError("P5_R03_CHILD_BINDING_INVALID")
     return end
@@ -113,8 +114,21 @@ def prove_stopped_incomplete(fd, value):
     end = record(fd, children.END, "p4-child-session")
     drain(fd, value, p.digest(end))
     if exists(fd, "terminal.json"):
-        # Malformed/conflicting terminal must not masquerade as incomplete.
-        terminal_record(fd, value)
+        # The wrapper may have recorded interruption after child drain.
+        # Verify its identity and chronology without converting it to a
+        # successful or failed completion. Conflicts remain unresolved.
+        terminal = record(fd, "terminal.json", "p4-browser-run")
+        if terminal["outcome"] == "interrupted":
+            if (terminal["record_type"] != "terminal"
+                    or terminal["producer_id"] != value["producer_id"]
+                    or terminal["run_id"] != value["recovery"]["run_id"]
+                    or terminal["owner_digest"] != value["recovery"]["owner_digest"]
+                    or terminal["exit_code"] is not None
+                    or terminal.get("child_terminal_digest") != p.digest(end)
+                    or p.instant(terminal["completed_at"]) < p.instant(end["at"])):
+                raise p.PolicyError("P5_R03_TERMINAL_BINDING_INVALID")
+        else:
+            terminal_record(fd, value)
 
 
 def notify(root):
